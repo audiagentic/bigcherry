@@ -135,6 +135,20 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
         }
 """ + SPLIT + "        if (bc_first.per_rank) vb.stage = 0;   /* BC_RSC53: every expert on its card, nothing to stage */\n",
          "BC_RSC53: a lending cache whose size nobody stated"),
+    edit("a2-note", '        VramExpertsFirst bc_first;   /* unequal ranks: the pools the per-rank step below writes */\n',
+             '        VramExpertsFirst bc_first;   /* unequal ranks: the pools the per-rank step below writes */\n'
+             '        {\n'
+             '            const bool routed = std::any_of(wfs.begin(), wfs.end(), [](const auto& w) { return w.experts > 0; });\n'
+             '            if (cfg_.kv_cache_tokens > 0 || !routed)\n'
+             '                RAD_INFO("kv-cache-priority %s: no effect, %s", cfg_.kv_cache_priority.c_str(),\n'
+             '                         cfg_.kv_cache_tokens > 0 ? "kv-cache-tokens is stated" : "the model has no routed experts");\n'
+             '            else if (cfg_.kv_cache_priority == "kv-first")\n'
+             '                RAD_INFO("kv-cache-priority kv-first: the cache takes what the experts\' floor leaves");\n'
+             '        }\n',
+         'kv-cache-priority %s: no effect'),
+    edit("a2-applies", '            bool applies = tokens > 0;\n',
+             '            bool applies = tokens > 0 && cfg_.kv_cache_priority != "kv-first";\n',
+         'cfg_.kv_cache_priority != "kv-first"'),
     edit("per-rank", RING, r"""        /* BC_RSC53: the per-rank step. The rule's own pools and count, whatever the re-splits above chose. */
         if (bc_first.per_rank) {
             for (size_t i = 0; i < ranks_.size(); ++i) {
@@ -330,4 +344,43 @@ TEST(the_prefill_stage_is_two_layers_of_what_the_card_leaves_off) {
 """, "BC_RSC53: experts first. hand_facts"),
 ))
 
-PATCHES = (HEADER, ENGINE, TESTS)
+CONFIG = FilePatch(path="core/rad_core.h", language="none", description="NCK27: the setting's field", edits=(
+    edit("a2-field", '    std::string per_card_budget = "off";\n',
+             '    std::string per_card_budget = "off";\n'
+             '    std::string kv_cache_priority = "experts-first"; /* NCK27: who gets the card when no cache size is stated */\n',
+         'std::string kv_cache_priority = "experts-first";'),
+))
+OPTION = FilePatch(path="core/config.cpp", language="none", description="NCK27: --kv-cache-priority", edits=(
+    edit("a2-option", '        opt_str_enum("--per-card-budget", "MODE",\n',
+             '        opt_str_enum("--kv-cache-priority", "MODE",\n'
+             '                "routed models with no --kv-cache-tokens: `experts-first` (default) keeps every expert on its\\n"\n'
+             '                "                                    card and the cache takes the rest, or one session when they do not\\n"\n'
+             '                "                                    all fit; `kv-first` gives the cache what the experts\' floor leaves",\n'
+             '                &Config::kv_cache_priority, { "experts-first", "kv-first" }, "experts-first or kv-first"),\n'
+             '        opt_str_enum("--per-card-budget", "MODE",\n',
+         'opt_str_enum("--kv-cache-priority"'),
+))
+PARSE = FilePatch(path="tests/config_test.cpp", language="none", description="NCK27: the setting is parsed", edits=(
+    edit("a2-legal", '        { "--per-card-budget", { "on" } },\n',
+             '        { "--per-card-budget", { "on" } },\n'
+             '        { "--kv-cache-priority", { "kv-first" } },\n',
+         '{ "--kv-cache-priority", { "kv-first" } },'),
+    edit("a2-test", '/* A whole-number option refuses what is not one',
+             'TEST(kv_cache_priority_is_experts_first_unless_kv_first_is_asked_for) {\n'
+             '    for (const auto& [value, want] : { std::pair<const char*, int>{ nullptr, RAD_OK }, { "kv-first", RAD_OK },\n'
+             '                                       { "experts-first", RAD_OK }, { "cache", RAD_E_INVAL } }) {\n'
+             '        std::vector<std::string> args{ "--model", "/m/x.rad" };\n'
+             '        if (value) args.insert(args.end(), { "--kv-cache-priority", value });\n'
+             '        Config c;\n'
+             '        Argv a(args);\n'
+             '        int st = RAD_OK;\n'
+             '        stderr_of([&] { st = config_parse(a.argc(), a.argv.data(), &c); });\n'
+             '        CHECK_EQ(st, want);\n'
+             '        if (want == RAD_OK) CHECK(c.kv_cache_priority == (value ? value : "experts-first"));\n'
+             '    }\n'
+             '}\n'
+             '/* A whole-number option refuses what is not one',
+         'TEST(kv_cache_priority_is_experts_first'),
+))
+
+PATCHES = (HEADER, CONFIG, OPTION, ENGINE, TESTS, PARSE)
