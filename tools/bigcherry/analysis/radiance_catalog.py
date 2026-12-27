@@ -172,7 +172,7 @@ LIMITS = {
     "live_moves": "Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.",
     "prefix_cache": "`checkpoint-draft-window` left out is turned on for a block drafter with a window of its own on a model "
                     "with linear state, when speculation, the prefix cache and checkpoints are on; a stated value is kept. It "
-                    "makes each checkpoint slot larger (5.12 of 36.73 MiB on the Qwen4 layout tried).",
+                    "makes each checkpoint slot larger (5.12 of 36.73 MiB on the one layout tried).",
 }
 
 # Settings that describe a layout or wire the hand-off together and are no feature. Every other setting needs an entry.
