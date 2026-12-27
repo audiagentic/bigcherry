@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_101438_layouts-are-no-longer-part-of_6695",
+  "files": [
+    "engines/radiance/components/serving",
+    "engines/radiance/calibration.yaml",
+    "layouts/radiance",
+    "tools/bigcherry/release"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Release bundles carry no layout or heat file; bc-serve reads layouts from --configs or BIGCHERRY_CONFIGS only. New optional x-bigcherry.min-release and x-bigcherry.calibration keys; the five layout-matched calibration values moved into their layout files.",
+  "timestamp-utc": "2026-12-27T10:14:38.013228Z",
+  "user-summary-candidate": "Layouts are no longer part of a release: point bc-serve at a layouts folder with BIGCHERRY_CONFIGS or --configs."
+}
