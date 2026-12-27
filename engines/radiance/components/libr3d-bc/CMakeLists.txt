@@ -68,7 +68,7 @@ if(has_grouped_rows)
 endif()
 
 rad_add_plugin(libr3d-bc kernels
-  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${moe_helper_rows}" "${wfmt_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/helper-config/bc_helper_config.cpp"
+  SOURCES     "${CMAKE_CURRENT_SOURCE_DIR}/registry.cpp" "${packed_rows}" ${CMAKE_CURRENT_BINARY_DIR}/packed_decode.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_decode_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill_h128.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_qkv.hip ${CMAKE_CURRENT_BINARY_DIR}/packed_prefill.hip "${CMAKE_CURRENT_SOURCE_DIR}/layout.cpp" "${moe_helper_rows}" "${wfmt_rows}"
               "${CMAKE_CURRENT_SOURCE_DIR}/shapes.cpp" "${i8a8_rows}" "${moe_iqr_rows}" "${moe_bf16_rows}" "${hc_rows}" "${fused_quant_rows}" "${moe_w4i8_rows}" "${moe_i8_tile_layout}" "${CMAKE_CURRENT_SOURCE_DIR}/r4d_cfg.cpp" "${attn_prefill_rows}" "${attn_h128_gqa8_rows}" "${attn_h128_gqa16_rows}" "${quant_vit_rows}" "${dense_gdn_rows}" "${kv_store_rows}" "${attn_decode_rows}" "${CMAKE_CURRENT_SOURCE_DIR}/fuse.cpp"
               "${r4d}/r4d_iqr_layout.cpp" "${r4d}/r4d_layout.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/w4/r2_w4_rows_contract.cpp"
               "${hc_shapes}" "${hc_layout}"
@@ -109,7 +109,7 @@ if(BUILD_TESTING)
   set(bc_built_tests
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_h128_gqa8_in_libr3d_bc test_attn_h128_gqa16_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
-    test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_libr3d_bc_own_rows test_kernel_shadows test_kernel_lds_waits test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
+    test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_libr3d_bc_own_rows test_kernel_shadows test_kernel_lds_waits test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
   add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}

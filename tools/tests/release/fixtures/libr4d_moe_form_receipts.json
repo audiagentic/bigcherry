@@ -1,35 +1,19 @@
 {
-"setting (0, 1, 1, 0)": [
+"setting (0, 1, 1)": [
 "0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|258",
 "0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|259"
 ],
-"setting (1, 0, 1, 0)": [
+"setting (1, 0, 1)": [
 "0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|16777474",
 "0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|16777475"
 ],
-"setting (1, 1, 0, 0)": [
+"setting (1, 1, 0)": [
 "0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|33554690",
 "0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|33554691"
 ],
-"setting (1, 1, 1, 0)": [
+"setting (1, 1, 1)": [
 "0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|50331906",
 "0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|50331907"
-],
-"setting (1, 1, 0, 1)": [
-"0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|67109122",
-"0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|67109123"
-],
-"setting (1, 1, 1, 1)": [
-"0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|83886338",
-"0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|83886339"
-],
-"setting (1, 1, 0, 2)": [
-"0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|100663554",
-"0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|100663555"
-],
-"setting (1, 1, 1, 2)": [
-"0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|117440770",
-"0 84 _ZN12_GLOBAL__N_119moe_down_dec_kernelILi2ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiPtjjjjjjjjNS_6MoeTabE|10,2,1|128,1,1|0|17|117440771"
 ],
 "rule": [
 "0 0 _ZN12_GLOBAL__N_117moe_gemm_q_kernelILj1ELj4ELj1ELj4ELi2ELb1ELb0ELb0ELj256ELb1ELb1ELb0E12R4dUnchainedEEvPKhPKfNS_6MoeClsES6_S6_S6_PKiS8_PtPKjjjjjjjjjNS_6MoeTabE|16,2,1|128,1,1|0|19|50331906",

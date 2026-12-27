@@ -472,6 +472,11 @@ written; running it again changes nothing. Serving never computes the old key.
 
 ## Converting stored manifests (records-migrate)
 
+After upgrading, run `bc-serve records-migrate --root <work-root>/cache/named-configs --apply` once to reuse
+measurements. Otherwise the first start of each affected layout measures again. Conversion removes helper
+kernel switches `native`, `fp16`, `ahalf`, `fuseroute` and `lane_quant`, the diagnostic `gemv/probe_mode`
+and their provenance. It preserves the engine settings `moe_native`, `moe_fp16` and `moe_ahalf`.
+
 Stored measured manifests written before the helper's private GEMV was removed carry `spec.handoff.transport.gemv_large_rows`,
 `spec.processes.helper_common.gemv` (and a helper's `settings.gemv`); the strict reader refuses those fields and serving has no
 reader for the old form. `bc-serve records-migrate --root DIR [--root DIR ...] [--apply]` converts them once, by hand. Without
