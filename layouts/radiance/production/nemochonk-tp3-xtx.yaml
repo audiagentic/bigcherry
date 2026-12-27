@@ -31,6 +31,7 @@ x-bigcherry:
     # NCK24 measured four pieces on the exact three-rank exchange.
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
+  min-release: "2130.6.0"   # the 16/8 cache (bf16_i8) is served from this release
   power: {profile: stock}
   description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a shared cache with BF16 keys and INT8 values, with adaptive MTP up to depth 3"
   ranks:
