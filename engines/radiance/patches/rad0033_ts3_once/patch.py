@@ -151,7 +151,12 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         "            const auto& base = rv.coded3_contract[0];\n"
         "            const auto& other = rv.coded3_contract[peer];\n"
         "            if ((base[0] || other[0]) && std::memcmp(base, other, sizeof base)) return RAD_E_STATE;\n"
-        "        }\n    }\n",
+        "        }\n    }\n"
+        "    if (in->coded3.minimum) {\n"
+        "        const long long pinned = (long long)nslots * in->slot_bytes + (flag_words + 2L * maxb) * 4L + kWakeBytes;\n"
+        '        std::fprintf(stderr, "[" RAD_AR_TAG "] coded3 rank=%d min=%lld slot_bytes=%ld pinned_bytes=%lld\\n",\n'
+        "                     rank, in->coded3.minimum, in->slot_bytes, pinned);\n"
+        "    }\n",
         guard="rv.coded3_contract[peer]",
     ),
     _edit(
