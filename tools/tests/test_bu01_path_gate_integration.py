@@ -64,7 +64,7 @@ class ChangedPathsIntegration(unittest.TestCase):
 
     def test_kernel_edits_still_build(self):
         self.assertEqual(self.check({
-            "engines/radiance/components/moe-remote/mailbox_inverse_kernel.hip": "kernel"
+            "engines/radiance/components/libr3moe/mailbox_inverse_kernel.hip": "kernel"
         }), "run=true")
 
     def test_mixed_docs_and_kernel_still_build(self):

@@ -21,7 +21,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0]` |
-| `server.kernels` | `libr4d,libref` |
+| `server.kernels` | `libr4d-bc,libr4d,libref` |
 | `model` | `qwen4-35b-a3b-iq4r-v4-df2.rad` |
 | `tp` | `1` |
 | `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |

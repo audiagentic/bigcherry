@@ -55,10 +55,15 @@ class AdapterDispatchTests(unittest.TestCase):
         self.assertEqual([c.__name__ for c in adapter("radiance").audit_checks(context)],
                          ["check_overlay_sync", "check_patch_state", "check_components"])
 
+    def test_libr3moe_declares_its_offline_tests_and_targets(self):
+        libr3moe = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["libr3moe"]
+        self.assertEqual(libr3moe.test_targets, ("r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test"))
+        self.assertEqual(libr3moe.engine_targets, ("libr3moe", "libr3moe_gfx11"))
+
     def test_moe_remote_declares_its_offline_tests(self):
         moe_remote = components.load_all(paths.REPO_ROOT, engines.RADIANCE)["moe-remote"]
         self.assertEqual(moe_remote.test_targets, (
-            "r3_native_prequeue_contract_test", "r3_rank_launch_test", "r3_moe_mailbox_lifetime_test", "r3_moe_factory_bind_test", "r3_hook_identity_test", "r3_layer_map_wait_test", "r3_bootstrap_timing_test", "r3_helper_registration_test", "r3_hook_retire_test", "r3_generation_close_test", "r3_mailbox_trace_test", "r3_topology_v26_test", "r3_worker_topology_v26_test", "r3_v26_gpu_contract_test", "r3_moe_shm_test", "r3_moe_backend_test", "r3_worker_share_test", "r3_worker_heat_test", "r3_heat_source_test", "r3_policy_input_test", "r3_policy_live_test", "r3_policy_config_test", "r3_policy_driver_test", "r3_policy_effect_test", "r3_service_stats_test", "r3_policy_measure_test", "r3_policy_replay_test",
+            "r3_native_prequeue_contract_test", "r3_rank_launch_test", "r3_hook_identity_test", "r3_layer_map_wait_test", "r3_bootstrap_timing_test", "r3_helper_registration_test", "r3_hook_retire_test", "r3_generation_close_test", "r3_mailbox_trace_test", "r3_topology_v26_test", "r3_worker_topology_v26_test", "r3_v26_gpu_contract_test", "r3_moe_shm_test", "r3_moe_backend_test", "r3_worker_share_test", "r3_worker_heat_test", "r3_heat_source_test", "r3_policy_input_test", "r3_policy_live_test", "r3_policy_config_test", "r3_policy_driver_test", "r3_policy_effect_test", "r3_service_stats_test", "r3_policy_measure_test", "r3_policy_replay_test",
             "r3_moe_epoch_test", "r3_combine_f16_test", "r3_combine_pool_test",
             "r3_admission_ledger_test", "r3_mailbox_completion_test", "r3_owner_generation_test",
             "r3_f3_route_contract_test", "r3_f3_completion_contract_test", "r3_f3_ticket_contract_test", "r3_f3_cancel_contract_test",
@@ -139,7 +144,8 @@ class ComponentGateTests(unittest.TestCase):
                 home = tree / "radiance_home"
                 for directory in radiance_bump.PLUGIN_DIRS:
                     (home / directory).mkdir(parents=True, exist_ok=True)
-                for output in components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"].outputs:
+                loaded = components.load_all(paths.REPO_ROOT, "radiance")
+                for output in (*loaded["moe-remote"].outputs, *loaded["libr3moe"].outputs):
                     (home / output).parent.mkdir(parents=True, exist_ok=True)
                     (home / output).write_bytes(b"x")
                 (home / "kernels" / "libr4d.so").write_bytes(b"x")
@@ -150,15 +156,21 @@ class ComponentGateTests(unittest.TestCase):
         """A fake `ctest --show-only=json-v1`: the component's declared tests (unless withheld), moe-remote's two
         GPU tests labelled gpu, as its CMakeLists registers them, and any extra a test adds."""
         self.calls.append(["ctest-list", str(tree)])
-        name = tree.name if tree.parent.name == "components" else "moe-remote"
-        declared = runtime_bundle.components.load_all(paths.REPO_ROOT, "radiance")[name].test_targets
-        tests = {t: [] for t in declared if t not in self.unregistered}
-        if name == "moe-remote":
-            tests.update({"r3_route_compact_test": ["gpu"], "r3_ticket_replay_test": ["gpu"]})
-        tests.update(self.extra.get(name, {}))
-        if name == "moe-remote":
-            tests = {t: [*labels, "component-moe-remote"] for t, labels in tests.items()}
-        return tests
+        if tree.parent.name == "components":
+            name = tree.name
+            declared = runtime_bundle.components.load_all(paths.REPO_ROOT, "radiance")[name].test_targets
+            return {t: [] for t in declared if t not in self.unregistered} | self.extra.get(name, {})
+        # One engine tree holds the tests of every component with engine targets, each labelled with its own.
+        listed = {}
+        for name, component in runtime_bundle.components.load_all(paths.REPO_ROOT, "radiance").items():
+            if not component.engine_targets:
+                continue
+            tests = {t: [] for t in component.test_targets if t not in self.unregistered}
+            if name == "moe-remote":
+                tests.update({"r3_route_compact_test": ["gpu"], "r3_ticket_replay_test": ["gpu"]})
+            tests.update(self.extra.get(name, {}))
+            listed.update({t: [*labels, f"component-{name}"] for t, labels in tests.items()})
+        return listed
 
     def with_targets(self, component: str, targets: tuple[str, ...]):
         """Patch the loaded declaration of `component` to declare `targets`."""
@@ -370,18 +382,19 @@ class ComponentGateTests(unittest.TestCase):
         checks = self.checks()
         self.assertEqual(checks["components-build"].run(), [])
         self.assertEqual(checks["component-tests"].run(), [])
-        ctests = {Path(c[c.index("--test-dir") + 1]).name: c for c in self.calls if c[:2] == ["ctest", "--test-dir"]}
+        ctests = {c[c.index("--output-log") + 1]: c for c in self.calls if c[:2] == ["ctest", "--test-dir"] and "--output-log" in c}
+        build = self.work / "radiance-build"
+        logs = {name: str(runtime_bundle.component_test_log(build, name, in_engine_tree=bool(component.engine_targets)))
+                for name, component in components.load_all(paths.REPO_ROOT, "radiance").items()}
         for name, component in components.load_all(paths.REPO_ROOT, "radiance").items():
             if not component.test_targets:
-                self.assertNotIn(name, ctests)
+                self.assertNotIn(logs[name], ctests)
                 continue
-            call = ctests[runtime_bundle.component_build_dir(self.work / "radiance-build", name).name]
+            call = ctests[logs[name]]
             self.assertIn("--no-tests=error", call)
             self.assertEqual(call[call.index("-R") + 1], "^(" + "|".join(map(re.escape, component.test_targets)) + ")$")
-            self.assertEqual(call[call.index("--output-log") + 1],
-                             str(runtime_bundle.component_test_log(self.work / "radiance-build", name)))
         # the GPU-only tests are registered with CTest but never declared, so CI's card-free run never selects them
-        call = ctests["radiance-build"]
+        call = ctests[logs["moe-remote"]]
         moe = call[call.index("-R") + 1]
         self.assertNotIn("r3_route_compact_test", moe)
         self.assertNotIn("r3_ticket_replay_test", moe)
@@ -450,7 +463,7 @@ class ComponentGateTests(unittest.TestCase):
         self.failing = "ctest"
         failures = checks["component-tests"].run()
         self.assertTrue(failures)
-        self.assertTrue(all("the tests failed" in f and f.endswith("ctest-component-tests.log") for f in failures))
+        self.assertTrue(all("the tests failed" in f and re.search(r"ctest-component-tests(-[a-z0-9-]+)?\.log$", f) for f in failures))
 
     def test_component_test_failure_stops_the_bump_with_a_structured_code(self):
         self.failing = "ctest"

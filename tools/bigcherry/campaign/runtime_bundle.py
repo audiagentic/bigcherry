@@ -44,16 +44,17 @@ def _cache_value(tree: Path, name: str) -> str | None:
     return None
 
 
-def component_build_dir(build_dir: Path, name: str, source: Path | None = None) -> Path:
+def component_build_dir(build_dir: Path, name: str, source: Path | None = None, *,
+                        in_engine_tree: bool = False) -> Path:
     """Where ``build_runtime`` configures and builds component ``name`` from ``source`` (its CMakeLists directory).
 
-    The native moe-remote component shares the engine tree. Other components
+    A component with engine targets (component.toml ``[build] engine-targets``) shares the engine tree. Other components
     use a separate tree: a build dir is content-addressed, so every checkout with the same sources shares it. Its cache
     pins the source path it was first configured from and CMake refuses another. The plain ``components/<name>`` tree
     serves the first path (and any later run from it); a run from a different path gets its own
     ``components/<name>@<hash of the path>`` tree beside it. The existing tree is never reconfigured or removed: another
     run may be building in it. Without ``source`` the plain directory is returned."""
-    if name == "moe-remote":
+    if in_engine_tree:
         return build_dir
     plain = build_dir / "components" / name
     if source is None:
@@ -225,11 +226,11 @@ def build_runtime(
         install_development_files(build_dir, prefix, runner)
     serving_edition = _cache_value(build_dir, "BC_SERVING_CONTRACT_VERSION") if engine == engines.RADIANCE else None
     budget = component_scheduler.SERIAL
-    trees = {name: (build_dir if engine == engines.RADIANCE and name == "moe-remote"
-                    else component_build_dir(build_dir, name, component.root)) for name, component in declared.items()}
+    trees = {name: component_build_dir(build_dir, name, component.root, in_engine_tree=bool(component.engine_targets))
+             for name, component in declared.items()}
 
     def configure_component(name: str, component: components.Component) -> None:
-        if engine == engines.RADIANCE and name == "moe-remote":
+        if component.engine_targets:
             return   # registered in the engine graph: never configure a second core or consume an unrelated installed ABI package
         values = {"engine_source": str(source_root), "targets": ";".join(component.targets)}
         options = {key: value.format(**values) for key, value in component.configure}
@@ -248,9 +249,9 @@ def build_runtime(
 
     def build_component(name: str, component: components.Component) -> None:
         component_build = trees[name]
-        if engine == engines.RADIANCE and name == "moe-remote":
+        if component.engine_targets:
             # The engine tree's own targets (the engine graph), built here so the component's outputs exist.
-            runner(cmake_build_args(build_dir, targets=("r3_moe_worker", "libr3moe"), shared_jobs=budget.shared), source_root)
+            runner(cmake_build_args(build_dir, targets=component.engine_targets, shared_jobs=budget.shared), source_root)
             built[name] = component.content_digest()
             for output in component.outputs:
                 if not (home / output).is_file():
@@ -302,8 +303,10 @@ def build_runtime(
     return built
 
 
-def component_test_log(build_dir: Path, name: str, source: Path | None = None) -> Path:
+def component_test_log(build_dir: Path, name: str, source: Path | None = None, *, in_engine_tree: bool = False) -> Path:
     """Where ``run_component_tests`` writes component ``name``'s ctest log."""
+    if in_engine_tree:   # one tree holds several components' tests
+        return build_dir / f"ctest-component-tests-{name}.log"
     return component_build_dir(build_dir, name, source) / "ctest-component-tests.log"
 
 
@@ -336,8 +339,9 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
         if repeated:
             failures.append(f"{name}: test target(s) {', '.join(repeated)} declared more than once in component.toml")
             continue
-        tree = component_build_dir(build_dir, name, component.root)
-        log = component_test_log(build_dir, name, component.root)
+        in_engine = bool(component.engine_targets)
+        tree = component_build_dir(build_dir, name, component.root, in_engine_tree=in_engine)
+        log = component_test_log(build_dir, name, component.root, in_engine_tree=in_engine)
         build = cmake_build_args(tree, targets=tuple(declared))
         try:
             runner(build, source_root)
@@ -347,9 +351,9 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
             continue
         try:
             registered = lister(tree, source_root)
-            if engine == engines.RADIANCE and name == "moe-remote":
+            if in_engine:
                 registered = {test: labels for test, labels in registered.items()
-                              if "component-moe-remote" in labels}
+                              if f"component-{name}" in labels}
         except subprocess.CalledProcessError as exc:
             failures.append(f"{name}: listing the CTest tests in {tree} failed (exit {exc.returncode})")
             continue

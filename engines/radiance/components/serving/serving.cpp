@@ -165,7 +165,7 @@ const std::vector<Field>& schema_fields() {
         add("engine.port", "integer", 36080, "launcher PORT=36080", "policy",
             "startup-only", 1, 65535);
         add("engine.kernels", "string", nullptr,
-            "launcher engine plugin + libr3moe + libref; layout engine card", "discovered",
+            "launcher engine plugin + mailbox library + libref; layout engine card", "discovered",
             "startup-only", 0, 0, {}, true);
         add("engine.placement", "string", "expert_tiered",
             "launcher --placement expert_tiered", "policy", "startup-only",
@@ -426,6 +426,7 @@ Json parse_set(const std::string& key, const std::string& raw) {
 struct ArchInfo {
     std::vector<std::string> plugins;     // kernels/<plugin> in selection order, e.g. libr4d-bc.so then libr4d.so; the last is the card's own
     std::vector<std::string> formats;
+    std::string mailbox;                  // kernels/<mailbox>: loaded by an engine of this card when there are helpers
     uint64_t reserve_mib = 0;
     std::vector<std::string> roles;
 };
@@ -461,6 +462,7 @@ ArchInfo arch_info(const std::string& arch) {
     ArchInfo info;
     info.plugins = a.at("plugins").get<std::vector<std::string>>();
     info.formats = a.at("formats").get<std::vector<std::string>>();
+    info.mailbox = a.value("mailbox", std::string());
     info.reserve_mib = a.at("reserve-mib").get<uint64_t>();
     info.roles = a.at("roles").get<std::vector<std::string>>();
     return info;
@@ -1440,19 +1442,25 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
           "RSC01 memory/host KV projection", "memory.host_kv_mib");
     alias("engine.host_headroom_mib", value_at(values, "memory.host_reserve_mib"),
           "RSC03 memory/reserve projection: one reserve for the plan and the engine", "memory.host_reserve_mib");
-    // The engine architecture's plugin (archs.yaml), the mailbox plugin when helpers exist, then ref.
+    // The engine architecture's plugin (archs.yaml), each engine card's mailbox library when helpers exist, then ref.
     {
         // every engine group's plugins, in rank order and once each (a mixed world loads each architecture's libraries)
-        std::string stems, archs;
+        std::string stems, archs, mailboxes;
         std::set<std::string> have;
         for (const auto& [arch, count] : layout.engine_groups) {
             archs += (archs.empty() ? "" : "+") + arch;
-            for (const std::string& plugin : arch_info(arch).plugins) {
+            const ArchInfo info = arch_info(arch);
+            for (const std::string& plugin : info.plugins) {
                 const std::string stem = plugin.substr(0, plugin.rfind(".so"));
                 if (have.insert(stem).second) stems += (stems.empty() ? "" : ",") + stem;
             }
+            if (engine_only) continue;
+            if (info.mailbox.empty())
+                throw std::runtime_error("archs.yaml: " + arch + " has no mailbox library");
+            const std::string mailbox = info.mailbox.substr(0, info.mailbox.rfind(".so"));
+            if (have.insert(mailbox).second) mailboxes += "," + mailbox;
         }
-        const std::string required = stems + (engine_only ? "" : ",libr3moe") + ",libref";
+        const std::string required = stems + mailboxes + ",libref";
         if (native) {
             std::istringstream tokens(required);
             for (std::string kernel; std::getline(tokens, kernel, ',');)

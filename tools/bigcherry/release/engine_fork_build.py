@@ -94,8 +94,8 @@ def render(engine, components):
         order.add(name, *after)
     for name in order.static_order():
         item = components[name]
-        if name == "moe-remote":
-            lines.append('cmake --build "$out" --target r3_moe_worker libr3moe')
+        if item.get("build", {}).get("engine-targets"):
+            lines.append('cmake --build "$out" --target ' + " ".join(map(quote, item["build"]["engine-targets"])))
             for output in item["outputs"]:
                 lines.append('test -f "$out/$home/"' + _path(output))
             continue
