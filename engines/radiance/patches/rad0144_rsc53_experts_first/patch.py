@@ -139,13 +139,13 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
         if (bc_first.per_rank) {
             for (size_t i = 0; i < ranks_.size(); ++i) {
                 const int64_t kv = bc_kv_probes[i]->pool_mib_for_tokens(bc_first.tokens, bc_first.pool_mib[i]);
-                if (kv < 1) {
+                if (kv < 0) {
                     RAD_ERR("experts first: rank %d does not page %lld tokens in %lld MiB beside all its experts",
                             ranks_[i]->index, (long long)bc_first.tokens, (long long)bc_first.pool_mib[i]);
                     return RAD_E_NOMEM;
                 }
                 rank_cfg_[i].vram_weights_mib = bc_first.weights_mib[i];
-                rank_cfg_[i].vram_kv_mib      = kv;
+                rank_cfg_[i].vram_kv_mib      = std::max<int64_t>(kv, 1);   /* 0 would read as unset */
                 RAD_INFO("experts first: rank %d: weights %lld MiB (all experts, %s), KV %lld MiB, %lld tokens",
                          ranks_[i]->index, (long long)bc_first.weights_mib[i], humanb(wfs[i].experts).c_str(),
                          (long long)kv, (long long)bc_first.tokens);
