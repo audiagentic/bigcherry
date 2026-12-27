@@ -430,6 +430,8 @@ Rule for each: chosen by time over the steps the layout runs, one PR a unit, and
 
 Order 3. Do not hand small steps to libr3d's gated_had_quant_iq8r. Its chain flag is zero in 2.13. Only gate_had_quant_iq8r with separate operands chains. The packed gate/up row in libr3d-bc has chain 2.
 
+The full 128 × 128 IQ8R FFN up kernel uses 196 VGPRs and no scratch on gfx1100. Capping it at 192 spilled five registers. Splitting the weight reads spilled 17. Both trials stopped at assembly inspection.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -450,3 +452,4 @@ Order 3. Do not hand small steps to libr3d's gated_had_quant_iq8r. Its chain fla
 - 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T13:36:43.952080+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-26T13:42:21.791983+00:00 (updated-by): Updated: section:code_samples, section:notes
+- 2026-12-26T19:03:42.082669+00:00 (updated-by): Updated: section:notes
