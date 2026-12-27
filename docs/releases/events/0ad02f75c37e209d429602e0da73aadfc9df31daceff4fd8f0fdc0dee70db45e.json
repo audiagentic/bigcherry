@@ -1,0 +1,42 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_163044_remote-expert-helpers-keep-the_8629",
+  "files": [
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/reference/engines/radiance/models/features.md",
+    "engines/radiance/components/libr3moe/CMakeLists.txt",
+    "engines/radiance/components/libr3moe/moe_factory_bind_test.cpp",
+    "engines/radiance/components/moe-remote/ADMISSION.md",
+    "engines/radiance/components/moe-remote/README.md",
+    "engines/radiance/components/moe-remote/engine/abi/bc_moe_remote.h",
+    "engines/radiance/components/moe-remote/engine/arch/common/bc_moe_remote_block.h",
+    "engines/radiance/components/moe-remote/engine/bc_moe_remote_fakes.h",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote.cpp",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote_engine.h",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote_place.h",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "engines/radiance/patches/archive/rad0106_moe_route_observer/README.md",
+    "engines/radiance/patches/archive/rad0106_moe_route_observer/SUMMARY.md",
+    "engines/radiance/patches/archive/rad0106_moe_route_observer/evidence/promotion.json",
+    "engines/radiance/patches/archive/rad0106_moe_route_observer/patch.py",
+    "engines/radiance/patches/archive/rad0106_moe_route_observer/patch.toml",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md",
+    "engines/radiance/patches/rad0140_rsc61_xp_idle/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/lab/radiance/nck13_capture.py",
+    "tools/lab/radiance/qwen4-multigpu/check_whole_expert.py",
+    "tools/tests/patch/test_nck06_tp3.py",
+    "tools/tests/patch/test_radiance_patch_packages.py"
+  ],
+  "plan-item-ids": [
+    "RUM75"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move the remote MoE engine sources and test fakes into moe-remote, share the plugin ABI and retain the route observer and idle prefetch checks. Retire rad0106.",
+  "timestamp-utc": "2026-12-27T16:30:44.544354Z",
+  "user-summary-candidate": "Remote expert helpers keep their existing configuration and behavior. The engine and helper now share one interface definition."
+}

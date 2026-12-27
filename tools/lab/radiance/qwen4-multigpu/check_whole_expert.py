@@ -29,19 +29,17 @@ def main():
         (d / "qwen4exp_fp8.cpp").symlink_to(arch)
         # Use real engine remote-map logic instead of recording builder's remote stubs.
         fake = (source / "tests/arch_fakes.h").read_text()
-        first = 'extern "C" BcMoeRemoteGeneration* bc_moe_remote_lookup(int)'
-        last = 'const BcMoeRemoteExpert*) { return 0; }'
-        if fake.count(first) != 1 or fake.count(last) != 1:
-            raise ValueError("recording builder remote stub anchors changed")
-        a = fake.index(first)
-        b = fake.index(last, a) + len(last)
-        (d / "arch_fakes.h").write_text(fake[:a] + fake[b:])
+        remote = REPO / "engines/radiance/components/moe-remote/engine"
+        include = '#include "bc_moe_remote_fakes.h"'
+        if fake.count(include) != 1:
+            raise ValueError("recording builder remote stub anchor changed")
+        (d / "arch_fakes.h").write_text(fake.replace(include, '#include "bc_moe_remote.h"'))
         binary = d / "contract"
-        includes = (d, source / "abi", source / "tests", source / "kernelcommon", EVIDENCE)
+        includes = (d, arch.parent, remote / "abi", remote / "arch/common", source / "arch/common", source / "abi", source / "tests", source / "kernelcommon", EVIDENCE)
         subprocess.run([args.cxx, "-std=c++17", "-O0",
                         *[f"-I{x}" for x in includes],
                         str(HERE / "whole_expert_contract.cpp"),
-                        str(source / "core/place/bc_moe_remote.cpp"),
+                        str(remote / "core/place/bc_moe_remote.cpp"),
                         "-DBC_MOE_REMOTE_DIAG", "-ldl", "-pthread",
                         "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

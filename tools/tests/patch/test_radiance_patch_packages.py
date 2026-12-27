@@ -93,7 +93,7 @@ def fixture() -> Path:
 # rad0001 is superseded by radiance 1.7.0 (Engine::~Engine drains the mover stream itself) and is not applied.
 RAD0002 = "rad0002_moe_remote_handoff"
 RAD0004 = "rad0004_moe_remote_diagnostics"
-RAD0106 = "rad0106_moe_route_observer"
+REMOTE = REPO / "engines/radiance/components/moe-remote/engine"
 RAD0070 = "rad0070_managed_native_entry"
 RAD0011 = "rad0011_plan_memory"
 
@@ -294,9 +294,9 @@ class TestRadiancePatchPackages(unittest.TestCase):
         (gen / "issue_line.inc").write_text(issue.group(0) + "\n", encoding="utf-8")
         binary = gen / "test"
         compiled = subprocess.run(
-            [compiler, "-std=c++17", "-I", str(gen), "-I", str(root / "abi"), "-I", str(root / "core/place"),
+            [compiler, "-std=c++17", "-I", str(gen), "-I", str(REMOTE / "abi"), "-I", str(root / "abi"), "-I", str(REMOTE / "core/place"), "-I", str(root / "core/place"),
              str(REPO / "engines/radiance/tests/encoder_pass_ticket_test.cpp"),
-             str(root / "core/place/bc_moe_remote.cpp"), "-ldl", "-pthread", "-o", str(binary)],
+             str(REMOTE / "core/place/bc_moe_remote.cpp"), "-ldl", "-pthread", "-o", str(binary)],
             capture_output=True, text=True, check=False)
         self.assertEqual(compiled.returncode, 0, compiled.stderr)
         return subprocess.run([str(binary)], capture_output=True, text=True, timeout=30, check=False)
@@ -326,7 +326,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             temp.cleanup()
 
     def test_rad0002_core_edits_are_thin_calls_into_the_extension_point(self):
-        """Policy lives in rad0002's own files and the plugin: every added code line in an upstream file calls the
+        """Policy lives in the moe-remote component and the plugin: every added code line in an upstream file calls the
         extension point, including the preplaced filter."""
         temp, root = self._tree()
         try:
@@ -338,7 +338,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
             self.assertEqual(sum(core_edits.values()), 45)
-            self.assertEqual(sum(1 for p in patches if p.create), 5)
+            self.assertFalse(any(p.create for p in patches))
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
                 added = self._added_lines(
@@ -379,7 +379,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
         temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
-            block = (root / "arch/common/bc_moe_remote_block.h").read_text()
+            block = (REMOTE / "arch/common/bc_moe_remote_block.h").read_text()
             hc = (root / "arch/common/rad_block_hc.h").read_text()
             pred = re.search(r"inline bool bc_moe_remote_hc_open\([^}]+?\}", block)
             takes = re.search(r"    bool takes_ar\(int64_t T\) const \{[^\n]+\}", hc)
@@ -462,7 +462,7 @@ int main() {
                 hc,
             )
             self.assertIn("bool bc_remote_layer = true;", hc)
-            block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
+            block = (REMOTE / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_top_k > 0 && bc_remote_layer && bc_moe_remote_wanted", block)
             mtp = (root / "arch/qwen4exp_fp8/rad_block_mtp_hc.h").read_text(encoding="utf-8")
             self.assertIn("gs.bc_remote_layer = mlp.bc_remote.publish != 0;", mtp)
@@ -480,8 +480,8 @@ int main() {
                 bringup.index("if ((w.tier == Tier::Mapped && (!direct || !e)) ||"),
             )
 
-            abi = (root / "abi/bc_moe_remote.h").read_text(encoding="utf-8")
-            core = (root / "core/place/bc_moe_remote.cpp").read_text(encoding="utf-8")
+            abi = (REMOTE / "abi/bc_moe_remote.h").read_text(encoding="utf-8")
+            core = (REMOTE / "core/place/bc_moe_remote.cpp").read_text(encoding="utf-8")
             for symbol in ("bc_moe_remote_open", "bc_moe_remote_close", "bc_moe_remote_lookup", "bc_moe_remote_wanted", "bc_moe_remote_wanted_upto",
                            "bc_moe_remote_layer_map", "bc_moe_remote_skip_unit", "bc_moe_remote_shadow",
                            "bc_moe_remote_mask_only", "bc_moe_remote_diag_build"):
@@ -495,13 +495,13 @@ int main() {
             self.assertIn("g->skip_owned == 0", core)
             self.assertIn("bc_serving_remote_settings", core)
             # Every mailbox op the engine declares carries its generation's owner serial; init binds to it.
-            self.assertEqual((PACKAGES / RAD0002 / "patch.py").read_text().count('RAD_INT("owner", bc_moe_remote_owner('), 3)
+            self.assertEqual(block.count('RAD_INT("owner", bc_moe_remote_owner('), 4)
             # A hard dependency, not an optional reader: no weak symbol, and the package declares rad0070.
             self.assertNotIn("__attribute__((weak))", core)
             self.assertNotIn("if (bc_serving_remote_settings)", core)
             self.assertIn("rad0070_managed_native_entry", (PACKAGES / RAD0002 / "patch.toml").read_text())
             self.assertNotIn("std::getenv(", core)
-            block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
+            block = (REMOTE / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             self.assertIn("moe_mailbox_publish", block)
             # RUM38: IQ8R and IQR experts read the engine's rotated int8 pair, so both publish it, not the E4M3 materialization
             self.assertIn("const bool native_i8 = (c.expert_i8 || c.expert_iqr) && c.expert_rot;", block)
@@ -598,8 +598,8 @@ int main(int argc, char** argv) {
             with tempfile.TemporaryDirectory() as build:
                 exe = Path(build) / "policy_gate"
                 compiled = subprocess.run(["c++", "-std=c++17", "-x", "c++",
-                    "-", str(root / "core/place/bc_moe_remote.cpp"), "-o", str(exe), "-I", str(gate_header),
-                    "-I", str(root / "abi"), "-ldl", "-pthread"],
+                    "-", str(REMOTE / "core/place/bc_moe_remote.cpp"), "-o", str(exe), "-I", str(gate_header),
+                    "-I", str(REMOTE / "abi"), "-I", str(root / "abi"), "-ldl", "-pthread"],
                     input=program, text=True, capture_output=True, check=False)
                 self.assertEqual(compiled.returncode, 0, compiled.stderr)
                 for lo, hi, allowed in (("1", "0", "0"), ("1", "64", "1")):
@@ -617,7 +617,7 @@ int main(int argc, char** argv) {
         temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
-            block = (root / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
+            block = (REMOTE / "arch/common/bc_moe_remote_block.h").read_text(encoding="utf-8")
             free = block[block.index("inline int64_t bc_moe_remote_fuse_rows("):block.index("struct BcMoeRemote {")]
             self.assertIn("if (refuses(m, T)) {\n            rad_step_fail(c_,", block)
             self.assertLess(block.index("if (refuses(m, T)) {"), block.index("if (fused(m, T)) {"))
@@ -739,8 +739,8 @@ int main() {
             source = REPO / "engines/radiance/tests/admission_bridge_test.cpp"
             compiled = subprocess.run(
                 [compiler, "-std=c++17", "-I", str(root / "card-free"),
-                 "-I", str(root / "abi"), "-I", str(root / "core/place"),
-                 str(source), str(root / "core/place/bc_moe_remote.cpp"), "-ldl", "-pthread", "-o", str(binary)],
+                 "-I", str(REMOTE / "abi"), "-I", str(root / "abi"), "-I", str(REMOTE / "core/place"), "-I", str(root / "core/place"),
+                 str(source), str(REMOTE / "core/place/bc_moe_remote.cpp"), "-ldl", "-pthread", "-o", str(binary)],
                 capture_output=True, text=True,
             check=False)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
@@ -761,15 +761,15 @@ int main() {
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             binary = root / "generation-test"
             compiled = subprocess.run(
-                [compiler, "-std=c++17", "-O1", "-pthread", "-I", str(root / "abi"),
+                [compiler, "-std=c++17", "-O1", "-pthread", "-I", str(REMOTE / "abi"), "-I", str(root / "abi"),
                  str(REPO / "engines/radiance/tests/moe_remote_generation_test.cpp"),
-                 str(root / "core/place/bc_moe_remote.cpp"), "-ldl", "-o", str(binary)],
+                 str(REMOTE / "core/place/bc_moe_remote.cpp"), "-ldl", "-o", str(binary)],
                 capture_output=True, text=True, check=False)
             self.assertEqual(compiled.returncode, 0, compiled.stderr)
             result = subprocess.run([str(binary)], capture_output=True, text=True, timeout=60, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             # none of the process-global registry state the generation replaced
-            core = (root / "core/place/bc_moe_remote.cpp").read_text(encoding="utf-8")
+            core = (REMOTE / "core/place/bc_moe_remote.cpp").read_text(encoding="utf-8")
             for gone in ("g_plugin", "g_mu", "g_layer_maps", "g_burst_active", "thread_local", "bc_moe_remote_register"):
                 self.assertNotIn(gone, core)
             # clean stop never interrupts; only the fault paths call the generation's fault wake
@@ -780,38 +780,6 @@ int main() {
             self.assertNotIn("bc_remote_admission_.shutdown()", engine)
             for text in ("core/runtime/ctx.cpp", "core/engine.cpp"):
                 self.assertNotIn("bc_moe_remote_current_ticket", (root / text).read_text(encoding="utf-8"))
-        finally:
-            temp.cleanup()
-
-    def test_plugin_registration_struct_matches_the_engine_abi(self):
-        """libr3moe mirrors BcMoeRemotePlugin (it builds against an unpatched tree); the two must not drift."""
-        temp, root = self._tree()
-        try:
-            self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
-            self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0106)), root)))
-            abi = (root / "abi/bc_moe_remote.h").read_text(encoding="utf-8")
-            hook = (REPO / "engines/radiance/components/moe-remote/moe_remote_hook.cpp").read_text(encoding="utf-8")
-
-            def fields(text: str, opener: str) -> list[str]:
-                body = text.split(opener, 1)[1].split("}", 1)[0]
-                body = re.sub(r"/\*.*?\*/", "", body, flags=re.DOTALL)
-                body = body.replace("struct BcMoeRemoteTicket", "StepTicket")
-                return [re.sub(r"\s+", " ", f.strip()) for f in body.split(";") if f.strip()]
-
-            self.assertEqual(
-                fields(abi, "typedef struct BcMoeRemotePlugin {"),
-                fields(hook, "struct EnginePlugin {"),
-            )
-            self.assertEqual(
-                fields(abi, "typedef struct BcMoeRemoteOpenArgs {"),
-                fields(hook, "struct EngineOpenArgs {"),
-            )
-            # The factory the engine finds on the plugin's own handle, and the typed refusals the plugin returns.
-            symbol = re.search(r'#define BC_MOE_REMOTE_OPEN_SYMBOL "([a-z_0-9]+)"', abi).group(1)
-            self.assertIn(f'extern "C" int {symbol}(const EngineOpenArgs* args, EnginePlugin* out)', hook)
-            for name, mirrored in (("BC_MOE_REMOTE_REFUSED", "kOpenRefused"), ("BC_MOE_REMOTE_BUSY", "kOpenBusy")):
-                value = re.search(rf"{name} = (-\d+)", abi).group(1)
-                self.assertIn(f"constexpr int {mirrored} = {value};", hook)
         finally:
             temp.cleanup()
 
@@ -847,8 +815,8 @@ int main() {
         self.assertIn('gate = gate_sigmoid ? 1.0f / (1.0f + __expf(-v)) : v;', ops)
         self.assertIn('if (mask_only && m && local_index[slot] >= 0) __builtin_trap();', ops)
         self.assertIn('hipMemsetAsync(d->mask_ref, 0', ops)
-        self.assertIn('extern "C" int bc_moe_remote_plugin_open(const EngineOpenArgs* args, EnginePlugin* out)', hook)
-        self.assertIn("*out = EnginePlugin{sizeof(EnginePlugin), h, cb_close, cb_layer_map, cb_owns_expert, cb_burst, cb_before_pass, cb_admit,", hook)
+        self.assertIn('extern "C" int bc_moe_remote_plugin_open(const BcMoeRemoteOpenArgs* args, BcMoeRemotePlugin* out)', hook)
+        self.assertIn("*out = BcMoeRemotePlugin{sizeof(BcMoeRemotePlugin), h, cb_close, cb_layer_map, cb_owns_expert, cb_burst, cb_before_pass, cb_admit,", hook)
         self.assertNotIn("bc_moe_remote_register", hook)
         self.assertNotIn("HookLifetime", hook)
         self.assertIn("void cb_fault(void* self)", hook)

@@ -94,6 +94,9 @@ def instrument(source, out):
     moe = out / "arch/rad_block_moe_q.h"
     moe.parent.mkdir()
     shutil.copyfile(source / "arch/common/rad_block_moe_q.h", moe)
+    remote = Path(__file__).resolve().parents[3] / "engines/radiance/components/moe-remote/engine"
+    for header in ("abi/bc_moe_remote.h", "arch/common/bc_moe_remote_block.h"):
+        shutil.copyfile(remote / header, moe.parent / Path(header).name)
     main = model / "mistrallarge5.cpp"
     anchor = "#include <arch/rad_linear.h>"
     change(main, anchor, anchor + HOOK)

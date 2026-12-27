@@ -10,6 +10,8 @@ when one leaves the card it goes on where it was.
 Layers passed that way count toward its rest like predictions of which nothing was used, so the rest comes when it did before. Its queue parks a barrier at every routed layer, which slows a compute
 queue that shares its pipe: on qwen4-r9700-iq4r a start was 53 % slower in its first prompts with nothing to fetch (RSC61). Replies do not change.
 
+The [remote engine helpers](../../components/moe-remote/engine/core/place/) now carry the remote prefetch checks. This patch maintains the upstream integration.
+
 ## Outcome
 
 On `qwen4-r9700-iq4r` with the RAM cache on: no slow start in 8 starts, and 4 and 8 client step times match the release at equal drafts (-1.30 to +0.50 %). The pooled rule as first written was missed when load starts at 4 clients. Records: `docs/planning/completed/run-serving-configuration/RSC61.md`.
