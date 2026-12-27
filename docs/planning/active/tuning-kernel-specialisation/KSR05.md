@@ -27,10 +27,26 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 - [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [ ] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
-- [ ] **5. From KSR06**: the W4 launch header and the row contract move from libr2d-bc to kernel-shared, and the exported helper settings function goes. After KSR08 PR 4.
+- [ ] **5. From KSR06**
+  - [x] Move the W4 launch and row contract into kernel-shared (#3943).
+  - [ ] Replace the exported helper settings interface after reviewing every reader and proving the replacement on the selected rows.
 - [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
+
+### Step 5a. Shared W4 launch and host contract
+
+Move the launch header and the contract header and implementation together into kernel-shared/w4. Keep their names, namespace and per-card band decisions. Each plugin includes the shared launch header and compiles the host contract once, in its original link position. The helper settings export stays for a separate review.
+
+```text
+for each of gfx1030, gfx1100, gfx1201:
+    build base and candidate from the same composed source
+    compare HIP commands, exports, all indexed row fields and device code
+    run the built plugin checks in both trees
+stop on any difference
+```
+
+Update the driver, source checks, build inputs and boundary guard. Remove the four W4 cross-library exceptions. Leave HIP source paths unchanged to preserve compilation unit IDs.
 
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
 
@@ -292,3 +308,5 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T13:28:07.831194+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-27T15:51:25.669088+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T16:14:50.828347+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-27T17:20:07.758394+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T17:25:33.835032+00:00 (updated-by): Updated: section:steps
