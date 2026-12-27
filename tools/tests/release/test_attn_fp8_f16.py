@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -62,14 +63,14 @@ class Specialisation(unittest.TestCase):
         self.assertNotIn("#define", text)
 
     def test_wrapper_order_and_include_dir(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         line = next(l for l in cm.splitlines() if l.startswith("file(GENERATE OUTPUT ${attn_wrapper}"))
         order = [line.index(x) for x in ("bc_attn_native.h", "bc_attn_fp8_f16.h", "r4d_attn_paged_h256_gqa6.hip")]
         self.assertEqual(order, sorted(order))
         self.assertRegex(cm, r"INCLUDES\s+\$\{r3d\} \$\{r4d\} \$\{CMAKE_CURRENT_BINARY_DIR\}")
 
     def test_configure_guards_exist(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         for needle in ("r4d_attn_prefill_h256_gqa6.hip r4d_attn_decode_h256_gqa6.hip", "no longer includes r4d_dt16.h", "no longer defines template fp8x8_to_16x4w", "no longer calls fp8x8_to_16x4w<D>"):
             self.assertIn(needle, cm)
 
@@ -136,8 +137,8 @@ class Specialisation(unittest.TestCase):
 
 
 def guard_script():
-    """The configure-time guard block of CMakeLists.txt, runnable with cmake -P against a directory standing in for ${r4d}."""
-    cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+    """The configure-time guard block of attention/units.cmake, runnable with cmake -P against a directory standing in for ${r4d}."""
+    cm = component_build_text(BC)
     a = cm.index("# The E4M3 conversion specialisation")
     b = cm.index("set(attn_wrapper")
     return cm[a:b]

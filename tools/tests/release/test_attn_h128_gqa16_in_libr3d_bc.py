@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -57,7 +58,7 @@ class Gqa16Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "attn_h128_gqa16_rows.cpp"
+        cls.path = BC / "attention/attn_h128_gqa16_rows.cpp"
 
     def rows_as_registered(self):
         """libr4d's descriptors: this table deviates from them in the _bc suffix of the names and the kernels of OWN_KERNELS."""
@@ -71,7 +72,7 @@ class Gqa16Rows(unittest.TestCase):
     def test_tunable_table_matches_libr4d(self):
         got = owned_tunables(BC / "attn_tunables.h")
         self.assertEqual(got, self.fx["tunables"])
-        for table in ("attn_h128_gqa16_rows.cpp", "attn_decode_rows.cpp"):
+        for table in ("attention/attn_h128_gqa16_rows.cpp", "attention/attn_decode_rows.cpp"):
             self.assertEqual((BC / table).read_text(encoding="utf-8").count('#include "attn_tunables.h"'), 1, table)
             self.assertNotIn("kSplits", (BC / table).read_text(encoding="utf-8").replace("attn_tunables.h", ""), table)
         self.assertTrue(all(t["count_matches"] for t in got))
@@ -183,7 +184,7 @@ class Gqa16Rows(unittest.TestCase):
                     self.assertEqual(len(matches), causal, (shape, matches))
 
     def test_xtx_wrappers_and_independent_window_rewrites(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_h128_gqa16.hip\\"'), 1)
         self.assertEqual(cm.count('#include \\"../r4d-src/r4d_attn_paged_window.hip\\"'), 1)
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa16*")), [])

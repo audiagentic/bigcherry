@@ -23,7 +23,7 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
-- [ ] **1. Family folders in libr3d-bc.** dense is on main (#3918); residual is in review (#3921); then attention, kv, vision and moe. One pull request each, unchanged kernels. codex-nck13.
+- [ ] **1. Family folders in libr3d-bc.** Dense (#3918) and residual (#3921) are on main. Attention follows in #3924. KV and vision share one PR with separate commits. Move MoE last, after KSR08. Preserve kernel code throughout. codex-nck13.
 - [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [ ] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
@@ -105,7 +105,7 @@ The number says who gets a free branch, card or reviewer first. Items that do no
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
-6. Family folders in libr3d-bc: codex-nck13, one PR per family, same units and flags, device code identical. Native units (GLM11) go on beside it.
+6. Family folders in libr3d-bc: codex-nck13, one PR per family except for the paired KV and vision commits, same units and flags, device code identical. Native units (GLM11) go on beside it.
 7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.
 
 ### What closes, and what cannot yet
@@ -289,3 +289,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T11:05:59.570597+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T11:11:33.274057+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T12:09:10.325907+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T13:28:07.831194+00:00 (updated-by): Updated: section:steps, section:detailed_solution

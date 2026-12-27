@@ -42,7 +42,7 @@ selects (`docs/evidence/2026-12-08-rcs29-helper-rows`); the library exports its 
 
 `had_quant_act_fp8_bc` (`wfmt_rows.cpp`) is the Hadamard-rotated E4M3 quantiser the gfx1100 MoE helper selects (libr4d's descriptor, unit `r4d_quant_act_fp8`; `docs/evidence/2026-12-08-rcs29-wfmt-rows`). The MXFP4 GEMM rows, `quant_act_fp8_bc` and `rmsnorm_had_quant_i8g_bc` left with the 27B q4bc, q6 and q6bc configurations (RUM42; restore point: tag `archive/rum42-27b-mxfp4-configs-20261213`).
 
-The five `attn_prefill_h256_gqa6_*_bc` rows (`attn_prefill_rows.cpp`: E4M3, the opt-in qk8/pv8 forms and bf16) are the paged-prefill attention rows of libr4d's unit
+The five `attn_prefill_h256_gqa6_*_bc` rows (`attention/attn_prefill_rows.cpp`: E4M3, the opt-in qk8/pv8 forms and bf16) are the paged-prefill attention rows of libr4d's unit
 `r4d_attn_paged_h256_gqa6` (built in `units/attn.hip`). The unit is libr4d's text with rad0051's gfx11 native implementation
 (`BC_LIBR3_NATIVE`, `O_R3NATIVE`, both defined in `shim/bc_attn_native.h`, owner rad0051; the r3_-named helpers those headers call are
 `shim/bc_gfx11_attn.h`), plus the launch-site blocks of `native/r4d_attn_paged_h256_gqa6.hip.rw`: the native or the original instantiation is chosen
@@ -62,7 +62,7 @@ the engine reference across representative N/K, split_n and TP ranks;
 then validate cold/warm latency, throughput and mixed decode/prefill.
 Until then this row must not be reported as engine-qualified.
 
-The seven rows of `attn_decode_rows.cpp` retain gqa-6 page-16 prefill/decode, gqa-6 and gqa-4 E4M3 decode, gqa-6 and gqa-4 bf16 decode and windowed gqa-8 int8 decode. The shared scratch dispatcher still references all four geometry units, so their wrappers remain linked.
+The seven rows of `attention/attn_decode_rows.cpp` retain gqa-6 page-16 prefill/decode, gqa-6 and gqa-4 E4M3 decode, gqa-6 and gqa-4 bf16 decode and windowed gqa-8 int8 decode. The shared scratch dispatcher still references all four geometry units, so their wrappers remain linked.
 
 RUM32 D3-2b retires the rows no shipped graph or helper reaches; see `docs/design/radiance-libr3-row-disposition.md` for the exact list and restore point.
 
