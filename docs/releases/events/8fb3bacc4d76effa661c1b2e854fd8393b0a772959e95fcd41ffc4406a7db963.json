@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_162419_the-start-line-is-on-bc-serve_6760",
+  "files": [
+    "engines/radiance/components/serving/start_rates.h",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC63 step 3 review fixes: a reused shared n-gram table shows its time only; the line goes to bc-serve's stderr (owner.log with `bc-serve start`), not necessarily serve.log.",
+  "timestamp-utc": "2026-12-27T16:24:19.950334Z",
+  "user-summary-candidate": "The start line is on bc-serve's stderr (owner.log in the run directory for `bc-serve start`)."
+}

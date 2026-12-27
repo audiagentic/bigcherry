@@ -3638,7 +3638,7 @@ static void test_start_rates() {
           "start 20.0 s; table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 8.0 s (2.69 GB/s)");
     check(start_rates("I placement: n-gram table in pinned memory the cards read, 1.00 GiB in shared file /x in y, "
                       "reused (probes match) in 0.5 s\n", {"bootstrap_stage_timing {broken"}, 9.0),
-          "start 9.0 s; table 1.1 GB in 0.5 s (2.15 GB/s); rest 8.5 s");
+          "start 9.0 s; table reused (0.5 s); rest 8.5 s");
     check(start_rates("I server: listening\n", {"no timing line"}, 9.0), "");
 }
 

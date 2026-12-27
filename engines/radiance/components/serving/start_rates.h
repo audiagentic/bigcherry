@@ -41,7 +41,7 @@ inline StartStage engine_stage(const std::string& log, const std::regex& line) {
     std::istringstream lines(log);
     for (std::string text; std::getline(lines, text);) {
         std::smatch found;
-        if (!std::regex_search(text, found, line)) continue;
+        if (!std::regex_search(text, found, line) || text.find("reused (probes match)") != std::string::npos) continue;
         const std::string unit = found[2];
         const double scale = unit == "GiB" ? 1024.0 * 1024 * 1024 : unit == "MiB" ? 1024.0 * 1024 : unit == "KiB" ? 1024.0 : 1.0;
         const double bytes = std::stod(found[1]) * scale;
@@ -50,6 +50,18 @@ inline StartStage engine_stage(const std::string& log, const std::regex& line) {
         sum.seconds += std::stod(found[3]);
     }
     return sum;
+}
+
+/* A shared table another engine filled is only probed, not copied: its seconds, with no bytes or rate. Negative: none. */
+inline double reused_table_seconds(const std::string& engine_log) {
+    static const std::regex line(R"(placement: n-gram table .*reused \(probes match\) in ([0-9.]+) s)");
+    double seconds = -1;
+    std::istringstream lines(engine_log);
+    for (std::string text; std::getline(lines, text);) {
+        std::smatch found;
+        if (std::regex_search(text, found, line)) seconds = std::max(seconds, 0.0) + std::stod(found[1]);
+    }
+    return seconds;
 }
 
 inline std::string start_rates(const std::string& engine_log, const std::vector<std::string>& helper_logs, double total_s) {
@@ -70,13 +82,19 @@ inline std::string start_rates(const std::string& engine_log, const std::vector<
         slowest = std::max(slowest, s.seconds);   // they load at once
     }
     const StartStage t = engine_stage(engine_log, table), w = engine_stage(engine_log, weights);
-    if (helpers.empty() && t.bytes <= 0 && w.bytes <= 0) return {};
+    const double reused = reused_table_seconds(engine_log);
+    if (helpers.empty() && t.bytes <= 0 && w.bytes <= 0 && reused < 0) return {};
     char total[48];
     std::snprintf(total, sizeof total, "start %.1f s", total_s);
     std::string line = total + helpers;
     if (t.bytes > 0) line += "; table " + say(t);
+    if (reused >= 0) {
+        char text[48];
+        std::snprintf(text, sizeof text, "; table reused (%.1f s)", reused);
+        line += text;
+    }
     if (w.bytes > 0) line += "; weights " + say(w);
-    const double rest = total_s - slowest - t.seconds - w.seconds;
+    const double rest = total_s - slowest - t.seconds - std::max(reused, 0.0) - w.seconds;
     if (rest >= 0) {   // negative means stages overlapped: then there is no remainder to state
         char text[32];
         std::snprintf(text, sizeof text, "; rest %.1f s", rest);

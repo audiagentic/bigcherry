@@ -66,9 +66,12 @@ file offline with `bc-serve explain --native-config /path/to/config.yaml`.
 
 ## Start, inspect and stop
 
-Once a start has answered its canary, `serve.log` has one line with what each stage read and how fast, for example
+Once a start has answered its canary, `bc-serve` writes one line to stderr with what each stage read and how fast. With
+`bc-serve start` it is in `owner.log` in the run directory; with `serve` it is on the terminal, or wherever stderr was sent.
+For example
 `bc-serve: start 55.6 s; helpers 22.8 GB in 29.2 s (0.78 GB/s); table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 7.7 s (2.79 GB/s); rest 4.1 s`.
-A helper's time is its whole expert load and helpers load at once. A stage the start did not run is left out. A low rate
+A helper's time is its whole expert load and helpers load at once. A stage the start did not run is left out, and a shared n-gram table
+that was reused shows only its time (`table reused (0.5 s)`), since it is probed, not copied. A low rate
 points at the drive (cold page cache) or the card's link; `rest` is planning, measuring and engine set-up.
 
 Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `bin/radiance` and runtime home unless overridden; a release carries no layout, so set `BIGCHERRY_CONFIGS` to the layouts folders (or pass `--configs`); it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):

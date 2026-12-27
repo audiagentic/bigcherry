@@ -31,7 +31,7 @@ Proven: the order of the stages, their times, one read at a time in the helpers.
 
 1. [x] Helper: read the experts of a layer in file order with several direct reads in flight, one layer ahead of the upload. Component moe-remote.
 2. [x] Engine: the n-gram copy reads the container directly, as the weight load already does. One patch to `table_copy_fill`.
-3. [ ] One start line that gives the rate of each stage, so a slow start names its cause.
+3. [x] One start line that gives the rate of each stage, so a slow start names its cause.
 4. [x] Card starts, below. Also report step 2 upstream if it wins; the owner approves and posts.
 
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
