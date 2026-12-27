@@ -45,6 +45,21 @@ compare all exported names, ordered registration fields and device functions
 
 Stop if any field, symbol or kernel differs, or if the cleanup callback cannot run. Check the built XTX plugin without starting a model. In a separate change test redundant compatibility includes against the same baseline. Before native replacements, inventory the remaining units by row and layout. Leave the prefetch shadow decision with KSR05 step 3 and the IQ8R timing work with GLM16.
 
+### XTX compatibility includes
+
+Use each built translation unit's compiler flags and pinned inputs. Preprocess and compile the device side after omitting candidate headers, then compare the linked library with the same source and flags before the change. A syntax check alone misses unsupported gfx12 builtins. Keep a provider when it supplies a required builtin, type or specialization. Compile unmodified files directly where no include remains. Keep source order, flags and launch hooks unchanged.
+
+```text
+for each gfx1100 unit with compatibility headers:
+    remove direct includes that have no consumer or already come from a required header
+    compile for the actual target and restore any provider required by lowering
+compare device functions by name, ordered row fields and dynamic exports
+on any changed function, retain that unit's original includes and compare again
+remove only the matching boundary entries and run the built XTX checks
+```
+
+This is a build cleanup. Changes to selection, arithmetic or native implementations need separate review and measurement.
+
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
 Regenerate the list from actual build units including dense/units.cmake and the new exchange library. The boundary guard counts include edges, not reachable kernels. Separate helper settings (KSR08), exchange protocol (KSR13) and device compatibility operations. Map each remaining wrapper to its card, selected rows and production or test users before removal. Prioritize dead wrappers and exact existing native equivalents. Record the restore commit, compare chain, scratch and device code, remove only unused headers and reduce the guard counts in the same PR. A changed kernel needs a focused byte and timing comparison on its affected shapes. Move IQ8R 17–64 and junction speed work to GLM16. No new broad profiling.
@@ -568,4 +583,5 @@ Next, when a branch place is free: a rule on M, N, K and alignment, tested on sh
 - 2026-12-26T14:34:10.687260+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T16:19:34.776764+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T19:08:56.463431+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T19:47:06.196609+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps

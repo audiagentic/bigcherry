@@ -1,0 +1,26 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_195112_simplified-the-xtx-library-bui_4541",
+  "files": [
+    "docs/planning/active/run-glimmer-tp3/GLM11.md",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/README.md",
+    "engines/radiance/components/libr3d-bc/attention/units.cmake",
+    "engines/radiance/components/libr3d-bc/dense/dense_gdn_rows.cpp",
+    "engines/radiance/components/libr3d-bc/dense/units.cmake",
+    "engines/radiance/components/libr3d-bc/had_quant_act_fp8.hip",
+    "engines/radiance/components/libr3d-bc/kv/kv_store_rows.cpp",
+    "engines/radiance/components/libr3d-bc/kv/units.cmake",
+    "engines/radiance/components/libr3d-bc/moe/units.cmake",
+    "engines/radiance/components/libr3d-bc/vision/quant_vit_rows.cpp",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_kv_store_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove redundant gfx11 headers from libr3d-bc and compile three upstream HIP files directly. All 8,029 GPU functions and 78 ordered rows match.",
+  "timestamp-utc": "2026-12-27T19:51:12.588946Z",
+  "user-summary-candidate": "Simplified the XTX library build without changing the kernels it runs."
+}
