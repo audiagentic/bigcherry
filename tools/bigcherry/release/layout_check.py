@@ -22,11 +22,18 @@ from pathlib import Path
 
 READ = "bc-serve: KFD topology missing"
 MIN_RELEASE = re.compile(r"^x-bigcherry:[^\n]*\n(?:(?:[ \t#][^\n]*)?\n)*?  min-release:[ \t]*[\"']?(\d+\.\d+\.\d+)", re.M)
+HEAT = re.compile(r"@layouts/heat/([^\s\"',}\]]+)")
 
 
 def min_release(text: str) -> str | None:
     found = MIN_RELEASE.search(text)
     return found.group(1) if found else None
+
+
+def missing_heat(text: str, layouts: Path) -> list[str]:
+    """The heat files the layout names that ``layouts``/heat does not hold; detection stops before explain reads them."""
+    named = {name for line in text.splitlines() for name in HEAT.findall(line.split("#", 1)[0])}
+    return sorted(name for name in named if not (layouts / "heat" / name).is_file())
 
 
 def version(text: str) -> tuple[int, ...]:
@@ -48,7 +55,9 @@ def check(release_root: Path, layouts: Path, release_version: str | None, produc
     with tempfile.TemporaryDirectory(prefix="layout-check-") as empty:
         for path in files:
             label = f"{path.parent.name}/{path.stem}"
-            need = min_release(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            failures.extend(f"{label}: heat file {name} is not in {layouts.name}/heat" for name in missing_heat(text, layouts))
+            need = min_release(text)
             if need and release_version and version(need) > version(release_version):
                 said = f"{label}: needs release {need}; checked release is {release_version}"
                 (failures if path.parent.name == "production" else notes).append(said)

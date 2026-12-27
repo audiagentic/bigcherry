@@ -26,9 +26,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=$(gh release list -R "$GITHUB_REPOSITORY" -L 50 --exclude-drafts --exclude-pre-releases --json tagName \
-                  --jq '[.[].tagName | select(startswith("bc-radiance-"))][0]')
-          test -n "$tag" && test "$tag" != null
+          # a release is published some time before its bundle is attached, and some never get one: take the newest
+          # version that has all three assets
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=60" --jq '.[]
+                  | select((.draft or .prerelease) | not)
+                  | select(.tag_name | test("^bc-radiance-[0-9]+\\.[0-9]+\\.[0-9]+$"))
+                  | select([.assets[].name] as $a | all((".tar.gz", ".tar.gz.sha256", ".receipt.json");
+                                                        . as $s | any($a[]; endswith($s))))
+                  | .tag_name' | sort -V | tail -1)
+          test -n "$tag"
+          echo "checking with $tag"
           mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/release"
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/dl"
           (cd "$RUNNER_TEMP/dl" && sha256sum -c -- *.tar.gz.sha256)

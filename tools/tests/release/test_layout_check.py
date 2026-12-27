@@ -68,6 +68,15 @@ class LayoutCheck(unittest.TestCase):
         self.assertIsNone(layout_check.min_release("models:\n  min-release: 1.2.3\n"))
         self.assertIsNone(layout_check.min_release("x-bigcherry:\n  a: 1\nserver:\n  min-release: 1.2.3\n"))
 
+    def test_a_named_heat_file_that_is_absent_fails(self):
+        self.write("production/hot", 'x-bigcherry:\n  handoff: {heat: "@layouts/heat/a.heat"}  # @layouts/heat/comment\n')
+        failures, _ = self.run_check()
+        self.assertEqual(len(failures), 1)
+        self.assertIn("production/hot: heat file a.heat is not in layouts/heat", failures[0])
+        (self.layouts / "heat").mkdir()
+        (self.layouts / "heat/a.heat").write_text("h")
+        self.assertEqual(self.run_check()[0], [])
+
     def test_no_production_layout_is_an_error(self):
         (self.layouts / "production/good.yaml").unlink()
         with self.assertRaises(SystemExit):
