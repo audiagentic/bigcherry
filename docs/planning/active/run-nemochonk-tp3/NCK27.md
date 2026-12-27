@@ -253,3 +253,6 @@ Open point for part B: on 164/164/184 the start report prints `prefill staging 1
 - 2026-12-24T10:47:50.529177+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-24T10:51:15.149755+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
 - 2026-12-25T10:19:12.775069+00:00 (updated-by): Updated: section:notes
+
+**Open:** the start report of the 164/164/184 layout prints `prefill staging 1.15 GiB` from the common split although no
+ring is allocated there. It is a report line only, and part B does not change it.
