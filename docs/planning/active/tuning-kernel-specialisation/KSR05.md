@@ -21,23 +21,90 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 ## Steps
 
-- [ ] Slice 0: shadow gate. engines/radiance/reference/shadows.toml lists every row of ours that has the same name as an upstream row of its card; the components' built-plugin tests fail on an unlisted or stale entry (PR #3383). No shared row helper until it deletes more than it adds.
-- [ ] Slice 1: libr4d-bc's owned IQR copies against upstream 2.12's libr4d rows; delete each copy the rules below release. Only the Qwen4 IQ4R configs carry V4 weights, so their shapes decide. First ask what codex-rum64-212's 2.12 runs already compared.
+- [x] Slice 0: shadow gate. engines/radiance/reference/shadows.toml lists every row of ours that has the same name as an upstream row of its card; the components' built-plugin tests fail on an unlisted or stale entry (PR #3383). No shared row helper until it deletes more than it adds.
+- [x] Slice 1 (closed: the copies stay, see Notes): libr4d-bc's owned IQR copies against upstream 2.12's libr4d rows; delete each copy the rules below release. Only the Qwen4 IQ4R configs carry V4 weights, so their shapes decide. First ask what codex-rum64-212's 2.12 runs already compared.
 - [ ] Slice 2: libr3d-bc rows shadowing libr3d, MoE and int8 GEMM families (rad-kbench on one card).
-- [ ] Slice 3: the other shadows (collectives, HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
+- [ ] Slice 3: the other shadows (the collectives moved to KSR13; HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
 - [x] Slice 4 (from RUM58): the copied all-reduce headers were already gone before this plan reached them (#3244 replaced them with small hooks in upstream's header). On 2.12 upstream wakes the peers of a failed rank itself; the about 30 lines of hooks that overlaps stay (they also fail a refused shared slot at once).
 - [x] Slice 4 acceptance (from RUM58): the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start of the 2.12 build. A failed rank waking its peers is covered by the CPU allocation test. Started on the final 2.12 build, 2026-12-22: the mixed group declared and served (receipt libr3d-bc.so, libr4d.so).
-- [ ] Specialisation (from KSR04): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
+- [x] Specialisation (from KSR04) (left this item 2026-12-27, see "What closes"): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
 - [ ] Rows no shipped or candidate config can reach are deleted: derive use card-free if the planner can list rows without a card, else from /graph exports of starts done anyway (Gate E covers four layouts). No starts for coverage.
 - [ ] From RUM32: qualify the rows that are built but unselected or delete them (FP8 rotated activation row, Hadamard FP8, IQ8R wide row); route the gfx1201 helper to libr4d-bc; qualify mixed-card all_reduce ranks before replacing old collectives.
-- [ ] From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
+- [x] (Left this item 2026-12-27, see "What closes") From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
 - [ ] From RUM55 (patches under libr4d/, libgeneric/, kernelcommon/; baseline 18 at v2.10.1): C1 rad0110, C2 rad0107+rad0108, C3 rad0012, C4 rad0046, C5 collectives rad0032/rad0033/rad0024, C6 the B16 and E4M3 rows of rad0049/0051/0052 and the archive decision on rad0053/rad0054. Each cluster updates recipes, unit-sharing.toml and the catalogue in the same PR; count the patches again at close.
 
-- [ ] Owner 2026-12-23, rules in docs/reference/engines/radiance/KERNEL_LIBRARIES.md apply to every slice. Order: card split (libr4d-bc gfx1201 only, libr3d-bc gfx1100) -> GLM11 (no shims or facades) -> libr3moe one library per card -> KSR06 boundaries -> the shadow, deletion and patch slices above -> specialisation last.
+- [ ] Lists per card type in archs.yaml in place of a list in every layout (order step 3 below).
+- [ ] Owner 2026-12-23 (the order is replaced by "End state and order" below), rules in docs/reference/engines/radiance/KERNEL_LIBRARIES.md apply to every slice. Order: card split (libr4d-bc gfx1201 only, libr3d-bc gfx1100) -> GLM11 (no shims or facades) -> libr3moe one library per card -> KSR06 boundaries -> the shadow, deletion and patch slices above -> specialisation last.
 
 - [ ] From RCS27 (superseded 2026-12-23): kernel rows of ours that a shipped config selects and that no family in tools/lab/radiance/unit_families.toml checks by name. Owner codex-nck13. Go through them only after the shadow and deletion slices, because a deleted row needs no check. For each: name the existing check that compares it with an independent reference (a selftest case, a built-plugin test, rad-kbench against libref, or a byte comparison in docs/evidence); where there is none, add the smallest one or record that none is possible. Starting groups on the RX 7900 XTX: head-128 and page-4 int8 attention, head-256 and head-128 bf16-KV attention, the window rows, the fused quantisers for group 128 and fp8, GDN conv update, hc read and write, the gfx1100 IQR rows, MoE gather and GEMM, the router, the NemoChonk rows, and the host all-reduce rows (two or three cards). The list comes from names only, so a row may already be covered under its upstream name.
 
 ## Detailed Solution & Technical Design
+
+### End state and order (owner, 27 December 2026)
+
+**A library is a card and a job, not a kernel family.** There are three jobs: kernels of one card, exchanges between cards, and the hand-off to helper cards. Each has one source and one built library per card.
+
+| Built library | R9700 | RX 7900 XTX | RX 6900 XT | Holds |
+|---|---|---|---|---|
+| Exchange (KSR13, new) | libexchange | libexchange_gfx11 | none, helper only | every row that needs two or more ranks; host and peer-to-peer form in one table |
+| Own kernels | libr4d-bc | libr3d-bc | libr2d-bc | rows upstream lacks, or a measured win |
+| Hand-off (KSR08) | libr3moe | libr3moe_gfx11 | none | mailbox kernels, only loaded in layouts with helpers |
+| Experiments | none yet | libr3d-exp | libr2d-exp | never shipped |
+| Upstream | libr4d, libgeneric, spechub | libr3d, libgeneric_gfx11, spechub_gfx11 | libr2d, libgeneric_gfx1030 | unpatched where possible; the fallback |
+
+**libr3d-bc is not split into attention, cache, MoE, dense and vision libraries.** Rows that read one weight must agree on its stored form (GLM11, finding 3), and a fused row belongs to two families at once; with separate libraries the list order would decide such cases. The real complaint, one large mixed component, is met in the source: a folder for each family (attention, kv, moe, dense, residual, vision) with its own rows file and its own build unit, linked into the one library. A change to one family then rebuilds only that family. Exchange is different: its rows must match between cards, not within one, so it gets a library.
+
+**Lists are written once per card, not once per layout.** Today 33 layouts spell their list by hand, in eleven versions. archs.yaml already holds the ordered list of a helper card; it gets the list of an engine card as well:
+
+```
+engine list of a layout =
+    exchange libraries of its cards          if it has two or more ranks
+  + engine-plugins of each card type         R9700 first, then XTX (a rank skips libraries without code for its card)
+  + hand-off libraries of its cards          if it has helpers
+  + libref
+```
+
+The layout tool fills in `server.kernels` in the run file when a layout does not state it and prints the list in the start log. A stated list still wins and is for experiments. Expected differences to settle first: Flash-Next names no libgeneric today, and NemoChonk names spechub last where Glimmer names it early. Whether that changes a row is read from the declared graph, card-free; a changed row is kept only if it is no slower.
+
+**Where each item stands, read from main a6980fad1**
+
+| Item | Done | Open |
+|---|---|---|
+| KSR05 | One card per own library (#3468). Shadow gate (#3383). Slice 1: the IQR copies stay, decided on quality. Unreachable rows removed (#3390, #3547, #3624, #3856). Experiments in their own libraries (KSR11) | 39 rows of ours are still listed beside an upstream row; 12 have a measurement. Eleven of the other 27 are exchange rows (KSR13). 14 patches touch library sources, 18 before |
+| KSR06 | Guard (#3486). W4, mailbox and MXFP4 headers in kernel-shared. Model names gone from rows. Diagnostic kernels out of stock builds (#3514) | About 70 listed crossings: most are shim headers (GLM11); the rest are the W4 launch and row contract in libr2d-bc, the helper settings type and its export |
+| KSR07 | Pattern document (KERNEL_PATTERNS.md) | No shared parts yet; needs two kernels of our own text |
+| KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
+| GLM11 | Several units native | Nine shim headers still in use |
+
+**Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
+
+1. KSR08, PR 3 and 4. bigcherry-2.
+2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
+4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
+5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
+6. Family folders in libr3d-bc: codex-nck13, one PR, same units and flags, device code identical. Native units (GLM11) go on beside it.
+7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.
+
+### What closes, and what cannot yet
+
+| Item | Closes when | Not part of closing |
+|---|---|---|
+| KSR08 | PR 3 and 4 merged, one start of Flash-Next, Qwen4 and NemoChonk each | |
+| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM15 and RSC56 |
+| KSR06 | Every crossing that is not a shim header is gone, or has a written reason | Shim headers: each guard entry names GLM11, which stays open until every unit is native |
+| KSR05 | Lists per card, shadow rows settled, library patches each marked keep, move or drop | See below |
+| KSR07 | A shared part is in use, or the reason none exists is written down | A streaming policy, until a measurement names one |
+
+Only the peer-to-peer rows and the measurements around them wait for the switch. Everything else can be finished on this host.
+
+Steps that leave KSR05 with this decision, because they are not reorganisation:
+- *Specialisation, one candidate per model*: runs in GLM11, GLM15, NCK26 and RSC56, where each gain is measured.
+- *Upstream seams*: anything sent upstream needs the owner's approval first; no library waits for it.
+- *A named check for every selected row* (from RCS27): stays as a rule for new and changed rows. The rows without a check are listed once, by script, in the closing evidence page.
+
+Close-out: one evidence page with the library table as built, the guard list, the shadow list and the patch list.
+
 
 Layout: a config's --kernels order is the fallback; no new dispatch. Model library (none until one saves something) -> common library per card family (libr4d-bc, libr3d-bc, libr2d-bc: only what upstream lacks or where we hold a measured win) -> upstream -> libgeneric -> libref. A specialised row is the upstream unit included with template arguments or a define, plus constraints and priority; no copied kernel text.
 
@@ -119,9 +186,9 @@ Split by card. Smallest disproving test: declare every shipped model per rank on
 
 Every shadowing row is either deleted or listed with its measurement; the owned IQR copies are deleted or justified row by row; the RUM55 clusters are done or recorded as staying with the reason; the replaced items are closed. No inherited libr3d-bc .rw file remains, or each exception is listed with its reason; no stale libr3 reference remains in lab tools (iq6r_v4_convert_experimental.py, native-mixed-ar).
 
-Every built library carries one card generation; no unit compiles through a shim or wrapper (GLM11); boundaries as KSR06.
+Every built library carries one card generation; every remaining shim use is listed for GLM11; boundaries as KSR06.
 
-Every row of ours that a shipped config selects has a named check against an independent reference, or a recorded reason why it cannot have one (from RCS27).
+The rows a shipped config selects that have no named check against an independent reference are listed in the closing evidence page (from RCS27).
 
 ## Notes
 

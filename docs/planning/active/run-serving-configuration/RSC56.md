@@ -768,6 +768,8 @@ The card run gets one more case: two small lanes stated and one start with the n
 
 2026-12-27: step B was built and not merged: [diff](../../../evidence/2026-12-27-unmerged-branches/rsc56-lane-focus.diff).
 
+**Prompt pipeline on two XTX, 27 December: source reading accepted.** Steps up to 2,048 rows keep today's fused exchange, so decode, mixed steps and short prompts cannot lose. Only wider prompt steps are cut in pieces that overlap. It waits for a trace that shows how much of a cold 32K prompt the exchanges hold up.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
