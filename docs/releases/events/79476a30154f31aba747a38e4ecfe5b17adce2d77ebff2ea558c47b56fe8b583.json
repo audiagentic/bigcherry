@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_154822_new-radiance-version-issues-re_4379",
+  "files": [
+    ".github/workflows/radiance-mirror-sync.yml",
+    "docs/reference/build/PIN_BUMP.md",
+    "tools/bigcherry/release/triage_comment.py",
+    "tools/tests/release/fixtures/pin_triage_stop.json",
+    "tools/tests/release/test_triage_comment.py"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Run Radiance pin triage with composition checks for each newly mirrored tag, attach a JSON report and comment on its bump issue.",
+  "timestamp-utc": "2026-12-27T15:48:22.684268Z",
+  "user-summary-candidate": "New Radiance version issues receive an automatic compatibility report before the pin changes."
+}
