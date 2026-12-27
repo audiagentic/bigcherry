@@ -40,12 +40,15 @@ class FusedQuantRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        # Only the gated IQ8R launcher differs from the pinned descriptors.
+        cls.expected = dict(cls.fx["rows"])
+        cls.expected["gated_had_quant_iq8r"] = dict(cls.expected["gated_had_quant_iq8r"], launch="gated_iq8r")
         cls.path = BC / "fused_quant_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), 7)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        lr.pp_compare(self, owned, self.expected, ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -74,7 +77,7 @@ class FusedQuantRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.expected, ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}

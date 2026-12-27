@@ -1,10 +1,10 @@
 // libr4d's fused gate / norm quantiser rows (RCS29 S10): gate_quant_fp8 and gated_quant_fp8 (E4M3 codes), gate_had_quant_{i8g,iq8r}, gated_had_quant_{i8g,iq8r} and
-// rmsnorm_had_quant_iq8r (int8 codes at the 128 or 256 group). The launchers are libr4d's, from the unit r4d_fused_quant (built in units/fused_quant.hip through the shim
+// rmsnorm_had_quant_iq8r (int8 codes at the 128 or 256 group). The fallback launchers are libr4d's, from the unit r4d_fused_quant (built in units/fused_quant.hip through the shim
 // headers). That unit is libr4d's text plus the one textual rule of rewrites.txt: the all-reduce quantiser kernels of the same unit end a peer store with
 // the gfx12 instruction s_wait_storecnt, which gfx11 does not have (libr3's rewrites.txt carries the same rule, to s_waitcnt_vscnt, the same counter); the rows here run
 // none of those kernels, but the unit does not compile without it. Exit: RUM42 (guard the wait by architecture upstream). Constraints, priority (R4D_PRIO_ONLY), strings,
 // operand shapes (r4d_shape_*) and the fusion hooks of the two fp8 rows (r4d_fuse_gate_quant_fp8, r4d_fuse_gated_quant_fp8) are libr4d's, field for field; no row has a
-// scratch hook, tunable or layout hook. The iq8r rows run their i8g twins' launchers, as libr4d's. Concurrent 1 is libr4d's answer; chain 2 for the five int8 rows
+// scratch hook, tunable or layout hook. Only the gated IQ8R row switches to a native launcher at 512 rows. Concurrent 1 is libr4d's answer; chain 2 for the five int8 rows
 // (libr4d's kChained), 0 for the fp8 rows.
 // tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py compares this table with libr4d's after macro expansion, field by field.
 #include <cstring>
@@ -12,7 +12,19 @@
 #include "r4d_plugin.h"
 #include "r4d_args.h"
 
+#include "gated_grid.h"
+
+extern "C" int bc_native_gated_iq8r(const RadArgs*, RadStream);
+
 namespace {
+
+int gated_iq8r(const RadArgs* args, RadStream stream) {
+    // Operand zero holds the concatenated gate and up projections.
+    if (args && args->t && args->n_t > 0 && args->t[0].data && args->t[0].rank == 2 &&
+        bc::quant::native_gated(args->t[0].shape[0]))
+        return bc_native_gated_iq8r(args, stream);
+    return r4d_rad_gated_had_quant_i8g(args, stream);
+}
 
 const RadConstraint k_gate_had_quant_i8g[] = {
     RAD_CDIV("n", R4D_I8_GROUP), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),
@@ -72,7 +84,7 @@ const RadKernelInfo kRows[] = {
      "n a multiple of 256 and group 256; otherwise as gated_had_quant_i8g",
      "bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out that receives the UNROTATED product",
      RAD_DOMAIN_DEVICE, R4D_PRIO_ONLY, k_gated_had_quant_iq8r, (int)(sizeof(k_gated_had_quant_iq8r) / sizeof(k_gated_had_quant_iq8r[0])), nullptr, 0, nullptr, nullptr, nullptr,
-     r4d_rad_gated_had_quant_i8g, nullptr, nullptr, nullptr, r4d_shape_gated_had_quant_i8g, nullptr, nullptr, 0},
+     gated_iq8r, nullptr, nullptr, nullptr, r4d_shape_gated_had_quant_i8g, nullptr, nullptr, 0},
     {"gated_quant_fp8_bc", "gated_quant_fp8", "quant",
      "an elementwise gated product and the fp8 activation quantiser in one pass; `act` silu is down_proj's input and sigmoid is a gated o_proj's",
      "n a multiple of 4; the gated operand is [M][2n], gate then up; no reduction across the row, so no barrier; group 128; strides in elements",

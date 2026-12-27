@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_000538_large-prompt-batches-on-the-79_2534",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/fused_quant_rows.cpp",
+    "engines/radiance/components/libr3d-bc/gated_grid.h",
+    "engines/radiance/components/libr3d-bc/gated_grid_test.cpp",
+    "engines/radiance/components/libr3d-bc/gated_iq8r.hip",
+    "tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Dispatch gated IQ8R to the native gfx1100 launcher for batches of 512 rows and above. Keep the existing small-batch path and row contract.",
+  "timestamp-utc": "2026-12-27T00:05:38.108843Z",
+  "user-summary-candidate": "Large prompt batches on the 7900 XTX use a native gated IQ8R quantiser."
+}

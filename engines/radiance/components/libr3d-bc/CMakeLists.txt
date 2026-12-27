@@ -154,6 +154,7 @@ foreach(n ${hc_p_names})
 endforeach()
 string(APPEND hc_p_content "#include <r4d-src/r4d_hc_bf16.hip>\n")
 file(GENERATE OUTPUT ${hc_pristine_wrapper} CONTENT "${hc_p_content}")
+set_source_files_properties(gated_iq8r.hip PROPERTIES INCLUDE_DIRECTORIES "${RADIANCE_SRC}/libgeneric")
 set(fused_quant_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/fused_quant.hip)
 file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_fused_quant.hip\"\n")
 # libr4d's all-reduce units behind the host-mailbox collective rows (RCS29 collectives): the entry (rendezvous, inits, fini), the two-rank gather, exact and WHT6 all-reduce units, the fused rmsnorm / Hadamard / int8 quantiser and the
@@ -211,7 +212,7 @@ rad_add_plugin(libr3d-bc kernels
               "${CMAKE_CURRENT_SOURCE_DIR}/hc_shapes.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/hc_layout.cpp"
               "${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/gfx1100/dispatch.cpp" "${r4d}/r4d_hsimd.cpp" ${r4d_simd_objects}
   HIP_SOURCES ${grouped_wrappers}
-              "${r3d}/r3dh_hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
+              "${r3d}/r3dh_hc_read.hip" "${hc_pristine_wrapper}" ${collective_units} "${i8a8_wrapper}" "${moe_iqr_wrapper}" "${moe_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/w4_gemv_row.hip" "${fused_quant_wrapper}" "${CMAKE_CURRENT_SOURCE_DIR}/gated_iq8r.hip" "${attn_wrapper}" "${attn_h128_gqa8_wrapper}" "${attn_h128_gqa16_wrapper}" "${attn_window_wrapper}" ${quant_vit_wrappers} ${kv_store_wrappers} ${dense_gdn_wrappers} ${attn_geo_wrappers} "${keyed_wrapper}"
               "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_prefill.hip" "${CMAKE_CURRENT_SOURCE_DIR}/attn_h128_i8_decode.hip"
   GPU_TARGETS gfx1100
   INCLUDES    ${r3d} ${r4d} ${CMAKE_CURRENT_BINARY_DIR} ${RADIANCE_SRC}/libquant ${RADIANCE_SRC}/kernelcommon ${RADIANCE_SRC}/libhalo
@@ -240,6 +241,8 @@ set_property(TARGET libr3d-bc APPEND PROPERTY LINK_DEPENDS
 # to pinned fixtures; the reference plugin for the launch-config readers and the helper exports is the engine's own libr4d.so, built from the same sources.
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(libr3d_bc_gated_grid gated_grid_test.cpp)
+  add_test(NAME libr3d_bc_gated_grid COMMAND libr3d_bc_gated_grid)
   get_filename_component(bc_llvm_bin "${CMAKE_HIP_COMPILER}" DIRECTORY)
   get_filename_component(bc_repo_root "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
   set(bc_reference_so "${RADIANCE_HOME}/kernels/libr4d.so")
@@ -247,7 +250,7 @@ if(BUILD_TESTING)
     test_attn_prefill_built_so test_libr3d_bc_reference_rows test_libr3d_bc_hc_read_chain
     test_attn_decode_rows_in_libr3d_bc test_attn_h128_gqa8_in_libr3d_bc test_attn_h128_gqa16_in_libr3d_bc test_quant_vit_rows_in_libr3d_bc test_kv_store_rows_in_libr3d_bc test_dense_gdn_rows_in_libr3d_bc test_dense_gdn_built_hooks test_moe_bf16_rows_in_libr3d_bc test_collective_rows_in_libr3d_bc test_fused_quant_rows_in_libr3d_bc test_hc_rows_in_libr3d_bc test_hc_rows_built test_libr4d_rows_chain_names test_attn_prefill_in_libr3d_bc test_attn_fp8_f16
     test_i8a8_unit_in_libr3d_bc test_moe_iqr_in_libr3d_bc test_moe_w4i8_in_libr3d_bc test_libr3d_bc_own_rows test_kernel_shadows test_kernel_lds_waits test_helper_config_exports_in_libr3d_bc test_moe_helper_rows_in_libr3d_bc test_wfmt_rows_in_libr3d_bc test_libr3d_bc_op_schemas)
-  add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc)
+  add_custom_target(libr3d_bc_built_plugin_tests DEPENDS libr3d-bc libr3d_bc_gated_grid)
   add_test(NAME libr3d_bc_built_plugin_tests
     COMMAND ${Python3_EXECUTABLE} -m tools.tests.release.run_libr3d_bc_built_plugin_tests ${bc_built_tests}
     WORKING_DIRECTORY ${bc_repo_root})
