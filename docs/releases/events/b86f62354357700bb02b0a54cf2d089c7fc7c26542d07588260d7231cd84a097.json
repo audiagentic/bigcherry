@@ -1,0 +1,23 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_152441_three-card-runs-can-tune-small_4490",
+  "files": [
+    "engines/radiance/components/libr3d-bc/ar_tunables.h",
+    "engines/radiance/components/libr3d-bc/r4d_cfg.cpp",
+    "engines/radiance/patches/rad0032_ts3_duplex/README.md",
+    "engines/radiance/patches/rad0032_ts3_duplex/SUMMARY.md",
+    "engines/radiance/patches/rad0032_ts3_duplex/patch.py",
+    "tools/tests/patch/test_vtp36_ts3_allreduce.py",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_collective_rows.json",
+    "tools/tests/release/test_collective_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM15",
+    "VTP36"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add ts_pieces_low to the shared three-rank exact two-shot entry and both card tables. Below the piece threshold, select one, two or four pieces per block. Preserve the current one-piece default.",
+  "timestamp-utc": "2026-12-26T15:24:41.281880Z",
+  "user-summary-candidate": "Three-card runs can tune smaller exchanges independently. Existing layouts keep their current settings."
+}
