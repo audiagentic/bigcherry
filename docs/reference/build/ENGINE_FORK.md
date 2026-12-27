@@ -48,7 +48,7 @@ write requires review of the exact generated release commit. Use `--github OWNER
 override the repository linked by the source tag. The generated README and tag point at
 source even when there is no binary release page.
 
-The source fork omits operational layouts and heat files, including generated presets,
+The source fork omits operational layouts, heat files,
 layout snapshots and the install test archive. Supply your own configs. Run the layout
 integration tests in BigCherry, where those fixtures are available.
 
@@ -62,6 +62,25 @@ records the skipped tag, subsequent runs list it under `skipped` without changin
 If a host joins later it copies existing release objects, including annotated tags.
 Codeberg SSH key selection and pinned known_hosts configuration remain open in RUM70.
 Leave that host disabled until those settings are in place.
+
+## Feature page
+
+The fork holds `bigcherry/docs/BIGCHERRY_FEATURES.md`, linked from `bigcherry/README.md`: the feature page committed at
+the release, with its relative links turned into links to BigCherry at that tag. A release without the page has none. It
+is scanned for private text like every file the generator writes.
+
+## Early warning
+
+Two checks say that publication would fail or has not happened. Neither holds a key of the fork or writes to it.
+
+- **Pull requests.** When a change touches what the generator reads, PR CI generates the tree from the checked-out commit
+  (**Radiance fork preview**, part of `ci-pass`). It runs the generator's own checks, then checks that every component that
+  is not experimental has files and that no excluded path is there. It does not build the tree, so a file that a build
+  reads but no setting declares shows only in the fork build workflow.
+- **Daily.** **Radiance fork watch** runs `engine-fork status` against the public GitHub fork. It keeps one issue with the
+  label `fork-watch` when a release has been published for more than 24 hours and is not in the fork, or when the status
+  run fails (an unreachable host is tried three times). The issue is rewritten only when its text changes and closes by
+  itself. Release pages with binaries are not checked.
 
 ## Repositories
 

@@ -250,8 +250,8 @@ Build with `-DCMAKE_PREFIX_PATH=<installed radiance>` and
 `-DRADIANCE_SRC=<radiance source>`; build `bc-serve bc_serving_test`
 then run `ctest --output-on-failure`. Tests are CPU-only, including a
 synthetic KFD/PCI/proc/sysfs tree. The resolver tests are engine-free: they select a
-config through a C++ preset (`test_config_fixture.h`), generated from the shipped `layouts/radiance/test/NAME.yaml` by
-`gen_fixture_presets.py` (a test fails when they drift); the production resolver reads a config only from its YAML.
+config through a C++ preset (`test_config_fixture.h`), read at run time from the layout of that name under
+`layouts/radiance`; no layout value is copied into this folder.
 
 Commands: `--detect [--json]`, `--schema`, `--validate <site> [profile]`, `--explain [--json]` (read-only). The manifest is written
 by the session owner in-process (there is no `--write-manifest` command); the engine admits the plan its own start was given.
@@ -471,6 +471,11 @@ Convert each config once, while its model is still where it was measured:
 written; running it again changes nothing. Serving never computes the old key.
 
 ## Converting stored manifests (records-migrate)
+
+After upgrading, run `bc-serve records-migrate --root <work-root>/cache/named-configs --apply` once to reuse
+measurements. Otherwise the first start of each affected layout measures again. Conversion removes helper
+kernel switches `native`, `fp16`, `ahalf`, `fuseroute` and `lane_quant`, the diagnostic `gemv/probe_mode`
+and their provenance. It preserves the engine settings `moe_native`, `moe_fp16` and `moe_ahalf`.
 
 Stored measured manifests written before the helper's private GEMV was removed carry `spec.handoff.transport.gemv_large_rows`,
 `spec.processes.helper_common.gemv` (and a helper's `settings.gemv`); the strict reader refuses those fields and serving has no

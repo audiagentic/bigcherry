@@ -18,7 +18,7 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
    binary.
 6. **One direction of dependency.** Serving and the helper use a library through the kernel ABI. A library includes nothing from
    serving, the helper or another library's directory. Code two libraries need lives in one shared kernel directory.
-   The worker and the three card libraries share the settings type in `kernel-shared/helper-config`. Each plugin owns its settings instance.
+   The worker relies on the W4 launcher defaults. Card libraries expose no helper settings setter or getter.
 7. **No model in selection or naming.** Rows are chosen by operation, geometry, data type and card. Files and rows are named for what
    they compute, not for the model that first needed it.
 8. **Nothing unreachable.** A row that no production, test or local serving layout and no helper uses leaves the shipped libraries: to the

@@ -14,7 +14,7 @@ setting gives the same bits. Over peer access the axis is ignored.
 
 ## Outcome
 
-Untested (not promoted). VTP36: with the duplex weights of rad0032 the XTX ranks' 32-row decode call falls from 81 to 65 us;
+Validated in the serving recipe. VTP36: with the duplex weights of rad0032 the XTX ranks' 32-row decode call falls from 81 to 65 us;
 the prefill gain is carried by rad0032. See README.md.
 
 ## Detail

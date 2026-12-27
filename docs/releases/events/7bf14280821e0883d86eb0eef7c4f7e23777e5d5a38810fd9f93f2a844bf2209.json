@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_182305_the-public-fork-can-be-publish_8315",
+  "files": [
+    "tools/bigcherry/release/engine_fork_build.py",
+    "tools/tests/release/test_engine_fork_generate.py"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "engine_fork_build.render no longer crashes on releases 2121.4.0 to 2130.5.0, whose moe-remote component has no [build]; it emits the engine targets as the renderer of that time did.",
+  "timestamp-utc": "2026-12-27T18:23:05.661359Z",
+  "user-summary-candidate": "The public fork can be published again for releases up to 2130.5.0."
+}

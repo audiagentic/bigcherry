@@ -222,7 +222,7 @@ def _command(clang: Path, arch: Arch, tree: Path, unit: str, flags: str,
     return argv + [str(file)]
 
 
-def _package(tree: Path, into: Path, rocm: Path) -> Path:
+def source_package(tree: Path, into: Path, rocm: Path) -> Path:
     """The part of find_package(radiance) a plugin's configure needs, made from the source tree: no engine build exists yet."""
     into.mkdir(parents=True)
     (into / "radianceConfig.cmake").write_text(f"""set(RAD_HIP_FOUND ON)
@@ -240,7 +240,7 @@ rad_hip_rule_fixes()
     return into
 
 
-def _rocm_root(clang: Path) -> Path:
+def rocm_root(clang: Path) -> Path:
     """The ROCm install ``clang`` belongs to: the nearest folder above it that holds the HIP headers."""
     for candidate in clang.parents:
         if (candidate / "include" / "hip").is_dir():
@@ -252,11 +252,11 @@ def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path) 
     """Configure component ``name`` against ``tree`` and return (source file, compile argv without output) per unit."""
     component = components.load_all(paths.REPO_ROOT, engine)[name]
     build = into / "build"
-    rocm = _rocm_root(clang)
+    rocm = rocm_root(clang)
     env = dict(os.environ, ROCM_PATH=str(rocm))
     done = subprocess.run(
         ["cmake", "-S", str(component.root), "-B", str(build), "-G", "Ninja", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={_package(tree.resolve(), into / 'package', rocm)}",
+         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={source_package(tree.resolve(), into / 'package', rocm)}",
          f"-DCMAKE_HIP_COMPILER={clang}", f"-DCMAKE_CXX_COMPILER={clang}", "-DCMAKE_HIP_ARCHITECTURES=gfx1100",
          f"-DCMAKE_PREFIX_PATH={rocm}"], capture_output=True, text=True, env=env)
     if done.returncode != 0:

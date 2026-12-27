@@ -90,6 +90,9 @@ class BuiltShadowTests(unittest.TestCase):
         library = os.environ["BC_SHADOW_LIBRARY"]
         libraries = find_upstream(os.environ["BC_SHADOW_UPSTREAM"].split(","), os.environ["BC_SHADOW_HOMES"].split(","))
         upstream = [row for so in libraries for row in rows_of(so)]
+        plugin = ctypes.CDLL(os.environ["BC_SHADOW_OURS"])
+        for name in ("bc_r4d_configure_helper", "bc_r4d_helper_config"):
+            self.assertFalse(hasattr(plugin, name), name)
         ours = rows_of(os.environ["BC_SHADOW_OURS"])
         self.assertTrue(ours and upstream)
         self.assertEqual(problems(library, ours, upstream, entries()), [])

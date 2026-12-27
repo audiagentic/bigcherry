@@ -8,8 +8,8 @@ Use the paired-tile int8 kernel, which has no chained form, only when no chain i
 
 ## Outcome
 
-Not measured.
+On real Qwen4 prompts, limiting the pair to unchained launches gave 221 tok/s against 211 tok/s. See the single interleaved runs in the [promotion record](evidence/promotion.json). Both libr3d-bc and libr4d-bc compile the change. The measured gain covers the XTX only.
 
 ## Detail
 
-- Test patch for one 2.11.0 decode loss; keep only if a measurement shows the gain.
+- Check the launch choice again on the next upstream pin.

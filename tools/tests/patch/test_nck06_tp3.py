@@ -235,7 +235,10 @@ class NemoRanks(unittest.TestCase):
             # Use the pin's recording builder, actual 72 sublayers and IQ8R encodings.
             # Activate exactly one layer in the pin's recording builder, leaving
             # every other layer on its normal local path.
-            fake = root / "tests/arch_fakes.h"
+            remote = ROOT / "engines/radiance/components/moe-remote/engine"
+            fake = root / "tests/bc_moe_remote_fakes.h"
+            shutil.copyfile(remote / fake.name, fake)
+            self.assertIn('#include "bc_moe_remote_fakes.h"', (root / "tests/arch_fakes.h").read_text())
             source = fake.read_text()
             for fn in ("wanted", "wanted_upto", "layer_needed"):
                 at = source.index("int bc_moe_remote_" + fn + "(")
@@ -277,6 +280,9 @@ class NemoRanks(unittest.TestCase):
                 [
                     "g++",
                     "-std=c++20",
+                    "-I" + str(remote / "abi"),
+                    "-I" + str(remote / "arch/common"),
+                    "-I" + str(root / "arch/common"),
                     "-I" + str(root / "inc"),
                     "-I" + str(root / "abi"),
                     str(fixture),

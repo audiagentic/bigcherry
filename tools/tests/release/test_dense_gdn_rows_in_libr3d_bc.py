@@ -1,8 +1,8 @@
-"""RCS29 S09: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows and prefetch are served by libr3d-bc from libr4d's units, built unchanged.
+"""RCS29 S09: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows and prefetch are served by libr3d-bc from libr4d's units.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_dense_gdn_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one wrapper each)."""
+libr4d's concurrent and chain answers; and the private gfx1100 E4M3 conversion rules."""
 import json
 import os
 import re
@@ -164,13 +164,13 @@ class DenseGdnRows(unittest.TestCase):
         for table in ("dense_gdn_rows", "fused_quant_rows", "i8a8_rows"):
             self.assertEqual(parent.count('"${' + table + '}"'), 1, table)
 
-    def test_units_are_built_unchanged(self):
+    def test_only_the_e4m3_producer_has_a_native_rule(self):
         cm = component_build_text(BC)
         for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state",
                         "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
-            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
+            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [unit + ".hip.rw"] if unit == "r4d_gdn_recurrent_update_k128_v128_bf16_fp32state" else [], unit)
         self.assertIn("${CMAKE_CURRENT_LIST_DIR}/dense_gdn_rows.cpp", cm)
 
 

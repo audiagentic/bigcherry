@@ -4,6 +4,8 @@
 #include "managed_kernels.h"
 #include "start_rates.h"
 #include "records_rekey.h"
+#include "records_migrate.h"
+#include "jcs.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
 #include "config_loader.h"
@@ -71,7 +73,7 @@
 
 namespace {
 // An engine-free resolver test names a config; production gets it from its YAML through the inspector, so the test hands
-// the resolver the matching preset (test_config_fixture.h: one per shipped layouts/radiance/test/NAME.yaml).
+// the resolver the matching preset (test_config_fixture.h reads it from the layout of that name).
 bc::serving::Resolved tresolve(bc::serving::Options options, const nlohmann::json& facts,
                                const bc::serving::NativeEngineSettings* native = nullptr) {
     if (!options.inspected)
@@ -2276,14 +2278,47 @@ void session_engine_plan(Fixture& t) {
                fs::path(ss::read_stored_index(cache_tripwire).directory) / carried.manifest.filename());
         fs::remove(native_yaml);
 
+        // A release change preserves the lookup key. Recreate an old helper field in an
+        // otherwise current hit, keeping the index and S8 evidence consistent with it.
+        const auto old_helper_plan = [&] {
+            auto entry = ss::read_stored_index(cache_tripwire);
+            const fs::path path = fs::path(entry.directory) / entry.manifest_filename;
+            Json old = Json::parse(read_text(path));
+            // This engine-only fixture has no helper_common. Use the retired diagnostic
+            // so migration must remove its now-empty optional ancestors as well.
+            old["spec"]["experiment"]["diagnostics"]["gemv"]["probe_mode"] = 1;
+            std::string digest, why;
+            assert(bc::serving::manifest_content_digest(old, &digest, &why));
+            old["metadata"]["content_digest"] = digest;
+            fs::permissions(path, fs::perms::owner_write, fs::perm_options::add);
+            std::ofstream(path) << old.dump(2) << '\n';
+            const fs::path evidence = path.string() + ".s8-evidence.json";
+            Json s8 = Json::parse(read_text(evidence));
+            s8["manifest_digest"] = digest;
+            fs::permissions(evidence, fs::perms::owner_write, fs::perm_options::add);
+            std::ofstream(evidence) << s8.dump(2) << '\n';
+            assert(Json::parse(read_text(path)) == old && Json::parse(read_text(evidence)) == s8);
+            entry.digest = ss::complete_file_identity(path);
+            entry.s8_digest = ss::complete_file_identity_bytes(read_text(evidence));
+            ss::write_stored_index(cache_tripwire, entry);
+            const fs::path index = path.string() + ".replay-index.json";
+            auto beside = ss::read_stored_index(index);
+            beside.digest = entry.digest;
+            beside.s8_digest = entry.s8_digest;
+            ss::write_stored_index(index, beside);
+            assert(ss::lookup_stored_manifest(cache_tripwire, entry.key).manifest == path);
+        };
+
         // A stored measurement the new inputs cannot use measures afresh: here the stored plan's rank record is
         // removed, so nothing can be carried.
-        {
+        // An unconverted helper field must also fall back to measuring without stopping.
+        for (bool old_helper : {false, true}) {
             const auto entry = ss::read_stored_index(cache_tripwire);
             const fs::path attempt_cache = fs::path(entry.directory) / "measurement-attempts" /
                                            entry.native_measurement->attempt_id / "plan-cache";
-            for (const auto& file : fs::directory_iterator(attempt_cache)) fs::remove(file.path());
-            const fs::path unusable_run = run / "native-unusable-store";
+            if (old_helper) old_helper_plan();
+            else for (const auto& file : fs::directory_iterator(attempt_cache)) fs::remove(file.path());
+            const fs::path unusable_run = run / (old_helper ? "native-old-helper" : "native-unusable-store");
             fs::create_directories(unusable_run);
             std::ofstream(native_yaml, std::ios::binary) << native_yaml_bytes;
             const size_t before = inspector_roles.size();
@@ -2308,6 +2343,9 @@ void session_engine_plan(Fixture& t) {
         // from the runtime home: no replay is attempted (it would refuse for the paths the stored manifest embeds), the one reuse line names
         // the carry, no measuring engine runs, and the stored measurement is sealed again under this prefix.
         {
+            old_helper_plan();
+            const auto converted = bc::serving::records_migrate({cache_tripwire.parent_path()}, true);
+            assert(converted.size() == 1 && converted.front().converted == 1 && converted.front().failed.empty());
             const auto entry_before = ss::read_stored_index(cache_tripwire);
             const fs::path first_prefix = rebuilt_home.parent_path().parent_path().parent_path();
             fs::remove_all(first_prefix);

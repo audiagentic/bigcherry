@@ -1,6 +1,6 @@
 # Which of our features depend on the model
 
-Source for the design in [RSC59](../../planning/active/run-serving-configuration/RSC59.md).
+Source for the design in [RSC59](../../planning/completed/run-serving-configuration/RSC59.md).
 
 **Short answer.** Our features are mostly not tied to a model. Of the 40 rows below, 5 are architecture code. The others are generic code, but each layout must switch them on, and often several layouts state the same value by hand. A text search found no model name that selects behaviour in our components. Two groups of hand-picked helper values are still labelled "flashnext launcher literals" in `manifest_writer.cpp` (owner RSC08).
 

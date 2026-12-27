@@ -50,12 +50,61 @@ class FeaturePageTests(unittest.TestCase):
         def one(**record):
             return feature_page.word([{"feature_id": "f", "model": "m", "release": "r1", **record}], "f", "m")
 
-        self.assertEqual(feature_page.word([], "f", "m"), "not proven")
+        self.assertEqual(feature_page.word([], "f", "m"), "no recorded test yet")
         self.assertEqual(one(answer="acted"), "runs, effect not measured (r1)")
         self.assertEqual(one(answer="acted", evidence="e.md"), "proven (r1, [record](e.md))")
         self.assertEqual(one(answer="idle"), "not proven")
         self.assertEqual(one(answer="ignored"), "not supported")
         self.assertEqual(one(answer="does_not_apply", reason="a dense model"), "does not apply: a dense model")
+
+    def test_every_example_parses_and_names_no_layouts_path(self):
+        import re
+
+        import yaml
+
+        page = (paths.REPO_ROOT / feature_page.PAGE).read_text(encoding="utf-8")
+        fragments = re.findall(r"^```yaml\n(.*?)^```", page, re.M | re.S)
+        self.assertGreater(len(fragments), 10)
+        for fragment in fragments:
+            self.assertIsInstance(yaml.safe_load(fragment), dict, fragment)
+        self.assertNotIn("@layouts/", page)
+        self.assertIn(feature_page.OWN_HEAT, page)
+
+    def test_every_patch_and_component_of_production_belongs_to_a_feature(self):
+        import tomllib
+
+        from bigcherry.campaign import source
+        from bigcherry.core import config
+        from bigcherry.core.context import ProjectContext
+        from bigcherry.patch import patchset
+
+        context = ProjectContext.resolve(engine="radiance")
+        plan = source.source_plan_for(
+            context.engine, config.load(context.config_path), "radiance",
+            catalog=patchset.catalog(context.engine, directory=context.patches_root), catalog_directory=context.patches_root)
+        named = {word for feature in CATALOG for word in feature.provider.split()}
+        patches = {patch_id.split("_")[0] for patch_id in plan.patch_ids}
+        self.assertTrue(patches)
+        self.assertEqual(sorted(patches - named), [], "name the patch in the provider of its CATALOG entry")
+        declaration = tomllib.loads((paths.REPO_ROOT / "engines/radiance/engine.toml").read_text(encoding="utf-8"))
+        components = {name for name, path in declaration["components"].items()
+                      if not tomllib.loads((paths.REPO_ROOT / path / "component.toml").read_text(encoding="utf-8")).get("experimental")}
+        self.assertEqual(sorted(components - named), [], "name the component in the provider of its CATALOG entry")
+
+    def test_launcher_keys_are_known_and_engine_keys_are_options(self):
+        from bigcherry.analysis import feature_keys
+
+        reader = (paths.REPO_ROOT / "engines/radiance/components/serving/xbigcherry.cpp").read_text(encoding="utf-8")
+        used = set()
+        for path in serving_layouts.layout_files(paths.REPO_ROOT):
+            used |= {f"x.{key}" for key in feature_page.read_config(path)["x"]}
+        for feature in CATALOG:
+            for key in feature.controls.split():
+                if key.startswith("x.") and key not in used:
+                    self.assertTrue(all(f'"{part}"' in reader for part in key.split(".")[1:]), key)
+        options = '"--tp" "--p2p"'
+        catalog = [CATALOG[0].__class__("f", "P", "native", "tp no-such-key x.a server.b", "t")]
+        self.assertEqual(feature_keys.unknown_engine_keys(options, catalog), ["f: no-such-key"])
 
     def test_a_switched_off_feature_is_not_listed_as_set(self):
         feature = next(f for f in CATALOG if f.feature_id == "speculation")

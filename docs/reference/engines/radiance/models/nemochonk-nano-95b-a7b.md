@@ -1,6 +1,6 @@
 # NemoChonk Nano 95B-A7B
 
-Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free. Release 2130.5.0 still carries 164/164/184.
+Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free.
 
 ## Container and startup
 
@@ -10,24 +10,24 @@ Use a matching 2.13.0 build. Set `CFG` to the full path of the native YAML file.
 
 ## Performance and context
 
-Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `26f10777`). The [2130.1.0 measurements](../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+Published bundle [2130.6.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.6.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `90b9e75e`) on its second run: the first failed when NemoChonk hung on its first request, seen once in 13 starts and still open ([RSC65](../../../../../docs/planning/active/run-serving-configuration/RSC65.md)). The [2130.1.0 measurements](../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| nemochonk-tp3-xtx (164/164/184, BF16) | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
+| nemochonk-tp3-xtx | 198.0 | 3889 | 182.6 | 574.1 | 71.8 |
 
 | Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
 | --- | ---: | ---: | ---: |
-| nemochonk-tp3-xtx (164/164/184, BF16) | 329.8 | 1187.6 | 2.87 |
+| nemochonk-tp3-xtx | 311.6 | 1087.7 | 3.12 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
-Today's layout against the released one, in tokens/s over all clients at temperature zero, two starts each
+The current layout against the earlier one, in tokens/s over all clients at temperature zero, two starts each
 ([NCK25](../../../../evidence/2026-12-27-nck25/README.md)):
 
 | Layout | Shared cache | Prompt t/s | 1 client | 4 clients | 8 clients |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 214/214/84, 16/8 (today) | 2,665,024 | 3794, 3816 | 183, 183 | 389, 387 | 583, 567 |
+| 214/214/84, 16/8 (2130.6.0) | 2,665,024 | 3794, 3816 | 183, 183 | 389, 387 | 583, 567 |
 | 164/164/184, BF16 (2130.5.0) | 1,048,640 | 4068, 4165 | 198, 197 | 422, 438 | 637, 640 |
 
 Since NCK27 the same layout holds [2,674,912 tokens](../../../../evidence/2026-12-27-nck27/README.md), with every expert on
@@ -36,7 +36,7 @@ in place of 62.6 GB, and the automatic RAM cache is 32,464 MiB, 1.5x the card ca
 
 The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The layout allows eight sessions and uses adaptive MTP up to depth 3, BF16 keys, INT8 values and automatic cache sizing. One request can use up to 1,048,576 tokens, prompt and reply together.
 
-The [context table](README.md) distinguishes aggregate capacity from the per-request limit. The post-release [NCK25 development evidence](../../../../evidence/2026-12-27-nck25/README.md) records an allocation study with all experts resident; its capacity and rates do not qualify 2130.5.0. The drafter retains BF16 values. The earlier rejection compared the caches directly, so it could not distinguish normal rounding differences from a loss against native BF16 weights. The linked evidence records the capacity, speed and quality trade-offs of that development configuration. Capacity alone does not establish accuracy at the context limit.
+The [context table](README.md) distinguishes aggregate capacity from the per-request limit. The post-release [NCK25 development evidence](../../../../evidence/2026-12-27-nck25/README.md) records an allocation study with all experts resident; its capacity and rates do not qualify a release. The drafter retains BF16 values. The earlier rejection compared the caches directly, so it could not distinguish normal rounding differences from a loss against native BF16 weights. The linked evidence records the capacity, speed and quality trade-offs of that development configuration. Capacity alone does not establish accuracy at the context limit.
 
 Prefix reuse is enabled in VRAM. The layout uses `host-kv-mib: auto` with resumable checkpoint storage. In the [reuse check](../../../../evidence/2026-12-22-nemochonk/README.md#prefix-reuse-and-ram-admission), a 34304-token prompt reused 32768 tokens even after six other chats. Automatic RAM sizing advertised 5805 MiB while the engine disabled transfers on this layout. Check the startup tier report before relying on host copies.
 

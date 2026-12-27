@@ -1,0 +1,27 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261227_222451_a-changed-layout-no-longer-cau_7429",
+  "files": [
+    ".github/workflows/layout-check.yml",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-build.yml",
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/test_config_fixture.h",
+    "engines/radiance/engine.toml",
+    "tools/bigcherry/patch/compose_check.py",
+    "tools/bigcherry/release/layout_tests.py",
+    "tools/tests/release/test_layout_tests.py",
+    "tools/tests/test_bu01_path_gate_integration.py",
+    "docs/reference/build/RELEASES.md",
+    "docs/planning/active/run-serving-configuration/RSC52.md"
+  ],
+  "plan-item-ids": [
+    "RSC52",
+    "RSC38",
+    "KSR13"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The serving tests read layouts/radiance at run time through the component's YAML reader and x-bigcherry decoder; the generated preset copy, its generator and an unused layout hash list are removed. layouts/radiance leaves the engine build's path lists except graphs.json, and the layout check builds and runs the serving tests that read layouts from the pinned source's headers.",
+  "timestamp-utc": "2026-12-27T22:24:51.668967Z",
+  "user-summary-candidate": "A changed layout no longer causes an engine release or an engine build."
+}

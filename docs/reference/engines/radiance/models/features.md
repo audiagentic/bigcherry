@@ -150,7 +150,7 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0098_explicit_rank_arch` | 64 | the fleet still requires one GPU family per engine (`core/fleet/fleet.cpp`) |
 | `rad0101_qwen4_whole_expert_split` | 84 | `--expert-split` exists, the Qwen4 plugin does not use it |
 | `rad0102_native_device_weight_tables` | 80 | no table hand-over; used by the helper prequeue |
-| `rad0106_moe_route_observer` | 128 | no route callback; used by `moe-remote` |
+| `rad0106_moe_route_observer` | 128 | route callback now maintained in `moe-remote/engine` (RUM75) |
 | `rad0107_gdn_update_no_spill` | 31 | upstream kernel unchanged at the patched lines |
 | `rad0111_moe_route_report_opt_out` | 41 | the route report cannot be turned off; used by `moe-remote` |
 | `rad0112_int8_kpar_launch` | 53 | upstream launch settings unchanged |

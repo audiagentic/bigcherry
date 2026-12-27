@@ -89,6 +89,14 @@ class ChangedPathsIntegration(unittest.TestCase):
         for name in ("engines/radiance/layouts/flashnext.toml", "engines/radiance/archs.yaml"):
             self.assertEqual(self.check({name: name}), "run=true", name)
 
+    def test_a_serving_layout_starts_no_engine_build(self):
+        # RSC52: the layout check reads it; graphs.json alone is held against the built kernel libraries
+        self.assertEqual(self.check({
+            "layouts/radiance/production/a.yaml": "cards: [0]", "layouts/radiance/test/b.yaml": "cards: [0]",
+            "layouts/radiance/heat/a.hot-first": "heat", "layouts/radiance/index.toml": "", "layouts/radiance/README.md": "x",
+        }), "run=false")
+        self.assertEqual(self.check({"layouts/radiance/graphs.json": "{}"}), "run=true")
+
     def test_build_tooling_and_config_build(self):
         # the build command, source materialisation, patch application and evidence gates, and the configuration
         # the lane build reads
