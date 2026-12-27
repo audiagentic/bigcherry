@@ -39,7 +39,7 @@ Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per ste
 - [x] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
 - [x] 3. **Replace whole policies by one line.** For the functions where we replace the policy (list below), our version becomes a `bc_` member in the component and upstream's function starts with a return to it. Upstream's body stays in the file, compiled and unused.
 - [x] 4. **Watch what we replaced.** Extend `origins.toml` and `pin-triage` so that a bump reports each replaced upstream function whose text changed. Must be in the same PR as step 3 or before it: without it an upstream fix in a replaced function would be missed in silence.
-- [ ] 5. **Shorten the remaining edits** in upstream's functions to calls: the seven anchors over 400 bytes named in the notes. And move `next_step_held` and `any_decoding_locked` to the component.
+- [ ] 5. **Shorten the remaining edits** in upstream's functions until no context matches more than 400 bytes of its text. And move `next_step_held` and `any_decoding_locked` to the component.
 - [ ] 6. **Move our tests** out of the patches: the new test cases of rad0080 to rad0083 go into `.inc` files in the component's `tests`, included by one line at the end of `mem_test.cpp` and `sched_test.cpp`. Edits to upstream's own test cases stay in the patches.
 - [x] 7. Result: `prefix.cpp` 106 lines added and 78 removed, `kvtier.cpp` 38 and 14, inside the limits of the acceptance. The five patches stay separate.
 
@@ -47,9 +47,11 @@ Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per ste
 
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
-Seven anchors are still over 400 bytes. Shorten kv-cache-prefix-cpp-{4,13,14,import}, kv-cache-kvtier-cpp-4 and kv-cache-kvtier-h-{1,5}. Recount actual anchor bytes and unique matches against the pin. Keep next_step_held and any_decoding_locked under the caller's scheduler lock with the current issued-ahead, hold, export and uncertain-admission branches. Do not combine this move with ENG23 policy changes.
+Step 5 is a trim, not a rewrite. The size limits are met, so the edits do not become calls. 18 contexts outside the tests match more than 400 bytes of upstream's text; the seven in the notes are part of them. In 16 every changed run is shorter: split the edit at unchanged lines. For `kv-cache-kvtier-h-1` leave upstream's comment and put one line before it. For `kv-cache-prefix-cpp-14` use two edits in a row. What we delete stays in the pattern: an edit that matches only the two ends would also remove an upstream fix between them. Each context keeps at least one whole line with a name in it. Then move `next_step_held` and `any_decoding_locked`, text unchanged, under the caller's lock.
 
-Move inserted test bodies into owned includes in a second PR. Check test names and counts, import/reclaim, early publish, empty-leader behavior and the kv-conversation variant. Compare the prefix trace golden. Wire the existing pin-triage origins verdict into the bump check with changed body, missing definition, new index writer and unrelated change fixtures. Preserve separate recipe switches unless the combinations are proven equivalent. No model or timing run for text-only moves.
+Proof for step 5: the composed files of every recipe with these patches are the same bytes, except the comment and the two moved definitions; `sched_test` runs the same cases. No cost bench and no card run.
+
+Step 6 is a second pull request: 20 new tests in ten edits. Each group goes to one owned file, included at the same place; expanded, the text, names and order are the same. The files must be reachable from both test targets, in the lane build and in the fork.
 
 ## Detailed Solution & Technical Design
 
@@ -198,7 +200,7 @@ For steps 2, 3 and 5, against the build before the step:
 
 Step 4: tests for unchanged, changed, removed and overloaded functions, and for a change elsewhere in the file (must stay `clean`).
 
-After step 5, once, on cards: Qwen 27B on the pair (`overlap`) and one `copy-all` layout. A cold 32K prompt, a RAM restore of it, and decode at 1 and 8 clients, old and new in A B B A order. No loss outside the spread, and the same greedy text.
+Step 5 as a trim needs no card. Only if a later change here alters running code, once, on cards: Qwen 27B on the pair (`overlap`) and one `copy-all` layout. A cold 32K prompt, a RAM restore of it, and decode at 1 and 8 clients, old and new in A B B A order. No loss outside the spread, and the same greedy text.
 
 ## Effort & Risk
 
@@ -218,7 +220,7 @@ About 5 PRs. Steps 2 and 3 are the large ones; 1, 4 and 6 are small.
 0. A new upstream tag gets its triage report on the bump issue without a command.
 
 1. `prefix.cpp` gains at most 150 lines and loses at most 80 over all five patches (today 1,081 and 193). `kvtier.cpp` gains at most 60 and loses at most 25 (today 295 and 132). These limits are estimates from the list above; if one cannot be met, step 7 says which edits remain and why.
-2. No anchor in the five patches is longer than 400 bytes, except in edits to upstream's own tests.
+2. No edit in the five patches matches more than 400 bytes of upstream's text (the pattern's escapes do not count), except in edits to upstream's own tests.
 3. Golden files, greedy text and served speed are unchanged.
 4. `pin-triage` names a replaced function when its upstream text changes, shown by a test.
 5. An imported chain is prefix-closed.
