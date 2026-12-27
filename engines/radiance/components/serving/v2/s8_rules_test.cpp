@@ -198,6 +198,7 @@ int main() {
     auto engine_only = fits;
     engine_only.helper_footprints.clear();
     assert(s8::derived_host_pool_mib(engine_only, 1).value() == 0);
+    assert(s8::every_expert_resident(engine_only) && !s8::every_expert_resident(fits));
     assert(s8::derived_host_pool_mib(fits, 1).value() == 18);
     auto partial = engine_only;
     partial.unowned_expert_resident_bytes = 3 * MiB;
@@ -205,6 +206,7 @@ int main() {
     auto none = engine_only;
     none.unowned_expert_resident_bytes.reset();
     assert(s8::derived_host_pool_mib(none, 1).value() == 18);
+    assert(!s8::every_expert_resident(partial) && !s8::every_expert_resident(none));
   }
 
   for (int64_t ranks : {1, 2}) {

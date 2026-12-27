@@ -1080,7 +1080,10 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
                             " MiB host pool; the measured inputs need " + std::to_string(*derived) + " MiB\n";
             return outcome;
         }
-        if (plan->plan.vram.experts < plan->plan.vram.expert_floor)
+        // NCK27: the one budget the plan holds for all ranks can be below the floor while each rank's own final pool
+        // holds all of its experts. With no host pool that proof, and only that, stands in for the floor.
+        if (plan->plan.vram.experts < plan->plan.vram.expert_floor &&
+            !(plan->plan.host_pool_mib == 0 && v2::every_expert_resident(measured_inputs)))
             throw std::runtime_error("cannot seal measurement: " + std::to_string(plan->plan.vram.experts) +
                                      " expert bytes below configured floor " + std::to_string(plan->plan.vram.expert_floor));
     }
