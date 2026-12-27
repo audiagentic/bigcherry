@@ -1854,6 +1854,12 @@ void session_engine_plan(Fixture& t) {
                     assert(plan.argv.empty() && plan.helpers.empty());   // nothing was prepared to start
                 } catch (const ss::PlanFailed& error) {
                     refusal = error.what();
+                } catch (const std::runtime_error& error) {
+                    // resolve() checks provider presence and order before the planner wraps failures.
+                    refusal = error.what();
+                    if (refusal.find("native config admission: kernel list lacks topology plugin libexchange") != 0 &&
+                        refusal.find("native config admission: libexchange") != 0)
+                        throw;
                 }
                 for (const ss::ChildKind kind : kinds)
                     assert(kind == ss::ChildKind::native_config_inspector);   // never a writer, helper or engine
