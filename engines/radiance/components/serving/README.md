@@ -396,6 +396,21 @@ published, the start warns and goes on, and the store is unchanged. Without
 measures. The old `--set layout.name=...` serving path remains on its original
 planner.
 
+**Free memory that shrank while starting** is handled the same way. If the
+owner's own host-memory check before the launch refuses the plan, or the serving
+engine exits with its host-room refusal, the stored entry stays and the start
+runs once more, sized to the memory free now: a usable stored plan is sealed
+again with a smaller RAM cache, and a measurement is made only where one is
+needed. Not for lab, quality or calibration runs, which need the stated sizes.
+The second start lists a `host-room:` warning with the needed and free bytes in
+its start report, `effective.v1.json` and `status`. If it is refused too, it
+stops.
+
+A stated `x-bigcherry.limits.detached-start-s` or `stop-wait-s` below the sum of
+its phases is raised to the sum, with a warning. `--strict-production-features`
+stops a start before `running` when its report has any warning, so that a speed
+test or release check never passes on a value that was changed.
+
 A named start replays a stored manifest only after the static, live and power checks below (there is no command that replays an arbitrary manifest file); the stored manifest's bytes stay immutable, with a separate atomic `FILE.replay-index.json` attestation (its original byte fingerprint, model stat identity and RSC12 static key).
 A missing attestation or config source, changed input, changed model/
 selected device, invalid digest, stale calibration or insufficient current
