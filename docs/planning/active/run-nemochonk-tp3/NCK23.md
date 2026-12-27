@@ -2,7 +2,7 @@
 id: NCK23
 order: 0
 plan: run-nemochonk-tp3
-state: deferred
+state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
@@ -31,16 +31,45 @@ The percentages come from a model, not from a run of the changed engine.
 
 ## Steps
 
-1. [ ] Measure the four points under Measurements first. They decide steps 2 to 6.
-2. [ ] Try the short draft vocabulary (setting only).
-3. [ ] Faster gfx1100 MXFP4 expert kernels at 10 to 320 routes: moved to NCK26, candidate 1. The prompt form is done (NCK24).
-4. [ ] Joined exchange for expert blocks, as designed below. One PR, off by default until the paired quality test passes.
-5. [ ] Re-tune the split after 3 and 4: experts 164/164/184 against 160/160/192 and 156/156/200, and GDP heads 10/10/4 against 8/8/8.
-6. [ ] Only if step 1 shows launches cost more than 15% of the untimed step: three-rank fused exchange, write and read kernels.
+Pending, **not started**. The owner took it up again on 27 December and says when it starts. The order:
+
+1. [ ] **Time today's layout again.** The four points under Measurements, on the current release and the shipped layout (three cards, all experts resident, the cache takes the rest). The timings below are from 24 December and older kernels. bigcherry-4.
+2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
+3. [ ] **XTX expert kernels.** The work is in [NCK26](NCK26.md); it comes before the joined exchange. codex-nck13.
+4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
+5. [ ] Afterwards, each only if step 1 still shows its cost: the short draft vocabulary, and the three-rank fused exchange (launches above 15 % of the untimed step).
+
+Not part of it: retuning the expert split or the GDP heads (owner, 26 December: features, not layouts).
+
+### What has changed since the timings below
+
+- **Expert kernels, decode, XTX** (NCK26). The up projection shares an input group over eight outputs (#3645): eight clients went from 544 to 599 tok/s at temperature zero and from 533 to 599 at one. The paired down projection (#3879) takes another 6 % off a step: 22.3 to 21.0 ms at eight clients with draft depth three. Below 24 rows it does not run.
+- So part of the "faster XTX expert kernels" gain in the table is already in the product. What is left there is smaller, and so is the R9700's wait. The joined exchange cancels uneven work, so its 5.5 % at eight clients may be smaller too. Step 2 answers this.
+- **Exchange.** The three-card exchange now sends in four pieces. The segment probes in NCK26 step 8 show that transfers beside computing cost time and waiting does not. Use today's exchange line in the replay.
+- **Assigning experts by use** (NCK26 step 7): no gain proven on new prompts.
+- **Still rejected:** any expert helper beside the three cards, and the model on the two XTX cards alone. NCK22 measured the helpers beside three cards, and the two XTX cards with the R9700 as helper: all slower for decode. Two XTX cards with an idle R9700 were ruled out before measuring. Production stays on three cards.
+
+### Expert split against cache, 27 December
+
+Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on its card, one run each, no failed requests.
+
+| Experts a layer, XTX / XTX / R9700 | Cache, tokens | 1 client, tok/s | 8 clients, tok/s | Step, 1 / 8 clients |
+|---|---:|---:|---:|---:|
+| 164 / 164 / 184 (shipped) | 1,241,088 | 192.9 | 654.7 | 11.22 / 21.51 ms |
+| 188 / 188 / 136 | 1,687,552 | 195.1 | 613.9 | 11.11 / 23.89 ms |
+| 214 / 214 / 84 | 2,170,880 | 181.9 | 595.3 | 11.14 / 24.97 ms |
+
+- Experts moved to the XTX cards make room for the cache on the R9700, 36 and 75 % more tokens. At eight clients that costs 6 and 9 % of the speed, since the XTX cards already set the pace there.
+- The shipped split stays: it is the fastest at eight clients. With one client the first two are level within one run.
+- This is what faster XTX expert kernels would buy besides speed: a larger cache at less cost.
+- The 8-client step of 21.51 ms is the starting point for step 1. It is one run and gives no shares of the parts.
+- The engine's first measuring pass gives the cache beside all experts correctly for each split: 1,241,756, 1,688,943 and 2,173,420 tokens. NCK27 part A has to arrive at the same three numbers.
 
 ## Detailed Solution & Technical Design
 
 ### What bounds decode now
+
+State of 24 December, before the new expert kernels.
 
 Source: per-operation timing on all three cards, shipped layout with a 262,144-token test cache, greedy, drafting on. Per-operation timing slows the step (19.2 ms against 11.2 ms with one client, 35.4 against 22.4 with eight), so use the shares, not the milliseconds. The table counts operation time only.
 
@@ -118,7 +147,7 @@ For codex-nck13. Shipped layout, stock power, one build, gpu lease.
 
 | # | Measure | Decides |
 |---|---|---|
-| 1 | Untimed step against timed step at 1 and 8 clients, with the count of launches on each card | How much is launch overhead; whether step 6 is worth it |
+| 1 | Untimed step against timed step at 1 and 8 clients, with the count of launches on each card | How much is launch overhead; whether the fused exchange of step 5 is worth it |
 | 2 | Wait at each exchange per step, not only averages: the slowest rank's time minus the others', on 200 steps | Whether the replay's averages hide more waiting |
 | 3 | For 10, 40, 80, 160 and 320 routes on one XTX and the R9700: distinct experts, bytes read, time of both expert kernels | The kernel target. By estimate the XTX reaches about half its memory rate and the R9700 three quarters |
 | 4 | A digest of the residual streams and of the route IDs on each rank after every block, 64 decode steps | Prefill shares the routes between cards. Decode does not: each card picks its own. If cards ever differ, an expert is counted twice or not at all. Must be zero before any step here, and NCK24 relies on it |
@@ -151,7 +180,6 @@ The expert block's final gather needs one new field, the first row of its output
 - engines/radiance/patches/rad0126_nck06_nemochonk or a new package above it: arch/mistrallarge5/mistrallarge5.cpp (declare and step), rad_block_latent_moe.h (gather target, separate exchange), rad_block_gdp.h and rad_block_sdsa.h (output without their own exchange; the flags exist)
 - arch/common/rad_block_moe_q.h only for the gather's output row
 - tools/tests/patch: the recording builder of test_nck06_tp3.py
-- engines/radiance/configs/nemochonk-tp3-xtx.yaml in step 5 only
 
 ## Validation
 
@@ -185,9 +213,12 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 2026-12-25, parked. The faster expert kernels are NCK26 and the four-piece exchange ships (NCK24). One remaining step: the measurement of one step by exchange, launches and waiting on the present release (step 1), bigcherry-4. It decides whether the joined exchange is built or this item closes.
 
+2026-12-27, taken up again by the owner; pending, not started. The parking note above no longer holds. Order: time again, XTX expert kernels, joined exchange.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
 - 2026-12-23T14:54:54.625000+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-25T10:19:12.643125+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.471494+00:00 (state-transition): State: pending → deferred
+- 2026-12-27T04:25:38.266825+00:00 (state-transition): State: deferred → pending

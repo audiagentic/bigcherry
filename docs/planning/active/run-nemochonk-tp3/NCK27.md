@@ -38,6 +38,8 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 - [ ] A3. Card starts: Validation, Part A. bigcherry-4.
 - [ ] A4. Remove `kv-cache-tokens` from `nemochonk-tp3-xtx` in the same PR. bigcherry-3 and codex-nck13 review.
 
+**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. That is part A together with step A4, which the owner approved. Step A4 is made only after the start of A3 has passed.
+
 **B. The host memory pinned for nothing.** After A. The steps as before:
 
 1. [ ] Unit test that reproduces the wrong pool from the numbers above.
@@ -190,6 +192,7 @@ Part B: `engines/radiance/patches/rad0011_plan_memory/`, `engines/radiance/patch
 Without cards, as tables on the pure function. The numbers are the tests' input, never the engine's:
 
 - Recorded facts of `nemochonk-tp3-xtx`, no size stated: 1,241,756 tokens, all experts on all three ranks. The same with a host pool of 8,192, 18,336 and 0 MiB.
+- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](NCK23.md)).
 - Equal ranks: the pools of today's rad0144 tests, unchanged. One rank: the same.
 - One rank too small for all its experts and the least cache: no lending on any rank, one session.
 - `kv-first`: the pools of the engine without the rule, on equal and unequal ranks.
