@@ -3,7 +3,7 @@ cards: [0, 1, 2]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libr3moe,libref,spechub_gfx11,spechub
+  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref,spechub_gfx11,spechub
 models:
   nemochonk:
     model: nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad

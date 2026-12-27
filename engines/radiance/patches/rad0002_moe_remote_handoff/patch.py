@@ -877,7 +877,7 @@ struct BcMoeRemote {
         }
         if (!publish || !publish_fused || !add || !inject) {
             std::fprintf(stderr, "radiance: MoE remote hand-off is on but its mailbox ops are not declared at layer "
-                         "%d (publish %d/%d merge %d inject %d; q %d s %d rot %d); is libr3moe loaded?\n", layer,
+                         "%d (publish %d/%d merge %d inject %d; q %d s %d rot %d); is the mailbox library of every engine card in server.kernels?\n", layer,
                          publish != 0, publish_fused != 0, add != 0, inject != 0, aq != 0, as != 0, (int)c.expert_rot);
             return RAD_E_INVAL;
         }
@@ -1227,11 +1227,13 @@ PATCHES = (
                 id="bc-remote-open-generation",
                 anchor=r"^        reg_->set_tp_group\(base\);\n    \}$",
                 text=(
-                    "\n    /* The remote-MoE generation of this engine: opened through the factory of the already-loaded libr3moe plugin for the"
+                    "\n    /* The remote-MoE generation of this engine: opened through the factory of an already-loaded mailbox library for the"
                     "\n     * slots just claimed, before any declare, planner or bring-up step looks it up. Closed in the destructor. */"
                     "\n    static_assert(RAD_MAX_SLOTS == BC_MOE_REMOTE_MAX_SLOTS, \"the remote-MoE slot table must cover every engine slot\");"
                     "\n    {"
-                    "\n        const Plugin* bc_moe_plugin = reg_->plugin(\"libr3moe\");"
+                    "\n        const Plugin* bc_moe_plugin = nullptr;"
+                    "\n        for (const char* name : {\"libr3moe\", \"libr3moe_gfx11\"})  // either reaches the one host library"
+                    "\n            if (!bc_moe_plugin) bc_moe_plugin = reg_->plugin(name);"
                     "\n        RAD_TRY(bc_remote_admission_.open(bc_moe_plugin ? bc_moe_plugin->handle : nullptr, slot_base_, cfg_.tp,"
                     "\n            (uint32_t)std::extent_v<decltype(rad::RouteSlot::staging)> + BcMoeRemoteAdmission::kIssueAheadDepth));"
                     "\n    }"),

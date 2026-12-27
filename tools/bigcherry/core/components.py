@@ -64,6 +64,9 @@ class Component:
     coupling: dict[str, tuple[str, ...] | str | int] = field(default_factory=dict)
     #: unproven kernels (KSR11): built beside the shipped home, never packed into a release
     experimental: bool = False
+    #: CMake targets of this component that the engine's own tree builds (component.toml [build] engine-targets); empty
+    #: when the component is configured and built in a tree of its own
+    engine_targets: tuple[str, ...] = ()
 
     def content_digest(self) -> str:
         """sha256 over every file of the component (path and bytes), the identity a build binds."""
@@ -164,8 +167,8 @@ def load(root: Path, engine: str) -> Component:
             raise ComponentError(f"{path}: coupling.wire-constants must be unique relative-file::symbol = numeric-value entries")
         coupling["wire-constants"] = tuple(wire)
     build_table = data.get("build", {})
-    if not isinstance(build_table, dict) or set(build_table) - {"configure", "after"}:
-        raise ComponentError(f"{path}: [build] may only declare configure and after")
+    if not isinstance(build_table, dict) or set(build_table) - {"configure", "after", "engine-targets"}:
+        raise ComponentError(f"{path}: [build] may only declare configure, after and engine-targets")
     after = build_table.get("after", [])
     if not isinstance(after, list) or not all(isinstance(v, str) and v and v != name for v in after) or len(set(after)) != len(after):
         raise ComponentError(f"{path}: build.after must be distinct names of other components")
@@ -188,6 +191,8 @@ def load(root: Path, engine: str) -> Component:
         coupling=coupling,
         configure=tuple(sorted((str(k), str(v)) for k, v in (build_table.get("configure", {}) or {}).items())),
         build_after=tuple(after),
+        engine_targets=(_strings(build_table["engine-targets"], f"{path}: build.engine-targets")
+                        if "engine-targets" in build_table else ()),
     )
 
 
