@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_225124_three-card-glimmer-test-layout_4814",
+  "files": [
+    "layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8.yaml",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Packed H128 GQA8 XTX rows and GQA16 R9700 rows with their declaration gate, and a three-card test layout with BF16 keys and int8 values.",
+  "timestamp-utc": "2026-12-26T22:51:24.334892Z",
+  "user-summary-candidate": "Three-card Glimmer test layout with the 16/8 cache format."
+}

@@ -1,6 +1,7 @@
 """RCS29 seam: libr3's gfx11 text for the b16 attention bodies lives in the rad0056 owned headers under BC_LIBR3_NATIVE.
 
-With the macro off the headers must resolve to exactly the text they had before the fold (libr4d and every other build are unchanged);
+With the macro off the headers must resolve to exactly the pinned text, so no gfx11 form reaches libr4d or another build. The pins move
+only with a deliberate change to the shared text, last for the packed 128-wide rows on gfx1201 (GLM15);
 with it on they carry libr3's accumulate-once decode and its prefill forms. No checkout is needed: the headers are plain files.
 """
 import hashlib
@@ -9,8 +10,8 @@ from pathlib import Path
 
 P = Path(__file__).resolve().parents[3] / "engines" / "radiance" / "patches" / "rad0056_b16i8_kv"
 BEFORE = {
-    "bc_b16_prefill_impl.h": "3f1f764df3d4500fa5264d0e431f348c1f4ca14f078101dced6b5ee31f15372c",
-    "bc_b16_decode_impl.h": "8f30220d8cea6b931bb2502d8c08077ab11188584b3fa28c0190013e5020675c",
+    "bc_b16_prefill_impl.h": "a00c6ab1f34432ca03910d2b48169a137de9161decd87046bdfa44890e7cb923",
+    "bc_b16_decode_impl.h": "f44997e187c1bf644adf3746606b3495b03e73cd68953abf7ff0fd208bef7739",
 }
 
 
