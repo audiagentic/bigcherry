@@ -94,6 +94,21 @@ class PinTriageTests(unittest.TestCase):
         git(self.source, "add", ".")
         git(self.source, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", message)
 
+    def test_shared_exchange_shadow_is_checked_against_each_card(self):
+        root = self.root / "exchange"
+        table = root / "components/kernel-shared/exchange/rows.cpp"
+        table.parent.mkdir(parents=True)
+        table.write_text('"ar_new_host" "ar_known_host"')
+        (root / "reference").mkdir()
+        (root / "reference/shadows.toml").write_text(
+            '[[shadow]]\nlibrary="libexchange"\nrow="ar_known_host"\n')
+        for card, name in (("libr3d", "ar_new_host"), ("libr4d", "ar_known_host")):
+            rows = root / "target" / card / "rows.cpp"
+            rows.parent.mkdir(parents=True)
+            rows.write_text(f'"{name}"')
+        self.assertEqual(pin_triage._shadow_candidates(root / "base", root / "target", root),
+                         {"libexchange_gfx11": ["ar_new_host"]})
+
     def test_changed_anchors_patch_targets_exact_drift_and_read_only(self):
         state = git(self.source, "status", "--porcelain")
         vendor = (self.vendor / "do-not-edit").read_bytes()

@@ -9,6 +9,7 @@ reads RADIANCE_R4D_CHAIN_SKIP and R4D_ATTN_GQ_CHAIN, so those must be unset."""
 import ctypes
 import json
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -110,6 +111,8 @@ class CtestList(unittest.TestCase):
         root = here.parents[2]
         cm = (root / "engines" / "radiance" / "components" / "libr3d-bc" / "CMakeLists.txt").read_text(encoding="utf-8")
         listed = cm.split("set(bc_built_tests")[1].split(")")[0].split()
+        exchange = (root / "engines/radiance/components/libexchange/CMakeLists.txt").read_text()
+        listed.extend(re.findall(r"tools\.tests\.release\.(test_\w+)", exchange))
         want = {f"tools/tests/release/{n}.py" for n in listed}
         want |= {"tools/tests/release/libr4d_rows.py", "tools/tests/release/run_libr3d_bc_built_plugin_tests.py", "tools/tests/release/built_rows.py"}
         want |= {"tools/tests/release/shipped_graph_selections.py", "layouts/radiance/graphs.json", "tools/tests/release/fixtures/shipped_helper_selections.json", "tools/tests/release/fixtures/libr3d_bc_own_rows.json",

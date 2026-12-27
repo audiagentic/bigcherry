@@ -30,7 +30,7 @@ KNOWN = Counter(
         "libr2d-exp/CMakeLists.txt -> wrapper/${unit}.hip": 1,
         "libr2d-bc/r2_i8_tile_test.hip -> shim/r3_compat.h": 1,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/${src}.hip": 2,
-        "libr3d-bc/CMakeLists.txt -> ../r4d-src/${u}.hip": 1,
+        "libexchange/CMakeLists.txt -> ../r4d-src/${u}.hip": 1,
         "libr3d-exp/CMakeLists.txt -> ../r4d-src/${u}.hip": 2,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/r4d_attn_paged_${geo}.hip": 1,
         "libr3d-bc/CMakeLists.txt -> ../r4d-src/r4d_attn_paged_gqa8.hip": 1,
@@ -47,10 +47,13 @@ KNOWN = Counter(
         "libr3d-bc/CMakeLists.txt -> shim/bc_attn_fp8_f16.h": 5,
         "libr3d-bc/CMakeLists.txt -> shim/bc_attn_native.h": 5,
         "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_attn.h": 7,
-        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_compat.h": 12,
+        "libexchange/CMakeLists.txt -> shim/bc_gfx11_compat.h": 1,
+        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_compat.h": 11,
         "libr3d-exp/CMakeLists.txt -> shim/bc_gfx11_compat.h": 2,
-        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_fp8.h": 11,
-        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_i8.h": 12,
+        "libexchange/CMakeLists.txt -> shim/bc_gfx11_fp8.h": 1,
+        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_fp8.h": 10,
+        "libexchange/CMakeLists.txt -> shim/bc_gfx11_i8.h": 1,
+        "libr3d-bc/CMakeLists.txt -> shim/bc_gfx11_i8.h": 11,
         "kernel-shared/gfx1100/i8a8.cmake -> shim/bc_gfx11_i8.h": 1,
         "libr3d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr3d-bc/CMakeLists.txt -> shim/bc_moe_native.h": 1,
@@ -106,6 +109,7 @@ def targets(directory):
     cmake = (directory / "CMakeLists.txt").read_text()
     # A function that builds one library per card: the calls name the card.
     calls = re.findall(r"(?m)^\s*bc_add_mailbox_library\(\s*(\S+)\s+([^)]+?)\s*\)", cmake)
+    calls.extend(re.findall(r"(?m)^\s*exchange_plugin\(\s*(\S+)\s+(gfx[0-9a-f]+)\s+[^)]+\)", cmake))
     if calls:
         found = {}
         for name, card in calls:

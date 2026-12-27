@@ -29,7 +29,7 @@ class KernelOrderTests(unittest.TestCase):
             if "libr3d-bc" in tokens:
                 seen += 1
                 self.assertIn(OVERLAY, tokens, f"{name}: libr3d-bc does not build the IQR units; list {OVERLAY} first")
-                self.assertEqual(tokens.index(OVERLAY), 0, name)
+                self.assertEqual([k for k in tokens if k not in {"libexchange", "libexchange_gfx11"}][0], OVERLAY, name)
         self.assertGreater(seen, 0)
 
     def test_no_layout_lists_the_overlay_without_the_base_it_overlays(self):
