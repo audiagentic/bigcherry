@@ -27,7 +27,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ4R-V4 | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (dual XTX, IQ8R)](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
 | [Qwen4-35B-A3B (single GPU)](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md) | IQ4R-V4 | 1,048,576 | 8 | 1 engine GPU (TP1): Radeon AI PRO R9700; no remote helpers |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 1,048,576 | 8 | 2 engine GPUs (TP2): 2 × RX 7900 XTX; no remote helpers |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | IQ8R | 1,048,576 | 8 | 3 engine GPUs (TP3) with 2 × RX 7900 XTX and 1 × R9700, no remote helpers |
 | [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 8 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700; no remote helpers |
 
 For all models, native and extended lengths and what was tested, see

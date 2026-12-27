@@ -260,6 +260,26 @@
         p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1\"");
         return p;
     }
+    if (name == "glimmer15-tp3-iq8r-bf16i8") {
+        Preset p;
+        p.name = "glimmer15-tp3-iq8r-bf16i8";
+        p.description = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), BF16 keys and int8 values, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens";
+        p.model = "muse-glimmer-1.5-30B/rad/Muse-Glimmer-1.5-30B-IQ8R.rad";
+        p.tp_wire = "exact";
+        p.ranks.push_back({"gfx1100", 2});
+        p.ranks.push_back({"gfx1201", 1});
+        p.memory["host-pool-mib"] = 0;
+        p.memory["host-kv-mib"] = "auto";
+        p.sets.push_back("service.max_sessions=8");
+        p.sets.push_back("engine.placement=\"expert_tiered\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
+        p.sets.push_back("engine.num_speculative_tokens=7");
+        p.sets.push_back("engine.rope_scaling=\"none\"");
+        p.sets.push_back("tuning.p2p=\"off\"");
+        p.sets.push_back("tuning.tp_ownership=\"kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120\"");
+        p.sets.push_back("tuning.tune_pin=\"all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_min=524288\"");
+        return p;
+    }
     if (name == "glimmer15-tp3-iq8r") {
         Preset p;
         p.name = "glimmer15-tp3-iq8r";

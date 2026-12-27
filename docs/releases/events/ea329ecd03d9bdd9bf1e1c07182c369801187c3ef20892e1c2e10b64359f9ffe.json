@@ -1,0 +1,17 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261227_101934_glimmer-shares-2428464-cache_1814",
+  "files": [
+    "layouts/radiance/index.toml",
+    "layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml",
+    "layouts/radiance/test/glimmer15-tp2-xtx-iq8r.yaml",
+    "tools/lab/radiance/gate-e.sh"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Select Glimmer TP3 with BF16 keys and INT8 values, exact exchange and shared cache. Preserve the two-XTX layout for tests.",
+  "timestamp-utc": "2026-12-27T10:19:34.773083Z",
+  "user-summary-candidate": "Glimmer shares 2,428,464 cache tokens on three cards. Two cards remain faster with four or eight busy clients."
+}

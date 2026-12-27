@@ -1,10 +1,10 @@
 # What the YAML cannot say: which layout holds each model's production place, and why each test layout exists (RSC50).
 # state: new, starts, eligible, rejected. packed = false: no serving-test preset is made from it.
-# The owner confirmed the five production layouts on 2026-12-25; every other layout is a test layout.
+# Each production entry records the date of the layout decision.
 
 [production]
 flashnext = { layout = "flashnext-4gpu", ordered = "2026-12-25" }
-glimmer = { layout = "glimmer15-tp2-xtx-iq8r", ordered = "2026-12-25" }
+glimmer = { layout = "glimmer15-tp3-iq8r-bf16i8", ordered = "2026-12-27" }
 nemochonk = { layout = "nemochonk-tp3-xtx", ordered = "2026-12-25" }
 qwen27b = { layout = "qwen27b-tp3-long-q8", ordered = "2026-12-25" }
 qwen4 = { layout = "qwen4-tp2-xtx-iq8r", ordered = "2026-12-25" }
@@ -94,9 +94,8 @@ state = "new"
 checked = ""
 evidence = ""
 
-[test.glimmer15-tp3-iq8r-bf16i8]
-packed = false
-question = "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), BF16 keys and int8 values, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens"
+[test.glimmer15-tp2-xtx-iq8r]
+question = "How much faster is two-XTX decode under sustained load, and how much shared cache does it give up?"
 plan = "GLM15"
 state = "new"
 checked = ""

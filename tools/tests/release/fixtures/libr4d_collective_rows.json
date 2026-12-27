@@ -660,6 +660,21 @@
  "tunables": {
   "tAr": [
    {
+    "key": "ts_coded_min",
+    "values": [
+     0,
+     524288,
+     1048576,
+     2097152,
+     4194304,
+     8388608
+    ],
+    "n_values": "6",
+    "count_matches": true,
+    "default": "0",
+    "doc": "three-rank exact host BF16: minimum elements for coded duplex exchange, 0 disables"
+   },
+   {
     "key": "ts_once",
     "values": [
      0,
@@ -818,6 +833,21 @@
    }
   ],
   "tArLane": [
+   {
+    "key": "ts_coded_min",
+    "values": [
+     0,
+     524288,
+     1048576,
+     2097152,
+     4194304,
+     8388608
+    ],
+    "n_values": "6",
+    "count_matches": true,
+    "default": "0",
+    "doc": "three-rank exact host BF16: minimum elements for coded duplex exchange, 0 disables"
+   },
    {
     "key": "ts_once",
     "values": [
