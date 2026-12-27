@@ -284,6 +284,8 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 **Prompt kernel that skips empty upper waves, 27 December.** Over 24 recorded layers at 2,048 rows it takes 4.7 and 2.7 % less time (two orders), with equal bytes. Layers 16, 32, 61 and 66 are slower in both. Next: 256, 512 and 1,024 rows and the cause of the slow layers, then the engine source and a cold 32K prompt, A B B A.
 
+**Step 8, segment probes, 27 December.** Across 229 matched segments on 2.12.1, exchanges running beside the computing added 35.0 and 47.8 ms on the two XTX and 120.3 ms on the R9700. Waits of the same length added less than 1 ms, so the cost is the transfers and not the waiting. Segments with GDP hold 28.3 and 40.1 ms of the XTX increase. The earlier estimate of 4.5 % is open until the segments are measured with today's GDP and down kernels and the slowest rank is taken at every join.
+
 **Step 7, parked for the branch limit.** #3877 (experts by use at load) is closed for now; its last commit is `cfce5c236` (GitHub keeps it: `git fetch origin refs/pull/3877/head`). It is wanted: it comes back as the next branch when a place is free.
 
 **Step 7, measured on 26 December: no gain proven on new prompts.** An experimental build, fixed depth 3, order A B B A. The busier XTX served 35.1 % of the routes of a layer with either order.
