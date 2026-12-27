@@ -382,18 +382,19 @@ class ComponentGateTests(unittest.TestCase):
         checks = self.checks()
         self.assertEqual(checks["components-build"].run(), [])
         self.assertEqual(checks["component-tests"].run(), [])
-        ctests = {Path(c[c.index("--test-dir") + 1]).name: c for c in self.calls if c[:2] == ["ctest", "--test-dir"]}
+        ctests = {c[c.index("--output-log") + 1]: c for c in self.calls if c[:2] == ["ctest", "--test-dir"] and "--output-log" in c}
+        build = self.work / "radiance-build"
+        logs = {name: str(runtime_bundle.component_test_log(build, name, in_engine_tree=bool(component.engine_targets)))
+                for name, component in components.load_all(paths.REPO_ROOT, "radiance").items()}
         for name, component in components.load_all(paths.REPO_ROOT, "radiance").items():
             if not component.test_targets:
-                self.assertNotIn(name, ctests)
+                self.assertNotIn(logs[name], ctests)
                 continue
-            call = ctests[runtime_bundle.component_build_dir(self.work / "radiance-build", name).name]
+            call = ctests[logs[name]]
             self.assertIn("--no-tests=error", call)
             self.assertEqual(call[call.index("-R") + 1], "^(" + "|".join(map(re.escape, component.test_targets)) + ")$")
-            self.assertEqual(call[call.index("--output-log") + 1],
-                             str(runtime_bundle.component_test_log(self.work / "radiance-build", name)))
         # the GPU-only tests are registered with CTest but never declared, so CI's card-free run never selects them
-        call = ctests["radiance-build"]
+        call = ctests[logs["moe-remote"]]
         moe = call[call.index("-R") + 1]
         self.assertNotIn("r3_route_compact_test", moe)
         self.assertNotIn("r3_ticket_replay_test", moe)
@@ -462,7 +463,7 @@ class ComponentGateTests(unittest.TestCase):
         self.failing = "ctest"
         failures = checks["component-tests"].run()
         self.assertTrue(failures)
-        self.assertTrue(all("the tests failed" in f and f.endswith("ctest-component-tests.log") for f in failures))
+        self.assertTrue(all("the tests failed" in f and re.search(r"ctest-component-tests(-[a-z0-9-]+)?\.log$", f) for f in failures))
 
     def test_component_test_failure_stops_the_bump_with_a_structured_code(self):
         self.failing = "ctest"

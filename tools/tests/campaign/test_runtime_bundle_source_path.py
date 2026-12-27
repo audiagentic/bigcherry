@@ -65,7 +65,8 @@ class BuildRuntimeTests(unittest.TestCase):
                 layout = replace(rb.engines.load(paths.REPO_ROOT, "radiance"),
                                  runtime_targets=("runtime-z", "runtime-a"))
                 component = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],
-                                    name="x", outputs=(), test_targets=("test-z", "test-a"))
+                                    name="x", outputs=(), test_targets=("test-z", "test-a"),
+                                    engine_targets=())   # a component with a tree of its own
                 tree = build / "components" / component.name
                 calls: list[tuple[list[str], Path]] = []
 
@@ -102,6 +103,7 @@ class BuildRuntimeTests(unittest.TestCase):
             _cache(build, root).write_text("BC_SERVING_CONTRACT_VERSION:STRING=3\n", encoding="utf-8")
             declared = components.load_all(paths.REPO_ROOT, "radiance")
             declared.pop("moe-remote")
+            declared.pop("libr3moe")  # built by the engine tree, as moe-remote is
             name, comp = sorted(declared.items())[0]
             old = build / "components" / name
             cache = _cache(old, Path(tmp) / "other-checkout" / name)
