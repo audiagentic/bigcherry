@@ -199,20 +199,6 @@ PATCHES = (
         description="Publish helper-owned expert units as never-read placeholders instead of loading them.",
         edits=(
             Edit(
-                id="bc-remote-of-build",
-                anchor=r"^RadBuildCtx Engine::build_ctx\(int rank, int64_t max_tok\) const \{$",
-                mode="insert_before",
-                text='''extern "C" BcMoeRemoteGeneration* bc_moe_remote_of_build(RadBuilder* b) {
-    if (!b) return nullptr;
-    return bc_moe_remote_lookup(rad_build_slot(&static_cast<Builder*>(b)->program().ctx));
-}
-
-''',
-                guard=r"bc_moe_remote_of_build\(RadBuilder\* b\)",
-                expect_matches=1,
-                rationale="The builder already holds the declaring instance's build context; the core can name Builder.",
-            ),
-            Edit(
                 id="include-bc-moe-remote-place-bringup",
                 anchor=r'^#include "engine_priv\.h"$',
                 text='\n#include "place/bc_moe_remote_place.h"',
@@ -223,53 +209,10 @@ PATCHES = (
             Edit(
                 id="bc-remote-open-generation",
                 anchor=r"^        reg_->set_tp_group\(base\);\n    \}$",
-                text=(
-                    "\n    /* The remote-MoE generation of this engine: opened through the factory of an already-loaded mailbox library for the"
-                    "\n     * slots just claimed, before any declare, planner or bring-up step looks it up. Closed in the destructor. */"
-                    "\n    static_assert(RAD_MAX_SLOTS == BC_MOE_REMOTE_MAX_SLOTS, \"the remote-MoE slot table must cover every engine slot\");"
-                    "\n    {"
-                    "\n        const Plugin* bc_moe_plugin = nullptr;"
-                    "\n        for (const char* name : {\"libr3moe\", \"libr3moe_gfx11\"})  // either reaches the one host library"
-                    "\n            if (!bc_moe_plugin) bc_moe_plugin = reg_->plugin(name);"
-                    "\n        RAD_TRY(bc_remote_admission_.open(bc_moe_plugin ? bc_moe_plugin->handle : nullptr, slot_base_, cfg_.tp,"
-                    "\n            (uint32_t)std::extent_v<decltype(rad::RouteSlot::staging)> + BcMoeRemoteAdmission::kIssueAheadDepth));"
-                    "\n    }"),
-                guard=r"bc_remote_admission_\.open\(bc_moe_plugin \? bc_moe_plugin->handle : nullptr, slot_base_, cfg_\.tp,",
+                text="\n    RAD_TRY(bc_remote_admission_.open_engine(*reg_, slot_base_, cfg_.tp));",
+                guard=r"bc_remote_admission_\.open_engine\(",
                 expect_matches=1,
                 rationale="The engine's slots are claimed here; the generation must exist, bound to them, before the first consumer looks it up.",
-            ),
-        ),
-    ),
-    FilePatch(
-        path="core/runtime/ctx.h",
-        description="Carry the engine's remote-MoE generation and the parent's ticket in the rank's Ctx, not in a thread-local.",
-        edits=(
-            Edit(
-                id="include-bc-moe-remote-ctx-h",
-                anchor=r'^#include "wtab\.h"$',
-                text='\n#include "bc_moe_remote.h"',
-                guard=r'^#include "bc_moe_remote\.h"$',
-                expect_matches=1,
-                rationale="wtab.h is the last of the context's unique local includes; the ticket value type lives in the extension ABI.",
-            ),
-            Edit(
-                id="bc-remote-ctx-issue",
-                anchor=r"^    void set_gen_lora_slot\(int32_t s\) \{ gen_lora_slot_ = s; \}$",
-                text=(
-                    "\n    /* The engine's remote-MoE generation (null: no hand-off) and this parent's immutable admission ticket; the rank thread"
-                    "\n     * sets both before it releases the rank for a pass, and Ctx::run_pass reads them. */"
-                    "\n    void bc_moe_remote_issue(BcMoeRemoteGeneration* g, BcMoeRemoteTicket t) { bc_remote_ = g; bc_remote_ticket_ = t; }"),
-                guard=r"void bc_moe_remote_issue\(BcMoeRemoteGeneration\* g, BcMoeRemoteTicket t\)",
-                expect_matches=1,
-                rationale="The other per-release setter the pass loop calls on the rank thread; unique line.",
-            ),
-            Edit(
-                id="bc-remote-ctx-state",
-                anchor=r"^    int32_t gen_lora_slot_ = -1;$",
-                text="\n    BcMoeRemoteGeneration* bc_remote_ = nullptr;\n    BcMoeRemoteTicket bc_remote_ticket_{};",
-                guard=r"^    BcMoeRemoteGeneration\* bc_remote_ = nullptr;$",
-                expect_matches=1,
-                rationale="Beside the other per-release pass state the rank thread sets; unique line.",
             ),
         ),
     ),
@@ -293,26 +236,6 @@ PATCHES = (
                 guard=r"^    BcMoeRemoteGeneration\* bc_remote = nullptr;",
                 expect_matches=1,
                 rationale="Geom's first member line is unique; blocks reach the generation through the Geom they already hold.",
-            ),
-        ),
-    ),
-    FilePatch(
-        path="core/runtime/ctx.cpp",
-        description="Bind every trunk/draft/issued-ahead pass to its parent ticket before tape capture or replay.",
-        edits=(
-            Edit(
-                id="bc-remote-ticket-before-pass",
-                anchor=r"^        const int rc = run_pass\(b\);\n        if \(rc < 0 && step_status_ >= 0\) step_status_ = rc;$",
-                mode="replace",
-                text="""        /* The rank thread installed this parent's immutable admission
-         * ticket before releasing this pass. Never derive it from b->step.
-         * An encoder pass (b->enc, the vision/audio tower) is no step of the token stream: the engine admits no
-         * ticket for it and it runs no MoE layer, so it publishes nothing to the helper and needs no ticket. */
-        const int rc = (b->enc == 0 && bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) < 0) ? RAD_E_STATE : run_pass(b);
-        if (rc < 0 && step_status_ >= 0) step_status_ = rc;""",
-                guard=r"const int rc = \(b->enc == 0 && bc_moe_remote_before_pass\(bc_remote_, rank_, bc_remote_ticket_, stream_\) < 0\) \? RAD_E_STATE : run_pass\(b\);",
-                expect_matches=1,
-                rationale="Only this call enters capture/replay; the setter goes on lane 0 before every token-stream pass, even the first live recording; an encoder pass (b->enc) has no admitted ticket and no MoE layer, so it skips the setter (RUM37).",
             ),
         ),
     ),
@@ -369,25 +292,12 @@ PATCHES = (
                 id="bc-remote-finish-before-server-destruction",
                 anchor=r"^    srv\.retire\(\);\n    if \(live\) live->stop\(\);\n    const int st = loop_status_\.load\(std::memory_order_acquire\);$",
                 mode="insert_before",
-                text="""    if (!gen_ && loop_status_.load(std::memory_order_acquire) >= 0 &&
-        bc_remote_admission_.finish()) {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::milliseconds(bc_remote_admission_.stop_budget_ms());
-        if (!bc_remote_admission_.wait_stepper_finished(deadline)) {
-            bc_remote_admission_.fault();
-            fatal("model %s: remote MoE stepper did not finish within its shutdown deadline",
-                  cfg_.served_model_name.c_str());
-        }
-        const int stepper_status = loop_status_.load(std::memory_order_acquire);
-        if (stepper_status < 0) return stepper_status;
-        const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
-            deadline - std::chrono::steady_clock::now()).count();
-        if (bc_remote_admission_.wait_finished(std::max<int64_t>(0, remaining)) < 0)
-            return fail_loop(RAD_E_STATE);
-        bc_remote_admission_.engine_idle();
+                text="""    if (!gen_) {
+        const int bc_remote_stop = bc_remote_admission_.drain(loop_status_, cfg_.served_model_name.c_str(), [&] { return fail_loop(RAD_E_STATE); });
+        if (bc_remote_stop < 0) return bc_remote_stop;
     }
 """,
-                guard=r"bc_remote_admission_\.wait_finished\(std::max<int64_t>",
+                guard=r"bc_remote_admission_\.drain\(",
                 applies_if=r"front_->detach\(cfg_\.served_model_name",
                 expect_matches=1,
                 rationale="Use the bound parents' existing terminal proof before server and rank teardown.",
@@ -400,19 +310,30 @@ PATCHES = (
         edits=(
             Edit(
                 id="bc-remote-rank-ticket",
-                anchor=r"^            int s = what == kIssueSampler \? RAD_OK : r\.ctx\.run_step\(b\);$",
-                mode="insert_before",
-                text="            r.ctx.bc_moe_remote_issue(bc_remote_admission_.generation(), b->enc ? BcMoeRemoteTicket{} : bc_remote_admission_.issued_ticket());\n",
-                guard=r"r\.ctx\.bc_moe_remote_issue\(bc_remote_admission_\.generation\(\), b->enc \? BcMoeRemoteTicket\{\} : bc_remote_admission_\.issued_ticket\(\)\);",
+                anchor=r'^            int s = what == kIssueSampler \? RAD_OK : r\.ctx\.run_step\(b\);$',
+                mode="replace",
+                text="""            const bool bc_remote_failed = what != kIssueSampler && !b->enc &&
+                bc_remote_admission_.before_pass(index, r.ctx.stream()) < 0;
+            int s = bc_remote_failed ? RAD_E_STATE : what == kIssueSampler ? RAD_OK : r.ctx.run_step(b);""",
+                guard=r"const bool bc_remote_failed = what != kIssueSampler",
                 expect_matches=1,
-                rationale="Explicit immutable transfer of the engine's generation and the parent's ticket into the rank's Ctx before every rank model/draft release; no thread-local owner. An encoder pass (b->enc) belongs to no parent: it gets the empty ticket, never the last parent's (RUM37).",
+                max_span_lines=3,
+                rationale="Arm only model passes before capture or replay. A ticket error skips run_step and must not read an old step error.",
+            ),
+            Edit(
+                id="bc-remote-ticket-error",
+                anchor=r"r\.ctx\.step_error\(\)",
+                mode="replace",
+                text='bc_remote_failed ? "remote MoE ticket failed" : r.ctx.step_error()',
+                guard=r"b->step, bc_remote_failed \?",
+                expect_matches=1,
+                rationale="The context error is from an earlier step if ticket issue failed.",
             ),
             Edit(
                 id="bc-remote-ahead-try-admit",
                 anchor=r"^    for \(int i = 0; i < serial_rows_ && serial_done_ > 0; \+\+i\)$",
                 mode="insert_before",
-                text=("    if (bc_remote_admission_.finishing()) return RAD_OK;\n"
-                      "    if (!bc_remote_admission_.try_ahead((int)ranks_.size())) return bc_remote_admission_.ahead_status();\n"),
+                text="    if (!bc_remote_admission_.try_ahead((int)ranks_.size())) return bc_remote_admission_.ahead_status();\n",
                 guard=r"bc_remote_admission_\.try_ahead\(",
                 expect_matches=1,
                 rationale="Reserve only after upstream's flex/quiet early exits and before expect_draft or step_next mutates scheduler state.",
@@ -515,15 +436,6 @@ PATCHES = (
                 guard=r"^            bc_remote_admission_\.engine_idle\(\);$",
                 expect_matches=1,
                 rationale="The engine loop's idle branch clears the step batch here when the scheduler has no step: every earlier step has joined, so a burst ends.",
-            ),
-            Edit(
-                id="bc-remote-engine-step",
-                anchor=r"^        idle = 0;$",
-                mode="insert_before",
-                text="        bc_remote_admission_.engine_step();\n",
-                guard=r"bc_remote_admission_\.engine_step\(\);",
-                expect_matches=1,
-                rationale="The loop resets its idle backoff exactly when the scheduler returned a step, before the ranks are released or any recorded pass is replayed.",
             ),
         ),
     ),

@@ -1,0 +1,23 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_231508_remote-expert-helpers-retain-t_7888",
+  "files": [
+    "engines/radiance/components/moe-remote/ADMISSION.md",
+    "engines/radiance/components/moe-remote/component.toml",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote_build.cpp",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote_engine.h",
+    "engines/radiance/components/moe-remote/native_build.cmake",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "engines/radiance/tests/admission_bridge_test.cpp",
+    "engines/radiance/tests/encoder_pass_ticket_test.cpp",
+    "tools/tests/patch/test_radiance_patch_packages.py"
+  ],
+  "plan-item-ids": [
+    "RUM75"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Arm remote expert tickets in rank dispatch before model steps, skip encoder and sampler-only releases, and move admission, generation lookup and shutdown handling into moe-remote. Remove the runtime context patch sites.",
+  "timestamp-utc": "2026-12-27T23:15:08.904855Z",
+  "user-summary-candidate": "Remote expert helpers retain their configuration. A failed ticket now reports a distinct error before model work starts."
+}

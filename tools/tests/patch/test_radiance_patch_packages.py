@@ -138,8 +138,6 @@ RAD0002_CORE_FILES = (
     "core/engine_load.cpp",
     "core/engine_server.cpp",
     "core/place/planner.cpp",
-    "core/runtime/ctx.cpp",
-    "core/runtime/ctx.h",
 )
 
 
@@ -254,43 +252,34 @@ class TestRadiancePatchPackages(unittest.TestCase):
             if line.startswith("+") and not line.startswith("+++")
         ]
 
-    def test_rad0002_encoder_pass_skips_the_ticket_setter(self):
-        """RUM37: an encoder pass (b->enc) has no admitted ticket and runs no MoE layer, so Ctx::run_step must not
-        call before_pass for it; every other pass still does, and the edit applies once (a second apply is a no-op)."""
+    def test_rad0002_ticket_stays_out_of_context(self):
         temp, root = self._tree()
         try:
             patches = _load(RAD0002)
-            self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
-            text = (root / "core/runtime/ctx.cpp").read_text(encoding="utf-8")
-            call = "(b->enc == 0 && bc_moe_remote_before_pass(bc_remote_, rank_, bc_remote_ticket_, stream_) < 0)"
-            self.assertEqual(text.count(call + " ? RAD_E_STATE : run_pass(b);"), 1)
-            self.assertEqual(text.count("bc_moe_remote_before_pass(bc_remote_"), 1)
-            engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
-            self.assertEqual(engine.count("b->enc ? BcMoeRemoteTicket{} : bc_remote_admission_.issued_ticket()"), 1)
-            self.assertNotIn("bc_remote_admission_.generation(), bc_remote_admission_.issued_ticket())", engine)
-            again = apply_all(list(patches), root)
-            self.assertTrue(all(result.ok for result in again))
-            self.assertEqual((root / "core/runtime/ctx.cpp").read_text(encoding="utf-8"), text)
+            for _ in range(2):
+                self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
+            for path in ("core/runtime/ctx.h", "core/runtime/ctx.cpp"):
+                self.assertEqual((root / path).read_bytes(), (fixture() / path).read_bytes())
+            engine = (root / "core/engine.cpp").read_text()
+            self.assertEqual(engine.count("bc_remote_admission_.before_pass("), 1)
+            self.assertIn('bc_remote_failed ? "remote MoE ticket failed" : r.ctx.step_error()', engine)
         finally:
             temp.cleanup()
 
-    def _encoder_ticket_binary(self, root, ctx_text, engine_text, name):
-        """Compile engines/radiance/tests/encoder_pass_ticket_test.cpp against the generated extension with the two
-        patched lines cut out of the applied tree (the rank-thread issue call, Ctx::run_step's before_pass line)."""
+    def _encoder_ticket_binary(self, root, engine_text, name):
+        """Compile the actual rank dispatch against a strict fake helper."""
         import re
         import subprocess
 
         compiler = shutil.which("c++")
         if not compiler:
             self.skipTest("C++ compiler unavailable")
-        step = re.search(r"^\s*const int rc = .*run_pass\(b\);$", ctx_text, re.M)
-        issue = re.search(r"^\s*r\.ctx\.bc_moe_remote_issue\(.*\);$", engine_text, re.M)
-        self.assertTrue(step and issue)
+        issue = re.search(r"^ +const bool bc_remote_failed = .*?^ +int s = .*?run_step\(b\);", engine_text, re.M | re.S)
+        self.assertIsNotNone(issue)
         gen = root / "encoder-ticket" / name
         gen.mkdir(parents=True)
         (gen / "device").mkdir()
         (gen / "device" / "device.h").write_text("#pragma once\nenum { RAD_OK=0, RAD_E_STATE=-1, RAD_E_DEVICE=-2 };\n", encoding="utf-8")
-        (gen / "step_line.inc").write_text(step.group(0) + "\n", encoding="utf-8")
         (gen / "issue_line.inc").write_text(issue.group(0) + "\n", encoding="utf-8")
         binary = gen / "test"
         compiled = subprocess.run(
@@ -302,26 +291,20 @@ class TestRadiancePatchPackages(unittest.TestCase):
         return subprocess.run([str(binary)], capture_output=True, text=True, timeout=30, check=False)
 
     def test_rad0002_encoder_pass_ticket_matrix_and_mutations(self):
-        """RUM37 card-free matrix on the patched lines (exact call counts), and mutations that must FAIL it: bypassing
-        admission for every pass, or for multimodal text prefill (enc == 0, n_mm_rows > 0), or not publishing the empty
-        ticket for an encoder pass."""
+        """Encoder and sampler releases skip admission. Every model pass requires it."""
         temp, root = self._tree()
         try:
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
-            ctx = (root / "core/runtime/ctx.cpp").read_text(encoding="utf-8")
             engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
-            good = self._encoder_ticket_binary(root, ctx, engine, "good")
+            good = self._encoder_ticket_binary(root, engine, "good")
             self.assertEqual(good.returncode, 0, good.stderr)
             self.assertIn("ok", good.stdout)
-            guard = "(b->enc == 0 && "
-            self.assertEqual(ctx.count(guard), 1)
-            for label, mutant in (("all", "(false && "), ("mm", "(b->enc == 0 && b->n_mm_rows == 0 && ")):
-                bad = self._encoder_ticket_binary(root, ctx.replace(guard, mutant, 1), engine, "mut-" + label)
+            guard = "what != kIssueSampler && !b->enc &&"
+            self.assertEqual(engine.count(guard), 1)
+            for label, mutant in (("all", "false &&"), ("mm", guard + " !b->n_mm_rows &&"),
+                                  ("encoder", "what != kIssueSampler &&"), ("sampler", "!b->enc &&")):
+                bad = self._encoder_ticket_binary(root, engine.replace(guard, mutant), "mut-" + label)
                 self.assertNotEqual(bad.returncode, 0, f"mutation {label} survived the matrix")
-            stale = engine.replace("b->enc ? BcMoeRemoteTicket{} : ", "", 1)
-            self.assertNotEqual(stale, engine)
-            bad = self._encoder_ticket_binary(root, ctx, stale, "mut-issue")
-            self.assertNotEqual(bad.returncode, 0, "an encoder pass handed the parent's ticket survived the matrix")
         finally:
             temp.cleanup()
 
@@ -337,7 +320,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 45)
+            self.assertEqual(sum(core_edits.values()), 40)
             self.assertFalse(any(p.create for p in patches))
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:
@@ -776,7 +759,8 @@ int main() {
             engine = (root / "core/engine.cpp").read_text(encoding="utf-8")
             self.assertIn("if (!bc_remote_admission_.clean()) bc_remote_admission_.fault();", engine)
             server = (root / "core/engine_server.cpp").read_text(encoding="utf-8")
-            self.assertEqual(engine.count("bc_remote_admission_.fault();") + server.count("bc_remote_admission_.fault();"), 3)
+            self.assertEqual(engine.count("bc_remote_admission_.fault();"), 2)
+            self.assertEqual(server.count("bc_remote_admission_.drain("), 1)
             self.assertNotIn("bc_remote_admission_.shutdown()", engine)
             for text in ("core/runtime/ctx.cpp", "core/engine.cpp"):
                 self.assertNotIn("bc_moe_remote_current_ticket", (root / text).read_text(encoding="utf-8"))
