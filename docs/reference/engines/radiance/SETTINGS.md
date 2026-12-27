@@ -36,7 +36,7 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 | `prefix-resume` | Where a prefix hit resumes | `exact`, `nearest` | `exact`: same answer as a cold run | to re-prefill less |
 | `prefix-cache-early-publish` | Index a prompt's entries while it still prefills | `true`, `false` | `false` | requests share a long head |
 | `checkpoint-interval` | Tokens between linear-state snapshots | integer | 2,048 | to snapshot less often (less host memory and copying) |
-| `checkpoint-draft-window` | Keep a block drafter's window in snapshots | `true`, `false` | `false` | a prefix hit should not re-prefill the drafter |
+| `checkpoint-draft-window` | Keep a block drafter's window in snapshots | `true`, `false` | on for a block drafter with a window of its own on a model with linear state, with speculation, prefix cache and checkpoints on; else `false` (releases up to 2130.6.0: `false`) | to state it for an older release, or to turn it off |
 | `rope-scaling` | Static YaRN | `yarn:F[:ORIG]`, `none` | refused | always: `none` unless the context goes past the trained length |
 | `reasoning-effort-map` | Rewrites a request's `reasoning_effort` | `FROM=TO,...` | passed as sent | the chat template lacks a level clients send |
 
