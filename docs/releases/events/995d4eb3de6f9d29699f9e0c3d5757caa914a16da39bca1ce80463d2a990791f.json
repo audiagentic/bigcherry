@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_155524_gate-e-works-when-the-work-roo_9468",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "tools/tests/lab/test_gate_e.py"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "gate-e.sh resolves its temp directory to the real path, so the installed release is not refused (BC_RELEASE_4) when the work root is named through a symlink.",
+  "timestamp-utc": "2026-12-27T15:55:24.645359Z",
+  "user-summary-candidate": "Gate E works when the work root is a symlink."
+}
