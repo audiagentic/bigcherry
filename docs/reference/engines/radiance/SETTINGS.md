@@ -4,9 +4,9 @@ Every key a layout in `layouts/radiance` carries: what it does, what happens wit
 explain the features; this page is the one list of keys and defaults. Where the engine decides at load, the rule is given,
 not a number.
 
-"Left out" is what a **managed start** (`bc-serve`, `bc-model`) does. Five keys that the engine alone would default are
+"Left out" is what a **managed start** (`bc-serve`, `bc-model`) does. Four keys that the engine alone would default are
 needed there, and `bc-serve explain` refuses a layout without them: `num-speculative-tokens`, `rope-scaling`,
-`tp-wire` with two or more engine cards, `server.kernels` and `server.host`.
+`tp-wire` with two or more engine cards and `server.host`.
 
 Under `models.<id>` a layout may also use any other option of the pinned engine (`radiance --help` lists them). Only the
 ones our layouts use have a row here; every `x-bigcherry` key has one.
@@ -82,7 +82,7 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 
 | Key | Meaning | Values | Left out | Set it when |
 |---|---|---|---|---|
-| `server.kernels` | Kernel libraries in selection order | list of library names | refused | always; it must name the libraries of the layout's cards |
+| `server.kernels` | Kernel libraries in selection order | list of library names | the card types' `engine-plugins` in [archs.yaml](../../../../engines/radiance/archs.yaml), with the exchange libraries (two or more ranks) in front and the mailbox libraries (helpers) and `libref` behind | a different order or an experiment library is wanted; a stated list must name the libraries of the layout's cards. A layout without it needs a release that has this composing (KSR05) |
 | `server.host` | Listen address | `127.0.0.1` | refused: the engine would take 0.0.0.0, a managed start only takes loopback | always |
 | `server.port` | Listen port | port | 8000 | another port is wanted |
 | `x-bigcherry.tuning.tune-pin` | Fixed tuner choices for an operation | `op:key=value,...` | the tuner chooses | a measured choice the tuner misses |

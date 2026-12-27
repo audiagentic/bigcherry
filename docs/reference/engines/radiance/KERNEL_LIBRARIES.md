@@ -40,3 +40,13 @@ current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boun
     two runs of the same layout; `check` compares the per-rank graphs.
 
 Also in force: no legacy paths, aliases or fallback shims; retired patches are archived unchanged; no hand-picked constants.
+
+## The list a layout loads
+
+A layout that states no `server.kernels` gets one from [archs.yaml](../../../../engines/radiance/archs.yaml): the exchange
+library of each card type (two or more ranks), each card type's `engine-plugins` in rank order, the mailbox libraries (helpers),
+then `libref`. A rank passes over a library without code for its card. The engine prints the composed list when it takes it.
+
+`python -m bigcherry.analysis.kernel_lists <build>/radiance_home` (run by the Radiance build in CI) holds the composed list
+against every layout's stated one: per card, operation and domain, the rows must come in the same order. The layouts that would
+change are named in that file and keep their lists.

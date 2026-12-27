@@ -35,6 +35,7 @@ class Arch:
     formats: tuple[str, ...]
     reserve_mib: int
     roles: tuple[str, ...]
+    engine_plugins: tuple[str, ...] = ()   # an engine rank's libraries when a layout states no server.kernels
 
 
 @dataclass(frozen=True)
@@ -162,7 +163,7 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
     out: dict[str, Arch] = {}
     for name, a in (raw.get("arch") or {}).items():
         where = f"{path}: arch.{name}"
-        _allow(a, {"description", "plugins", "mailbox", "exchange", "formats", "reserve-mib", "roles"}, where)
+        _allow(a, {"description", "plugins", "engine-plugins", "mailbox", "exchange", "formats", "reserve-mib", "roles"}, where)
         for key in ("plugins", "formats", "reserve-mib", "roles"):
             if key not in a:
                 raise LayoutError(f"{where}: {key} is required")
@@ -173,13 +174,17 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
         if not plugins or len(set(plugins)) != len(plugins) or not all(
                 isinstance(p, str) and re.fullmatch(r"[A-Za-z0-9_.-]+\.so", p) for p in plugins):
             raise LayoutError(f"{where}: plugins must be a non-empty list of distinct plain .so file names")
+        engine_plugins = tuple(a.get("engine-plugins") or ())
+        if ("engine" in roles) != bool(engine_plugins) or len(set(engine_plugins)) != len(engine_plugins) or not all(
+                isinstance(p, str) and re.fullmatch(r"[A-Za-z0-9_.-]+\.so", p) for p in engine_plugins):
+            raise LayoutError(f"{where}: engine-plugins must be distinct plain .so file names, stated exactly for the engine role")
         if not formats or any(f not in WEIGHT_FORMATS for f in formats):
             raise LayoutError(f"{where}: formats must be a non-empty list of {WEIGHT_FORMATS}")
         if not roles or any(r not in ROLES for r in roles):
             raise LayoutError(f"{where}: roles must be a non-empty list of {ROLES}")
         if not isinstance(a["reserve-mib"], int) or isinstance(a["reserve-mib"], bool) or a["reserve-mib"] < 0:
             raise LayoutError(f"{where}: reserve-mib is a non-negative integer")
-        out[name] = Arch(name, str(a.get("description", "")), plugins, formats, a["reserve-mib"], roles)
+        out[name] = Arch(name, str(a.get("description", "")), plugins, formats, a["reserve-mib"], roles, engine_plugins)
     if not out:
         raise LayoutError(f"{path}: no arch tables")
     return out

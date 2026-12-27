@@ -1,0 +1,15 @@
+# Layouts whose stated server.kernels and the list composed from archs.yaml choose differently (KSR05).
+# These R9700 layouts state no libgeneric; composed, it would add fallback rows to their starts. Unmeasured, so they keep
+# their lists.
+flashnext-2xtx
+flashnext-2xtx-combine
+flashnext-2xtx-rdna2-head
+flashnext-2xtx-rdna2-tail
+flashnext-2xtx-rdna2-tail-combine
+flashnext-4gpu
+flashnext-4gpu-bf16i8
+flashnext-4gpu-no-tail
+flashnext-r9700
+qwen4-r9700-iq4r
+qwen4-r9700-iq4r-2xtx-helpers
+qwen4-r9700-iq8r-2xtx-helpers
