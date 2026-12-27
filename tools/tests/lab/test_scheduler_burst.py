@@ -26,8 +26,9 @@ def test_stage_native_target_once(tmp_path):
     assert '#include "bc_scheduler_burst_cases.h"' in (tests / "sched_test.cpp").read_text()
     assert '#include "sched_test.cpp"' not in (tests / "bc_scheduler_burst_cases.h").read_text()
     cmake = (tests / "CMakeLists.txt").read_text()
-    for case, name in zip(burst.CASES + burst.CONFIG_CASES, burst.TESTS):
-        target = "sched_test" if case in burst.CASES else "config_test"
+    for case, name in zip(burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES, burst.TESTS):
+        target = ("sched_test" if case in burst.CASES else
+                  "config_test" if case in burst.CONFIG_CASES else "fleet_config_test")
         assert f"add_test(NAME {name} COMMAND {burst.SUITE_BINARY[target]} --suite {target} {case})" in cmake
     assert "PASS_REGULAR_EXPRESSION" not in cmake
     with pytest.raises(ValueError, match="already staged"):
@@ -67,7 +68,7 @@ def test_slice_mismatch_refused_before_attestation(tmp_path):
 @pytest.fixture
 def junit(tmp_path):
     root = ET.Element("testsuite")
-    for name, case in zip(burst.TESTS, burst.CASES + burst.CONFIG_CASES):
+    for name, case in zip(burst.TESTS, burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES):
         node = ET.SubElement(root, "testcase", {"name": name})
         ET.SubElement(node, "system-out").text = "  ok   " + case + "\n1 check(s)"
     path = tmp_path / "tests.xml"
