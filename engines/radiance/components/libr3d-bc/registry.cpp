@@ -73,11 +73,6 @@ int bc_attn_decode_row_count();
 const RadKernelInfo* bc_attn_decode_row_at(int);
 int bc_attn_decode_owns(const RadKernelInfo*);
 int bc_attn_decode_chain(const RadKernelInfo*);
-// collectives_rows.cpp: libr4d's host-mailbox collective rows (RCS29 collectives).
-int bc_collectives_row_count();
-const RadKernelInfo* bc_collectives_row_at(int);
-int bc_collectives_owns(const RadKernelInfo*);
-int bc_collectives_chain(const RadKernelInfo*);
 // moe_helper_rows.cpp: the rows the gfx1100 MoE helper selects (RCS29 S13).
 int bc_moe_helper_row_count();
 const RadKernelInfo* bc_moe_helper_row_at(int);
@@ -129,7 +124,7 @@ const RadKernelInfo* moved_row_at(int j) {
     const int nx = bc_dense_gdn_row_count();
     return j < n8 ? bc_i8a8_row_at(j) : j < n8 + ni ? bc_moe_iqr_row_at(j - n8)
          : j < n8 + ni + nw ? bc_moe_w4i8_row_at(j - n8 - ni)
-         : j < n8 + ni + nw + na ? bc_attn_prefill_row_at(j - n8 - ni - nw) : j < n8 + ni + nw + na + nd ? bc_attn_decode_row_at(j - n8 - ni - nw - na) : j < n8 + ni + nw + na + nd + nv ? bc_quant_vit_row_at(j - n8 - ni - nw - na - nd) : j < n8 + ni + nw + na + nd + nv + nk ? bc_kv_store_row_at(j - n8 - ni - nw - na - nd - nv) : j < n8 + ni + nw + na + nd + nv + nk + nm ? bc_moe_bf16_row_at(j - n8 - ni - nw - na - nd - nv - nk) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq ? bc_fused_quant_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx ? bc_dense_gdn_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() ? bc_hc_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() + nh ? bc_attn_h128_gqa8_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx - bc_hc_row_count()) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() + nh + n16 ? bc_attn_h128_gqa16_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx - bc_hc_row_count() - nh) : bc_collectives_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx - bc_hc_row_count() - nh - n16);
+         : j < n8 + ni + nw + na ? bc_attn_prefill_row_at(j - n8 - ni - nw) : j < n8 + ni + nw + na + nd ? bc_attn_decode_row_at(j - n8 - ni - nw - na) : j < n8 + ni + nw + na + nd + nv ? bc_quant_vit_row_at(j - n8 - ni - nw - na - nd) : j < n8 + ni + nw + na + nd + nv + nk ? bc_kv_store_row_at(j - n8 - ni - nw - na - nd - nv) : j < n8 + ni + nw + na + nd + nv + nk + nm ? bc_moe_bf16_row_at(j - n8 - ni - nw - na - nd - nv - nk) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq ? bc_fused_quant_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx ? bc_dense_gdn_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() ? bc_hc_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() + nh ? bc_attn_h128_gqa8_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx - bc_hc_row_count()) : j < n8 + ni + nw + na + nd + nv + nk + nm + nq + nx + bc_hc_row_count() + nh + n16 ? bc_attn_h128_gqa16_row_at(j - n8 - ni - nw - na - nd - nv - nk - nm - nq - nx - bc_hc_row_count() - nh) : nullptr;
 }
 
 // Expose only the plugin ABI; the source-included r3dh_* functions remain
@@ -164,7 +159,7 @@ extern "C" int rad_kernel_schema_count(void) { return bc_schemas().count; }
 // one in under a --kernels list that names none. Without this, a list with no libr3 resolves those bands to no kernel.
 extern "C" int rad_plugin_uses_generic(void) { return 1; }
 extern "C" const RadOpSchema* rad_kernel_schema_at(int i) { return i >= 0 && i < bc_schemas().count ? bc_schemas().items[i] : nullptr; }
-extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_decode_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_collectives_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_w4_gemv_row_count() + bc_iqr_row_count() + bc_packed_row_count(); }
+extern "C" int rad_kernel_count(void) { return kOwnRows + bc_i8a8_row_count() + bc_moe_iqr_row_count() + bc_moe_w4i8_row_count() + bc_attn_prefill_row_count() + bc_attn_decode_row_count() + bc_attn_h128_gqa8_row_count() + bc_attn_h128_gqa16_row_count() + bc_quant_vit_row_count() + bc_kv_store_row_count() + bc_moe_bf16_row_count() + bc_fused_quant_row_count() + bc_dense_gdn_row_count() + bc_hc_row_count() + bc_moe_helper_row_count() + bc_wfmt_row_count() + bc_w4_gemv_row_count() + bc_iqr_row_count() + bc_packed_row_count(); }
 extern "C" const RadKernelInfo* rad_kernel_at(int i) {
 #ifdef BC_GROUPED_QUANT_AND_GDP
     if (i >= 0 && i < kOwnRows) return &grouped_quant_and_gdp::rows[i];
@@ -179,12 +174,9 @@ extern "C" int rad_kernel_concurrent(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
     return k && (bc_hc_chain(k) || bc_packed_owns(k) || bc_i8a8_concurrent(k) || bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) || bc_attn_prefill_owns(k) || bc_attn_decode_owns(k) || bc_attn_h128_gqa8_owns(k) || bc_attn_h128_gqa16_owns(k) || bc_quant_vit_owns(k) || bc_kv_store_owns(k) || bc_moe_bf16_owns(k) || bc_fused_quant_owns(k) || bc_dense_gdn_owns(k) || bc_moe_helper_owns(k) || bc_wfmt_owns(k) || bc_w4_gemv_owns(k)) ? 1 : 0;
 }
-extern "C" int rad_kernel_collective(int i) {
-    const RadKernelInfo* k = rad_kernel_at(i);
-    return k && bc_collectives_owns(k);
-}
+extern "C" int rad_kernel_collective(int) { return 0; }
 extern "C" int rad_kernel_chain(int i) {
     const RadKernelInfo* k = rad_kernel_at(i);
-    return bc_packed_owns(k) ? bc_packed_chain(k) : bc_hc_chain(k) ? bc_hc_chain(k) : bc_moe_helper_chain(k) || bc_w4_gemv_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_h128_gqa8_chain(k) || bc_attn_h128_gqa16_chain(k) || bc_attn_decode_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) || bc_collectives_chain(k) ? 2 : 0;
+    return bc_packed_owns(k) ? bc_packed_chain(k) : bc_hc_chain(k) ? bc_hc_chain(k) : bc_moe_helper_chain(k) || bc_w4_gemv_chain(k) ? 2 : bc_wfmt_chain(k) ? 2 : bc_i8a8_chain(k) ? 2 : bc_moe_iqr_owns(k) || bc_moe_w4i8_owns(k) ? 2 : bc_attn_h128_gqa8_chain(k) || bc_attn_h128_gqa16_chain(k) || bc_attn_decode_chain(k) || bc_quant_vit_chain(k) || bc_kv_store_chain(k) || bc_moe_bf16_chain(k) || bc_fused_quant_chain(k) || bc_dense_gdn_chain(k) ? 2 : 0;
 }
 #pragma GCC visibility pop

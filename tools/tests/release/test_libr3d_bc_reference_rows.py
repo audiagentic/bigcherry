@@ -9,6 +9,7 @@ reads RADIANCE_R4D_CHAIN_SKIP and R4D_ATTN_GQ_CHAIN, so those must be unset."""
 import ctypes
 import json
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -46,7 +47,6 @@ EXPECTED_ROWS = frozenset({
     "attn_window_h128_gqa16_i8kv_bc",
     "quant_act_i8g_bc", "had_quant_act_i8g_bc",
     "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
-    "ar_gather_2rank_host", "ar_oneshot_2rank_exact_host", "ar_oneshot_2rank_wht6_host", "ar_oneshot_2rank_wht6_lane_host", "ar_rmsnorm_had_quant_iq8r_host", "ar_hc_write_host", "ar_gather_hc_write_host", "ar_gather_3rank_host", "ar_oneshot_3rank_exact_host", "ar_twoshot_3rank_exact_host", "ar_twoshot_8rank_exact_host",
     "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_read_bf16_bc", "hc_write_read_e4m3_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
@@ -111,6 +111,8 @@ class CtestList(unittest.TestCase):
         root = here.parents[2]
         cm = (root / "engines" / "radiance" / "components" / "libr3d-bc" / "CMakeLists.txt").read_text(encoding="utf-8")
         listed = cm.split("set(bc_built_tests")[1].split(")")[0].split()
+        exchange = (root / "engines/radiance/components/libexchange/CMakeLists.txt").read_text()
+        listed.extend(re.findall(r"tools\.tests\.release\.(test_\w+)", exchange))
         want = {f"tools/tests/release/{n}.py" for n in listed}
         want |= {"tools/tests/release/libr4d_rows.py", "tools/tests/release/run_libr3d_bc_built_plugin_tests.py", "tools/tests/release/built_rows.py"}
         want |= {"tools/tests/release/shipped_graph_selections.py", "layouts/radiance/graphs.json", "tools/tests/release/fixtures/shipped_helper_selections.json", "tools/tests/release/fixtures/libr3d_bc_own_rows.json",

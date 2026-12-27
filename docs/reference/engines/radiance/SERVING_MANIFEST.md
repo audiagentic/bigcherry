@@ -96,8 +96,16 @@ Retention targets follow measured host-tier bytes per token independently of con
 | engine card + helper groups (the flashnext configs) | `processes.helpers` per helper, `handoff`, `helper_common`, a planned owner map |
 | engine cards only (`qwen27b-2xtx`: two RDNA3 ranks, `tp-wire: wht6`) | `processes.helpers` and the owner map empty; **no** `handoff` and **no** `helper_common` |
 
-For an engine-only config the engine's `tp` is the card count, `server.kernels` is the engine architecture's plugin plus `libref` (plus, only when helpers exist,
-the mailbox library each engine card's `mailbox` names in `archs.yaml`), no handoff is needed, and the host-memory measurement is the engine's alone. A manifest with a
+For an engine-only config, `tp` counts the engine cards. The engine measures its own host memory and needs no handoff.
+
+For two or more engine ranks, keep the existing YAML kernel list. During inspection and managed startup,
+`bc-serve` prepends `libexchange_gfx11,libexchange` if neither is named. The manifest records the effective list.
+If you name either provider explicitly, the entire list stays as written. Each participating engine architecture
+then needs its provider before its ordinary plugins. A single engine rank needs neither provider, even with helpers.
+Include the engine plugins and `libref`. With helpers, also include each engine architecture's `mailbox` library
+from `archs.yaml`. Helper cards do not count toward `tp`.
+
+A manifest with a
 `handoff` or `helper_common` and no helpers, or helpers and no `handoff`, is refused by the reader. An engine-only manifest never reads the
 model's expert tables, so a dense model (a container without routed experts, such as the 27B) gets one like any other; only a config with
 helpers needs the experts, to plan which ones each helper owns.
