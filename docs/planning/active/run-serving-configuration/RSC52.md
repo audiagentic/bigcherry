@@ -77,7 +77,7 @@ The marker `@bundle/heat/NAME` becomes `@layouts/heat/NAME`. The lookup stays th
 
 ### How an installed engine finds a layout
 
-`--configs`, else `BIGCHERRY_CONFIGS`, as today. The step to the release's own copy is removed from start, serve, calibrate, explain, init and calibration-migrate. The image sets `BIGCHERRY_CONFIGS` to the two layout folders. Without a source, bc-serve stops and says so.
+`--configs`, else `BIGCHERRY_CONFIGS`, as today. The step to the release's own copy is removed from start, serve, calibrate, explain, init and calibration-migrate. The image sets no `BIGCHERRY_CONFIGS`: repository tools there read it ahead of a worktree's layouts. `bc-model` searches the host folder itself and passes what bc-serve needs. Without a source, bc-serve stops and says so.
 
 ### Updating the folder
 
