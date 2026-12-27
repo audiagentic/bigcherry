@@ -148,7 +148,9 @@ A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live ro
 
 ### Candidate 3: moe_mx_pre_kernel
 
-It starts one block column for every 16 rows and has no spills. The matching kernel on the R9700 takes 525 us, this one 1,469 and 1,280 us, with fewer experts on the XTX. The NCK24 kernel handled the up form with native matrix instructions and grouping by expert. The down form needs 4,096 inputs, 768 outputs, rows already sorted, and BF16 output instead of FP8. Its order of sums must follow `moe_mx_pre_kernel`, so read that first. The row count of each expert is known to the job list, so nearly empty tiles do not occur.
+Each block of 256 threads handles 64 sorted rows of one expert and 128 outputs. A wave covers 32 rows and 32 outputs using 16-row matrix instructions. The shipped gfx1100 kernel uses 199 VGPRs and 32,012 bytes of shared memory with no spills. The matching kernel on the R9700 took 525 us against 1,469 and 1,280 us on the two XTX cards.
+
+Across 924 recorded 2,048-row layer calls with the original expert split, live routes occupied 58.1% and 55.2% of the two XTX cards' expert tile capacity. First try skipping the arithmetic of a wave when its first row falls beyond the expert. All waves must still stage operands, fetch the next tile and reach every barrier. A 32-row grid would fetch weights about 1.5 times as often. Keep the grid, the order of the two matrix products per scale group, the scale fold and BF16 rounding. Check runs of 1, 31, 32, 33, 63 and 64 rows, both weight tables, holes, empty experts and the zero tail. Time the recorded mix of tile sizes.
 
 ### Candidate 4: GDP scan
 
@@ -260,3 +262,4 @@ Large, in separate small PRs. Candidate 1 is medium.
 - 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation
+- 2026-12-27T00:16:03.884128+00:00 (updated-by): Updated: section:detailed_solution
