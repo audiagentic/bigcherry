@@ -1,0 +1,32 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_141458_cache-tests-now-live-beside-th_5005",
+  "files": [
+    "engines/radiance/components/kv-cache/README.md",
+    "engines/radiance/components/kv-cache/tests/cache_reuse_sched_test.inc",
+    "engines/radiance/components/kv-cache/tests/early_publish_mem_test.inc",
+    "engines/radiance/components/kv-cache/tests/early_publish_sched_test.inc",
+    "engines/radiance/components/kv-cache/tests/host_tokens_mem_test.inc",
+    "engines/radiance/components/kv-cache/tests/host_tokens_sched_test.inc",
+    "engines/radiance/components/kv-cache/tests/next_step_sched_test.inc",
+    "engines/radiance/components/kv-cache/tests/prefix_closure_mem_test.inc",
+    "engines/radiance/components/kv-cache/tests/restore_cap_mem_test.inc",
+    "engines/radiance/components/kv-cache/tests/snapshot_mem_test.inc",
+    "engines/radiance/components/kv-cache/tests/tier_verify_mem_test.inc",
+    "engines/radiance/engine.toml",
+    "engines/radiance/patches/rad0080_tier_host_tokens/patch.py",
+    "engines/radiance/patches/rad0081_tier_verify/patch.py",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "engines/radiance/patches/rad0084_step_time_histogram/patch.py",
+    "engines/radiance/patches/rad0143_rsc61_kv_on_step/patch.py",
+    "tools/tests/campaign/test_build_identity_inputs.py"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move 20 memory and scheduler cases to ten kv-cache includes tracked by the build. Keep the optional tier-offload histogram assertions in a separate test.",
+  "timestamp-utc": "2026-12-27T14:14:58.257226Z",
+  "user-summary-candidate": "Cache tests now live beside the cache implementation. Serving behaviour is unchanged."
+}
