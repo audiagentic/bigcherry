@@ -205,7 +205,7 @@ KERNEL = FilePatch(path="libr4d/r4d_ar_twoshot_Nrank_exact.hip", language="none"
         "void r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
         Path(__file__).with_name("coded3.inc").read_text(encoding="utf-8") +
         "\nvoid r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
-        guard="void r4d_ar_coded3(",
+        guard="void r4d_ar_coded3(const long* scratch",
     ),
     _edit(
         "ts3o-kparam",
@@ -359,7 +359,7 @@ HEADER = FilePatch(path="libr4d/r4d.h", language="none", description="VTP36 writ
         "void r4d_ar_coded3(const long*, const long*, long, long, long, long, long, long, long, long,\n"
         "                   long, long, long, long, const int*);\n"
         "void r4d_ar_twoshot_8rank_exact_coded(const long* peer_scratch, const long* peer_flags,\n",
-        guard="void r4d_ar_coded3(",
+        guard="void r4d_ar_coded3(const long*, const long*",
     ),
     _edit(
         "ts3o-decl",
