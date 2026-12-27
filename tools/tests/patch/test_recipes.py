@@ -164,3 +164,17 @@ def test_version_of_ref_refuses_a_commit_without_a_project_version(tmp_path):
     repo, sha = _upstream_repo(tmp_path, "cmake_minimum_required(VERSION 3.21)\nproject(radiance LANGUAGES C)\n")
     with pytest.raises(recipes.RecipeError):
         recipes.version_of_ref(sha, repo)
+
+
+def test_radiance_experiments_only_add_to_the_serving_source():
+    from bigcherry.core import config
+
+    layout = engines.load(paths.REPO_ROOT, "radiance")
+    cfg = config.load(layout.recipes_path(paths.REPO_ROOT))
+    base = {
+        patch
+        for group in cfg.sources["radiance"].patch_sets
+        for patch in cfg.patch_sets[group].patches
+    }
+    for name, experiment in cfg.experiments.items():
+        assert base.isdisjoint(experiment.patches), (name, base.intersection(experiment.patches))
