@@ -54,8 +54,8 @@ class OwnRowReach(unittest.TestCase):
         self.assertEqual(set(json.loads(FIXTURE.read_text(encoding="utf-8"))), set(OWN))
 
     def test_no_comment_claims_a_row_is_unselected(self):
-        for path in sorted(COMP.glob("*")):
-            if path.suffix in (".cpp", ".hip", ".h", ".txt", ".md", ".toml"):
+        for path in sorted(COMP.rglob("*")):
+            if path.is_file() and path.suffix in (".cmake", ".cpp", ".hip", ".h", ".txt", ".md", ".toml"):
                 self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?i)no shipped (graph|config\w*) (select|reach|use)s", path.name)
 
     def test_recorded_reach_is_what_the_graphs_say(self):
