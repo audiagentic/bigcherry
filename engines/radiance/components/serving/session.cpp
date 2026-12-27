@@ -5,6 +5,7 @@
 #include "power_transaction.h"
 
 #include "config_loader.h"
+#include "native_fleet_config.h"
 #include "native_tuning_fields.h"
 #include "feature_state.h"
 #include "helper_memory.h"
@@ -3178,6 +3179,22 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
                                         const fs::path& radiance_home, const fs::path& sys_root, const Hooks& hooks,
                                         const Env& runtime_overrides, NativeConfigInspection* report_out) {
     const fs::path home = fs::canonical(radiance_home);
+    // Before the engine reads the file: a layout for a newer release normally holds an option or key this one does not
+    // know, and the engine's refusal would hide the reason. A file that does not parse is left to the engine to report.
+    nlohmann::json need;
+    try {
+        if (const auto section = x_bigcherry_subtree(snapshot.yaml_utf8()); section.is_object())
+            need = section.value("min-release", nlohmann::json());
+    } catch (const std::invalid_argument&) {
+    }
+    if (need.is_string()) {
+        try {
+            if (const std::string note = check_min_release(name, need.get<std::string>(), home); !note.empty())
+                std::cerr << "bc-serve: " << note << std::endl;
+        } catch (const std::runtime_error& error) {
+            throw PlanFailed(error.what());
+        }
+    }
     const auto launch = prepare_native_launch(snapshot.resolution_root(), home,
                                               {{"ROCR_VISIBLE_DEVICES", "-1"}, {"HIP_VISIBLE_DEVICES", "-1"}},
                                               runtime_overrides, sys_root);
@@ -3192,8 +3209,6 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
     out.model = report.model;
     out.tp_wire = report.tp_wire;
     out.x = report.x_bigcherry;
-    if (const std::string note = check_min_release(name, out.x.min_release, home); !note.empty())
-        std::cerr << "bc-serve: " << note << std::endl;
     if (report_out)
         *report_out = report;
     return out;

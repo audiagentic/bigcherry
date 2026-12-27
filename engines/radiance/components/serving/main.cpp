@@ -503,7 +503,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             std::cerr << "bc-serve: WARNING calibration store " << opts.calibration_cache.string() << " holds " << old
                       << " row(s) in an old form; they are not used and live policy starts uncalibrated. Run: "
                       << bc::serving::live_policy_migrate_command(opts.calibration_cache, opts.model_root,
-                             opts.configs.empty() ? fs::path() : opts.configs.front())
+                             native_config.parent_path())
                       << std::endl;
     if (cmd == "start") {
         std::vector<std::string> child = {self.string(), "serve"};
