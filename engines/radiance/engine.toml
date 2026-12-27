@@ -164,6 +164,7 @@ accepted = "radiance:draft_accepted_total"
 # BigCherry-owned source built against the pinned engine and installed into its runtime (RAD01 PR 5).
 [components]
 libgeneric-gfx11 = "engines/radiance/components/libgeneric-gfx11"
+libr3moe = "engines/radiance/components/libr3moe"
 moe-remote = "engines/radiance/components/moe-remote"
 libr4d-bc = "engines/radiance/components/libr4d-bc"
 libr2d-bc = "engines/radiance/components/libr2d-bc"

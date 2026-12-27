@@ -129,7 +129,9 @@ fi
         self.assertIn("targets=" + ";".join(platform["targets"]), script.splitlines())
         subprocess.run(["bash", "-n"], input=script, text=True, check=True)
         production = [part for part in parts.values() if not part.get("experimental")]
-        self.assertEqual(script.count("cmake -S "), len(production))
+        # one configure for the engine, one for each component that has a tree of its own
+        own_tree = [part for part in production if not part.get("build", {}).get("engine-targets")]
+        self.assertEqual(script.count("cmake -S "), 1 + len(own_tree))
         for part in production:
             for output in part["outputs"]:
                 self.assertIn(output, script)

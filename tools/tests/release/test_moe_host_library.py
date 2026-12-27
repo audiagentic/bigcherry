@@ -1,4 +1,4 @@
-"""KSR08: the host side of the remote-MoE hand-off is a library of its own, which the mailbox library links to. A built-tree
+"""KSR08: the host side of the remote-MoE hand-off is a library of its own, which both mailbox libraries link to. A built-tree
 check: set BC_RADIANCE_HOME to a build's radiance_home (skips without one)."""
 import os
 import subprocess
@@ -16,20 +16,29 @@ def readelf(*args):
 class MoeHostLibrary(unittest.TestCase):
     def setUp(self):
         self.host = Path(HOME) / "helpers/libbc_moe_host.so"
-        self.plugin = Path(HOME) / "kernels/libr3moe.so"
+        self.plugins = [Path(HOME) / "kernels" / name for name in ("libr3moe.so", "libr3moe_gfx11.so")]
 
     def runpath(self, library):
         lines = [line for line in readelf("-d", library).splitlines() if "(RUNPATH)" in line or "(RPATH)" in line]
         self.assertEqual(len(lines), 1, lines)
         return lines[0].split("[", 1)[1].rstrip("]").split(":")
 
-    def test_the_plugin_loads_the_host_library_from_the_release(self):
-        self.assertIn("Shared library: [libbc_moe_host.so]", readelf("-d", self.plugin))
-        own = self.runpath(self.plugin)
+    def test_each_plugin_loads_the_host_library_from_the_release(self):
         sdk = self.runpath(self.host)
         self.assertEqual(len(sdk), 1, sdk)          # the ROCm lib directory only
-        self.assertEqual(list(dict.fromkeys(own)), ["$ORIGIN/../helpers", *sdk])   # the linker may repeat the ROCm one
         self.assertTrue((Path(sdk[0]) / "libamdhip64.so").exists(), sdk)
+        for plugin in self.plugins:
+            self.assertIn("Shared library: [libbc_moe_host.so]", readelf("-d", plugin))
+            own = list(dict.fromkeys(self.runpath(plugin)))   # the linker may repeat the ROCm one
+            self.assertEqual(own, ["$ORIGIN/../helpers", *sdk])
+
+    def test_a_stock_build_has_no_diagnostic_kernel(self):
+        if os.environ.get("BC_MOE_REMOTE_DIAG_BUILD"):
+            self.skipTest("a diagnostic build")
+        for plugin in self.plugins:
+            data = plugin.read_bytes()
+            self.assertNotIn(b"mailbox_mask_ref_kernel", data, plugin.name)
+            self.assertNotIn(b"mailbox_shadow_rows_kernel", data, plugin.name)
 
     def test_the_host_library_has_no_kernels_and_calls_none_by_name(self):
         self.assertNotIn(".hip_fatbin", readelf("-S", self.host))

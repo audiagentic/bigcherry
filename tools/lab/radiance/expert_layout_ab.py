@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_KERNELS = "libr4d-bc:libr3d-bc:libgeneric_gfx11:libgeneric:libr3d:libr3moe:libref"   # the shipped list order of the Qwen4 IQ8R layout
+DEFAULT_KERNELS = "libr4d-bc:libr3d-bc:libgeneric_gfx11:libgeneric:libr3d:libref"   # the shipped list order of the Qwen4 IQ8R layout
 
 
 def make_home(release_home: Path, plugin: Path, dest: Path) -> Path:

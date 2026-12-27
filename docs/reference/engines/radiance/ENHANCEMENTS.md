@@ -90,7 +90,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0144_rsc53_experts_first](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md) | `validated` | For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens`, a lending cache and equal experts on every rank: when every expert, with the mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the cards and the cache takes the rest. When they do not fit, the experts come first and the cache keeps one session. A stated `kv-cache-tokens`, uneven ranks, a fleet claim and an engine started without `bc-serve` are as before. |
 | [rad0146_rsc63_table_direct](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) | `validated` | The n-gram table copy reads the container with direct I/O, one `DirectFile` a reader thread. |
 
-## Components (10)
+## Components (11)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -101,8 +101,9 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [libr3d](../../../../engines/radiance/components/libr3d/README.md) | *See component settings* | Upstream's RDNA3 (gfx1100) kernel library, built unchanged from the selected engine source, so the release carries it. Nothing selects it by default: a library no `kernels:` list names is not loaded. A configuration lists it ahead of `libr3` to prefer upstream's rows where it has them. |
 | [libr3d-bc](../../../../engines/radiance/components/libr3d-bc/README.md) | *See component settings* | BigCherry's RDNA3 (gfx1100) IQ8R tiled and Hadamard FP8 activation override library. To preserve decode performance, configure `server.kernels` in the order `libr3d-bc`, `libr3`, then `libr3d` (if included). Upstream source is compiled unchanged, except libr4d's int8 GEMM unit (below), which is built from a rewritten copy. |
 | [libr3d-exp](../../../../engines/radiance/components/libr3d-exp/README.md) | *See component settings* | Isolates 18 experimental RX 7900 XTX kernel rows, including DeepSeek, GGML and wide IQ8R projections. |
+| [libr3moe](../../../../engines/radiance/components/libr3moe/README.md) | *See component settings* | The engine-side mailbox of the remote-MoE hand-off: the publish, merge, inject and observe kernels, one library per engine card (`libr3moe.so` for gfx1201, `libr3moe_gfx11.so` for gfx1100). |
 | [libr4d-bc](../../../../engines/radiance/components/libr4d-bc/README.md) | *See component settings* | Radiance searches this gfx1201 plugin ahead of upstream `libr4d`. Its rows cover activation quantisation, expert GEMV, IQ8R and dense IQR. The resolver can continue to upstream rows when a layout or constraint declines a request. |
-| [moe-remote](../../../../engines/radiance/components/moe-remote/README.md) | *See component settings* | A separate `r3_moe_worker` process per helper card owns routed experts and computes their rows over a pinned-host mailbox with GPU-side signals. `libr3moe` is the engine-side plugin for the production `rad0002_moe_remote_handoff` hooks; `libr3` still owns the engine's kernel overrides. |
+| [moe-remote](../../../../engines/radiance/components/moe-remote/README.md) | *See component settings* | A separate `r3_moe_worker` process per helper card owns routed experts and computes their rows over a pinned-host mailbox with GPU-side signals. `libbc_moe_host.so` is the engine's host side of the production `rad0002_moe_remote_handoff` hooks; the kernel libraries that fill their operations are the `libr3moe` component's. |
 | [serving](../../../../engines/radiance/components/serving/README.md) | *See component settings* | The `bc_serving` C++ library and `bc-serve` tool provide a strict typed TOML loader, hardware detection, configuration validation and a canonical serving manifest with provenance. |
 
 <!-- END GENERATED ENHANCEMENTS -->
