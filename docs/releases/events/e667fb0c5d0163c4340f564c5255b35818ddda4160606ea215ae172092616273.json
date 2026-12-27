@@ -1,0 +1,24 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_141427_the-mixed-architecture-experim_1482",
+  "files": [
+    "engines/radiance/components/kv-cache/CMakeLists.txt",
+    "engines/radiance/components/kv-cache/README.md",
+    "engines/radiance/components/kv-cache/engine/scheduler_bc.cpp",
+    "engines/radiance/engine.toml",
+    "engines/radiance/patches/rad0081_tier_verify/patch.py",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0083_prefix_early_publish/patch.py",
+    "engines/radiance/patches/rad0099_allow_mixed_arch/README.md",
+    "engines/radiance/patches/rad0132_tier_empty_leader/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/tests/patch/test_recipes.py"
+  ],
+  "plan-item-ids": [
+    "RUM74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Shorten 18 upstream KV cache anchors to at most 400 bytes and compile two scheduler queries in kv-cache. Remove four obsolete decode experiments and select only rad0099 for allow-mixed-arch.",
+  "timestamp-utc": "2026-12-27T14:14:27.211931Z",
+  "user-summary-candidate": "The mixed-architecture experiment resolves against the current serving source. Production cache and scheduling policies are unchanged."
+}
