@@ -1,0 +1,177 @@
+diff --git a/tools/bigcherry/cli/engine_scope.py b/tools/bigcherry/cli/engine_scope.py
+index 5155fe64a..f60d01ad8 100644
+--- a/tools/bigcherry/cli/engine_scope.py
++++ b/tools/bigcherry/cli/engine_scope.py
+@@ -38,6 +38,7 @@ _ENGINE_COMMANDS: frozenset[str] = frozenset(
+         "patch-doc",
+         "patch-rebase-check",
+         "patch-compose-check",
++        "patch-refs",
+         "pull",
+         "audit",
+         "repin",
+diff --git a/tools/bigcherry/cli/main.py b/tools/bigcherry/cli/main.py
+index a6e18d395..c1e9b0d07 100644
+--- a/tools/bigcherry/cli/main.py
++++ b/tools/bigcherry/cli/main.py
+@@ -506,6 +506,12 @@ def build_parser() -> argparse.ArgumentParser:
+     patch_lint_cmd.add_argument("--json", action="store_true")
+     patch_lint_cmd.set_defaults(func=cmd_patch_lint)
+ 
++    patch_refs_cmd = sub.add_parser(
++        "patch-refs", help="count where live patches are named outside their own folders, by kind (report only)"
++    )
++    patch_refs_cmd.add_argument("--json", action="store_true")
++    patch_refs_cmd.set_defaults(func=lambda args: __import__("bigcherry.patch.refs", fromlist=["main"]).main(args))
++
+     compose_cmd = sub.add_parser(
+         "patch-compose-check",
+         help="materialise a patch composition and check the native rewrites (gate 1) and the compile of the units it touches (gate 2)",
+diff --git a/tools/bigcherry/patch/refs.py b/tools/bigcherry/patch/refs.py
+new file mode 100644
+index 000000000..b9e4e50e5
+--- /dev/null
++++ b/tools/bigcherry/patch/refs.py
+@@ -0,0 +1,91 @@
++"""`bigcherry patch-refs`: where a live patch is named outside its own folder, and what each mention is (RUM56).
++
++Report only. A patch with no dependents should be archived by moving its folder and removing its recipe line; every
++other mention counted here is a hand edit that move still needs.
++"""
++from __future__ import annotations
++
++import json
++import re
++import subprocess
++from collections import Counter
++from pathlib import Path
++
++from ..core import paths
++from . import registry
++
++#: Records of what happened, and trees that archiving does not touch.
++SKIP_PREFIXES = ("docs/", "releases/", "experiments/", ".github/", "vendor/")
++#: Central files that hold one hand-kept entry per patch.
++LISTS = ("unit-sharing.toml", "naming-exceptions.toml", "model_constant_guard.toml",
++         "serving-settings-inventory.toml", "recipes.toml",
++         "radiance_catalog.py")
++CLASSES = ("list", "test", "code", "message", "comment", "doc")
++
++
++def _is_test(path: str) -> bool:
++    name = path.rsplit("/", 1)[-1]
++    return path.startswith("tools/tests/") or "/tests/" in path or name.startswith("test_") or "_test." in name
++
++
++def classify(path: str, line: str, ref: str) -> str:
++    stripped = line.strip()
++    if path.endswith((".md", ".txt", ".svg")):
++        return "doc"
++    if _is_test(path):
++        return "test"
++    if re.match(r"^(#|//|/?\*)", stripped):
++        return "comment"
++    if path.endswith(LISTS) or path.endswith((".toml", ".yaml", ".json")):
++        return "list"
++    if re.search(r"""["'][^"']*\(""" + ref + r"""\)[^"']*["']""", line):
++        return "message"
++    for marker in ("//", "#"):
++        if marker in line and ref in line.split(marker, 1)[1]:
++            return "comment"
++    return "code"
++
++
++def scan(root: Path, live: dict[str, str], patches_dir: str, files: list[str]) -> dict[str, Counter]:
++    """{patch id: Counter(class)} over `files` (repository-relative). `live` maps a short id (rad0001) to its patch id."""
++    found: dict[str, Counter] = {}
++    if not live:
++        return found
++    pattern = re.compile("(?:" + "|".join(sorted(map(re.escape, live))) + r")(?!\d)")
++    for path in files:
++        if path.startswith(SKIP_PREFIXES) or path.startswith(patches_dir + "/archive/"):
++            continue
++        try:
++            text = (root / path).read_text(encoding="utf-8")
++        except (OSError, UnicodeDecodeError):
++            continue
++        for line in text.splitlines():
++            for ref in set(pattern.findall(line)):
++                patch_id = live[ref]
++                if path.startswith(f"{patches_dir}/{patch_id}/"):
++                    continue
++                found.setdefault(patch_id, Counter())[classify(path, line, ref)] += 1
++    return found
++
++
++def report(engine: str, root: Path = paths.REPO_ROOT) -> dict:
++    patches_root = paths.patches_root(engine)
++    ids = [d.patch_id for d in registry.load_registry(engine, patches_root).descriptors]
++    live = {patch_id.split("_", 1)[0]: patch_id for patch_id in ids}
++    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], check=True, capture_output=True, text=True)
++    found = scan(root, live, patches_root.relative_to(root).as_posix(), [p for p in listed.stdout.split("\0") if p])
++    classes = {name: {"refs": sum(c[name] for c in found.values()),
++                      "patches": sum(1 for c in found.values() if c[name])} for name in CLASSES}
++    return {"engine": engine, "live": len(ids), "referenced": len(found), "classes": classes,
++            "patches": {patch_id: dict(sorted(found[patch_id].items())) for patch_id in sorted(found)}}
++
++
++def main(args) -> int:
++    result = report(args.engine)
++    if args.json:
++        print(json.dumps(result, indent=1))
++        return 0
++    print(f"{result['referenced']} of {result['live']} live {result['engine']} patches are named outside their folder")
++    for name, row in result["classes"].items():
++        print(f"  {name:8s} {row['refs']:5d} lines  {row['patches']:3d} patches")
++    return 0
+diff --git a/tools/tests/core/test_cli_tooling_surface.py b/tools/tests/core/test_cli_tooling_surface.py
+index a08fb42ae..e046a22c4 100644
+--- a/tools/tests/core/test_cli_tooling_surface.py
++++ b/tools/tests/core/test_cli_tooling_surface.py
+@@ -27,6 +27,7 @@ class CliSurfaceTests(unittest.TestCase):
+             "patch-graph",
+             "patch-verify-evidence",
+             "patch-lint",
++            "patch-refs",
+             "patch-validate",
+             "sources",
+             "repin",
+diff --git a/tools/tests/patch/test_patch_refs.py b/tools/tests/patch/test_patch_refs.py
+new file mode 100644
+index 000000000..e6ee3c0d0
+--- /dev/null
++++ b/tools/tests/patch/test_patch_refs.py
+@@ -0,0 +1,33 @@
++"""`patch-refs` counts and classifies mentions of a live patch outside its own folder (RUM56)."""
++import tempfile
++import unittest
++from pathlib import Path
++
++from bigcherry.patch import refs
++
++LIVE = {"rad0001": "rad0001_alpha", "rad0002": "rad0002_beta"}
++
++
++class PatchRefsTests(unittest.TestCase):
++    def test_classes_and_own_folder(self):
++        files = {
++            "engines/x/patches/rad0001_alpha/patch.py": "# rad0001 itself\n",
++            "engines/x/patches/rad0002_beta/patch.py": "after('rad0001')\n",
++            "engines/x/patches/archive/rad0009/patch.py": "rad0001\n",
++            "engines/x/patches/unit-sharing.toml": 'layers = ["rad0001_alpha", "rad0002_beta"]\n',
++            "tools/tests/test_a.py": 'load("rad0001_alpha")\n',
++            "engines/x/components/a.cpp": '// from rad0002\nx = "plan (rad0002)";\ny = 1; // rad0002\n',
++            "docs/notes.md": "rad0001\n",
++        }
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            for name, text in files.items():
++                (root / name).parent.mkdir(parents=True, exist_ok=True)
++                (root / name).write_text(text)
++            found = refs.scan(root, LIVE, "engines/x/patches", list(files))
++        self.assertEqual(dict(found["rad0001_alpha"]), {"code": 1, "list": 1, "test": 1})
++        self.assertEqual(dict(found["rad0002_beta"]), {"list": 1, "comment": 2, "message": 1})
++
++
++if __name__ == "__main__":
++    unittest.main()

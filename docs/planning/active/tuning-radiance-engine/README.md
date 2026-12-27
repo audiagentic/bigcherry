@@ -13,3 +13,5 @@ See the [27 configurations, historical baselines and test criteria](../../../evi
 NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. Critical-path attribution moved from ENG01 to ENG21, VTP36 and GLM15. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
 
 ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
+
+[ENG23](ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.

@@ -412,6 +412,8 @@ Run F, `qwen4-r9700-iq4r` straight at 4 clients, off, on, on, off, five repeats:
 
 2026-12-27, closed. Fix 1 (rad0140, #3839) and fix 2 (rad0143, #3860) are promoted; both are in release 2130.3.0. Of the steps, 1 to 5 are done. Step 6 is dropped: the owner decides on layouts, and none changes here. Kept with it: the four-client run on `qwen4-r9700-iq4r` passes at equal drafts, one of its two starts alone reads 1.6 % against the limit of 1.5 %.
 
+2026-12-27: the four-way switch of step 1 is kept as [a diff](../../../evidence/2026-12-27-unmerged-branches/rsc61-queue-switch.diff). Never released.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent

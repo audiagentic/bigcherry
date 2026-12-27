@@ -1,0 +1,153 @@
+diff --git a/engines/radiance/components/kernel-shared/mailbox/mailbox_device.h b/engines/radiance/components/kernel-shared/mailbox/mailbox_device.h
+index d3421b175..296937496 100644
+--- a/engines/radiance/components/kernel-shared/mailbox/mailbox_device.h
++++ b/engines/radiance/components/kernel-shared/mailbox/mailbox_device.h
+@@ -93,6 +93,16 @@ R3_MOE_OWNER_HD inline bool r3_moe_owner_has(const uint8_t* bits,
+ }
+ #undef R3_MOE_OWNER_HD
+ namespace r3 { namespace moe_shm { struct ConsumedRecord; } }
++// Private RSC62 lab build only. One bounded record per TP1 publication.
++struct Route62 {
++    uint64_t ticket;
++    uint32_t layer, rows, epoch, ordinal;
++    uint32_t lane[3], seq[3], count[3];
++    uint32_t reserved;
++    uint16_t id[320];
++};
++static_assert(sizeof(Route62) == 704);
++constexpr uint32_t route62_capacity = 98304;
+ struct R3MoeMailboxDevice {
+     void* mailbox = nullptr;
+     const uint8_t* owner[2]{};  /* fixed pointers, indexed by this pass's ticket */
+@@ -133,6 +143,8 @@ struct R3MoeMailboxDevice {
+     uint32_t mask_only = 0;
+     uint32_t cpu_ref = 0;
+     uint32_t combine = 0;   /* R3_MOE_WORKER_COMBINE=1: ask helper 0 for one combined fp16 row a token on the large lane */
++    Route62* route62 = nullptr;
++    uint32_t* route62_count = nullptr;
+     uint32_t fuse_stage = 0; /* the engine's fuse-stage setting; read on the host only */
+ };
+ 
+diff --git a/engines/radiance/components/moe-remote/moe_mailbox_ops.hip b/engines/radiance/components/moe-remote/moe_mailbox_ops.hip
+index a3f0a47e7..3a5a5f437 100644
+--- a/engines/radiance/components/moe-remote/moe_mailbox_ops.hip
++++ b/engines/radiance/components/moe-remote/moe_mailbox_ops.hip
+@@ -192,7 +192,8 @@ __global__ void mailbox_publish_kernel(
+     int32_t expert_base, uint32_t n_expert, uint32_t max_rows,
+     uint32_t shadow, uint32_t world,
+     const uint8_t* st_aq, const float* st_as, const uint16_t* st_x, uint32_t st_bf16, uint32_t combine,
+-    uint32_t trace_every) {
++    uint32_t trace_every, Route62* log62, uint32_t* counter62) {
++    __shared__ Route62* rec62;
+     __shared__ const uint8_t* selected_owner;
+     // Counted producer scratch, ahead of the optional per-expert heat table.
+     extern __shared__ uint32_t step_scratch[];
+@@ -216,6 +217,18 @@ __global__ void mailbox_publish_kernel(
+     if (threadIdx.x == 0) {
+         if (trace_every) trace_enter = wall_clock64();
+         ticket = *ticket_cell;
++        rec62 = nullptr;
++        if (log62 && counter62 && helpers == 3 && top_k == 10 && world == 1 && rows && rows <= max_rows) {
++            const uint32_t pos = atomicAdd(counter62, 1u);
++            if (pos < route62_capacity) {
++                rec62 = log62 + pos;
++                rec62->ticket = ticket.ticket_id;
++                rec62->epoch = ticket.placement_epoch;
++                rec62->layer = layer;
++                rec62->rows = rows;
++                rec62->ordinal = pos + 1;
++            }
++        }
+         if (!stamps || !capacity) __builtin_trap();
+         stamp = stamps + ticket.ticket_id % capacity;
+         if (!r3::consumption::owns(*stamp, ticket.ticket_id, ticket.placement_epoch,
+@@ -282,6 +295,7 @@ __global__ void mailbox_publish_kernel(
+     __syncthreads();
+     for (uint32_t i = threadIdx.x; i < rows * top_k; i += blockDim.x) {
+         const int32_t le = ids[i];
++        if (rec62 && rows <= 32) rec62->id[i] = le >= 0 && le < 512 ? (uint16_t)le : 65535;
+         const bool in_range = le >= 0 && (uint32_t)le < nexp;
+         /* R3_MOE_WORKER_HISTOGRAM: every route to an expert this rank holds, owned or not, counted once, in LDS
+          * (route_role's count_heat: on every rank). */
+@@ -320,6 +334,11 @@ __global__ void mailbox_publish_kernel(
+         }
+         /* One device-scope add for every request this pass publishes, before any is released (L2, no link trip).
+          * Ordered before this parent's seal by the stream; the seal checks consumed <= published. */
++        if (rec62) for (uint32_t k = 0; k < 3; ++k) {
++            rec62->lane[k] = lane_of(slot_of(k, rank, world), cls, h->slot_count);
++            rec62->seq[k] = step_seq[k];
++            rec62->count[k] = step_nr[k];
++        }
+         uint32_t requests = 0;
+         for (uint32_t k = 0; k < helpers; ++k) requests += step_seq[k] != 0u;
+         if (requests)
+@@ -1177,7 +1196,7 @@ int publish_launch(const RadArgs* a, RadStream stream) {
+                        fuse_stage ? static_cast<const uint8_t*>(a->t[3].data) : nullptr,
+                        static_cast<const float*>(a->t[4].data),
+                        static_cast<const uint16_t*>(a->t[2].data), stage_mode,
+-                       fused ? 0u : d->combine, d->trace_every);   /* a fused step never asks for the combine (see kPublishParams) */
++                       fused ? 0u : d->combine, d->trace_every, d->route62, d->route62_count);   /* a fused step never asks for the combine (see kPublishParams) */
+     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+ }
+ 
+diff --git a/engines/radiance/components/moe-remote/moe_remote_hook.cpp b/engines/radiance/components/moe-remote/moe_remote_hook.cpp
+index 5e2660557..69f9266ec 100644
+--- a/engines/radiance/components/moe-remote/moe_remote_hook.cpp
++++ b/engines/radiance/components/moe-remote/moe_remote_hook.cpp
+@@ -46,6 +46,7 @@ namespace {
+ using namespace r3::moe_shm;
+ 
+ struct RankState {
++    Route62* route62_host = nullptr;
+     R3MoeMailboxDevice dev{};
+     RankLaunch launch;   /* released with the rank's other resources */
+     int device = -1;
+@@ -568,6 +569,8 @@ void free_owner_generations(RankState& s) {
+ /* With the rank's device current. Serving streams have drained on normal close;
+  * a failed attach has only its private owner-upload stream to drain. */
+ void release_rank(RankState& s, RankCompletion& completion) {
++    if (s.dev.route62_count) (void)hipFree(s.dev.route62_count);
++    if (s.route62_host) (void)hipHostFree(s.route62_host);
+     completion.release();
+     free_owner_generations(s);
+     if (s.heat_host) (void)hipHostFree(s.heat_host);
+@@ -973,6 +976,18 @@ void release_resources(HookState& g) {
+         RankState& s = g.rank[r];
+         if (s.device >= 0) (void)hipSetDevice(s.device);
+         if (s.ready) {
++            if (s.dev.route62 && s.dev.route62_count) {
++                uint32_t n = 0;
++                if (hipMemcpy(&n, s.dev.route62_count, sizeof(n), hipMemcpyDeviceToHost) == hipSuccess) {
++                    char name[] = "/tmp/rsc62-routes-XXXXXX";
++                    const int fd = ::mkstemp(name);
++                    FILE* out = fd < 0 ? nullptr : ::fdopen(fd, "wb");
++                    const size_t saved = out ? std::fwrite(s.route62_host, sizeof(Route62), std::min(n, route62_capacity), out) : 0;
++                    const int rc = out ? std::fclose(out) : -1;
++                    if (!out && fd >= 0) ::close(fd);
++                    std::fprintf(stderr, "RSC62 path=%s total=%u saved=%zu close=%d\n", name, n, saved, rc);
++                } else std::fprintf(stderr, "RSC62 counter read failed\n");
++            }
+             report_shadow(r, s);
+             write_heat(g, r, s, true);
+         }
+@@ -1407,6 +1422,20 @@ extern "C" int r3_moe_mailbox_device(uint64_t h, int rank, int world_size, const
+             std::fprintf(stderr, "libr3moe: R3_MOE_WORKER_COMBINE on - helper 0 combines the helpers' rows on the large lane\n");
+     }
+     s.dev.fuse_stage = bc_engine_settings_snapshot().fuse_stage;
++    if (s.dev.trace_every == 1 && s.dev.world == 1 && helpers == 3 &&
++        s.dev.top_k == 10 && s.dev.experts == 512 && s.dev.layer_count == 49) {
++        const auto bytes = route62_capacity * sizeof(Route62);
++        if (hipHostMalloc(reinterpret_cast<void**>(&s.route62_host), bytes, hipHostMallocMapped | hipHostMallocCoherent) == hipSuccess &&
++            hipMalloc(reinterpret_cast<void**>(&s.dev.route62_count), sizeof(uint32_t)) == hipSuccess &&
++            hipMemset(s.dev.route62_count, 0, sizeof(uint32_t)) == hipSuccess &&
++            hipHostGetDevicePointer(reinterpret_cast<void**>(&s.dev.route62), s.route62_host, 0) == hipSuccess) {
++            std::memset(s.route62_host, 0, bytes);
++            std::fprintf(stderr, "RSC62 recording enabled capacity=%u\n", route62_capacity);
++        } else {
++            s.dev.route62 = nullptr;
++            std::fprintf(stderr, "RSC62 allocation failed\n");
++        }
++    }
+     s.ready = true;
+     if (!g.map_wait_logged) {   /* g.mu is held: the declare-time waits are all recorded, the bootstrap is sealed */
+         g.map_wait_logged = true;

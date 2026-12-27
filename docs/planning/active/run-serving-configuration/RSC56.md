@@ -116,6 +116,15 @@ Dropped as a prompt step for now: whole experts on each XTX. The pair's experts 
 | 10 | 16/8 cache | Owner's default format; costs some speed at most | RSC46 step 3: two rows to merge, three to write | codex-nck13, proposed |
 | 11 | Final comparison and the owner's decision | - | Steps kept from above | bigcherry-4, bigcherry-1 |
 
+Two small steps for every layout with helpers, from the survey of 27 December. Neither is measured. Any repeatable gain ships.
+
+| # | Step | Expected gain | First test | Owner |
+|---|---|---|---|---|
+| 12 | Hand-off kernel: read routes and owner map before, or beside, the copy of the activation to host memory. Today the copy comes first, and reads of host memory queue behind it | At most the shorter of the two, about 0.3 ms a decode step over 40 layers | Saved requests of 8 and 16 rows on the engine card: today's order, routes first, half the waves each. Same routes, bytes and heat counts, and the helper sees the request earlier | codex-nck13, after GLM15 step 6c2 |
+| 13 | Check the helpers' completion words side by side instead of one after another | Up to two checks a layer with three helpers; unknown | Three finished requests: does the wait kernel get shorter? Then a late first, a late last, a stale ticket and a failed status | codex-nck13, with step 12 |
+
+Not taken from the survey: combining a 256-row part of a prompt before all helpers are done. It helps only when a helper has no route in that part. With ten routes a row, a helper with 1 % of the routes has one in practically every part.
+
 **When to stop.** There is no speed at which prompt work stops. A step is dropped when its own bound fails. After P5 the owner sees the figures again, next to flashnext-4gpu with the gains that also apply there.
 
 ## Detailed Solution & Technical Design
@@ -209,6 +218,8 @@ Two cards exchange through host memory; there is no direct path. A 2,048-row exc
 | all | 14.4 s | 2,090 |
 
 The fused write saves one pass over the hidden state, well under 1 % of the step by size, so giving it up is not the risk. The exchange running beside compute slows both, which is why 70 % is assumed. Glimmer on the same two cards went from 21.8 to 15.6 s, more than this, but its exchange share was larger.
+
+**Qwen4 on two XTX has the same limit.** `qwen4-tp2-xtx-iq8r` never pipelines a prompt for the reason above, and it sets no span. The patch would reach it through its layout. First test, no code: the exchange's share of a cold 32K prompt there, from one step trace. Then off, on, on, off with the patch. It has no helper, so it can be tried before the helper queues exist, and it is the simpler first user of the patch. Not measured; Flash-Next's share would give 8 to 16 %.
 
 **Bound before any code:** from step 1's profile take exchange time and compute time of a step as they are now. Build it only if 70 % of the exchange is at least 10 % of the best prompt time after steps 3 to 5.
 
@@ -754,6 +765,8 @@ The card run gets one more case: two small lanes stated and one start with the n
 - With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
 
 2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
+
+2026-12-27: step B was built and not merged: [diff](../../../evidence/2026-12-27-unmerged-branches/rsc56-lane-focus.diff).
 
 ## Change Log
 

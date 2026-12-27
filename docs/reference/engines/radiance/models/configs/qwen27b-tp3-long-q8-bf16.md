@@ -47,7 +47,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `tp-ownership` | `kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
 | `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib 0` |
-| `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
+| `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152` |
 | `x-bigcherry.variant-of` | `qwen27b-tp3-long-q8` |
 | `x-bigcherry.differs` | `models.qwen27b.num-speculative-tokens, models.qwen27b.draft-short-from, models.qwen27b.kv-cache-dtype, models.qwen27b.kv-cache-method, models.qwen27b.prefix-cache-early-publish, x-bigcherry.memory.host-kv-mib` |
 

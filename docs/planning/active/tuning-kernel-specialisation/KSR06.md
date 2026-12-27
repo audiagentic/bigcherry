@@ -28,13 +28,13 @@ Found on main 641d4ef1e, card-free:
 
 ## Steps
 
-1. Guard: one small test (rules 1, 2, 6) listing today's exceptions; it fails on a new one, and each later step removes its entries. No other gate.
-2. Shared W4 code (launch, contract, settings, IQR layout helpers) moves to one directory, components/kernel-shared, with its own headers; libraries include only it and the SDK.
+1. (Done, #3486) Guard: one small test (rules 1, 2, 6) listing today's exceptions; it fails on a new one, and each later step removes its entries. No other gate.
+2. (Partly done: w4, mailbox and mxfp4 headers moved; the launch header and row contract in libr2d-bc remain) Shared W4 code (launch, contract, settings, IQR layout helpers) moves to one directory, components/kernel-shared, with its own headers; libraries include only it and the SDK.
 3. Helper settings: the settings type moves to kernel-shared; then decide per setting whether it is a per-operation attribute or an engine plugin option, and remove the dlsym export. Disprove first: list every reader of the exported state.
-4. Model names: show from the selector whether any name affects choice; rename rows and files by operation; row names that configs or records cite move with them in the same change, no aliases.
-5. Test and probe kernels: confirm none is in a shipped binary (kernel list of each installed library).
+4. (Done, see Notes) Model names: show from the selector whether any name affects choice; rename rows and files by operation; row names that configs or records cite move with them in the same change, no aliases.
+5. (Done, see Notes) Test and probe kernels: confirm none is in a shipped binary (kernel list of each installed library).
 6. Upstream patches in libraries: one line each on keep (override cannot do it), move to an override, or drop. Moves are separate slices under KSR05.
-Order against others: after the KSR05 card split (it moves the same files); step 1 may go first. One PR a step.
+Order against others: see "End state and order" in KSR05. Earlier note: after the KSR05 card split (it moves the same files); step 1 may go first. One PR a step.
 
 ## Detailed Solution & Technical Design
 
@@ -88,7 +88,7 @@ docs/reference/engines/radiance/KERNEL_LIBRARIES.md.
 
 ## Acceptance Criteria
 
-No library or kernel component includes or compiles another's source except kernel-shared; no serving or helper header in any library; no helper-policy export; one card per built library; no model name in selection, file or row names; the guard test has no exception entries left, or each has a written reason the owner accepted.
+No library or kernel component includes or compiles another's source except kernel-shared; no serving or helper header in any library; no helper-policy export; one card per built library; no model name in selection, file or row names; the guard test has no exception entries left except shim headers, which GLM11 removes, and entries with a written reason.
 
 ## Notes
 
