@@ -220,6 +220,9 @@ def main() -> None:
     # The prefill governor policy is a component too (rad0036 requires -DBC_SCHEDULING_CMAKE), copied beside the others.
     scheduling = root / "component/engines/radiance/components/scheduling"
     copy_snapshot(args.component_repo.resolve(strict=True) / "engines/radiance/components/scheduling", scheduling)
+    # rad0002's engine headers and admission source belong to the same snapshot.
+    remote = serving.parent / "moe-remote"
+    copy_snapshot(component.parent / "moe-remote", remote)
     if components.load(serving, "radiance").content_digest() != before:
         raise ValueError("component snapshot differs")
     # Recheck the live source once copied; do not build against a moving cache.
@@ -237,6 +240,7 @@ def main() -> None:
                  "-DRAD_BUILD_TESTS=ON", "-DRAD_WITH_FFMPEG=ON",
                  f"-DCMAKE_C_COMPILER={args.cc}", f"-DCMAKE_CXX_COMPILER={args.cxx}",
                  "-DCMAKE_C_COMPILER_LAUNCHER=ccache", "-DCMAKE_CXX_COMPILER_LAUNCHER=ccache",
+                 f"-DCMAKE_PROJECT_radiance_INCLUDE={remote / 'native_build.cmake'}",
                  f"-DBC_SERVING_V2_CMAKE={serving / 'bc_serving_v2.cmake'}",
                  f"-DBC_KV_CACHE_CMAKE={kv_cache / 'CMakeLists.txt'}",
                  f"-DBC_SCHEDULING_CMAKE={scheduling / 'CMakeLists.txt'}",

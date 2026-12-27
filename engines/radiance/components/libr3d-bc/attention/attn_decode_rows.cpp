@@ -1,6 +1,6 @@
-// The remaining attention rows of the units libr3d-bc already builds from libr4d (RCS29 S08c): the gqa-6 page-16 prefill and decode rows (bf16 queries over f8 and i8
-// caches), the gqa-6 / gqa-4 / gqa-2 / windowed gqa-2 and gqa-8 split-KV decode, tree-decode and query-row rows. Their launchers are defined by units/attn.hip
-// (libr4d's r4d_attn_paged_h256_gqa6.hip, S08a), so this adds no compile unit and no rewrite. Descriptors are libr4d's, field for field, after macro expansion
+// H256 GQA6 packed page-16 prefill and decode, plus H128 GQA4 FP8 decode.
+// The private r4d_attn_paged_h256_gqa6 unit omits launchers for four unregistered geometries.
+// Registered descriptors match libr4d after macro expansion
 // (strings, constraints, priority, tunable, launch, scratch, operand shape, capabilities); tAttnSplit is the shared table of attn_tunables.h. Concurrent 1 is libr4d's answer
 // (no stateful prefix matches); chain 2 for the rows libr4d's kChained and the KV registry's BC_KV_CHAIN (bc_kv_rows.h) name, 0 otherwise.
 // tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py compares this table and the answers with libr4d's, field by field.

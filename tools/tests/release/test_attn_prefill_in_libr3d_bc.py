@@ -2,7 +2,7 @@
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_prefill_rows.json, extracted from
 the pinned libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_attn_prefill_in_libr3d_bc.py --refresh <radiance
-source tree>`); libr4d's concurrent and chain answers; the transitional launch-site block file (equal to libr3's, six blocks, the attn_native accessor
+source tree>`); libr4d's concurrent and chain answers; the transitional launch-site block file (six launch-site blocks and six removals, the attn_native accessor
 called once per launch site and nowhere else); the two defines (one header, TU-local, O_R3NATIVE colliding with no other option
 bit); the CMake guard that fails the build when the composed rad0056 headers lack the native implementation.
 """
@@ -168,7 +168,7 @@ class LaunchSiteBlocks(unittest.TestCase):
                                                     "--native", str(native)], capture_output=True, text=True)
             r = run(BC / "native", td / "out")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("r4d_attn_paged_h256_gqa6.hip: 6 block(s)", r.stdout + r.stderr)
+            self.assertIn("r4d_attn_paged_h256_gqa6.hip: 12 block(s)", r.stdout + r.stderr)
             before = UNIT.read_text(encoding="utf-8")
             after = (td / "out" / UNIT.name).read_text(encoding="utf-8")
             # The rule carries both launch signatures (`find 1 or 0`: the pinned unit has only the typed-layout one, so two of the four launch

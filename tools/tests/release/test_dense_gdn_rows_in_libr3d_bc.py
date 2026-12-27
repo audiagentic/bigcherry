@@ -132,11 +132,9 @@ class DenseGdnRows(unittest.TestCase):
         default = {t["key"]: t["default"] for t in self.fx["tunables"]["tPrefetch"]}["nb"]
         self.assertIn('rad_args_geti(a, "nb", &v) ? v : ' + default, body)
 
-    def test_gdn_geometry_comes_from_the_chunk_scan_unit_not_a_stub(self):
-        """r4d_gdn_dims is defined by the chunk-scan unit itself (built as s09_gdn_scan); a second definition in r4d_cfg.cpp would clash at link time. The built-hook test
-        (test_dense_gdn_built_hooks) compares the answer with libr3's."""
-        self.assertNotIn("r4d_gdn_dims", (BC / "r4d_cfg.cpp").read_text(encoding="utf-8").replace("r4d_gdn_dims() callers", ""))
-        self.assertIn("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", component_build_text(BC))
+    def test_gdn_geometry_without_scan(self):
+        self.assertNotIn("r4d_gdn_chunk_scan", component_build_text(BC))
+        self.assertIn("void r4d_gdn_dims(", self.path.read_text(encoding="utf-8"))
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
@@ -166,7 +164,7 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_only_the_e4m3_producer_has_a_native_rule(self):
         cm = component_build_text(BC)
-        for wrapper in ("s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16", "s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state",
+        for wrapper in ("s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state",
                         "s09_gemm_m16:r4d_gemm_bf16_nt_m16", "s09_gemm_m64:r4d_gemm_bf16_nt_m64", "s09_gemm_w2a8:r4d_gemm_w2a8_nt", "s09_prefetch:r4d_prefetch"):
             unit = wrapper.split(":")[1]
             self.assertEqual(cm.count(wrapper), 1, wrapper)
