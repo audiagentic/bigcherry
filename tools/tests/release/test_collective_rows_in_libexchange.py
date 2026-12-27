@@ -19,6 +19,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_tables
 
 try:
     from . import libr4d_rows as lr
@@ -452,7 +453,7 @@ class RankContract(unittest.TestCase):
     def test_no_other_libr3d_bc_table_adds_a_cut_to_a_collective_op(self):
         """A cut from any row of the plugin moves a band, so the collective ops' rows live in this table alone."""
         ops = set(self.fx["rank_contract"]["band_cuts"])
-        for path in [*BC.glob("*.cpp"), *PLUGIN.glob("*.cpp"), *OVERLAY.glob("*.cpp")]:
+        for path in [*component_tables(BC), *component_tables(PLUGIN), *component_tables(OVERLAY)]:
             if path.name == "collectives_rows.cpp":
                 continue
             text = lr._strip_comments(path.read_text(encoding="utf-8"))

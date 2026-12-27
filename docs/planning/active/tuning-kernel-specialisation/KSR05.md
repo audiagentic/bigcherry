@@ -1,6 +1,6 @@
 ---
 id: KSR05
-order: 0
+order: 2
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T02:23:36.209259+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P1
+priority: P0
 ---
 
 # Kernel library layout: specialised rows per model, fallback to upstream, less of our own code
@@ -76,14 +76,28 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
 | GLM11 | Several units native | Nine shim headers still in use |
 
-**Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
+**Order across the plans** (owner, 27 December 2026: library work before the speed plans)
+
+| Order | Item | What is left |
+|---|---|---|
+| 1 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases |
+| 2 | KSR05 | this item: lists per card, shadow rows, family folders |
+| 3 | [KSR08](KSR08.md) | PR 4, the settings type |
+| 4 | [KSR13](KSR13.md) | the exchange library |
+| 5 | [RUM74](../patching-radiance-upstream/RUM74.md) | steps 5 to 7, shorter cache patches |
+| 6 | [RUM75](../patching-radiance-upstream/RUM75.md) | two PRs, after KSR08 PR 4 and not beside KSR13 step 2 |
+| 7 | [GLM11](../run-glimmer-tp3/GLM11.md) | native code for the units still built through the shim |
+
+The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side. After these seven come the speed plans: RSC48 and RSC56, then NCK23, NCK26, ENG23, GLM16 and RUM77. A speed pull request that is already open is finished; no new one starts before. A measurement that rides on a start needed anyway may still be read.
+
+**Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
-6. Family folders in libr3d-bc: codex-nck13, one PR, same units and flags, device code identical. Native units (GLM11) go on beside it.
+6. Family folders in libr3d-bc: codex-nck13, one PR per family, same units and flags, device code identical. Native units (GLM11) go on beside it.
 7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.
 
 ### What closes, and what cannot yet
@@ -91,7 +105,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | Item | Closes when | Not part of closing |
 |---|---|---|
 | KSR08 | PR 3 and 4 merged, one start of Flash-Next, Qwen4 and NemoChonk each | |
-| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM15 and RSC56 |
+| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM16 and RSC56 |
 | KSR06 | Every crossing that is not a shim header is gone, or has a written reason | Shim headers: each guard entry names GLM11, which stays open until every unit is native |
 | KSR05 | Lists per card, shadow rows settled, library patches each marked keep, move or drop | See below |
 | KSR07 | A shared part is in use, or the reason none exists is written down | A streaming policy, until a measurement names one |
@@ -99,7 +113,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 Only the peer-to-peer rows and the measurements around them wait for the switch. Everything else can be finished on this host.
 
 Steps that leave KSR05 with this decision, because they are not reorganisation:
-- *Specialisation, one candidate per model*: runs in GLM11, GLM15, NCK26 and RSC56, where each gain is measured.
+- *Specialisation, one candidate per model*: runs in GLM11, GLM16, NCK26 and RSC56, where each gain is measured.
 - *Upstream seams*: anything sent upstream needs the owner's approval first; no library waits for it.
 - *A named check for every selected row* (from RCS27): stays as a rule for new and changed rows. The rows without a check are listed once, by script, in the closing evidence page.
 
@@ -155,6 +169,34 @@ unroll of the group's two units: 1 if group == 256 and token tiles >= 3, else fu
 Failure behaviour: a rule that no longer matches upstream's text fails the configure step; a row that declines a form falls to the next library. Nothing is off by default: these rows already ship or (IQ8R) replace lines that shipped in rad0112.
 
 The code predates the design-before-code rule; the lead approved the design before the pull request.
+
+### Step 6 first change, dense on gfx1100
+
+Move dense_gdn_rows.cpp, i8a8_rows.cpp and fused_quant_rows.cpp unchanged into libr3d-bc/dense. Include dense/units.cmake in the parent directory scope to own the S09 GEMM, GDN and prefetch units, the fused quantiser and the shared i8a8 generator. Keep keyed cleanup, shared IQ rows, registry, table order and linker inputs in the parent. Leave W4 and expert settings to their owners. No new wrappers or compiler options.
+
+```text
+before = build(stock source, pinned inputs)
+include(dense/units.cmake)
+link(existing target, each dense source in its original position)
+after = build(same source with moves, same inputs)
+require ordered_rows(before) == ordered_rows(after)
+require kernel_code_compare(before, after) reports no changed, added or missing kernels
+```
+
+Update source readers, ownership paths and boundary counts together. Stop on a changed instruction, row, source flag or failing component test. Keep subsequent families in separate reviews. No card run for a pure move.
+
+Each family owns a units.cmake included by the parent. Keep the registration and link order in the parent across all moves.
+
+| Folder | Registration sources and build units |
+| --- | --- |
+| dense | dense_gdn_rows.cpp, i8a8_rows.cpp, fused_quant_rows.cpp. S09 GDN scan and recurrence, GEMM m16, m64 and W2A8, prefetch, fused quantisation and i8a8. Scan and m64 provide callees. The parent retains native/r4d_gemm_i8a8.hip.rw with the rewrite step. |
+| attention | attn_prefill_rows.cpp, attn_decode_rows.cpp, attn_h128_gqa8_rows.cpp, attn_h128_gqa16_rows.cpp and packed_rows.cpp. Paged geometries, window, H128 INT8, packed attention and its combined store registrations. |
+| kv | kv_store_rows.cpp, model BF16, QK norm and rotary gate, packed QKV store. |
+| residual | hc_rows.cpp, hc_shapes.cpp and hc_layout.cpp, HC read and pristine HC units. |
+| vision | quant_vit_rows.cpp and the vision quantisation units. |
+| moe (last) | moe_bf16_rows.cpp, moe_iqr_rows.cpp, moe_w4i8_rows.cpp, moe_helper_rows.cpp, wfmt_rows.cpp, grouped experts, MoE and IQR wrappers and tile layout. Keep W4 sources and r3_moe_settings.h in place during KSR08. |
+
+KSR13 owns collectives_rows.cpp, ar_tunables.h and the collective units. The parent retains the common registry, layout, shapes, configuration, fusion, shared IQ rows and keyed cleanup.
 
 ## Code Samples & Guidance
 
@@ -228,3 +270,5 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-22T21:18:16.312387+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:46:59.652064+00:00 (updated-by): Updated: section:steps
 - 2026-12-22T23:47:00.639180+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-27T11:05:59.570597+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T11:11:33.274057+00:00 (updated-by): Updated: section:detailed_solution

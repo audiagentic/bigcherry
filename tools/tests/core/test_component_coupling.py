@@ -12,6 +12,18 @@ PATCH_ROOT = ROOT / "engines/radiance/patches"
 
 
 class ComponentCouplingTests(unittest.TestCase):
+    def test_shared_sources_from_family_build_unit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "plugin"
+            shared = Path(temp) / "kernel-shared" / "sample"
+            shared.mkdir(parents=True)
+            (shared / "source.cpp").write_text('#include "rad_external.h"')
+            (root / "dense").mkdir(parents=True)
+            (root / "CMakeLists.txt").write_text("include(dense/units.cmake)")
+            (root / "dense/units.cmake").write_text(
+                'include("${CMAKE_CURRENT_LIST_DIR}/../../kernel-shared/sample/unit.cmake")')
+            self.assertEqual(component_coupling.source_literals(root)[0], {"rad_external.h"})
+
     def test_every_radiance_component_coupling_is_declared(self):
         declared = components.load_all(ROOT, engines.RADIANCE)
         self.assertEqual(set(declared), {"libexchange", "libgeneric-gfx11", "moe-remote", "libr3moe", "libr4d-bc", "libr3d-bc", "libr3d-exp", "libr3d", "libr2d-bc", "libr2d", "libr2d-exp", "serving"})

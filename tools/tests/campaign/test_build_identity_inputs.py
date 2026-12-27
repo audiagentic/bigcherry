@@ -34,7 +34,7 @@ _PATH = re.compile(r"\$\{CMAKE_(?:CURRENT_SOURCE_DIR|CURRENT_LIST_DIR)\}/((?:\.\
 def _out_of_tree_reads() -> list[tuple[str, str]]:
     """(component cmake file, repository-relative path) for every ../ path a component's CMake names."""
     found = []
-    for cmake in sorted((ROOT / "engines" / "radiance" / "components").glob("*/*")):
+    for cmake in sorted((ROOT / "engines" / "radiance" / "components").rglob("*")):
         if cmake.name != "CMakeLists.txt" and cmake.suffix != ".cmake":
             continue
         for line in cmake.read_text(encoding="utf-8").splitlines():

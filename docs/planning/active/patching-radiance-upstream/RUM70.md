@@ -35,7 +35,7 @@ The publisher runs as a small service in the development container, because the 
 
 ## Steps
 
-GitHub comes first (owner, 2026-12-24). Codeberg follows when its key is set up, with the same commits and tags. Nothing before step 8 needs Codeberg.
+**Codeberg is deferred** (owner, 2026-12-27): upstream moves its hosting soon, so steps 8 and 9 wait until the new host is known. Then decide whether the fork follows it there. GitHub goes on (steps 6 and 7). Where this item says "both hosts", only GitHub counts until then.
 
 Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no card.
 
@@ -46,8 +46,8 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
 7. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default. Switch it on for GitHub, then watch the next two releases without touching anything.
-8. [ ] **Codeberg**, after the owner has set up the key: set its address and key in the service. The next pass copies everything from GitHub. Nothing is generated again.
-9. [ ] Optional, only if the owner creates a Codeberg token: release pages on Codeberg.
+8. [ ] (Deferred) **Codeberg**, after the owner has set up the key: set its address and key in the service. The next pass copies everything from GitHub. Nothing is generated again.
+9. [ ] (Deferred) Optional, only if the owner creates a Codeberg token: release pages on Codeberg.
 
 | Step | Depends on | Who |
 |---|---|---|
@@ -55,7 +55,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 | 4 | 2. The first page also needs RSC52 step 6 | codex-rum64-212 |
 | 5, 6 | 2; in any order | codex-rum64-212 or another free member |
 | 7 | 2; the container must be recreated once by the owner | agentbox |
-| 8 | 7 and the owner's key | codex-rum64-212 |
+| 8 (deferred) | 7, upstream's new host and the owner's key | codex-rum64-212 |
 
 Until step 7 is live, codex-rum64-212 runs a pass after each release. That is a stopgap, not the finished state.
 
@@ -367,6 +367,8 @@ Medium to large: six small PRs. The build code already applies the patches and n
 
 ## Acceptance Criteria
 
+Until step 8 is taken up again, each criterion is judged on GitHub alone.
+
 - Three consecutive BC releases reach both hosts with no command typed by anyone. In a test setup, one of them is made while a host is unreachable.
 - Both hosts show the same ids for `main`, `bc/<tag>` and every release tag.
 - `main` is the pinned upstream release with no commit of ours. After the next pin bump it has moved and the new `bc/` branch exists, again without a command.
@@ -378,6 +380,8 @@ Medium to large: six small PRs. The build code already applies the patches and n
 - From the release after 2121.3.0, the fork holds no source of a component marked experimental, and its README states the licence of `bigcherry/` and separates added from modified files.
 
 ## Notes
+
+- 2026-12-27, owner: publishing releases to Codeberg is deferred, because upstream moves its hosting soon. The move also touches how we fetch upstream, which is separate from publishing: `upstream` and `fetch-url` in `engines/radiance/engine.toml`, the clone addresses in `radiance-build.yml`, and both addresses in `radiance-mirror-sync.yml` name Codeberg. Change these when upstream announces the new address; until then they stay as they are.
 
 - 2026-12-24 (AEDT): owner, by way of the lead: every release and not only pin bumps, no manual step, both hosts, binaries as release files. This replaces the design with a fixed branch for each pin bump and a `fork` phase in `pin-release`.
 - 2026-12-24: the publisher runs in the development container, because the only Codeberg key is there and no Codeberg token exists. A CI workflow with its own keys was the alternative; it needs a GitHub App and a Codeberg token from the owner.

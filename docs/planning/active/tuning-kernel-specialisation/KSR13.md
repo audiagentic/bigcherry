@@ -1,13 +1,13 @@
 ---
 id: KSR13
-order: 0
+order: 4
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-27T02:33:24.691935+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P1
+priority: P0
 work: L
 ---
 
@@ -29,7 +29,7 @@ Found on main a6980fad1, card-free:
 2. - [ ] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. Every kernel list that has two or more ranks names both libraries first.
 3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
 4. - [ ] Peer-to-peer rows from the same table. Only when a host with peer access exists (rule 8: nothing unreachable ships).
-5. - [ ] New exchange work goes here and nowhere else: the coded prompt exchange (GLM15 6c), smaller pieces, RSC56 step 12.
+5. - [ ] New exchange work goes here and nowhere else: the coded prompt exchange (GLM15 6c, merged), smaller pieces, RSC56 step 12.
 
 ## Detailed Solution & Technical Design
 
@@ -79,7 +79,7 @@ Stop rule: any change in choice or code that a step does not name stops it.
 
 ## Effort & Risk
 
-L. The risk is a start that waits or an exchange that is a little slower because a fusion or chain no longer applies across libraries; step 1(a) and the first test look for exactly that. It collides with open exchange work (GLM15 6c and 6c2, RSC56 step 12): the owner put GLM15 6f and the coded exchange first (27 December), so the coded form is kept in a source file of its own and moves with step 2.
+L. The risk is a start that waits or an exchange that is a little slower because a fusion or chain no longer applies across libraries; step 1(a) and the first test look for exactly that. It collides with open exchange work (GLM16, RSC56 step 12): the owner put GLM15 6f and the coded exchange first (27 December), so the coded form is kept in a source file of its own and moves with step 2.
 
 ## Standards
 
@@ -87,7 +87,7 @@ L. The risk is a start that waits or an exchange that is a little slower because
 
 ## Acceptance Criteria
 
-Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is not needed to close: it waits for a host with peer access and then gets its own item. Step 5 is a rule for GLM15 and RSC56, not work of this item.
+Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is not needed to close: it waits for a host with peer access and then gets its own item. Step 5 is a rule for GLM16 and RSC56, not work of this item.
 
 ## Notes
 

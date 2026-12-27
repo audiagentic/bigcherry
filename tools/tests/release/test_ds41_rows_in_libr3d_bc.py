@@ -8,6 +8,7 @@ import tomllib
 import unittest
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-exp"
@@ -52,7 +53,7 @@ class Ds41Rows(unittest.TestCase):
         groups = tomllib.loads((ENGINE / "gfx11-not-built.toml").read_text(encoding="utf-8"))["group"]
         listed = {u for group in groups if BC.name in group["reason"] for u in group["units"]}
         self.assertEqual(set(UNITS), listed.intersection(UNITS))
-        production = (ENGINE / "components/libr3d-bc/CMakeLists.txt").read_text()
+        production = component_build_text(ENGINE / "components/libr3d-bc")
         for unit in UNITS:
             self.assertIn(unit, self.cmake)
             self.assertNotIn(unit, production)
