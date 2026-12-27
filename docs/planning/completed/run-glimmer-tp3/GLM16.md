@@ -2,7 +2,7 @@
 id: GLM16
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: deferred
 created-at: '2026-12-27T11:54:34.347278+00:00'
 breadth: ''
 skill: advanced
@@ -25,6 +25,8 @@ Review: bigcherry-3.
 2. [ ] **Link of the R9700** (GLM15 6c2). Two benches are built and wait for a free gap; neither loads a model. The probe shows why the card sends and receives in turn until about 1.3 MB of a launch have passed. The exchange bench compares four blocks with two and eight pieces and eight blocks with eight, with and without reading both peers first. Then decide: a change of the exchange, a setting, or closed. codex-nck13; cards bigcherry-4.
 3. [ ] **Two overlapping groups of clients in decode** (GLM15 6f). Engine version, off by default. After KSR13 and the XTX decode kernels; first one more replay on that build at 56 and 64 rows, because faster kernels move the point from which it pays. codex-rum64-212; cards bigcherry-4.
 4. [ ] **Local junction** (GLM15 6d, #3873): post norm, residual and the next norm in one launch, only at the row counts where it wins. After step 2. codex-nck13.
+
+5. [ ] **IQ8R at 17 to 64 rows on the XTX**, from [GLM11](../../active/run-glimmer-tp3/GLM11.md): one rule on M, N, K and alignment that picks the shapes where the native kernel wins. Figures and commits are in GLM11's notes.
 
 ## Detailed Solution & Technical Design
 
@@ -93,14 +95,15 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
-
-2026-12-27. Opened when GLM15 closed, for its steps 6c2, 6d and 6f. No new work was added.
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-27. Opened when GLM15 closed, for its steps 6c2, 6d and 6f and for switching on the coded exchange. No new work was added.
+
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first. The two link benches of step 2 are out of the queue.
 
 ## Change Log
 
 - 2026-12-27T11:54:34.347278+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T11:55:00.521782+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-27T11:55:27.303935+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:notes
+- 2026-12-27T12:20:41.638023+00:00 (state-transition): State: pending → deferred

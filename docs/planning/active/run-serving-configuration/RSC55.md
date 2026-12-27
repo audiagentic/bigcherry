@@ -1,6 +1,6 @@
 ---
 id: RSC55
-order: 0
+order: 6
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-24T10:46:07.789075+00:00'
@@ -39,7 +39,7 @@ So this item collects and compares. It does not add a second place that decides 
 
 ## Steps
 
-Steps 1 to 4 are on main. Left: steps 5 and 6. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
+Steps 1 to 4 are on main. Left: step 5. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
 
 1. [x] Summary from what the engine already reports (#3716).
 2. [x] Experts and cache for each card, and the avoidable-spill warning (#3737).
@@ -48,7 +48,13 @@ Steps 1 to 4 are on main. Left: steps 5 and 6. bigcherry-4 builds, bigcherry-3 r
 5. [ ] **Lower and warn in place of stopping.**
    - [ ] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S.
    - [ ] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S.
-6. [ ] Report how many routed experts cannot fit at full KV occupancy, per engine rank, separately for decode and large prompt steps. Reporting only. M.
+6. Dropped, 27 December: the report of experts that cannot fit with a full cache. The spill warning of step 2 covers what a user can act on.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+In 5a distinguish engine exit 4 in both measuring and live paths (session.cpp) from ordinary process failure. Use one recovery budget across the entire start. Recompute room from current limits, retire the old children before retry, preserve explicit off, and never save a reduced plan under an incompatible identity. Strict mode returns the first warning without retry. A second room failure or unrelated error stops. Show requested and effective sizes, reason and retry outcome in effective.v1.json and status. Test stored and fresh launches, reduced nonzero cache, disabled tier, two failures, unrelated failure, strict mode and the phase time floors with fake children.
+
+In 5b context_limit.h already takes the smaller positive pool and request in limit(). Update both refusal paths (refuse_stated_length and refuse_pool) and their rad0130 callers so a runnable reduction reaches that calculation. Report both limits and retain invalid-input errors. Zero pool tokens means no paged bound here. Test exact fit, one token short, simultaneous reductions, omitted limit and unpaged cache. Update serving-fields.md through the source schema if help changes, the start/status reference and the operator warning examples. Use the existing spill warning from #3737.
 
 ## Detailed Solution & Technical Design
 
@@ -239,7 +245,6 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 - A size that does not fit no longer stops a start; the summary shows what was asked for and what is used.
 - No secret is written or printed.
 
-- [ ] Step 6 shows the expert shortfall at full KV for each rank and both step widths, or explains missing data. No placement, warning or admission decision changes.
 
 ## Notes
 

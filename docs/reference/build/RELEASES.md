@@ -108,14 +108,13 @@ installation prefix from its own canonical path, verifies the native
 `bc-release` current/previous index, tag-bound receipts, matched SDK and
 **every installed payload digest** before it plans or spawns children, and
 rejects absent metadata or a retained but non-current tag. `start` and its
-detached `serve` owner independently recheck the same identity. If neither
-`--configs` nor `BIGCHERRY_CONFIGS` is supplied, named configs come from
-that verified prefix's `configs/`; the engine binary and runtime home also
-default to this exact prefix. Explicit config arguments and environment
-retain their precedence, but cannot bypass release verification or substitute
-a different build's engine/home. A development binary not inside a verified
-release requires explicit configs. The native verifier is linked directly
-into `bc-serve`, not reimplemented or launched through Python/shell.
+detached `serve` owner independently recheck the same identity. A release
+carries no layout (RSC52): named configs come from `--configs`, else
+`BIGCHERRY_CONFIGS`, and `bc-serve` stops when neither names a folder. The
+engine binary and runtime home default to the verified prefix. Explicit
+config folders cannot bypass release verification or substitute a different
+build's engine/home. The native verifier is linked directly into `bc-serve`,
+not reimplemented or launched through Python/shell.
 For an installed production Flash-Next start, only the model location and
 run directory need host paths (plus any host-specific site/calibration inputs):
 
@@ -155,16 +154,16 @@ before attaching its three files (`.tar.gz`, `.sha256`, `.receipt.json`).
 Python is needed only by the CI-side builder and publisher, never in the
 engine asset or by the native installer.
 
-**Engine payload invariant:** The
-runtime file manifest includes the two RSC12 TOMLs from the committed engine
-source, not from mutable build/site directories. A pack/restore gate rejects
-missing or unreviewed configs, script files, Python caches, Python/shell
-shebangs and interpreter references in human-readable runtime metadata.
-The extracted prefix has `configs/` without a source checkout, platform
-package or launcher. This is an **asset invariant**; hardware dense/helper acceptance is still separate from offline installation verification. An archive from an older tag without
-these files is not a valid new phase-2 engine asset.
+**Engine payload invariant:** a release holds no layout and no heat file
+(RSC52). The packer refuses an archive with one (`check_layout_free_archive`),
+as it refuses script files, Python caches, Python/shell shebangs and
+interpreter references in human-readable runtime metadata. Layouts live in
+`layouts/radiance/` and are read from a folder on the host. This is an **asset
+invariant**; hardware dense/helper acceptance is separate from offline
+installation verification.
 
-The scoped release asset contains only engine **binaries and data**: `bin/radiance`, matching engine-built `radiance_home/bin/bc-serve`, MoE helper, kernel/architecture/quantizer plugins, required runtime libraries and metadata, plus `configs/flashnext.toml` and `configs/qwen27b.toml` at the archive root (copied from the tagged `layouts/radiance/production/` source) and the reviewed, digest-bound `heat/` seeds. `engines/radiance/archs.toml` is an **engine build input compiled into `bc-serve`** (`components/serving/CMakeLists.txt`); the current `engines/radiance/layouts/*.toml` become RSC12 configs in the bundle, not a platform-supplied layout overlay. Exclude Python, the Python supervisor, shell launcher, build/patch/campaign tools, `rad-*` diagnostics, `r4d_selftest`, tests and mutable/private host files. The independent `bc-platform-*` release is never selected or installed to run this asset.
+The scoped release asset contains only engine **binaries and data**: `bin/radiance`, matching engine-built `radiance_home/bin/bc-serve`, MoE helper, kernel/architecture/quantizer plugins, required runtime libraries and metadata, and the engine's data files under `data/` (`archs.yaml`, `calibration.yaml`, `helper_profile.yaml`). Exclude Python, the Python supervisor, shell launcher, build/patch/campaign tools, `rad-*` diagnostics, `r4d_selftest`, tests and mutable/private host files. The independent `bc-platform-*` release is never selected or installed to run this asset.
+
 
 **Architecture-plugin retention (RSP01 F2c review, 2026-11-18).** The upstream loader scans and stages every `architectures/*.so` and does not apply the `--kernels` filter to architecture or quantizer plugins. The shipped configs identify external `.rad` model files, not their embedded architecture-plugin and quantization IDs. Without checking all pinned model headers and their supported fallback IDs, no smaller architecture allowlist is proven to preserve loading. Retain the complete architecture plugin directory rather than infer a family from a model filename. This is a deliberate compatibility reservation, **not** a claim that the bundle is model-minimal; shrinking it requires a reviewed model-to-plugin inventory and a coverage test for every shipped config. `kernels.rkb` and `kernels_moe.rkb` are benchmark-only fixtures and are excluded from the runtime manifest and native installer.
 
@@ -229,7 +228,7 @@ each other by them. Bundles a lab `pin-release` packed before this name existed 
 When release-please publishes a `bc-radiance-*` release, `.github/workflows/radiance-release-bundle.yml` runs (it ignores every
 other release). It decides first whether the runtime is already bundled: the runtime key is a digest of what can change the shipped
 bytes (`tools/bigcherry/release/runtime_inputs.py`: the upstream source with the release lane's patches applied, the lane's
-resolved recipe, the declared components and `repo-inputs`, shim, rewrite, the shipped configs, data and heat seeds, and
+resolved recipe, the declared components and `repo-inputs`, shim, rewrite, the data files, and
 `config/`; docs, test payloads and patches outside the lane are not in it, and a file it cannot classify is an error), the
 trees of the build tooling (`BUILD_INPUTS` in `tools/bigcherry/release/ci_bundle.py`), the payload policy and the ROCm version
 of the build image. The `engine_tree` and `config_tree` of a receipt record what the archive was built from. If an earlier release has a receipt with the same key, that archive is attached again and the receipt names the

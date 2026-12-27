@@ -2,7 +2,7 @@
 id: MRC09
 order: 0
 plan: run-measurement-records
-state: pending
+state: completed
 created-at: '2026-12-01T00:49:38.700193+00:00'
 breadth: ''
 skill: ''
@@ -93,6 +93,8 @@ Related: RSC30 (first provider), MRC08 (portable summaries; reconcile default re
 
 2026-12-22 (AEDT) checked; open. S0 to S2 are done (two providers, snapshot written at stop). Missing: S3, that is a start snapshot with reset-safe per-run deltas, recording on by default with a --no-record switch, and a measurement that it costs no step time or prefill throughput.
 
+2026-12-27, closed. Done: the contract, the engine part with two unrelated providers, and the snapshot that bc-serve writes at the stop. Dropped, because nobody needs them now: recording by default in benchmarks, the difference between a start and a stop snapshot, event rings. So two lines of the acceptance are not met: benchmark records do not link the recording, and its cost was not measured beyond Gate E starts. The full composed front test was not run.
+
 ## Slices (2026-12-19)
 
 1. **M1, record the finding** (basic): this note; rad0090 and rad0044 remain patches; rad0044's flags move with RUM56 R4. Accept: RUM53 A and RUM55 reference it; no code.
@@ -123,3 +125,4 @@ Neither result needs a card. MRC09's P1 (provider-registered recorder) is unaffe
 - 2026-12-19T11:46:17.967193+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:27:55.448457+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T05:35:23.964686+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:41.490393+00:00 (state-transition): State: pending → completed

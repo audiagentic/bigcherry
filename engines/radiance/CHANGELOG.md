@@ -1,5 +1,25 @@
 # Changelog
 
+## [2130.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.5.0...bc-radiance-2130.6.0) (2026-12-27)
+
+
+### New and changed
+
+* **layouts:** select three-card Glimmer with 16/8 cache ([#3914](https://github.com/audiagentic/bigcherry/issues/3914)) ([019a50c](https://github.com/audiagentic/bigcherry/commit/019a50c6a24e2348f3206d94db93e36e8779b64f))
+* **radiance:** expand shared NemoChonk cache with 16/8 and resident experts ([#3908](https://github.com/audiagentic/bigcherry/issues/3908)) ([7ef71df](https://github.com/audiagentic/bigcherry/commit/7ef71df80331bff532b69274fb841ec8db64c7e1))
+* **radiance:** experts first on unequal ranks, and kv-cache-priority (NCK27 part A) ([#3915](https://github.com/audiagentic/bigcherry/issues/3915)) ([c44e88b](https://github.com/audiagentic/bigcherry/commit/c44e88b20311e681e9b1ba6cd5c74f5f4ac1dea8))
+* **radiance:** releases carry no layouts; bc-serve reads them from the host's folder (RSC52) ([#3913](https://github.com/audiagentic/bigcherry/issues/3913)) ([b4e6d74](https://github.com/audiagentic/bigcherry/commit/b4e6d74964ad78acb36ea19f9c6b3578786edb96))
+
+
+### Fixes
+
+* **radiance:** one mailbox library per engine card (KSR08 PR 3) ([#3906](https://github.com/audiagentic/bigcherry/issues/3906)) ([8386fb6](https://github.com/audiagentic/bigcherry/commit/8386fb6250437d217417ecfbeee59c8308486092))
+
+
+### Performance
+
+* **radiance:** opt-in coded host exchange for three-rank serial reductions (GLM15) ([#3912](https://github.com/audiagentic/bigcherry/issues/3912)) ([6a37db4](https://github.com/audiagentic/bigcherry/commit/6a37db407b3cecbfe01893a60de05730836e9d07))
+
 ## [2130.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.4.0...bc-radiance-2130.5.0) (2026-12-27)
 
 

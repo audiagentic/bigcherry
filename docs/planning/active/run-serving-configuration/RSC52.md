@@ -1,6 +1,6 @@
 ---
 id: RSC52
-order: 1
+order: 4
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-23T22:59:13.567095+00:00'
@@ -43,6 +43,10 @@ One PR each. Owners are proposals.
 
 Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
 
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+Steps 1 and 2 are done. Since #3917, Gate E reads the layouts of the checkout and CI checks them against a release. #3913 is open: releases without layouts. Separate the two directions of compatibility. A layout-only edit must resolve against the current published engine. A new release must resolve the production set from the external tree and include the selected layout content in Gate E reuse identity even though layouts are excluded from the engine payload key. Test with one changed layout and unchanged engine, then reverse the change. An explicit path must win. New archives must omit embedded layouts, rollback to older archives must remain readable. Check dashboard #93 and the rebuilt image separately with the image owner. Require offline start from the last good layout, rejection of a too-new layout and preservation of the old selection after a failed update. Do not perform a release just to validate this. Record steps 3 and 6 only with external evidence. Update the release procedure, Gate E instructions, layouts README and index comment, and the image installation note.
+
 ## Detailed Solution & Technical Design
 
 ### The folder
@@ -77,7 +81,7 @@ The marker `@bundle/heat/NAME` becomes `@layouts/heat/NAME`. The lookup stays th
 
 ### How an installed engine finds a layout
 
-`--configs`, else `BIGCHERRY_CONFIGS`, as today. The step to the release's own copy is removed from start, serve, calibrate, explain, init and calibration-migrate. The image sets `BIGCHERRY_CONFIGS` to the two layout folders. Without a source, bc-serve stops and says so.
+`--configs`, else `BIGCHERRY_CONFIGS`, as today. The step to the release's own copy is removed from start, serve, calibrate, explain, init and calibration-migrate. The image sets no `BIGCHERRY_CONFIGS`: repository tools there read it ahead of a worktree's layouts. `bc-model` searches the host folder itself and passes what bc-serve needs. Without a source, bc-serve stops and says so.
 
 ### Updating the folder
 

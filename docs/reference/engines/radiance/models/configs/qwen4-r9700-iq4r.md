@@ -30,6 +30,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `placement` | `expert_tiered` |
 | `num-speculative-tokens` | `7` |
 | `draft-window` | `adaptive` |
+| `checkpoint-draft-window` | `false` |
 | `kv-cache-dtype` | `i8` |
 | `ngram-placement` | `ram` |
 | `prefix-resume` | `nearest` |
@@ -50,7 +51,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | KV cache format `i8` | Stock | native Radiance option |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).

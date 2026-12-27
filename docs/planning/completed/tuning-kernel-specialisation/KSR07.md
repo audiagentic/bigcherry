@@ -2,7 +2,7 @@
 id: KSR07
 order: 0
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-22T21:15:14.347181+00:00'
 breadth: ''
 skill: ''
@@ -83,9 +83,10 @@ The document is merged; at least two kernels build from the shared pieces with n
 
 ## Notes
 
-
+2026-12-27, closed. The pattern document is on main. A shared part needs two native kernels of our own that do the same work, and today there are none. The rule stays in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md): when a second one exists, move the common part and prove that no instruction changes.
 
 ## Change Log
 
 - 2026-12-22T21:15:14.347181+00:00 (created-by): Created by bigcherry-2
 - 2026-12-22T21:15:40.695046+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:acceptance_criteria
+- 2026-12-27T12:20:52.180204+00:00 (state-transition): State: pending → completed

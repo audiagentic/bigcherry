@@ -39,9 +39,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `rope-scaling` | `yarn:2` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
-| `x-bigcherry.handoff` | `heat @layouts/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx` |
 | `x-bigcherry.differs` | `x-bigcherry.helpers` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/perf51.rank0.hot-first, heat-form hot-first, histogram-period-s 1` |
 
 ## Stock and BigCherry parts
 
@@ -60,7 +60,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | GEMM rows the helper process runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).

@@ -56,6 +56,8 @@ def preset(path: Path) -> str:
     for table in ("service", "memory", "handoff", "helper", "kernels"):
         for key, value in x.get(table, {}).items():
             lines.append(f'        p.{table}["{key}"] = {cpp(value)};')
+    if "calibration" in x:
+        lines.append(f'        p.calibration = nlohmann::json::parse(R"cal({json.dumps(x["calibration"])})cal");')
     for key, value in model.items():
         if key in NATIVE:
             # The inspector reports automatic shares only in parsed_scheduler.

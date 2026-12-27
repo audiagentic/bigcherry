@@ -2,7 +2,7 @@
 id: RSC27
 order: 0
 plan: run-serving-configuration
-state: pending
+state: deprecated
 created-at: '2026-11-29T23:54:43.908416+00:00'
 breadth: ''
 skill: ''
@@ -75,6 +75,8 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 
 2026-12-26, scope: calibration and live moves concern helper cards only. Between tensor-parallel ranks experts are assigned by number, never by use. For NemoChonk that is RSC53 (step 1 measures a reordered container, step 3 would add the order from a heat file); it is not built. RHP17's speed-aware solver was closed without being built.
 
+2026-12-27, closed as not needed. It serves live expert moves, which are off by default because they do not pay. Nothing of it was built. The fault it would repair, a fresh calibration that cannot finish on the native helper path, is described in `docs/reference/engines/radiance/LIVE_PLACEMENT.md`; step 0 above is the repair. Take it up again only if live moves are switched on.
+
 ## Change Log
 
 - 2026-11-29T23:54:43.908416+00:00 (created-by): Created by agent
@@ -88,3 +90,4 @@ the REL02 carry review: #1974 explicitly moves first-run calibration to REL02, o
 - 2026-12-18T08:48:00.107639+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
 - 2026-12-22T09:11:34.054892+00:00 (updated-by): Updated: section:notes
 - 2026-12-26T01:08:46.014680+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-27T12:20:41.564281+00:00 (state-transition): State: pending → deprecated
