@@ -98,3 +98,10 @@ reason = "GLM11: no gfx11 row or exported launcher reaches these units, includin
 units = [
     "r4d_attn_embed_h64_bf16", "r4d_attn_qsa_pair_i8", "r4d_nemotron_bf16", "r4d_vit_bf16",
 ]
+
+[[group]]
+reason = "GLM11 removed four unregistered attention geometries and their private scratch paths. The recurrent rows now supply the dimensions formerly provided by the unregistered GDN scan unit."
+units = [
+    "r4d_attn_paged_h128_gqa2w", "r4d_attn_paged_h128_gqa3", "r4d_attn_paged_h128_gqa4w",
+    "r4d_attn_paged_h256_gqa2", "r4d_gdn_chunk_scan_k128_v128_c64_bf16",
+]

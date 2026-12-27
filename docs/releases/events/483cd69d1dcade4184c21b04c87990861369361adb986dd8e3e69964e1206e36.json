@@ -1,0 +1,22 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_215130_reduced-the-xtx-kernel-library_7948",
+  "files": [
+    "docs/reference/engines/radiance/REMOVED_KERNELS.md",
+    "engines/radiance/components/libr3d-bc/attention/attn_decode_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/units.cmake",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/dense/dense_gdn_rows.cpp",
+    "engines/radiance/components/libr3d-bc/dense/units.cmake",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_h256_gqa6.hip.rw",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the unregistered gfx1100 scan unit and four orphan attention geometries. Preserve the GDN dimension contract in the recurrent row table and drop only unreachable launcher branches.",
+  "timestamp-utc": "2026-12-27T21:51:30.891807Z",
+  "user-summary-candidate": "Reduced the XTX kernel library by removing unregistered attention and scan implementations."
+}

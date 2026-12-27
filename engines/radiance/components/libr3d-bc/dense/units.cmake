@@ -1,8 +1,6 @@
-# libr4d's dense GEMM, gdn and prefetch units (RCS29 S09): only the W2A8 unit needs the integer matrix shim. The chunk-scan unit stays
-# although its row is gone (RUM32 D3-2): it defines r4d_gdn_dims, which the recurrent-update launchers call. The m64 unit stays for the same reason: gemm_bf16_nt_m16's
-# launcher calls r4d_rad_gemm_bf16_m64.
+# The m16 launcher forwards to m64. Recurrent GDN gets its geometry from the row table.
 set(dense_gdn_units)
-foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
+foreach(u s09_gdn_rec:r4d_gdn_recurrent_update_k128_v128_bf16_fp32state
           s09_gemm_m16:r4d_gemm_bf16_nt_m16 s09_gemm_m64:r4d_gemm_bf16_nt_m64
           s09_gemm_w2a8:r4d_gemm_w2a8_nt s09_prefetch:r4d_prefetch)
   string(REPLACE ":" ";" parts ${u})
