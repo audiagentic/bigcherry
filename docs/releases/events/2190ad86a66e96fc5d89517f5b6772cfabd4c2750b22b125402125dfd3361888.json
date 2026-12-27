@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261227_151140_gate-e-record-for-213060-wi_1735",
+  "files": [
+    "docs/evidence/2026-11-24-gate-e-runs/README.md",
+    "docs/planning/active/run-serving-configuration/RSC65.md"
+  ],
+  "plan-item-ids": [
+    "RSC65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Recorded the 2130.6.0 Gate E FAIL (NemoChonk first-step hang), the retries and the passing --force rerun; opened RSC65 for the hang.",
+  "timestamp-utc": "2026-12-27T15:11:40.799770Z",
+  "user-summary-candidate": "Gate E record for 2130.6.0, with the one hang seen."
+}
