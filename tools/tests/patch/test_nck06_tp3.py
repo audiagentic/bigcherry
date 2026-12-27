@@ -83,7 +83,7 @@ class NemoRanks(unittest.TestCase):
     def test_down_writers(self):
         source = (ROOT / "engines/radiance/components/libr3d-bc/bc_nck_dot.h").read_text()
         helpers = source[source.index("constexpr int down_outputs"):source.index(
-            "template <bool SkipSingletonWork>"
+            "__global__ __launch_bounds__(256) void dot_decode_pair("
         )]
         fixture = Path(__file__).parent / "fixtures/nck26_down.cpp"
         with tempfile.TemporaryDirectory() as tmp:
@@ -129,8 +129,8 @@ class NemoRanks(unittest.TestCase):
             schemas = (root / "abi/rad_op_schemas.h").read_text()
             down = schemas.split("kRadSp_150[]", 1)[1].split("};", 1)[0]
             self.assertIn('RAD_SP_IO("experts_total")', down)
-            for skip in ("true", "false"):
-                self.assertEqual(hip.count(f"nck_dot::dot_decode_pair<{skip}>"), 1)
+            for kernel in ("dot_decode_pair", "dot_decode_sparse_pair"):
+                self.assertEqual(hip.count(f"nck_dot::{kernel}"), 1)
             fused = schemas.split("kRadSp_moe_relu2_fp8[]", 1)[1].split("};", 1)[0]
             self.assertIn('RAD_SP_IO("experts_total")', fused)
             graph = (root / "arch/common/rad_block_moe_q.h").read_text()

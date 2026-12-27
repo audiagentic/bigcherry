@@ -137,7 +137,7 @@ template <int K, int L, bool F> int run() {
       memset(paired, 0x5a, 10 * cols * 2);
       nck_dot::dot_decode<K, L, false>
           <<<dim3(groups, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
-      nck_dot::dot_decode_pair<false><<<dim3(1, 10), 256>>>(
+      nck_dot::dot_decode_pair<<<dim3(1, 10), 256>>>(
           a, sc, w, s, w, s, sorted, off, paired, m);
       HIP(hipDeviceSynchronize());
       if (memcmp(out, paired, 10 * cols * 2)) {
@@ -145,7 +145,7 @@ template <int K, int L, bool F> int run() {
         ++errors;
       }
       memset(paired, 0x5a, 10 * cols * 2);
-      nck_dot::dot_decode_pair<true><<<dim3(1, 10), 256>>>(
+      nck_dot::dot_decode_sparse_pair<<<dim3(1, 10), 256>>>(
           a, sc, w, s, w, s, sorted, off, paired, m);
       HIP(hipDeviceSynchronize());
       if (memcmp(out, paired, 10 * cols * 2)) {

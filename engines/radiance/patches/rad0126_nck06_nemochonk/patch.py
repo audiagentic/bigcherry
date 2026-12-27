@@ -571,7 +571,7 @@ int body(const RadArgs* a, RadStream stream) {""",
         const auto form = nck_dot::down_form(m.T, m.experts, r4d_geti_or(a, "experts_total", 0));
         if (form != nck_dot::DownForm::scalar) {
             const auto kernel = form == nck_dot::DownForm::pair
-                              ? nck_dot::dot_decode_pair<false> : nck_dot::dot_decode_pair<true>;
+                              ? nck_dot::dot_decode_pair : nck_dot::dot_decode_sparse_pair;
             return R4D_EMIT(stream, kernel,
                             dim3(96 / nck_dot::down_outputs, m.T), dim3(256), 0,
                             (const uint8_t*)aq->data, (const float*)as->data,
