@@ -44,7 +44,7 @@ int bc_quant_vit_row_count();
 const RadKernelInfo* bc_quant_vit_row_at(int);
 int bc_quant_vit_owns(const RadKernelInfo*);
 int bc_quant_vit_chain(const RadKernelInfo*);
-// kv_store_rows.cpp: libr4d's KV-store rows kv_store_fp8, kv_store_page16_b16i8 and the fused qk_norm_rope_gate_kv_store_page16_b16i8 (RCS29 S08e part 3).
+// kv/kv_store_rows.cpp: libr4d's KV-store rows kv_store_fp8, kv_store_page16_b16i8 and the fused qk_norm_rope_gate_kv_store_page16_b16i8 (RCS29 S08e part 3).
 int bc_kv_store_row_count();
 const RadKernelInfo* bc_kv_store_row_at(int);
 int bc_kv_store_owns(const RadKernelInfo*);
