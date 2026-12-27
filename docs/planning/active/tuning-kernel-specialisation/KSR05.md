@@ -79,7 +79,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 **Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f, now [GLM16](../run-glimmer-tp3/GLM16.md) step 3) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
@@ -91,7 +91,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | Item | Closes when | Not part of closing |
 |---|---|---|
 | KSR08 | PR 3 and 4 merged, one start of Flash-Next, Qwen4 and NemoChonk each | |
-| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM15 and RSC56 |
+| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM16 and RSC56 |
 | KSR06 | Every crossing that is not a shim header is gone, or has a written reason | Shim headers: each guard entry names GLM11, which stays open until every unit is native |
 | KSR05 | Lists per card, shadow rows settled, library patches each marked keep, move or drop | See below |
 | KSR07 | A shared part is in use, or the reason none exists is written down | A streaming policy, until a measurement names one |
@@ -99,7 +99,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 Only the peer-to-peer rows and the measurements around them wait for the switch. Everything else can be finished on this host.
 
 Steps that leave KSR05 with this decision, because they are not reorganisation:
-- *Specialisation, one candidate per model*: runs in GLM11, GLM15, NCK26 and RSC56, where each gain is measured.
+- *Specialisation, one candidate per model*: runs in GLM11, GLM16, NCK26 and RSC56, where each gain is measured.
 - *Upstream seams*: anything sent upstream needs the owner's approval first; no library waits for it.
 - *A named check for every selected row* (from RCS27): stays as a rule for new and changed rows. The rows without a check are listed once, by script, in the closing evidence page.
 

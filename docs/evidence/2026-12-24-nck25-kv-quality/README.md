@@ -56,4 +56,4 @@ On the 16-document set (4,202 positions) the IQ8R model with a BF16 cache is 0.0
 python3 docs/evidence/2026-12-24-nck25-kv-quality/scores.py <work-root>/artifacts/logs/manual/nck-profile
 ```
 
-[NCK25](../../planning/active/run-nemochonk-tp3/NCK25.md) holds the tests that can settle it.
+[NCK25](../../planning/completed/run-nemochonk-tp3/NCK25.md) holds the tests that can settle it.

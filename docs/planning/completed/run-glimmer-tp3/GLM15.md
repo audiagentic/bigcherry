@@ -2,7 +2,7 @@
 id: GLM15
 order: 0
 plan: run-glimmer-tp3
-state: in_progress
+state: completed
 created-at: '2026-12-23T22:59:13.722499+00:00'
 breadth: ''
 skill: advanced
@@ -32,13 +32,13 @@ Gate E on 2130.1.0:
 
 Design of steps 1 to 3: [native rows for two and three cards](../../../design/glimmer-tp3-packed-kv.md). Design and review: bigcherry-3. Card checks: bigcherry-4.
 
-1. [ ] **One launch for norm, rotary and cache write at 16/8, and chained attention rows.** Production on two cards. bigcherry-2. M.
-2. [ ] **Native 16/8 attention rows for 16 queries a cache head on the XTX**, with the split of long prompt steps. Three shim rows leave. Production on two cards; also GLM11's largest item for this model. codex-rum64-212. M.
-3. [ ] **16/8 on three cards:** the same rows for 8 queries, the R9700's rows from its own source, the plugin's check, a test layout. codex-rum64-212. M.
-4. [x] **Report step time and tokens a step with 8 clients** in Gate E's load; landed in #3672. bigcherry-4. S, no card.
-5. [ ] Remaining shim rows this model uses, in GLM11's order.
-6. [ ] **Three cards ahead of two at eight clients.** Owner's order of 27 December. Steps 6a to 6g in [the section below](#three-cards-ahead-of-two-at-eight-clients), with owners and expected gains.
-7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step. Its use is step 6d.
+1. [x] One launch for norm, rotary and cache write at 16/8, and chained attention rows (#3870). bigcherry-2.
+2. [x] Native 16/8 attention rows for 16 queries a cache head on the XTX, with the split of long prompt steps (#3862). Window attention at 9 to 63 rows keeps the shim row, which was faster there; its native form is GLM11's. codex-rum64-212.
+3. [x] 16/8 on three cards (#3886); the production layout since #3914. codex-rum64-212.
+4. [x] Report step time and tokens a step with 8 clients in Gate E's load (#3672). bigcherry-4.
+5. [x] Remaining shim rows this model uses: moved to [GLM11](../../active/run-glimmer-tp3/GLM11.md), which has their order.
+6. [x] Three cards ahead of two at eight clients, steps 6a to 6g in [the section below](#three-cards-ahead-of-two-at-eight-clients). Done: 6a (#3887), 6b (#3886), 6c (#3912, off by default), 6g. Parked: 6e. Open and moved to [GLM16](../../active/run-glimmer-tp3/GLM16.md): 6c2, 6d, 6f, and switching 6c on. Three cards are still behind two at four and eight clients.
+7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step.
 
 ## Detailed Solution & Technical Design
 
@@ -334,10 +334,10 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 
 ## Acceptance Criteria
 
-- The two-card layout writes the cache in the fused launch and runs no shim row for attention; answers are right, no fault, and the median step is not slower than the release's.
-- Three-card Glimmer starts with `kv-cache-dtype: bf16_i8`, every attention and store step on a GPU row, with right answers and no fault.
-- Gate E reports step time and tokens a step with 8 clients.
-- Step 6g reports two against three cards at 1, 4 and 8 clients, whichever wins. Two cards keep the production place until the owner decides.
+- Met, with one exception: the two-card layout writes the cache in the fused launch and its attention runs native rows; answers are right, no fault, and the median step is not slower than the release's (36.8 against 38.8 ms, #3870). Exception: window attention at 9 to 63 rows stays on the shim row because it is faster; GLM11 owns it.
+- Met: three-card Glimmer starts with `kv-cache-dtype: bf16_i8`, every attention and store step on a GPU row, with right answers and no fault ([record](../../../evidence/2026-12-27-glimmer-production/README.md)).
+- Met: Gate E reports step time and tokens a step with 8 clients.
+- Met: step 6g reports two against three cards at 1, 4 and 8 clients. The owner chose three cards for production on 27 December for the larger cache.
 
 ## Notes
 
@@ -406,6 +406,10 @@ So it gains where prompts and replies mix, and costs nothing elsewhere. It does 
 
 **Replaced branches.** #3864 is contained in #3886. #3875 is on main as #3887.
 
+
+
+**Closed, 27 December.** 16/8 works on two and three cards, and three cards are in production with 2,428,464 shared tokens. The owner accepted the lower speed at four and eight clients for the cache. What could still shorten the step is in [GLM16](../../active/run-glimmer-tp3/GLM16.md).
+
 ## Change Log
 
 - 2026-12-23T22:59:13.722499+00:00 (created-by): Created by bigcherry-3
@@ -420,3 +424,6 @@ So it gains where prompts and replies mix, and costs nothing elsewhere. It does 
 - 2026-12-26T16:18:45.226972+00:00 (updated-by): Updated: section:steps
 - 2026-12-26T20:11:37.464342+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T11:03:25.767036+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T11:55:27.078973+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-27T11:55:27.194314+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T11:55:31.716827+00:00 (state-transition): State: in_progress → completed
