@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_045330_cold-starts-copy-the-n-gram-ta_4113",
+  "files": [
+    "README.md",
+    "docs/reference/engines/llamacpp/PATCHES.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/README.md",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/evidence/promotion.json",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/patch.toml",
+    "engines/radiance/recipes.toml",
+    "releases/evidence/rad0146_rsc63_table_direct-promotion.md"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0146 (the n-gram table copy reads the container with direct I/O) promoted into serving-core after card starts.",
+  "timestamp-utc": "2026-12-27T04:53:30.848566Z",
+  "user-summary-candidate": "Cold starts copy the n-gram table with direct reads."
+}
