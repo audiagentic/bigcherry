@@ -52,6 +52,7 @@
       "rad0121_glm04_museglimmer_owned",
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
+      "rad0127_nck04_sparse_i8",
       "rad0128_glm10_pipelined_prefill",
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
@@ -60,6 +61,7 @@
       "rad0137_helper_code_preload",
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
+      "rad0142_draft_window_default",
       "rad0143_rsc61_kv_on_step",
       "rad0144_rsc53_experts_first",
       "rad0146_rsc63_table_direct"
@@ -113,6 +115,7 @@
       "rad0121_glm04_museglimmer_owned",
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
+      "rad0127_nck04_sparse_i8",
       "rad0128_glm10_pipelined_prefill",
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
@@ -121,6 +124,7 @@
       "rad0137_helper_code_preload",
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
+      "rad0142_draft_window_default",
       "rad0143_rsc61_kv_on_step",
       "rad0144_rsc53_experts_first",
       "rad0146_rsc63_table_direct"
@@ -174,6 +178,7 @@
       "rad0121_glm04_museglimmer_owned",
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
+      "rad0127_nck04_sparse_i8",
       "rad0128_glm10_pipelined_prefill",
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
@@ -182,6 +187,7 @@
       "rad0137_helper_code_preload",
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
+      "rad0142_draft_window_default",
       "rad0143_rsc61_kv_on_step",
       "rad0144_rsc53_experts_first",
       "rad0146_rsc63_table_direct"
@@ -235,6 +241,7 @@
       "rad0121_glm04_museglimmer_owned",
       "rad0125_nck05_ownership",
       "rad0126_nck06_nemochonk",
+      "rad0127_nck04_sparse_i8",
       "rad0128_glm10_pipelined_prefill",
       "rad0130_context_defaults",
       "rad0132_tier_empty_leader",
@@ -243,22 +250,23 @@
       "rad0137_helper_code_preload",
       "rad0138_stream_reload",
       "rad0140_rsc61_xp_idle",
+      "rad0142_draft_window_default",
       "rad0143_rsc61_kv_on_step",
       "rad0144_rsc53_experts_first",
       "rad0146_rsc63_table_direct"
     ]
   },
   "totals": {
-    "composed_patches": 62,
-    "edits": 963,
-    "anchors": 937,
-    "upstream_anchors": 925,
+    "composed_patches": 64,
+    "edits": 1028,
+    "anchors": 1002,
+    "upstream_anchors": 990,
     "created_target_anchors": 12,
-    "anchor_sites": 943,
-    "anchor_bytes": 138378,
-    "inserted_bytes": 758988,
+    "anchor_sites": 1008,
+    "anchor_bytes": 143812,
+    "inserted_bytes": 790466,
     "created_edits": 26,
-    "upstream_files": 123
+    "upstream_files": 129
   },
   "patches": [
     {
@@ -518,7 +526,7 @@
       "created_target_anchors": 0,
       "anchor_sites": 46,
       "anchor_bytes": 2654,
-      "inserted_bytes": 61537,
+      "inserted_bytes": 61734,
       "created_edits": 5
     },
     {
@@ -573,6 +581,40 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0127_nck04_sparse_i8",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/mistrallarge5/mistrallarge5.cpp",
+        "arch/mistrallarge5/rad_block_sdsa.h",
+        "core/build/rad_builder.cpp",
+        "libr4d/r4d_attn_mqa_sparse_h256.hip",
+        "libr4d/r4d_rows.cpp",
+        "libref/ref_sdsa.cpp"
+      ],
+      "upstream_files": [
+        "arch/mistrallarge5/mistrallarge5.cpp",
+        "arch/mistrallarge5/rad_block_sdsa.h",
+        "core/build/rad_builder.cpp",
+        "libr4d/r4d_attn_mqa_sparse_h256.hip",
+        "libr4d/r4d_rows.cpp",
+        "libref/ref_sdsa.cpp"
+      ],
+      "created_files": [],
+      "edits": 38,
+      "anchors": 38,
+      "upstream_anchors": 38,
+      "created_target_anchors": 0,
+      "anchor_sites": 38,
+      "anchor_bytes": 2105,
+      "inserted_bytes": 5882,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0016_vtp14_rank_code_selection",
       "sources": [
         "radiance",
@@ -624,6 +666,38 @@
       "anchor_bytes": 5316,
       "inserted_bytes": 50690,
       "created_edits": 5
+    },
+    {
+      "patch": "rad0033_ts3_once",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "kernelcommon/rad_ar_entry.h",
+        "libr4d/r4d.h",
+        "libr4d/r4d_ar_twoshot_Nrank_exact.hip",
+        "libr4d/r4d_args.h",
+        "libr4d/r4d_rows.cpp"
+      ],
+      "upstream_files": [
+        "kernelcommon/rad_ar_entry.h",
+        "libr4d/r4d.h",
+        "libr4d/r4d_ar_twoshot_Nrank_exact.hip",
+        "libr4d/r4d_args.h",
+        "libr4d/r4d_rows.cpp"
+      ],
+      "created_files": [],
+      "edits": 32,
+      "anchors": 32,
+      "upstream_anchors": 32,
+      "created_target_anchors": 0,
+      "anchor_sites": 32,
+      "anchor_bytes": 3567,
+      "inserted_bytes": 12070,
+      "created_edits": 0
     },
     {
       "patch": "rad0055_step_phase_trace",
@@ -989,38 +1063,6 @@
       "anchor_sites": 21,
       "anchor_bytes": 3326,
       "inserted_bytes": 14306,
-      "created_edits": 0
-    },
-    {
-      "patch": "rad0033_ts3_once",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "kernelcommon/rad_ar_entry.h",
-        "libr4d/r4d.h",
-        "libr4d/r4d_ar_twoshot_Nrank_exact.hip",
-        "libr4d/r4d_args.h",
-        "libr4d/r4d_rows.cpp"
-      ],
-      "upstream_files": [
-        "kernelcommon/rad_ar_entry.h",
-        "libr4d/r4d.h",
-        "libr4d/r4d_ar_twoshot_Nrank_exact.hip",
-        "libr4d/r4d_args.h",
-        "libr4d/r4d_rows.cpp"
-      ],
-      "created_files": [],
-      "edits": 19,
-      "anchors": 19,
-      "upstream_anchors": 19,
-      "created_target_anchors": 0,
-      "anchor_sites": 19,
-      "anchor_bytes": 2533,
-      "inserted_bytes": 6021,
       "created_edits": 0
     },
     {
@@ -1419,6 +1461,40 @@
       "created_edits": 0
     },
     {
+      "patch": "rad0144_rsc53_experts_first",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/mem/vram_budget.h",
+        "core/rad_core.h",
+        "tests/config_test.cpp",
+        "tests/mem_test.cpp"
+      ],
+      "upstream_files": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/mem/vram_budget.h",
+        "core/rad_core.h",
+        "tests/config_test.cpp",
+        "tests/mem_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 10,
+      "anchors": 10,
+      "upstream_anchors": 10,
+      "created_target_anchors": 0,
+      "anchor_sites": 10,
+      "anchor_bytes": 799,
+      "inserted_bytes": 18368,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0010_routing_evidence",
       "sources": [
         "radiance-routing-evidence"
@@ -1706,6 +1782,42 @@
       "anchor_sites": 8,
       "anchor_bytes": 553,
       "inserted_bytes": 1866,
+      "created_edits": 0
+    },
+    {
+      "patch": "rad0142_draft_window_default",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/fleet/config.cpp",
+        "core/sched/geometry.cpp",
+        "core/sched/geometry.h",
+        "tests/fleet_config_test.cpp",
+        "tests/sched_test.cpp"
+      ],
+      "upstream_files": [
+        "core/config.cpp",
+        "core/engine_bringup.cpp",
+        "core/fleet/config.cpp",
+        "core/sched/geometry.cpp",
+        "core/sched/geometry.h",
+        "tests/fleet_config_test.cpp",
+        "tests/sched_test.cpp"
+      ],
+      "created_files": [],
+      "edits": 7,
+      "anchors": 7,
+      "upstream_anchors": 7,
+      "created_target_anchors": 0,
+      "anchor_sites": 7,
+      "anchor_bytes": 1787,
+      "inserted_bytes": 5863,
       "created_edits": 0
     },
     {
@@ -2030,34 +2142,6 @@
       "created_edits": 0
     },
     {
-      "patch": "rad0144_rsc53_experts_first",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "core/engine_bringup.cpp",
-        "core/mem/vram_budget.h",
-        "tests/mem_test.cpp"
-      ],
-      "upstream_files": [
-        "core/engine_bringup.cpp",
-        "core/mem/vram_budget.h",
-        "tests/mem_test.cpp"
-      ],
-      "created_files": [],
-      "edits": 3,
-      "anchors": 3,
-      "upstream_anchors": 3,
-      "created_target_anchors": 0,
-      "anchor_sites": 3,
-      "anchor_bytes": 291,
-      "inserted_bytes": 4881,
-      "created_edits": 0
-    },
-    {
       "patch": "rad0137_helper_code_preload",
       "sources": [
         "radiance",
@@ -2336,14 +2420,38 @@
         "rad0126_nck06_nemochonk",
         "rad0130_context_defaults",
         "rad0134_device_band_gate",
+        "rad0142_draft_window_default",
         "rad0143_rsc61_kv_on_step",
         "rad0144_rsc53_experts_first"
       ],
-      "anchors": 40,
-      "anchor_sites": 40,
-      "anchor_bytes": 3377,
-      "inserted_bytes": 35843,
-      "patch_count": 15
+      "anchors": 44,
+      "anchor_sites": 44,
+      "anchor_bytes": 3864,
+      "inserted_bytes": 39342,
+      "patch_count": 16
+    },
+    {
+      "path": "core/config.cpp",
+      "patch_ids": [
+        "rad0016_vtp14_rank_code_selection",
+        "rad0018_vtp14_n2_tp_ownership",
+        "rad0020_vtp14_tp3_pipelined_prefill",
+        "rad0036_prefill_governor",
+        "rad0044_expert_route_record_replay",
+        "rad0056_b16i8_kv",
+        "rad0081_tier_verify",
+        "rad0082_kv_cache_method",
+        "rad0083_prefix_early_publish",
+        "rad0120_glm03_kvfirst",
+        "rad0130_context_defaults",
+        "rad0142_draft_window_default",
+        "rad0144_rsc53_experts_first"
+      ],
+      "anchors": 18,
+      "anchor_sites": 18,
+      "anchor_bytes": 1806,
+      "inserted_bytes": 11024,
+      "patch_count": 13
     },
     {
       "path": "core/engine.cpp",
@@ -2367,7 +2475,7 @@
       "patch_count": 11
     },
     {
-      "path": "core/config.cpp",
+      "path": "tests/config_test.cpp",
       "patch_ids": [
         "rad0016_vtp14_rank_code_selection",
         "rad0018_vtp14_n2_tp_ownership",
@@ -2377,15 +2485,34 @@
         "rad0056_b16i8_kv",
         "rad0081_tier_verify",
         "rad0082_kv_cache_method",
-        "rad0083_prefix_early_publish",
         "rad0120_glm03_kvfirst",
-        "rad0130_context_defaults"
+        "rad0144_rsc53_experts_first"
       ],
-      "anchors": 16,
-      "anchor_sites": 16,
-      "anchor_bytes": 1097,
-      "inserted_bytes": 9947,
-      "patch_count": 11
+      "anchors": 13,
+      "anchor_sites": 13,
+      "anchor_bytes": 2034,
+      "inserted_bytes": 3613,
+      "patch_count": 10
+    },
+    {
+      "path": "core/rad_core.h",
+      "patch_ids": [
+        "rad0016_vtp14_rank_code_selection",
+        "rad0018_vtp14_n2_tp_ownership",
+        "rad0020_vtp14_tp3_pipelined_prefill",
+        "rad0036_prefill_governor",
+        "rad0044_expert_route_record_replay",
+        "rad0081_tier_verify",
+        "rad0082_kv_cache_method",
+        "rad0083_prefix_early_publish",
+        "rad0130_context_defaults",
+        "rad0144_rsc53_experts_first"
+      ],
+      "anchors": 11,
+      "anchor_sites": 11,
+      "anchor_bytes": 1118,
+      "inserted_bytes": 3441,
+      "patch_count": 10
     },
     {
       "path": "tests/mem_test.cpp",
@@ -2403,45 +2530,7 @@
       "anchors": 34,
       "anchor_sites": 34,
       "anchor_bytes": 9019,
-      "inserted_bytes": 29785,
-      "patch_count": 9
-    },
-    {
-      "path": "tests/config_test.cpp",
-      "patch_ids": [
-        "rad0016_vtp14_rank_code_selection",
-        "rad0018_vtp14_n2_tp_ownership",
-        "rad0020_vtp14_tp3_pipelined_prefill",
-        "rad0036_prefill_governor",
-        "rad0044_expert_route_record_replay",
-        "rad0056_b16i8_kv",
-        "rad0081_tier_verify",
-        "rad0082_kv_cache_method",
-        "rad0120_glm03_kvfirst"
-      ],
-      "anchors": 11,
-      "anchor_sites": 11,
-      "anchor_bytes": 1911,
-      "inserted_bytes": 2782,
-      "patch_count": 9
-    },
-    {
-      "path": "core/rad_core.h",
-      "patch_ids": [
-        "rad0016_vtp14_rank_code_selection",
-        "rad0018_vtp14_n2_tp_ownership",
-        "rad0020_vtp14_tp3_pipelined_prefill",
-        "rad0036_prefill_governor",
-        "rad0044_expert_route_record_replay",
-        "rad0081_tier_verify",
-        "rad0082_kv_cache_method",
-        "rad0083_prefix_early_publish",
-        "rad0130_context_defaults"
-      ],
-      "anchors": 10,
-      "anchor_sites": 10,
-      "anchor_bytes": 1069,
-      "inserted_bytes": 3287,
+      "inserted_bytes": 36307,
       "patch_count": 9
     },
     {
@@ -2498,6 +2587,23 @@
       "patch_count": 7
     },
     {
+      "path": "tests/sched_test.cpp",
+      "patch_ids": [
+        "rad0036_prefill_governor",
+        "rad0073_growth_error_status",
+        "rad0080_tier_host_tokens",
+        "rad0082_kv_cache_method",
+        "rad0083_prefix_early_publish",
+        "rad0136_prefill_loan_return",
+        "rad0142_draft_window_default"
+      ],
+      "anchors": 9,
+      "anchor_sites": 9,
+      "anchor_bytes": 615,
+      "inserted_bytes": 36994,
+      "patch_count": 7
+    },
+    {
       "path": "core/sched/scheduler.cpp",
       "patch_ids": [
         "rad0036_prefill_governor",
@@ -2530,20 +2636,19 @@
       "patch_count": 6
     },
     {
-      "path": "tests/sched_test.cpp",
+      "path": "kernelcommon/rad_ar_entry.h",
       "patch_ids": [
-        "rad0036_prefill_governor",
-        "rad0073_growth_error_status",
-        "rad0080_tier_host_tokens",
-        "rad0082_kv_cache_method",
-        "rad0083_prefix_early_publish",
-        "rad0136_prefill_loan_return"
+        "rad0017_vtp14_n3_shared_rendezvous",
+        "rad0021_vtp14_weighted_twoshot_3rank",
+        "rad0024_ts3_decode",
+        "rad0032_ts3_duplex",
+        "rad0033_ts3_once"
       ],
-      "anchors": 8,
-      "anchor_sites": 8,
-      "anchor_bytes": 525,
-      "inserted_bytes": 34831,
-      "patch_count": 6
+      "anchors": 30,
+      "anchor_sites": 30,
+      "anchor_bytes": 4304,
+      "inserted_bytes": 13542,
+      "patch_count": 5
     },
     {
       "path": "arch/common/rad_block_moe_q.h",
@@ -2558,21 +2663,6 @@
       "anchor_sites": 23,
       "anchor_bytes": 1899,
       "inserted_bytes": 4560,
-      "patch_count": 5
-    },
-    {
-      "path": "kernelcommon/rad_ar_entry.h",
-      "patch_ids": [
-        "rad0017_vtp14_n3_shared_rendezvous",
-        "rad0021_vtp14_weighted_twoshot_3rank",
-        "rad0024_ts3_decode",
-        "rad0032_ts3_duplex",
-        "rad0033_ts3_once"
-      ],
-      "anchors": 19,
-      "anchor_sites": 19,
-      "anchor_bytes": 3466,
-      "inserted_bytes": 8906,
       "patch_count": 5
     },
     {
@@ -2649,6 +2739,20 @@
       "patch_count": 4
     },
     {
+      "path": "libr4d/r4d_rows.cpp",
+      "patch_ids": [
+        "rad0032_ts3_duplex",
+        "rad0033_ts3_once",
+        "rad0056_b16i8_kv",
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 12,
+      "anchor_sites": 12,
+      "anchor_bytes": 956,
+      "inserted_bytes": 7741,
+      "patch_count": 4
+    },
+    {
       "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
       "patch_ids": [
         "rad0002_moe_remote_handoff",
@@ -2677,6 +2781,20 @@
       "patch_count": 4
     },
     {
+      "path": "core/build/rad_builder.cpp",
+      "patch_ids": [
+        "rad0016_vtp14_rank_code_selection",
+        "rad0056_b16i8_kv",
+        "rad0126_nck06_nemochonk",
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 8,
+      "anchor_sites": 8,
+      "anchor_bytes": 855,
+      "inserted_bytes": 2344,
+      "patch_count": 4
+    },
+    {
       "path": "core/server/dashboard.cpp",
       "patch_ids": [
         "rad0079_tier_rebind_lost",
@@ -2688,6 +2806,20 @@
       "anchor_sites": 5,
       "anchor_bytes": 1237,
       "inserted_bytes": 1985,
+      "patch_count": 4
+    },
+    {
+      "path": "libr4d/r4d.h",
+      "patch_ids": [
+        "rad0021_vtp14_weighted_twoshot_3rank",
+        "rad0032_ts3_duplex",
+        "rad0033_ts3_once",
+        "rad0056_b16i8_kv"
+      ],
+      "anchors": 5,
+      "anchor_sites": 5,
+      "anchor_bytes": 712,
+      "inserted_bytes": 2236,
       "patch_count": 4
     },
     {
@@ -2747,20 +2879,6 @@
       "patch_count": 4
     },
     {
-      "path": "libr4d/r4d.h",
-      "patch_ids": [
-        "rad0021_vtp14_weighted_twoshot_3rank",
-        "rad0032_ts3_duplex",
-        "rad0033_ts3_once",
-        "rad0056_b16i8_kv"
-      ],
-      "anchors": 4,
-      "anchor_sites": 4,
-      "anchor_bytes": 614,
-      "inserted_bytes": 1999,
-      "patch_count": 4
-    },
-    {
       "path": "tests/CMakeLists.txt",
       "patch_ids": [
         "rad0048_abi44_kv_contract",
@@ -2807,10 +2925,10 @@
         "rad0032_ts3_duplex",
         "rad0033_ts3_once"
       ],
-      "anchors": 22,
-      "anchor_sites": 24,
-      "anchor_bytes": 3259,
-      "inserted_bytes": 9589,
+      "anchors": 23,
+      "anchor_sites": 25,
+      "anchor_bytes": 3357,
+      "inserted_bytes": 10315,
       "patch_count": 3
     },
     {
@@ -2879,19 +2997,6 @@
       "patch_count": 3
     },
     {
-      "path": "libr4d/r4d_rows.cpp",
-      "patch_ids": [
-        "rad0032_ts3_duplex",
-        "rad0033_ts3_once",
-        "rad0056_b16i8_kv"
-      ],
-      "anchors": 10,
-      "anchor_sites": 10,
-      "anchor_bytes": 864,
-      "inserted_bytes": 6627,
-      "patch_count": 3
-    },
-    {
       "path": "tests/arch_test.cpp",
       "patch_ids": [
         "rad0027_mixed_one_pipelined_prefill",
@@ -2928,19 +3033,6 @@
       "anchor_sites": 7,
       "anchor_bytes": 467,
       "inserted_bytes": 3915,
-      "patch_count": 3
-    },
-    {
-      "path": "core/build/rad_builder.cpp",
-      "patch_ids": [
-        "rad0016_vtp14_rank_code_selection",
-        "rad0056_b16i8_kv",
-        "rad0126_nck06_nemochonk"
-      ],
-      "anchors": 7,
-      "anchor_sites": 7,
-      "anchor_bytes": 824,
-      "inserted_bytes": 2257,
       "patch_count": 3
     },
     {
@@ -3007,6 +3099,30 @@
       "anchor_bytes": 201,
       "inserted_bytes": 1270,
       "patch_count": 3
+    },
+    {
+      "path": "arch/mistrallarge5/mistrallarge5.cpp",
+      "patch_ids": [
+        "rad0126_nck06_nemochonk",
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 20,
+      "anchor_sites": 20,
+      "anchor_bytes": 1053,
+      "inserted_bytes": 3956,
+      "patch_count": 2
+    },
+    {
+      "path": "arch/mistrallarge5/rad_block_sdsa.h",
+      "patch_ids": [
+        "rad0126_nck06_nemochonk",
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 17,
+      "anchor_sites": 17,
+      "anchor_bytes": 1126,
+      "inserted_bytes": 3486,
+      "patch_count": 2
     },
     {
       "path": "core/fleet/fleet.cpp",
@@ -3149,7 +3265,7 @@
       "anchors": 2,
       "anchor_sites": 2,
       "anchor_bytes": 302,
-      "inserted_bytes": 1234,
+      "inserted_bytes": 4010,
       "patch_count": 2
     },
     {
@@ -3211,6 +3327,17 @@
       "patch_count": 1
     },
     {
+      "path": "libr4d/r4d_attn_mqa_sparse_h256.hip",
+      "patch_ids": [
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 16,
+      "anchor_sites": 16,
+      "anchor_bytes": 1039,
+      "inserted_bytes": 2398,
+      "patch_count": 1
+    },
+    {
       "path": "core/mem/kvtier.cpp",
       "patch_ids": [
         "rad0082_kv_cache_method"
@@ -3222,17 +3349,6 @@
       "patch_count": 1
     },
     {
-      "path": "arch/mistrallarge5/mistrallarge5.cpp",
-      "patch_ids": [
-        "rad0126_nck06_nemochonk"
-      ],
-      "anchors": 12,
-      "anchor_sites": 12,
-      "anchor_bytes": 690,
-      "inserted_bytes": 3031,
-      "patch_count": 1
-    },
-    {
       "path": "libr4d/r4d_qk_norm_rope_gate.hip",
       "patch_ids": [
         "rad0056_b16i8_kv"
@@ -3241,17 +3357,6 @@
       "anchor_sites": 11,
       "anchor_bytes": 856,
       "inserted_bytes": 2420,
-      "patch_count": 1
-    },
-    {
-      "path": "arch/mistrallarge5/rad_block_sdsa.h",
-      "patch_ids": [
-        "rad0126_nck06_nemochonk"
-      ],
-      "anchors": 10,
-      "anchor_sites": 10,
-      "anchor_bytes": 683,
-      "inserted_bytes": 2497,
       "patch_count": 1
     },
     {
@@ -3395,6 +3500,17 @@
       "anchor_sites": 4,
       "anchor_bytes": 518,
       "inserted_bytes": 543,
+      "patch_count": 1
+    },
+    {
+      "path": "libref/ref_sdsa.cpp",
+      "patch_ids": [
+        "rad0127_nck04_sparse_i8"
+      ],
+      "anchors": 4,
+      "anchor_sites": 4,
+      "anchor_bytes": 137,
+      "inserted_bytes": 819,
       "patch_count": 1
     },
     {
@@ -3662,6 +3778,17 @@
       "patch_count": 1
     },
     {
+      "path": "core/fleet/config.cpp",
+      "patch_ids": [
+        "rad0142_draft_window_default"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 224,
+      "inserted_bytes": 447,
+      "patch_count": 1
+    },
+    {
       "path": "core/kvstream/bringup.cpp",
       "patch_ids": [
         "rad0056_b16i8_kv"
@@ -3736,6 +3863,28 @@
       "anchor_sites": 1,
       "anchor_bytes": 113,
       "inserted_bytes": 150,
+      "patch_count": 1
+    },
+    {
+      "path": "core/sched/geometry.cpp",
+      "patch_ids": [
+        "rad0142_draft_window_default"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 164,
+      "inserted_bytes": 654,
+      "patch_count": 1
+    },
+    {
+      "path": "core/sched/geometry.h",
+      "patch_ids": [
+        "rad0142_draft_window_default"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 284,
+      "inserted_bytes": 610,
       "patch_count": 1
     },
     {
@@ -3846,6 +3995,17 @@
       "anchor_sites": 1,
       "anchor_bytes": 759,
       "inserted_bytes": 637,
+      "patch_count": 1
+    },
+    {
+      "path": "tests/fleet_config_test.cpp",
+      "patch_ids": [
+        "rad0142_draft_window_default"
+      ],
+      "anchors": 1,
+      "anchor_sites": 1,
+      "anchor_bytes": 165,
+      "inserted_bytes": 771,
       "patch_count": 1
     },
     {
