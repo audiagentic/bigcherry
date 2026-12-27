@@ -44,7 +44,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 3. [x] **First push to GitHub.** Generate the newest release that contains `[fork]`, without pushing. bigcherry-3 reads the generated branch. Then one real pass, code only.
 4. [x] **Copy the binaries.** (Off until `BC_FORK_FILES=1`.) GitHub release in the fork with the three files of BigCherry's release, byte for byte. Nothing is built for the fork. Tested against a fake `gh`. It can be merged now; it makes its first page with the first release that carries no layouts (RSC52 step 6).
 5. [x] **Build script** and check E as a CI workflow on the public branch.
-6. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
+6. [x] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
 7. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default. Switch it on for GitHub, then watch the next two releases without touching anything.
 8. and 9. Left this item, 27 December: Codeberg. It becomes an item of its own when upstream's new host is known.
 
@@ -58,6 +58,15 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 Until step 7 is live, codex-rum64-212 runs a pass after each release. That is a stopgap, not the finished state.
 
 10. [x] (#3714) **Tidy the generated tree, for the release after 2121.3.0.** Leave out experimental component sources; state the licence of our files; list new and modified files separately. One PR in `engine_fork.py`. Merge it only after 2121.3.0 is published: the publisher runs from `main`, so an earlier merge changes the reviewed commit id and needs a new review.
+
+### Step 6 as built (28 December, bigcherry-2; reviewed by bigcherry-3)
+
+PR CI: `radiance-fork-preview.yml` generates from the checked-out merge commit with a local tag, against a full mirror
+clone, and `engine_fork_watch preview` checks the tree from `engine.toml` in general form. A test holds every `[fork] own`
+path against the job's patterns. Daily: `radiance-fork-watch.yml` runs `engine_fork_watch watch` (24 hours of grace from
+`published_at`, three tries for an unreachable host, one issue found by label and written only on a change). Operation:
+`docs/reference/build/ENGINE_FORK.md`. State on 28 December: the fork holds `bc-radiance-2121.3.0` only; eight releases
+are pending and a publisher dry run on main generates them all (#3945). Step 7 is what remains.
 
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
