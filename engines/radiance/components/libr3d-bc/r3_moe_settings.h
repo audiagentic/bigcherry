@@ -1,5 +1,5 @@
 #pragma once
-#include "bc_helper_config.h"
+#include "../kernel-shared/helper-config/bc_helper_config.h"
 #include "../serving/bc_engine_settings.h"
 
 // Helper settings are installed before callbacks. The engine reads the typed

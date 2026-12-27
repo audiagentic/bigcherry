@@ -76,7 +76,7 @@ reads, shared refusal tracing, and engine-only plugin/core configuration.
 ## Application and verification
 
 No upstream file is edited for this (2026-12-20; the managed patch that did, rad0012, is archived). The header is
-engines/radiance/shim/bc_helper_config.h; libr3d-bc, libr4d-bc and libr2d-bc build shim/bc_helper_config.cpp and export the two
+engines/radiance/components/kernel-shared/helper-config/bc_helper_config.h; libr3d-bc, libr4d-bc and libr2d-bc build kernel-shared/helper-config/bc_helper_config.cpp and export the two
 functions. The refusal-trace setting is removed: refusal tracing is upstream's own RAD_R4D_TRACE switch. The history below
 names the files and lines as they were when the patch existed.
 libr3's owned native rewrite uses r3_moe_settings.h via the existing rewrite
