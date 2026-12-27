@@ -68,7 +68,7 @@ The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Performance
 
-Release gate (Gate E) on bc-radiance 2130.5.0 at stock power: decode 300.3 tok/s for one 128-token completion, prefill 6,495 tok/s for a prompt of about 1,000 tokens, 243.0 and 718.6 tok/s on ordinary text with one and eight clients, 328.2 and 998.3 on repetitive text, and 1.38 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
+Release gate (Gate E) on bc-radiance 2130.6.0 at stock power: decode 299.1 tok/s for one 128-token completion, prefill 6,461 tok/s for a prompt of about 1,000 tokens, 243.5 and 718.5 tok/s on ordinary text with one and eight clients, 328.7 and 1064.9 on repetitive text, and 1.38 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
 
 On 2090.27.1 the time to first token was 1.42 s for a cold 8K prompt and 4.87 s for one of about 16K tokens ([summary](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md)).
 
