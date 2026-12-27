@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_041727_patch-lint-no-longer-asks-radi_1128",
+  "files": [
+    "tools/bigcherry/patch/validation_policy.py",
+    "tools/tests/patch/test_patch_validation_policy.py"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The native llama.cpp three-arm comparison rule for validated optimization patches now applies to llama.cpp patches only, as its comment states; it had blocked the first radiance optimization promotion (rad0146).",
+  "timestamp-utc": "2026-12-27T04:17:27.168196Z",
+  "user-summary-candidate": "Patch lint no longer asks radiance patches for a llama.cpp comparison."
+}
