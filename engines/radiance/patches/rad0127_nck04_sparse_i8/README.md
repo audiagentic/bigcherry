@@ -1,7 +1,7 @@
 # rad0127_nck04_sparse_i8
 
 **Status:** validated
-**Plan items:** NCK04, NCK25
+**Plan item:** NCK04/NCK25
 
 ## Summary
 
@@ -23,4 +23,4 @@ Model: NemoChonk Nano IQ8R with sparse BF16 keys and INT8 values on gfx1201 and 
 Mechanics: Built the 2.13.0 chain with rad0127 and passed 145 sparse cases. See docs/evidence/2026-12-27-nck25/README.md.
 Activation: Rank 2 issued packed sparse attention and cache stores at all eight trunk sites. Draft attention remained BF16.
 Identity: Against rounded BF16, 7104 positions matched exactly. Both paired quality intervals included zero on short and long sets against native weights.
-A/B: The new split held 2665024 shared tokens versus 1048640. At eight clients T0 throughput fell from 638 to 575 tokens/s.
+A/B: At 164/164/184 and 1048576 requested tokens, BF16 to 16/8 reduced R9700 KV from 10.23 to 8.36 GiB. Mean T0 tokens/s at 1, 4 and 8 clients changed from 197/430/638 to 193/424/649. Cold prompt speed changed from 4116 to 4043 tokens/s.

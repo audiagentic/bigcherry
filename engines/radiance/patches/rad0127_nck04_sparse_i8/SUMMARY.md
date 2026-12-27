@@ -1,7 +1,7 @@
 # rad0127_nck04_sparse_i8
 
 **Status:** validated
-**Plan items:** NCK04, NCK25
+**Plan item:** NCK04/NCK25
 
 ## Summary
 
