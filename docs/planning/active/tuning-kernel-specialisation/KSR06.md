@@ -88,7 +88,7 @@ docs/reference/engines/radiance/KERNEL_LIBRARIES.md.
 
 ## Acceptance Criteria
 
-No library or kernel component includes or compiles another's source except kernel-shared; no serving or helper header in any library; no helper-policy export; one card per built library; no model name in selection, file or row names; the guard test has no exception entries left, or each has a written reason the owner accepted.
+No library or kernel component includes or compiles another's source except kernel-shared; no serving or helper header in any library; no helper-policy export; one card per built library; no model name in selection, file or row names; the guard test has no exception entries left except shim headers, which GLM11 removes, and entries with a written reason.
 
 ## Notes
 

@@ -87,7 +87,7 @@ L. The risk is a start that waits or an exchange that is a little slower because
 
 ## Acceptance Criteria
 
-Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is done, or waits for the hardware and says so.
+Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is not needed to close: it waits for a host with peer access and then gets its own item. Step 5 is a rule for GLM15 and RSC56, not work of this item.
 
 ## Notes
 

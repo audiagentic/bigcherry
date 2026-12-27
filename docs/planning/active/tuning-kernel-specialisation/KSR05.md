@@ -27,10 +27,10 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 - [ ] Slice 3: the other shadows (the collectives moved to KSR13; HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
 - [x] Slice 4 (from RUM58): the copied all-reduce headers were already gone before this plan reached them (#3244 replaced them with small hooks in upstream's header). On 2.12 upstream wakes the peers of a failed rank itself; the about 30 lines of hooks that overlaps stay (they also fail a refused shared slot at once).
 - [x] Slice 4 acceptance (from RUM58): the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start of the 2.12 build. A failed rank waking its peers is covered by the CPU allocation test. Started on the final 2.12 build, 2026-12-22: the mixed group declared and served (receipt libr3d-bc.so, libr4d.so).
-- [ ] Specialisation (from KSR04): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
+- [x] Specialisation (from KSR04) (left this item 2026-12-27, see "What closes"): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
 - [ ] Rows no shipped or candidate config can reach are deleted: derive use card-free if the planner can list rows without a card, else from /graph exports of starts done anyway (Gate E covers four layouts). No starts for coverage.
 - [ ] From RUM32: qualify the rows that are built but unselected or delete them (FP8 rotated activation row, Hadamard FP8, IQ8R wide row); route the gfx1201 helper to libr4d-bc; qualify mixed-card all_reduce ranks before replacing old collectives.
-- [ ] From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
+- [x] (Left this item 2026-12-27, see "What closes") From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
 - [ ] From RUM55 (patches under libr4d/, libgeneric/, kernelcommon/; baseline 18 at v2.10.1): C1 rad0110, C2 rad0107+rad0108, C3 rad0012, C4 rad0046, C5 collectives rad0032/rad0033/rad0024, C6 the B16 and E4M3 rows of rad0049/0051/0052 and the archive decision on rad0053/rad0054. Each cluster updates recipes, unit-sharing.toml and the catalogue in the same PR; count the patches again at close.
 
 - [ ] Lists per card type in archs.yaml in place of a list in every layout (order step 3 below).
@@ -76,17 +76,34 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
 | GLM11 | Several units native | Nine shim headers still in use |
 
-**Order**
+**Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
-1. KSR08, PR 3 and 4: designed in detail, no card time beyond one start. bigcherry-2, after the RSC63 promotion and the #3886 rebuild.
-2. KSR13, steps 1 to 3: codex-rum64-212, after the two-group replay of GLM15 6f and before the coded exchange enters the engine, so that code is written once in its final place.
-3. Lists per card (this item): bigcherry-2, after steps 1 and 2, because both change the lists. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
-4. KSR06, steps 2, 3 and 6: bigcherry-4, as card-free work between runs. The remaining crossings that are not shims go here.
-5. GLM11, unit by unit, with the family folders made as each unit is touched: codex-nck13. No separate move of the whole library.
-6. The 16 shadow rows that are not exchange rows and have no measurement: one bench session on one XTX, bigcherry-4. Then delete or keep each by the rules below.
-7. KSR07: a part is shared when GLM11 brings a second user, not before. Then close.
+1. KSR08, PR 3 and 4. bigcherry-2.
+2. KSR13, step 1 (reading) at once by codex-rum64-212, beside 1; then steps 2 and 3 as one design, code by codex-rum64-212, merged by bigcherry-2.
+3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
+4. Lists per card. bigcherry-2, after 1 and 2, because both change the lists. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
+5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
+6. Family folders in libr3d-bc: codex-nck13, one PR, same units and flags, device code identical. Native units (GLM11) go on beside it.
+7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.
 
-Each step is useful alone and none blocks speed work: a measured gain goes first. The plan is complete when a library holds one card and one job, no layout spells a list, and the guard has no exceptions left.
+### What closes, and what cannot yet
+
+| Item | Closes when | Not part of closing |
+|---|---|---|
+| KSR08 | PR 3 and 4 merged, one start of Flash-Next, Qwen4 and NemoChonk each | |
+| KSR13 | Steps 1 to 3 merged and checked | **Step 4, peer-to-peer rows: needs the switch.** They cannot be run here, and a row nothing can reach may not ship (rule 8). The table is built to take them; a new item opens when a host reports peer access. Step 5 is work of GLM15 and RSC56 |
+| KSR06 | Every crossing that is not a shim header is gone, or has a written reason | Shim headers: each guard entry names GLM11, which stays open until every unit is native |
+| KSR05 | Lists per card, shadow rows settled, library patches each marked keep, move or drop | See below |
+| KSR07 | A shared part is in use, or the reason none exists is written down | A streaming policy, until a measurement names one |
+
+Only the peer-to-peer rows and the measurements around them wait for the switch. Everything else can be finished on this host.
+
+Steps that leave KSR05 with this decision, because they are not reorganisation:
+- *Specialisation, one candidate per model*: runs in GLM11, GLM15, NCK26 and RSC56, where each gain is measured.
+- *Upstream seams*: anything sent upstream needs the owner's approval first; no library waits for it.
+- *A named check for every selected row* (from RCS27): stays as a rule for new and changed rows. The rows without a check are listed once, by script, in the closing evidence page.
+
+Close-out: one evidence page with the library table as built, the guard list, the shadow list and the patch list.
 
 
 Layout: a config's --kernels order is the fallback; no new dispatch. Model library (none until one saves something) -> common library per card family (libr4d-bc, libr3d-bc, libr2d-bc: only what upstream lacks or where we hold a measured win) -> upstream -> libgeneric -> libref. A specialised row is the upstream unit included with template arguments or a define, plus constraints and priority; no copied kernel text.
@@ -169,9 +186,9 @@ Split by card. Smallest disproving test: declare every shipped model per rank on
 
 Every shadowing row is either deleted or listed with its measurement; the owned IQR copies are deleted or justified row by row; the RUM55 clusters are done or recorded as staying with the reason; the replaced items are closed. No inherited libr3d-bc .rw file remains, or each exception is listed with its reason; no stale libr3 reference remains in lab tools (iq6r_v4_convert_experimental.py, native-mixed-ar).
 
-Every built library carries one card generation; no unit compiles through a shim or wrapper (GLM11); boundaries as KSR06.
+Every built library carries one card generation; every remaining shim use is listed for GLM11; boundaries as KSR06.
 
-Every row of ours that a shipped config selects has a named check against an independent reference, or a recorded reason why it cannot have one (from RCS27).
+The rows a shipped config selects that have no named check against an independent reference are listed in the closing evidence page (from RCS27).
 
 ## Notes
 
