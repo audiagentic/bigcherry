@@ -6,7 +6,8 @@ A block drafter keeps its own window in the checkpoint slots without a line in t
 
 ## Outcome
 
-Not promoted. One start on a layout that would change, with its slot size and a prefix hit, comes first.
+Promoted into `serving-core` after two card starts (RSC59 step 5). On `qwen4-tp2-xtx-iq8r-r9700-helper` the window was on by
+itself (5.12 MiB of 36.73 MiB a slot) and the second turn hit the prefix cache with no draft refill. No speed was compared.
 
 ## Detail
 
@@ -17,7 +18,7 @@ as stated (it emits no flag, so the loader records it).
 
 A hand-started fleet needs a restart to apply a change of this key between left out and `false`: a live reload compares
 arguments, cards and plugin options, and the two give the same ones (codex's review of #3802). Managed starts refuse a
-reload altogether. Say so when the patch is promoted.
+reload altogether.
 
 ### Promotion record
 

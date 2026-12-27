@@ -293,6 +293,8 @@ models:
 
 Skips reading the part of a prompt that an earlier request already read.
 
+Limits: `checkpoint-draft-window` left out is turned on for a block drafter with a window of its own on a model with linear state, when speculation, the prefix cache and checkpoints are on; a stated value is kept. It makes each checkpoint slot larger (5.12 of 36.73 MiB on the Qwen4 layout tried).
+
 Keys: `no-prefix-cache`, `prefix-resume`, `prefix-cache-early-publish`, `checkpoint-interval`, `checkpoint-draft-window`, `checkpoint-slots`, `checkpoint-policy`, `checkpoint-dtype`. Works with bc-serve or plain radiance.
 
 | Model | Set in a shipped layout | Status |
