@@ -194,22 +194,6 @@ patches = ["rad0077_aql_karg_shadow"]
 description = "GLM02 newline between Muse tool calls on the 2.12 parser."
 patches = ["rad0129_muse_newline_test"]
 
-[experiment.decode-212-moe]
-description = "2.12 int8 launch settings with MoE down tiles."
-patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles"]
-
-[experiment.decode-212-kpar2]
-description = "2.12 int8 launch settings with the unchained K-parallel rule."
-patches = ["rad0112_int8_kpar_launch", "rad0116_kpar2_unchained_only"]
-
-[experiment.decode-212-both]
-description = "2.12 int8 launch settings with both tile changes."
-patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only"]
-
-[experiment.decode-212-qsa]
-description = "2.12 tile changes and QSA score row."
-patches = ["rad0112_int8_kpar_launch", "rad0115_moe_down_tiles", "rad0116_kpar2_unchained_only", "rad0119_qsa_score_row_libr3d"]
-
 # Profiles list only what they switch; libr3d-bc's runtime defaults (attn_native on, every other switch off) are the
 # component's, never restated here.
 [runtime-profile.flashnext-2xtx]
@@ -268,7 +252,7 @@ cxx-compiler = "${RADIANCE_HOST_CXX}"
 
 [experiment.allow-mixed-arch]
 description = "RUM38 --allow-mixed-arch: the planner may build a tensor-parallel group across GPU architectures; experimental until promoted."
-patches = ["rad0016_vtp14_rank_code_selection", "rad0098_explicit_rank_arch", "rad0099_allow_mixed_arch"]
+patches = ["rad0099_allow_mixed_arch"]
 
 [experiment.f1c-iq8r-host]
 description = "RUM19 F1C first cell: experimental native IQ8R quantised routed host test."
