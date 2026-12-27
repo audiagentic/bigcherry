@@ -39,7 +39,7 @@ So this item collects and compares. It does not add a second place that decides 
 
 ## Steps
 
-Steps 1 to 4 are on main. Left: step 5. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
+Steps 1 to 4 are on main. Left: step 5c. bigcherry-4 builds, bigcherry-3 reviews the code, codex-rum64-212 the design. Each letter is one PR.
 
 1. [x] Summary from what the engine already reports (#3716).
 2. [x] Experts and cache for each card, and the avoidable-spill warning (#3737).
@@ -47,7 +47,8 @@ Steps 1 to 4 are on main. Left: step 5. bigcherry-4 builds, bigcherry-3 reviews 
 4. [x] Change since the last good start (#3724, #3736).
 5. [ ] **Lower and warn in place of stopping.**
    - [x] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S. An engine exit 4 while measuring is handled as before: the plan step lowers the host pool.
-   - [ ] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S.
+   - [x] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S. Card starts on the R9700, 28 December.
+   - [ ] 5c. One session that does not fit beside the experts' floor. `measurement_pool` (`serving/v2/admission.cpp`) sets aside what is left after a minimal floor in place of the whole session; sessions that fit give the same result (s5_refusal_test, with the numbers of the refused start). `_LIMIT` also lowers a stated length to the pool when `kv-cache-tokens` is not stated. Two starts on the R9700. If RAM has no room for the larger host pool the refusal stays and names the pool. S.
 6. Dropped, 27 December: the report of experts that cannot fit with a full cache. The spill warning of step 2 covers what a user can act on.
 
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
@@ -266,3 +267,4 @@ The figures come from the two start logs and measurement receipts of 2026-12-24 
 - 2026-12-25T11:20:04.223243+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:22:44.859413+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-27T15:09:38.450992+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T16:19:19.776316+00:00 (updated-by): Updated: section:steps
