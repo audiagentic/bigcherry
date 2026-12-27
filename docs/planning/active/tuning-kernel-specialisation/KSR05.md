@@ -23,7 +23,7 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
-- [ ] **1. Family folders in libr3d-bc.** Dense (#3918) and residual (#3921) are on main. Attention follows in #3924. KV and vision share one PR with separate commits. Move MoE last, after KSR08. Preserve kernel code throughout. codex-nck13.
+- [x] **1. Family folders in libr3d-bc.** Dense (#3918), residual (#3921), attention (#3924), KV and vision (#3933), and MoE after the shared helper settings (#3937) each have a build unit in the same plugin.
 - [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [ ] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
@@ -73,14 +73,14 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | KSR05 | One card per own library (#3468). Shadow gate (#3383). Slice 1: the IQR copies stay, decided on quality. Unreachable rows removed (#3390, #3547, #3624, #3856). Experiments in their own libraries (KSR11) | 39 rows of ours are still listed beside an upstream row; 12 have a measurement. Eleven of the other 27 are exchange rows (KSR13). 14 patches touch library sources, 18 before |
 | KSR06 | Guard (#3486). W4, mailbox and MXFP4 headers in kernel-shared. Model names gone from rows. Diagnostic kernels out of stock builds (#3514) | About 70 listed crossings: most are shim headers (GLM11); the rest are the W4 launch and row contract in libr2d-bc, the helper settings type and its export |
 | KSR07 | Pattern document (KERNEL_PATTERNS.md) | No shared parts yet; needs two kernels of our own text |
-| KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
+| KSR08 | Shared headers (#3548), host library (#3555), per-card mailbox libraries and shared settings (#3937) | Done |
 | GLM11 | Several units native | Nine shim headers still in use |
 
 **Order across the plans** (owner, 27 December 2026: management, deployment and clean-up before speed; the least work first)
 
 | Order | Item | What is left | Effort |
 |---:|---|---|---|
-| 1 | [KSR08](KSR08.md) | PR 4, the settings type | S |
+| 1 | [KSR08](../../completed/tuning-kernel-specialisation/KSR08.md) | Done. The settings type moved in #3937 | S |
 | 2 | [RSC63](../run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
 | 3 | [RSC59](../run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
 | 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
@@ -291,3 +291,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T12:09:10.325907+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T13:28:07.831194+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-27T15:51:25.669088+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-27T16:14:50.828347+00:00 (updated-by): Updated: section:steps, section:detailed_solution

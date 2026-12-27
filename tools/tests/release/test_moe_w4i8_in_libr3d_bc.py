@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -59,7 +60,7 @@ def blocks(path):
 class MoeW4I8Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.rows = (BC / "moe_w4i8_rows.cpp").read_text(encoding="utf-8")
+        cls.rows = (BC / "moe/moe_w4i8_rows.cpp").read_text(encoding="utf-8")
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def test_row_table_matches_libr4d_descriptors(self):
@@ -92,7 +93,7 @@ class MoeW4I8Rows(unittest.TestCase):
         self.assertIn("bc_moe_w4i8_owns(k) ? 2", reg)
 
     def test_unit_is_built_with_its_rule_file_and_no_libr3(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         for f in ("r4d_moe.hip", "moe_w4i8_rows.cpp", "r4d_cfg.cpp", "bc_gfx11_fp8.h"):
             self.assertIn(f, cm)
         code = "\n".join(l for l in cm.splitlines() if not l.lstrip().startswith("#"))

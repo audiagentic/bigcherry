@@ -63,12 +63,12 @@ class TiledExpertForm(unittest.TestCase):
         self.assertIn('#include "moe_i8_tile.h"', rw)
         self.assertEqual(len(re.findall(r"bc_i8_tile::is_tiled<I8, FN, FK>\(\)", rw)), 3, "the three int8 weight loads")
         self.assertEqual(len(re.findall(r"bc_i8_tile::offset\(", rw)), 3)
-        hooks = (BC / "moe_i8_tile_layout.cpp").read_text(encoding="utf-8")
+        hooks = (BC / "moe/moe_i8_tile_layout.cpp").read_text(encoding="utf-8")
         for literal in ("64", "128"):
             self.assertNotRegex(re.sub(r"//.*", "", hooks), rf"\b{literal}\b", f"{literal} typed beside the header's tile constants")
 
     def test_the_row_uses_the_tiled_hooks_only(self):
-        rows = (BC / "moe_w4i8_rows.cpp").read_text(encoding="utf-8")
+        rows = (BC / "moe/moe_w4i8_rows.cpp").read_text(encoding="utf-8")
         self.assertNotIn("r4d_rad_layout_moe_i8,", rows)
         for hook in ("bc_rad_layout_moe_i8_tile", "bc_rad_relayout_moe_i8_tile", "bc_rad_unrelayout_moe_i8_tile"):
             self.assertIn(hook, rows)

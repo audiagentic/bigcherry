@@ -24,13 +24,13 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 
 class WfmtRows(unittest.TestCase):
     def test_the_owned_row_states_its_contract(self):
-        row = lr.owned_rows(BC / "wfmt_rows.cpp")["had_quant_act_fp8_bc"]
+        row = lr.owned_rows(BC / "moe/wfmt_rows.cpp")["had_quant_act_fp8_bc"]
         self.assertEqual((row["op"], row["launch"], row["opd_shape"], row["priority"]),
                          ("had_quant_act_fp8", "bc_r3_had_quant_act_fp8", "r4d_shape_quant_act_fp8", "R4D_PRIO_ONLY"))
         self.assertEqual(row["constraints"], [["n", "RAD_C_DIV", "R4D_I8_GROUP", "0"], ["group", "RAD_C_EQ", "R4D_I8_GROUP", "0"],
                                               ["dtype", "RAD_C_IN", "0", "bf16"]])
         self.assertTrue(row["count_matches_array"])
-        self.assertIn("int bc_wfmt_chain(const RadKernelInfo*) { return 0; }", (BC / "wfmt_rows.cpp").read_text(encoding="utf-8"))
+        self.assertIn("int bc_wfmt_chain(const RadKernelInfo*) { return 0; }", (BC / "moe/wfmt_rows.cpp").read_text(encoding="utf-8"))
 
 
 class BuiltPlugin(unittest.TestCase):
