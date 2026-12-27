@@ -1,13 +1,13 @@
 ---
 id: GLM11
-order: 0
+order: 7
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-2
-priority: P1
+priority: P0
 work: L
 ---
 

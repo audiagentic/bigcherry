@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: M
-priority: P0
+priority: P1
 ---
 
 # Clear cached conversations only when a request needs the room, and without a freeze

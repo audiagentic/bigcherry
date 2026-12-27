@@ -1,13 +1,13 @@
 ---
 id: RUM74
-order: 0
+order: 5
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-24T08:16:20.821352+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P1
+priority: P0
 work: L
 ---
 
