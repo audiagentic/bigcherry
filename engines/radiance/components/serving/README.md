@@ -398,18 +398,20 @@ planner.
 
 **Free memory that shrank while starting** is handled the same way. If the
 owner's own host-memory check before the launch refuses the plan, or the serving
-engine exits with its host-room refusal, the stored entry stays and the start
-runs once more, sized to the memory free now: a usable stored plan is sealed
-again with a smaller RAM cache, and a measurement is made only where one is
-needed. Not for lab, quality or calibration runs, which need the stated sizes.
-The second start lists a `host-room:` warning with the needed and free bytes in
-its start report, `effective.v1.json` and `status`. If it is refused too, it
-stops.
+engine exits with its room refusal (host RAM, pinned memory or a card), the
+stored entry stays and the start runs once more, sized to the memory free now: a
+usable stored plan is sealed again with a smaller RAM cache, and a measurement is
+made only where one is needed. Not for lab, quality or calibration runs, which
+need the stated sizes, nor with `--strict-production-features`. The second start
+lists a `memory:` warning in its start report, `effective.v1.json` and `status`,
+with the resource and the needed and available bytes where the refusal names
+them. If it is refused too, it stops.
 
-A stated `x-bigcherry.limits.detached-start-s` or `stop-wait-s` below the sum of
-its phases is raised to the sum, with a warning. `--strict-production-features`
-stops a start before `running` when its report has any warning, so that a speed
-test or release check never passes on a value that was changed.
+A stated `x-bigcherry.limits.detached-start-s` or `stop-wait-s` below what its
+phases allow is not used: the sum of the phases is, with a warning.
+`--strict-production-features` stops a start before `running` when its report has
+any warning; use it for speed tests and release checks, so that they never pass
+on a value that was changed.
 
 A named start replays a stored manifest only after the static, live and power checks below (there is no command that replays an arbitrary manifest file); the stored manifest's bytes stay immutable, with a separate atomic `FILE.replay-index.json` attestation (its original byte fingerprint, model stat identity and RSC12 static key).
 A missing attestation or config source, changed input, changed model/

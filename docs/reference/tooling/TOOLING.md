@@ -251,8 +251,10 @@ prints its native reason, and `bigcherry status --run-dir RUN
 --strict-production-features` returns status 2. For production admission,
 `bc-serve serve CONFIG --run-dir RUN --strict-production-features`
 refuses a missing required feature **before child spawn**, while writing its
-snapshot and diagnostic. A run without selected helpers does not require live
-placement. No Python is invoked by the native serving runtime.
+snapshot and diagnostic. It also stops a start before `running` when the start
+report has any warning (a raised time limit, a feature not acting, avoidable
+expert spill), and it never starts again for memory that shrank. A run without
+selected helpers does not require live placement. No Python is invoked by the native serving runtime.
 
 ### Portable results: baseline, compare, history (MRC05 slice 1)
 

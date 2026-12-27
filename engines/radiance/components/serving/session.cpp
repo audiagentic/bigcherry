@@ -1704,12 +1704,12 @@ class Owner {
             }
         }
         // One more attempt of this same start, only for a refused stored measurement or for host memory that shrank
-        // between the plan and the start (never a lab, quality or calibration run: those need the stated sizes), and
-        // only after a clean teardown:
+        // between the plan and the start (never a lab, quality or calibration run: those need the stated sizes; nor a
+        // strict one, which would refuse the second start's warning after a whole load), and only after a clean teardown:
         // every child verified gone, power restored (any further failure, the restore's included, ends it), the
         // record durable, no stop asked for, and the cards still this process's to use.
         const bool room_changed = (!room_refusal_.empty() || engine_refused_room_) && !s_.lab_run && !s_.quality &&
-                                  s_.calibration_ingest_store.empty();
+                                  s_.calibration_ingest_store.empty() && !s_.strict_production_features;
         bool again = (!refused_stored_plan_.empty() || room_changed) && s_.may_measure_again && exited &&
                      failures.size() == 1 && !save_failed_ && !stop_requested();
         if (again) {
@@ -1720,11 +1720,9 @@ class Owner {
             std::cerr << "bc-serve: WARNING the engine refused the stored measurement (" << refused_stored_plan_
                       << "); the entry is removed and this start measures again\n";
         else if (again) {
-            const std::string warning =
-                "host-room: free memory changed while starting (" +
-                (room_refusal_.empty() ? "the engine refused its host memory plan; see " + engine_log_.string()
-                                       : room_refusal_) +
-                "); started again with sizes that fit";
+            const std::string warning = "memory: free memory changed while starting (" +
+                                        (room_refusal_.empty() ? engine_room_refusal_in(engine_log_) : room_refusal_) +
+                                        "); started again with sizes that fit";
             std::cerr << "bc-serve: WARNING " << warning << '\n';
             if (s_.held_control) s_.held_control->warnings.push_back(warning);
         }
@@ -2065,7 +2063,7 @@ class Owner {
             const std::string warning = name + " is " + std::to_string(stated.count() / 1000) + " s, below the " +
                                         std::to_string(least.count() / 1000) +
                                         " s its phases are allowed one after another; the sum is used";
-            stated = least;
+            stated = {};   // not stated: the waits then follow the running sum of the phases entered
             if (std::none_of(limit_warnings_.begin(), limit_warnings_.end(),
                              [&](const std::string& seen) { return seen.rfind(name, 0) == 0; })) {
                 limit_warnings_.push_back(warning);
@@ -2512,6 +2510,28 @@ class Owner {
                 return at == std::string::npos ? line : what.substr(at);
             }
         return {};
+    }
+
+    // What the engine's room refusal named (BC_SERVING_ADMISSION_REFUSAL={...} in its log): host RAM, pinned memory or
+    // a card. Without that line only the log can say.
+    static std::string engine_room_refusal_in(const fs::path& log) {
+        constexpr std::string_view mark = "BC_SERVING_ADMISSION_REFUSAL=";
+        std::ifstream in(log);
+        for (std::string line; std::getline(in, line);) {
+            if (line.rfind(mark, 0) != 0) continue;
+            const Json r = Json::parse(line.substr(mark.size()), nullptr, false);
+            if (!r.is_object()) break;
+            try {
+                std::string what = "the engine found too little " + r.at("resource").get<std::string>();
+                if (r.contains("device_bdf") && r.at("device_bdf").is_string())
+                    what += " on " + r.at("device_bdf").get<std::string>();
+                return what + ": needed " + std::to_string(r.at("required_bytes").get<int64_t>()) + " bytes, available " +
+                       std::to_string(r.at("available_bytes").get<int64_t>()) + " bytes";
+            } catch (const Json::exception&) {
+                break;
+            }
+        }
+        return "the engine refused its memory plan; see " + log.string();
     }
 
     // The engine's own line for a port it could not listen on ("server: cannot bind HOST:PORT"), else "".

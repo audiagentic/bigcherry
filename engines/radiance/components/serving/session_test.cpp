@@ -679,6 +679,9 @@ void shrunken_host_memory_is_planned_again_in_the_same_start() {
         Case second(name + "-second");
         if (cause == Cause::engine_exit) {
             first.behaviour["exit_at_start"] = 4;
+            first.behaviour["stderr_at_start"] =
+                "BC_SERVING_ADMISSION_REFUSAL={\"resource\":\"vram\",\"device_bdf\":\"0000:03:00.0\","
+                "\"required_bytes\":2048,\"available_bytes\":1024}\n";
             if (second_refuses) second.behaviour["exit_at_start"] = 4;
         }
         second.port = first.port;
@@ -707,7 +710,7 @@ void shrunken_host_memory_is_planned_again_in_the_same_start() {
         const pid_t pid = ::fork();
         if (pid == 0) std::_Exit(ss::serve_measuring_again(make));
         g_owners.push_back(pid);
-        if (!second_refuses && !lab && !strict) {
+        if (!second_refuses && !lab && !strict) {   // strict and lab runs never start twice
             first.wait_state({"running"});
             assert(ss::control(first.run, "stop", 10s)->value("ok", false));
         }
@@ -718,20 +721,24 @@ void shrunken_host_memory_is_planned_again_in_the_same_start() {
     };
     const auto warned = [](const Json& record) {
         return record.contains("effective") &&
-               record.at("effective").value("warnings", Json::array()).dump().find("host-room:") != std::string::npos;
+               record.at("effective").value("warnings", Json::array()).dump().find("memory: free memory changed") !=
+                   std::string::npos;
     };
     for (const auto cause : {Cause::engine_exit, Cause::owner_check}) {
         const std::string name = cause == Cause::engine_exit ? "room-engine" : "room-owner";
         const auto ok = run(name, cause, false, false, false);
         assert(ok.code == 0 && ok.makes == 2 && ok.entry_kept && ok.record.at("state") == "stopped" && warned(ok.record));
+        if (cause == Cause::engine_exit)
+            assert(ok.record.at("effective").at("warnings").dump().find(
+                       "too little vram on 0000:03:00.0: needed 2048 bytes, available 1024 bytes") != std::string::npos);
         const auto twice = run(name + "-twice", cause, true, false, false);
         assert(twice.code != 0 && twice.makes == 2 && twice.record.at("state") == "failed");
     }
     const auto lab = run("room-lab", Cause::engine_exit, false, true, false);
     assert(lab.code != 0 && lab.makes == 1 && lab.record.at("state") == "failed");
     const auto strict = run("room-strict", Cause::engine_exit, false, false, true);
-    assert(strict.code != 0 && strict.makes == 2 && strict.record.at("state") == "failed" &&
-           any_error_contains(strict.record, "strict production feature refusal: host-room:"));
+    assert(strict.code != 0 && strict.makes == 1 && strict.record.at("state") == "failed" &&
+           any_error_contains(strict.record, "refused its host memory plan"));
 }
 
 // A stated wait below the sum of its phases is raised to the sum and reported, not refused.
@@ -739,11 +746,19 @@ void a_short_time_limit_is_raised_to_its_phases() {
     Case c("short-limit");
     c.session.timing.detached_start_timeout = 1s;
     c.session.publish_feature_states = true;
+    // the start measures and then serves: the wait has to cover both phases, not the longer one
+    const auto plan = c.session.plan;
+    c.session.plan = [plan](const fs::path& dir, const ss::Hooks& hooks) {
+        hooks.phase.require("test.phase", true, size_t{0});
+        return plan.require("test.plan", dir, hooks);
+    };
+    const auto both = std::chrono::duration_cast<std::chrono::seconds>(c.session.timing.measuring_total(0) +
+                                                                       c.session.timing.serving_total(0));
     const pid_t owner = c.owner();
     c.wait_state({"running"});
     assert(c.record().at("effective").at("warnings").dump().find("x-bigcherry.limits.detached-start-s is 1 s") !=
            std::string::npos);
-    assert(c.record().at("start_wait_s").get<int>() > 1);
+    assert(c.record().at("start_wait_s").get<int64_t>() >= both.count());
     assert(ss::control(c.run, "stop", 10s)->value("ok", false));
     assert(exit_code(owner) == 0);
 }

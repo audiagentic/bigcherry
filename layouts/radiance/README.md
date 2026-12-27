@@ -151,7 +151,7 @@ values below 1 are refused.
 `start` waits for the health limit while the config is inspected, then for the sum of the phases the session has entered:
 a measuring pass is one `measuring-helper-s` per helper plus `measuring-engine-s`, the serving start one `helper-ready-s`
 per helper plus `health-s` and `canary-s`. A second measuring pass adds its own. A stated `detached-start-s` or
-`stop-wait-s` below what its phases allow refuses the start.
+`stop-wait-s` below what its phases allow is not used: the sum is, with a warning.
 
 ### Power profile
 
