@@ -42,7 +42,7 @@ class DeclarationTests(unittest.TestCase):
         # A launcher that divided the scales by sqrt(128), which the stored weight already carries, was wrong
         # (docs/evidence/2026-12-08-rcs29-had-quant-fp8-scale): the own one only selects the rotated quantiser.
         launcher = (COMP / "had_quant_act_fp8.hip").read_text()
-        self.assertIn("#include <r4d_quant_act_fp8.hip>", launcher)
+        self.assertIn("#include <r4d-src/r4d_quant_act_fp8.hip>", launcher)
         self.assertIn("return rad_quant_act_fp8(a, s, true);", launcher)
         self.assertNotIn("sqrt", launcher)
         rows = (COMP / "moe/wfmt_rows.cpp").read_text()
