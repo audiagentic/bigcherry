@@ -41,10 +41,10 @@ Record each missing shared capability once and link affected models to it.
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 | [NCK22](../../completed/run-nemochonk-tp3/NCK22.md) | **Stopped** (25 December): Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
-| [NCK23](NCK23.md) | **Pending, not started** (owner, 27 December): Decode: time again, XTX expert kernels, then one message for mixer and experts | NCK22 timing, NCK26 |
+| [NCK23](../../completed/run-nemochonk-tp3/NCK23.md) | **Deferred as speed work** (27 December): decode, XTX kernels, joined exchange, prompts in two pieces | NCK22 timing |
 | [NCK24](../../completed/run-nemochonk-tp3/NCK24.md) | **Closed** (25 December): Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](../../completed/run-nemochonk-tp3/NCK25.md) | **Closed** (27 December), in production: 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
-| [NCK26](NCK26.md) | XTX kernels: expert decode kernel first (repeated work, no spills), then three prompt kernels | NCK23 profile, NCK24 |
+| [NCK26](../../completed/run-nemochonk-tp3/NCK26.md) | **Merged into NCK23** (27 December): XTX kernels, with the measurements so far | NCK23 profile, NCK24 |
 | [NCK27](NCK27.md) | Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
 
 ## Fast lab screens for NCK14–20

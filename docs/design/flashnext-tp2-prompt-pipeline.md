@@ -1,6 +1,6 @@
 # Flash-Next prompt overlap on two XTX cards
 
-[RSC56 P5](../planning/active/run-serving-configuration/RSC56.md), Radiance 2.13.0. Replay first. This proposal revises the separate copy queues proposed in section 14. Keep the existing worker streams and buffers. No engine or protocol changes until the replay meets both performance targets.
+[RSC56 P5](../planning/completed/run-serving-configuration/RSC56.md), Radiance 2.13.0. Replay first. This proposal revises the separate copy queues proposed in section 14. Keep the existing worker streams and buffers. No engine or protocol changes until the replay meets both performance targets.
 
 ## Where the pair waits
 

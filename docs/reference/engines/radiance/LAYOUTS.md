@@ -7,14 +7,18 @@ YAML: engine ranks run the model; optional helpers run selected MoE experts.
 diagram under their model: [Qwen3.8-27B](models/qwen3.8-27b.md#configurations),
 [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md#configurations) and
 [Qwen4-35B-A3B](models/qwen4-35b-a3b.md#configurations). The
-[Muse Glimmer](models/muse-glimmer-1.5-30b.md) configs are described on the model page.
+[Muse Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md) configs are described on
+their model pages.
 
 | Example | Engine ranks | Helpers |
 | --- | --- | --- |
 | [Flash-Next, four GPUs](../../../../layouts/radiance/production/flashnext-4gpu.yaml) | One R9700 | RX 7900 XTX pair for hot experts and an RX 6900 XT for the tail |
 | [27B, three GPUs](../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
+| [Qwen4, two GPUs](../../../../layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml) | Two RX 7900 XTX cards, 128 whole experts a layer on each | None; a helper card makes it slower |
+| [Glimmer, three GPUs](../../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
+| [NemoChonk, three GPUs](../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) | Two RX 7900 XTX cards (dense rows) and one R9700 (attention and KV); all hold experts | None |
 
-For mixed-architecture tensor parallelism on Radiance 2.6.0, select the
+For mixed-architecture tensor parallelism, select the
 ranks explicitly. Automatic rank selection groups cards by architecture.
 Start with the [shipped 27B Q8 config](../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml)
 if your cards match, then run `bc-serve explain qwen27b-tp3-long-q8 --model-root DIR`

@@ -55,7 +55,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | GEMM rows the helper process runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).

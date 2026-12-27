@@ -2,7 +2,7 @@
 id: ENG18
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-12-08T22:52:24.721438+00:00'
 breadth: ''
 skill: ''
@@ -108,6 +108,13 @@ Each of the three patches is deleted, or kept with the measurement or code refer
 - Flash-Next i8 against bf16_i8 with equal session slots, from the folder's test queue: moved to RUM66 as its third check.
 - Ideas carried from MRC08 (depth and warm-cache matrices, exported cohort identity) and RUM51 (W4 GEMV block ideas): unranked and without a measurement asking for them. The text above keeps them; nobody owns them.
 
+2026-12-27, closed.
+
+- rad0036 (prompt governor) stays: production `qwen27b-tp3-long-q8` uses it, and stage 2 found no upstream equal. The comparison with upstream's `prefill-interleave` was not run.
+- rad0055 (step phases) stays: it is in the diagnostic build only, and upstream does not report the phases of a step for each card.
+- rad0095 (keepalive) is archived; replies go through upstream's front, which has its own.
+- The two full-cache runs are dropped, not passed. Neither was run on its layout. Nearby evidence: Qwen4 with 944,128 of 947,721 tokens found again on the parked build of RSC60, the 27B swap test with a full RAM cache (RSC38), and 15,984 verified blocks on `flashnext-r9700` (RSC61).
+
 ## Change Log
 
 - 2026-12-08T22:52:24.721438+00:00 (created-by): Created by agent
@@ -132,3 +139,4 @@ Each of the three patches is deleted, or kept with the measurement or code refer
 - 2026-12-22T05:56:19.361544+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-22T23:46:59.085419+00:00 (updated-by): Updated: section:title, section:description, section:steps, section:validation, section:acceptance_criteria
 - 2026-12-22T23:46:59.181011+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:51.798169+00:00 (state-transition): State: pending → completed

@@ -2,7 +2,7 @@
 id: RSC60
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-24T23:17:34.583105+00:00'
 breadth: ''
 skill: advanced
@@ -285,6 +285,8 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 
 **Parked, 27 December (branch limit).** #3792 is closed without merging; its last commit is `6f912e7ee` (GitHub keeps it: `git fetch origin refs/pull/3792/head`). It changes no production layout, because all five have the RAM cache on, and the decision above holds it until the run with the RAM cache on. Reopen it only if that run fails.
 
+2026-12-27, closed. The freeze is repaired (#3766). The second change (#3792) stays unmerged: it helps only without a RAM cache, and all five production layouts have one. With the RAM cache off, a conversation can therefore still be cleared before a request needs its room; that line of the acceptance is not met, by decision. Not measured: the return of the 947,721-token conversation with the RAM cache on. If it is found slow, take up the commit named above.
+
 ## Change Log
 
 - 2026-12-24T23:17:34.583105+00:00 (created-by): Created by agent
@@ -294,3 +296,4 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 - 2026-12-25T10:19:11.756286+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.887186+00:00 (state-transition): State: pending → in_progress
 - 2026-12-25T17:58:12.306880+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T12:20:51.989261+00:00 (state-transition): State: in_progress → completed

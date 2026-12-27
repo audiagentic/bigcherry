@@ -25,7 +25,7 @@ Collecting the unusable end of a conversation takes time with the square of its 
 
 2.49 times the entries take 6.26 times as long (2.49 squared is 6.19). The rows for 14,064 and 19,696 entries come from an earlier run of the same program with a pool of 1,178,624 tokens. The number collected at once varies between runs because sweeps start on a clock, and this program has no GPU time between its steps.
 
-The fix is in [RSC60](../../planning/active/run-serving-configuration/RSC60.md). With it, two of the runs cleared exactly the entry counts of the current code (1,013,489 at this pool size, 981,760 at the larger one).
+The fix is in [RSC60](../../planning/completed/run-serving-configuration/RSC60.md). With it, two of the runs cleared exactly the entry counts of the current code (1,013,489 at this pool size, 981,760 at the larger one).
 
 Signs of it on the card, from file times and the engine log:
 

@@ -41,8 +41,8 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
 | `x-bigcherry.helpers` | `gfx1201 x 1 (head)` |
-| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 | `x-bigcherry.memory` | `host-pool-mib 4096` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 
 ## Stock and BigCherry parts
 
@@ -62,7 +62,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | Tensor parallelism with an even split; all-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
 | GEMM rows the helper process runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
 | The `hcbf16` container (stored under `radiance/bigcherry/`; how it was built is not documented here) | Unclassified | not established in the repository |

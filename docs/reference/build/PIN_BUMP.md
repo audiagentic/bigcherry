@@ -159,6 +159,20 @@ the llama.cpp repin/transition procedure below is independent.
      to discard ignored files without `discard-ignored N`.
    - Record the new pin in the plan and ledger.
 
+### Rules that keep a Radiance bump cheap (RUM60)
+
+- One upstream release at a time. A bump ships when it matches the previous release, or each gap is recorded with its owner.
+- Record speed at 1 and 8 clients on the present release before the first port change.
+- Compare before tuning: `python -m bigcherry.analysis.upstream_speed_scan` lists the upstream lines that change how
+  kernels launch, and `rad-kbench` replays the affected rows, old against new. List each slower row first.
+- In a profile, count the launches that carry the barrier bit for each pair of kernels. A chained launch that became
+  ordered explains a loss without any change in the kernel.
+- `pin-triage --compose` runs before the port. A stop it could have shown counts as a fault of the procedure.
+- Merge main once, before `pin-bump`, so that its finished phases are reused.
+- A pull request that changes a kernel also records the stored kernel answers again. Do not leave that to the next bump.
+- While a bump is open, watch upstream's releases and issues. Do not repair a loss again that upstream has accepted a fix for.
+- Nothing is sent to upstream without the owner's approval.
+
 ### Lessons from the 2.4 bump (REL02)
 
 The rules are in the bump-radiance skill; these are the reasons.

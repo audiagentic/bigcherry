@@ -1,13 +1,13 @@
 ---
 id: RUM75
-order: 6
+order: 7
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-24T08:20:40.313265+00:00'
 breadth: ''
 skill: intermediate
 created-by: bigcherry-3
-priority: P0
+priority: P1
 work: S
 ---
 
@@ -15,7 +15,7 @@ work: S
 
 ## Description
 
-This is reduction 7 of [RUM60](RUM60.md), which asked for one owned header with all calls and one line at each site. Reading rad0002 shows that most of this is done:
+This is reduction 7 of [RUM60](../../completed/patching-radiance-upstream/RUM60.md), which asked for one owned header with all calls and one line at each site. Reading rad0002 shows that most of this is done:
 
 | Part of rad0002 | Lines |
 |---|---:|
@@ -34,6 +34,14 @@ One PR for steps 1 to 3, one for step 4. Both after KSR08 PR 4, and not beside K
 - [ ] 2. **Retire rad0106.** Its edits are in those files and in `tests/arch_fakes.h`, which joins step 3. rad0140 also edits two of the files (`bc_moe_remote.cpp`, `bc_moe_remote_engine.h`): those edits go into the moved files, and rad0140 keeps the rest.
 - [ ] 3. **Test fakes** move to `engine/bc_moe_remote_fakes.h`; `arch_fakes.h` keeps one include line. `moe_remote_hook.cpp` includes the real header instead of its own copy of the tables, and the test that compares the two copies goes.
 - [ ] 4. **Fewer call sites in the engine** (table below). This changes where calls are made, so it needs a card run before the merge.
+
+**Before step 1.** Wait for KSR08 PR 4 and coordinate the CMake source list with KSR13 step 2. Inventory both rad0106 and rad0140 before moving files. Both are still in serving-core. Preserve the effect of the latter on idle workers. A clean compose must demonstrate that no active edit targets a moved file. Recheck the public fork source list and helper build inputs.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+The first PR extracts the five files from the serving composition. Include the route observer and rad0140's REMOTE_H and REMOTE edits. Keep the rest of rad0140, including the call into the ownership query. Archive rad0106, move its test fake with rad0002's, and redirect test_nck06_tp3.py to a private editable copy. Replace libr3moe's source existence gate so that r3_moe_factory_bind_test cannot silently disappear. Use explicit ticket and expert conversions with compile-time size and field offsets. An invalid or local-only admission must still clear the output ticket. Compare the composed files, installed SDK, fork preview and device code. Compose every recipe and compile moe-diag once. Update evidence, footprint and generated pages.
+
+Keep call movement separate. Check that FileStager, LayerStager and KV setup never access the ticket, counting slot or mailbox. KV map memsets alone are safe. Skip sampler-only and encoder passes, give ticket failures their own error, and keep burst end after drain. Retain the context hooks if the ordering proof fails. Only an ordering change needs the single Flash-Next helper start with known answers and an active stop.
 
 ## Detailed Solution & Technical Design
 

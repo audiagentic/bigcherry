@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Audit the full BigCherry patch and component surface at the Codeberg v2.12.0 tag before changing the pin. Own the inventory and retirement decisions in the [2.12 plan](../../active/patching-radiance-upstream/RUM64-coverage.md).
+Audit the full BigCherry patch and component surface at the Codeberg v2.12.0 tag before changing the pin. Own the inventory and retirement decisions in the [2.12 plan](RUM64-coverage.md).
 
 ## Steps
 

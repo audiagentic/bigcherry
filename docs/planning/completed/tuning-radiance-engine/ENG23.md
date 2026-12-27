@@ -2,7 +2,7 @@
 id: ENG23
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-12-27T01:31:25.428734+00:00'
 breadth: ''
 skill: advanced
@@ -88,14 +88,17 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 
 **A, step 1 done, 27 December: parked.** Our starts have one model each, so the engine does not already release a step early every time. The change would reach prompt chunks. It stops at the import of a saved checkpoint: a slot can be handed out again while an earlier transfer on another card is still using it, and nothing waits for that transfer. No fault was seen; the rule cannot be proven safe. The bound was 0.6 % of prompt time.
 
 **B, narrowed.** Only the second or a later decode step while a waiting prompt is held back can be issued early. Every other reason for a full step can change what the step would do. No patch before step 2 shows a gap and how often this case occurs.
 
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
+
 ## Change Log
 
 - 2026-12-27T01:31:25.428734+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T01:32:14.518161+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
+- 2026-12-27T12:20:52.858327+00:00 (state-transition): State: pending → deferred

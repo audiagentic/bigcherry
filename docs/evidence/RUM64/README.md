@@ -1,6 +1,6 @@
 # Radiance 2.12.0 preflight
 
-At BigCherry `cc1f90bea`, the [coverage inventory](../../planning/active/patching-radiance-upstream/RUM64-coverage.md)
+At BigCherry `cc1f90bea`, the [coverage inventory](../../planning/completed/patching-radiance-upstream/RUM64-coverage.md)
 matches all 73 live patch directories. No engine changes landed since
 `f0107d3d5`. The declared compositions cover 55 packages with 791 edits
 on 108 files. Retain the inventory's investigations for every package,

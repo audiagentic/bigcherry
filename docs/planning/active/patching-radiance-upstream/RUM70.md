@@ -1,6 +1,6 @@
 ---
 id: RUM70
-order: 0
+order: 9
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T04:52:03.102805+00:00'
@@ -35,7 +35,7 @@ The publisher runs as a small service in the development container, because the 
 
 ## Steps
 
-**Codeberg is deferred** (owner, 2026-12-27): upstream moves its hosting soon, so steps 8 and 9 wait until the new host is known. Then decide whether the fork follows it there. GitHub goes on (steps 6 and 7). Where this item says "both hosts", only GitHub counts until then.
+**Codeberg is deferred** (owner, 2026-12-27): upstream moves its hosting soon, so steps 8 and 9 are no longer part of this item. GitHub goes on (steps 6 and 7). Where this item says "both hosts", only GitHub counts.
 
 Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no card.
 
@@ -46,8 +46,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [ ] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
 7. [ ] **Service** `radiance-fork` in the development container (audia-ci-dashboard repository), off by default. Switch it on for GitHub, then watch the next two releases without touching anything.
-8. [ ] (Deferred) **Codeberg**, after the owner has set up the key: set its address and key in the service. The next pass copies everything from GitHub. Nothing is generated again.
-9. [ ] (Deferred) Optional, only if the owner creates a Codeberg token: release pages on Codeberg.
+8. and 9. Left this item, 27 December: Codeberg. It becomes an item of its own when upstream's new host is known.
 
 | Step | Depends on | Who |
 |---|---|---|
@@ -55,11 +54,16 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 | 4 | 2. The first page also needs RSC52 step 6 | codex-rum64-212 |
 | 5, 6 | 2; in any order | codex-rum64-212 or another free member |
 | 7 | 2; the container must be recreated once by the owner | agentbox |
-| 8 (deferred) | 7, upstream's new host and the owner's key | codex-rum64-212 |
 
 Until step 7 is live, codex-rum64-212 runs a pass after each release. That is a stopgap, not the finished state.
 
-10. [ ] **Tidy the generated tree, for the release after 2121.3.0.** Leave out experimental component sources; state the licence of our files; list new and modified files separately. One PR in `engine_fork.py`. Merge it only after 2121.3.0 is published: the publisher runs from `main`, so an earlier merge changes the reviewed commit id and needs a new review.
+10. [x] (#3714) **Tidy the generated tree, for the release after 2121.3.0.** Leave out experimental component sources; state the licence of our files; list new and modified files separately. One PR in `engine_fork.py`. Merge it only after 2121.3.0 is published: the publisher runs from `main`, so an earlier merge changes the reviewed commit id and needs a new review.
+
+### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+
+The fork build workflow checks the published result. Add a separate PR preview of the proposed tree, with no publisher credentials. Include paths for fork settings, owned components, shim, rewrite, recipe, pin and generator. Confirm the preview includes libexchange and kernel-shared/exchange, excludes serving snapshots and contains no private paths. Exercise the preview with a deliberate omitted input and an excluded layout.
+
+Use the existing engine-fork status on a schedule with read-only access, explicitly unset BC_FORK_FILES and omit push keys. engine_fork_sync.run enters the file publication branch whenever that variable is 1. Test with stub hosts and no writes. Distinguish exit 2 (pending) from 1 (errors) and 0 (current). An unconfigured deferred host is not a failure. Check missing binary assets separately in read-only mode if required. The dashboard owner enables the service separately after a dry run, confirms a second pass makes no changes and observes two naturally occurring releases. No release for this test. Leave Codeberg deferred.
 
 ## Detailed Solution & Technical Design
 
@@ -367,7 +371,7 @@ Medium to large: six small PRs. The build code already applies the patches and n
 
 ## Acceptance Criteria
 
-Until step 8 is taken up again, each criterion is judged on GitHub alone.
+Each criterion is judged on GitHub alone. The item closes with steps 6 and 7.
 
 - Three consecutive BC releases reach both hosts with no command typed by anyone. In a test setup, one of them is made while a host is unreachable.
 - Both hosts show the same ids for `main`, `bc/<tag>` and every release tag.

@@ -10,6 +10,7 @@ second turn on the first conversation.
 | Left out by the layout | `checkpoint-draft-window` | `memory.host-kv-mib` (and no such drafter) |
 | `--checkpoint-draft-window` | `on [auto]`: the block drafter keeps its own window beside linear state | `off [auto]`: no block drafter window that only this option would keep |
 | RAM cache | off, as the layout states | `auto`: 15,912 MiB, larger than 12,288 MiB; fits beside the three helpers |
+| Host room for the RAM cache | not asked for | about 69,500 MiB after the helpers, the checkpoint slots and the reserve; the engine admitted `--prefix-cache-mib 15912` |
 | Drafter window in a slot | 5.12 MiB of 36.73 MiB a slot, rank 0 | none |
 | Second turn | 15,296 of 15,362 prompt tokens cached; the engine says a hit needs no draft refill | 15,296 of 15,353 cached |
 | Known answers | 1 of 1 long, 1 of 1 short | 1 of 1 long, 1 of 1 short |

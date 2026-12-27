@@ -1,6 +1,6 @@
 ---
 id: RSC38
-order: 0
+order: 11
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-21T11:01:44.067970+00:00'
@@ -23,10 +23,19 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.
 3. [ ] `bc-serve front`.
    - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
-   - [ ] 3b. Merge main into #3720 after #3790 (layouts in `layouts/radiance`). No conflicts expected. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
+   - [ ] 3b. Bring the code of #3720 onto a new branch from main, in a new pull request. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
    - [ ] 3c. **The front keeps conversations over a swap** (design under "Kept caches"). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
-   - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge #3720.
-4. Later, only if wanted: park instead of stop.
+   - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge the new pull request.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+#3720 is closed and nothing of the front is on main; its last commit is 899940a07.
+
+3b. Recover refs/pull/3720/head (899940a07) on an isolated current branch and port the reviewed front to the current serving interfaces. Use an explicit --configs layouts/radiance/production in the README. Test absent and empty directories with a diagnostic naming --configs. Keep compatibility with the current loader while RSC52 is pending.
+
+3c. No layout currently states prefix-cache-save. Have the front own a bounded retention store scoped by model and compatible cache identity. Finish saving before replacing the child, publish complete files atomically and reject stale or interrupted snapshots. Exercise a failed swap, queued requests, API key isolation, idle shutdown and memory and disk limits with fake children. Cold fallback must still answer correctly.
+
+3d. After the fake tests, use the smallest A → B → A swap proving reuse. Record model identity, returned answer, reused tokens and child shutdown. Keep the live swap distinct from a direct cached request. Update the front CLI and operator documentation, recovery and cache retention notes. Merge the new pull request only after this check.
 
 ## Detailed Solution & Technical Design
 
