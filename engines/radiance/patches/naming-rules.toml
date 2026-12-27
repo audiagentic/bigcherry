@@ -13,3 +13,6 @@ suffixes = ["_gfx11_bc"]
 
 [rewrite.kernel-shared]
 suffixes = ["_gfx11_bc"]
+
+[rewrite.libr4d-bc]
+suffixes = ["_gfx12_bc"]
