@@ -43,4 +43,4 @@ jobs:
             rm -rf "$RUNNER_TEMP/radiance.git"
             sleep $((attempt * 30))
           done
-          python3 -m bigcherry.release.engine_fork_watch watch --upstream "$RUNNER_TEMP/radiance.git"
+          python3 -m bigcherry.release.engine_fork_watch watch --engine radiance --upstream "$RUNNER_TEMP/radiance.git"

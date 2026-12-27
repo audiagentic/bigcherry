@@ -100,12 +100,12 @@ def gh(*args):
     return subprocess.check_output(["gh", *args, *repository], text=True, timeout=120)
 
 
-def watch(upstream):
+def watch(engine, upstream):
     os.environ["BC_FORK_GITHUB"] = FORK
     for name in ("BC_FORK_FILES", "BC_FORK_CODEBERG", "BC_FORK_SSH_KEY"):
         os.environ.pop(name, None)
     pending, errors = run_status(
-        [sys.executable, "-m", "bigcherry", "--engine", "radiance", "engine-fork", "status", "--upstream", upstream])
+        [sys.executable, "-m", "bigcherry", "--engine", engine, "engine-fork", "status", "--upstream", upstream])
     published_at = {
         tag: datetime.fromisoformat(json.loads(gh("api", f"repos/{SOURCE}/releases/tags/{tag}"))["published_at"])
         for tag in pending
@@ -122,10 +122,12 @@ def main(argv=None):
     preview = actions.add_parser("preview")
     preview.add_argument("repo")
     preview.add_argument("tag")
-    actions.add_parser("watch").add_argument("--upstream", required=True)
+    watching = actions.add_parser("watch")
+    watching.add_argument("--engine", required=True)
+    watching.add_argument("--upstream", required=True)
     args = parser.parse_args(argv)
     if args.action == "watch":
-        return watch(args.upstream)
+        return watch(args.engine, args.upstream)
     problems = preview_problems(args.repo, args.tag)
     print("\n".join(problems) or "preview tree: every component is there and no excluded path")
     return 1 if problems else 0
