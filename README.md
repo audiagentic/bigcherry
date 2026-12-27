@@ -39,28 +39,21 @@ The cache sizes are what a start reported ([sources](docs/reference/engines/radi
 
 ### Current-release measurements
 
-Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](docs/evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `26f10777`). The [2130.1.0 measurements](docs/evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+Published bundle [2130.6.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.6.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](docs/evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `90b9e75e`) on its second run: the first failed when NemoChonk hung on its first request, seen once in 13 starts and still open ([RSC65](docs/planning/active/run-serving-configuration/RSC65.md)). The [2130.1.0 measurements](docs/evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 207.4 | 2645 | 154.1 | 564.4 | 70.5 |
-| flashnext-4gpu | 170.7 | 3885 | 119.2† | 256.7 | 32.1 |
-| qwen4-tp2-xtx-iq8r | 300.3 | 6495 | 243.0 | 718.6 | 89.8 |
-| glimmer15-tp2-xtx-iq8r (test layout) | 286.5 | 2761 | 115.8† | 359.6 | 45.0 |
-| glimmer15-tp3-iq8r (test layout) | 283.3 | 2292 | 127.8 | 340.2 | 42.5 |
-| nemochonk-tp3-xtx (earlier split) | 197.6 | 3935 | 197.2 | 662.7 | 82.8 |
+| qwen27b-tp3-long-q8 | 206.9 | 2726 | 153.8 | 564.1 | 70.5 |
+| flashnext-4gpu | 170.8 | 3870 | 140.9 | 257.5 | 32.2 |
+| qwen4-tp2-xtx-iq8r | 299.1 | 6461 | 243.5 | 718.5 | 89.8 |
+| glimmer15-tp3-iq8r-bf16i8 | 306.6 | 2549 | 136.5 | 369.2 | 46.2 |
+| glimmer15-tp3-iq8r (test layout) | 290.0 | 2309 | 126.6 | 358.3 | 44.8 |
+| nemochonk-tp3-xtx | 198.0 | 3889 | 182.6 | 574.1 | 71.8 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
-† Includes a stall of about a second outside the decode steps, cause unknown; time and tokens per step were unchanged. 2130.4.0 measured 141.0 for Flash-Next and 128.7 for Glimmer on two cards.
-
-The release measured the layouts it carried. Two of today's layouts are newer:
-
-- `nemochonk-tp3-xtx` now splits its experts 214/214/84 and keeps a 16/8 cache. That holds 2,674,912 tokens
-  instead of 1,048,640, and is about 7 to 10 % slower in the [paired runs](docs/evidence/2026-12-27-nck25/README.md): 183, 387 and
-  583 tokens/s at 1, 4 and 8 clients against 198, 422 and 637.
-- `glimmer15-tp3-iq8r-bf16i8` is `glimmer15-tp3-iq8r` with a 16/8 cache. The step times are level: 23.3, 38.1 and 59.5 ms
-  at 1, 4 and 8 clients against 23.5, 38.3 and 59.9 ([GLM15](docs/planning/completed/run-glimmer-tp3/GLM15.md)).
+NemoChonk's split of 214/214/84 experts with a 16/8 cache holds 2,674,912 tokens instead of 1,048,640, and is
+about 7 to 10 % slower than the earlier split in the [paired runs](docs/evidence/2026-12-27-nck25/README.md).
 
 ## Get started
 

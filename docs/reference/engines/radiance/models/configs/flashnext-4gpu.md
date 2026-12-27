@@ -86,7 +86,7 @@ RX 7900 XTX cards, 1,354 on the RX 6900 XT.
 
 ## Performance
 
-Release gate (Gate E) on bc-radiance 2130.5.0 at stock power: decode 170.7 tok/s for one 128-token completion, prefill 3,885 tok/s for a prompt of about 1,000 tokens, 119.2 and 256.7 tok/s on ordinary text with one and eight clients, 157.4 and 348.7 on repetitive text, and 2.11 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements. The one-client figure on ordinary text includes a stall of about a second; 2130.4.0 measured 141.0.
+Release gate (Gate E) on bc-radiance 2130.6.0 at stock power: decode 170.8 tok/s for one 128-token completion, prefill 3,870 tok/s for a prompt of about 1,000 tokens, 140.9 and 257.5 tok/s on ordinary text with one and eight clients, 162.6 and 349.0 on repetitive text, and 2.10 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
 
 Earlier records (older releases or other settings; not current-release results): [tail helper share, 2090.25.0](../../../../../evidence/2026-12-16-flashnext-tail-share/README.md); [where a decode step goes, 2090.25.0](../../../../../evidence/2026-12-15-flashnext-step-split/README.md).
 
