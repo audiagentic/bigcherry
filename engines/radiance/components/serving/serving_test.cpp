@@ -2,6 +2,7 @@
 #undef NDEBUG // Assertions are test requirements even in RelWithDebInfo.
 #endif
 #include "managed_kernels.h"
+#include "start_rates.h"
 #include "records_rekey.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
@@ -3619,6 +3620,28 @@ static void test_managed_kernels() {
         check(managed_kernels(3, explicit_list) == explicit_list, "explicit list escaped validation");
 }
 
+static void test_start_rates() {
+    using bc::serving::start_rates;
+    const auto check = [](const std::string& got, const std::string& want) {
+        if (got != want) throw std::runtime_error("start rates: got '" + got + "', want '" + want + "'");
+    };
+    const std::string engine =
+        "I placement: n-gram table copied into pinned memory the cards read, 47.68 GiB in 20.0 s\n"
+        "I placement: n-gram table copied into pinned memory the cards read, 2 B in 0.0 s\n"
+        "I load: one pass over the container, 20.02 GiB read in 8.0 s (2.7 GB/s) for 1 rank(s); 8.0 s of that was the disk\n";
+    const std::string helper = "noise\nr3_moe_worker: bootstrap_stage_timing {\"helper\":0,\"totals\":"
+                               "{\"read\":[22000000000,9,5000000000,1],\"layer_load\":[0,49,25000000000,1]}}\nready\n";
+    check(start_rates(engine, {helper, helper}, 60.0),
+          "start 60.0 s; helpers 22.0 GB in 25.0 s (0.88 GB/s), 22.0 GB in 25.0 s (0.88 GB/s); "
+          "table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 8.0 s (2.69 GB/s); rest 7.0 s");
+    check(start_rates(engine, {}, 20.0),
+          "start 20.0 s; table 51.2 GB in 20.0 s (2.56 GB/s); weights 21.5 GB in 8.0 s (2.69 GB/s)");
+    check(start_rates("I placement: n-gram table in pinned memory the cards read, 1.00 GiB in shared file /x in y, "
+                      "reused (probes match) in 0.5 s\n", {"bootstrap_stage_timing {broken"}, 9.0),
+          "start 9.0 s; table reused (0.5 s); rest 8.5 s");
+    check(start_rates("I server: listening\n", {"no timing line"}, 9.0), "");
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--bc-serve-exe" && i + 1 < argc) {
@@ -3630,6 +3653,7 @@ int main(int argc, char** argv) {
     }
     try {
         test_managed_kernels();
+        test_start_rates();
         sha256_vectors();
         config_source_precedence();
         min_release_check();

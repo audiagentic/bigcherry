@@ -31,7 +31,7 @@ Proven: the order of the stages, their times, one read at a time in the helpers.
 
 1. [x] Helper: read the experts of a layer in file order with several direct reads in flight, one layer ahead of the upload. Component moe-remote.
 2. [x] Engine: the n-gram copy reads the container directly, as the weight load already does. One patch to `table_copy_fill`.
-3. [ ] One start line that gives the rate of each stage, so a slow start names its cause.
+3. [x] One start line that gives the rate of each stage, so a slow start names its cause.
 4. [x] Card starts, below. Also report step 2 upstream if it wins; the owner approves and posts.
 
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
@@ -51,7 +51,7 @@ Step 1 merged as #3891 and step 2 as #3890 (patch rad0146, now in `serving-core`
 | 5 | main | kept | 86.9 | 21.0 |
 | 6 | new | kept | 55.5 | 20.6 |
 
-Known answers 8/8 long and 8/8 short on every start, no faults, equal expert counts a helper. One start each of qwen4-tp2-xtx-iq8r (40.5 s) and nemochonk-tp3-xtx (43.5 s) passed the same answers. Every new start was faster than every main start; main varies from 98 to 156 s, so the size of the gain is not settled. Step 3 (rate of each stage in the start log) is open.
+Known answers 8/8 long and 8/8 short on every start, no faults, equal expert counts a helper. One start each of qwen4-tp2-xtx-iq8r (40.5 s) and nemochonk-tp3-xtx (43.5 s) passed the same answers. Every new start was faster than every main start; main varies from 98 to 156 s, so the size of the gain is not settled. Step 3: `bc-serve` logs each stage's bytes and rate after the start canary; read it in the next start made anyway.
 
 ## Detailed Solution & Technical Design
 
