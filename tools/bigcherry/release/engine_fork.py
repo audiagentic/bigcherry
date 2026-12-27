@@ -2,6 +2,7 @@
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 import tempfile
@@ -165,6 +166,25 @@ def publication_entries(root, release, fork):
         meta, name = entry.split(b"\t", 1)
         if not any(name == p or name.startswith(p + b"/") for p in excluded):
             yield meta, name
+
+
+def public_page(root, release, engine, tag):
+    """The release's committed feature page with its relative links made absolute, or None for a release without one."""
+    path = f"docs/reference/engines/{engine}/BIGCHERRY_FEATURES.md"
+    if not git(root, "ls-tree", release, "--", path):
+        return None
+    base = f"https://github.com/audiagentic/bigcherry/blob/{tag}/"
+
+    def absolute(match):
+        target = match.group(1)
+        if target.startswith(("https://", "#")):
+            return match.group(0)
+        joined = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+        if joined.startswith(("..", "/")) or ":" in joined:
+            raise PublicationError("feature page has a link that cannot be published")
+        return f"]({base}{joined})"
+
+    return re.sub(r"\]\(([^)\s]+)\)", absolute, git(root, "show", f"{release}:{path}").decode())
 
 
 def licence_notes(root, release, fork):
@@ -421,6 +441,8 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         }
         if skipped:
             info["skipped"] = list(skipped)
+        page = public_page(root, release, context.engine, tag)
+        features = "[What each feature does and how to turn it on](docs/BIGCHERRY_FEATURES.md)\n\n" if page else ""
         generated = {
             "README.md": f"""# {title}
 
@@ -443,7 +465,7 @@ Use CMAKE_BUILD_PARALLEL_LEVEL to limit parallel compilation. The optional
 --targets argument sets the upstream GPU targets. Each component builds
 for the devices specified in its own declaration.
 
-[Source at this tag]({url})
+{features}[Source at this tag]({url})
 
 Supply your own configurations and heat files. The serving integration tests
 use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
@@ -457,6 +479,8 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
             "build.sh": engine_fork_build.render(declaration, components),
             "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
         }
+        if page:
+            generated["docs/BIGCHERRY_FEATURES.md"] = page
         tree = product_tree(repo, root, release, patched, fork, generated)
         head, annotated = release_objects(
             root,
