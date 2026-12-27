@@ -41,6 +41,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `p2p` | `off` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
 | `x-bigcherry.helpers` | `gfx1201 x 1 (head)` |
+| `x-bigcherry.min-release` | `2130.6.0` |
 | `x-bigcherry.memory` | `host-pool-mib 4096` |
 | `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
 
