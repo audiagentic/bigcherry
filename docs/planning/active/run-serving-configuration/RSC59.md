@@ -33,7 +33,7 @@ Owner, 2026-12-25: are our features mostly model specific; if so, plan what can 
 2. [x] Review of this design by the lead.
 3. [x] **RAM cache size**, in bc-serve: merged (#3800).
 4. [x] **Drafter window in snapshots**: merged (#3802, rad0142); on by default where it applies since its promotion.
-5. [ ] Two card starts, joined to other runs on those layouts: `flashnext-4gpu-bf16i8` with no RAM cache stated (about 15.5 GiB must fit beside three helpers, else that layout states 12288), and `qwen4-tp2-xtx-iq8r-r9700-helper` with `checkpoint-draft-window` left out (it states `host-kv-mib: 0`, which stays; decision `on`, the drafter line in the slot log, a prefix hit without a draft refill). bigcherry-4.
+5. [x] Two card starts, joined to other runs on those layouts: `flashnext-4gpu-bf16i8` with no RAM cache stated (about 15.5 GiB must fit beside three helpers, else that layout states 12288), and `qwen4-tp2-xtx-iq8r-r9700-helper` with `checkpoint-draft-window` left out (it states `host-kv-mib: 0`, which stays; decision `on`, the drafter line in the slot log, a prefix hit without a draft refill). bigcherry-4. Both passed on 27 December ([record](../../../evidence/2026-12-28-rsc59-card-starts/README.md)): the RAM cache is 15,912 MiB and fits, so that layout states nothing.
 6. [x] Promote rad0142 after its start passes: bigcherry-2 (#3926).
 
 No code is left to write before step 5. Neither change touches a production layout. Review: codex-rum64-212 for the design, bigcherry-3 for the code.
@@ -200,3 +200,4 @@ Rule 1 is reviewed (#3800): under a site hard cap on the RAM cache the default s
 - 2026-12-25T11:16:05.848874+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation, section:effort_risk
 - 2026-12-25T13:56:29.351009+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:36:49.020736+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T13:23:00.896714+00:00 (updated-by): Updated: section:steps
