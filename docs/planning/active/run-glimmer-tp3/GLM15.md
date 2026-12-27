@@ -127,7 +127,7 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 | Step | Work | Expected | Owner |
 |---|---|---|---|
 | 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
-| 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
+| 6b | 16/8 on three cards (#3886). **Measured, passed:** level with int8 at every client count, known answers right, no faults | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-4 cards |
 | 6c | Coded exchange: the same values in about 12.2 bits instead of 16, exact. **Measured: no gain for decode; a gain for prompts** | Decode 4 to 40 % slower at 5 to 40 rows, mixed at 48 to 64. Prompts 1 to 13 % less exchange time at 128 to 2,048 rows, both orders, made-up data. Next: the same bench on recorded data, then a served cold 32K prompt. The option is written and reviewed, off by default | codex-rum64-212, bigcherry-4 cards |
 | 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
@@ -338,6 +338,16 @@ Steps 1 to 3 are three PRs. The card time is one kernel window for each PR and o
 2026-12-27, later. The owner asked whether three cards can beat two at eight clients and ordered this work into the plan. Step 6 now holds it; the earlier step 6 is 6a and the use of the junction is 6d.
 
 **Pipeline test, three cards, 27 December.** 8,192 cold tokens, nothing cached, order off on on off, no step fell back, no fault: 7.72 to 6.30 s at 128 rows a step, 6.14 to 4.92 s at 256. The default starts the pipeline at 1,024 rows; two cards are measured next.
+
+**6b, result, 27 December.** One build, three cards, three runs each, with the two-piece setting of 6a. Time per decode step:
+
+| Clients | 16/8 | int8 | Two cards, 16/8 (6g, another build) |
+|---|---|---|---|
+| 1 | 23.3 ms | 23.45 ms | about 2 % behind three |
+| 4 | 38.1 ms | 38.3 ms | 35.0 ms |
+| 8 | 59.5 ms | 59.9 ms | 53.6 ms |
+
+One of the three single-client runs with 16/8 took 31.4 ms; the other two agree with each other. It is not explained; watch for it in the next start. Cold 32K prompt 13.6 against 13.5 s. The cache format does not cost speed, and it does not close the gap to two cards. 6f and the coded exchange are the two steps that can.
 
 **Host link, 27 December.** While the XTX in the x8 slot reads host memory, host transfers of the other cards run at about half speed (HL01, HL02). Overlapping an exchange with other host reads must count that. No rule may name a slot or a card: it has to follow from the measured link rates.
 
