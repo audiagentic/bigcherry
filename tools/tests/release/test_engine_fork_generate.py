@@ -210,6 +210,16 @@ class Generator(unittest.TestCase):
             if name.endswith((".yaml", ".yml")):
                 self.assertIn(name, declaration["build"]["repo-inputs"])
 
+    def test_build_script_for_a_release_without_a_build_table(self):
+        """Releases up to 2130.5.0: moe-remote declares no [build]; the publisher still renders them."""
+        root = Path(__file__).resolve().parents[3]
+        declaration = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
+        components = fork.release_components(root, "HEAD", declaration)
+        del components["moe-remote"]["build"]
+        script = fork.engine_fork_build.render(declaration, components)
+        self.assertIn('cmake --build "$out" --target r3_moe_worker libr3moe\n', script)
+        self.assertNotIn('dir="$out/components/"moe-remote', script)
+
     def test_source_must_match_build_and_receipt(self):
         receipt = {
             "source_slice_id": fork.source_slice_id(

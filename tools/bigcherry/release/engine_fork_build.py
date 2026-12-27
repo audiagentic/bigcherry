@@ -56,6 +56,11 @@ def _path(value):
     return quote(value)
 
 
+# The publisher renders older releases too. Up to 2130.5.0 this component declares no [build]: the engine's own
+# configure builds these two targets.
+_ENGINE_TARGETS_BEFORE_DECLARED = {"moe-remote": ["r3_moe_worker", "libr3moe"]}
+
+
 def render(engine, components):
     build = engine["build"]
     lines = [
@@ -94,8 +99,10 @@ def render(engine, components):
         order.add(name, *after)
     for name in order.static_order():
         item = components[name]
-        if item.get("build", {}).get("engine-targets"):
-            lines.append('cmake --build "$out" --target ' + " ".join(map(quote, item["build"]["engine-targets"])))
+        engine_targets = (item["build"].get("engine-targets") if "build" in item
+                          else _ENGINE_TARGETS_BEFORE_DECLARED.get(name))
+        if engine_targets:
+            lines.append('cmake --build "$out" --target ' + " ".join(map(quote, engine_targets)))
             for output in item["outputs"]:
                 lines.append('test -f "$out/$home/"' + _path(output))
             continue
