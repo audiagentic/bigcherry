@@ -267,4 +267,5 @@ memory, and prefill-only ownership. Recheck when those, or the fixed hand-off co
 2130.5.0, one client: Flash-Next (`real1_tps` 141.0 to 119.2) and Glimmer on two cards (128.7 to 115.8) lost speed with unchanged
 milliseconds and tokens a step. The time, about 1.3 and 0.9 s in a run of four requests, passed outside the decode steps. 2121.1.0
 (Flash-Next, `easy1` and `real1`) and 2121.1.1 (Qwen4, `easy1`) show the same, and the next release's run did not. So it is an
-occasional stall and not a loss from this release. Its cause is unknown.
+occasional stall and not a loss from this release. Its cause is unknown. From the next run on, the load tool also reports
+`first_s`, `pause_s` and `other_s` for the one-client runs, which show where such time goes.
