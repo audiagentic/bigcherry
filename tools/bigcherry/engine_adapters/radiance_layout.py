@@ -162,7 +162,7 @@ def load_archs(repo_root: Path | None = None) -> dict[str, Arch]:
     out: dict[str, Arch] = {}
     for name, a in (raw.get("arch") or {}).items():
         where = f"{path}: arch.{name}"
-        _allow(a, {"description", "plugins", "mailbox", "formats", "reserve-mib", "roles"}, where)
+        _allow(a, {"description", "plugins", "mailbox", "exchange", "formats", "reserve-mib", "roles"}, where)
         for key in ("plugins", "formats", "reserve-mib", "roles"):
             if key not in a:
                 raise LayoutError(f"{where}: {key} is required")

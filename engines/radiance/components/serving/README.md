@@ -236,6 +236,11 @@ plans a clang AST inventory and CI gate with negative counterexamples.
 
 ## Detail
 
+Managed multi-rank starts prepend `libexchange_gfx11,libexchange` to the kernel list when neither is named.
+Inspection and startup use the same rule. A direct `radiance --config` start bypasses this rule.
+If listing kernels by hand, place each engine architecture's exchange provider before its ordinary plugins.
+The [serving manifest](../../../../docs/reference/engines/radiance/SERVING_MANIFEST.md) describes validation.
+
 CPU-only static library `bc_serving` and `bc-serve`, packaged at
 `radiance_home/bin/bc-serve`. One C++ schema and strict TOML loader;
 no Python schema or shell parser; session and helper/engine process ownership

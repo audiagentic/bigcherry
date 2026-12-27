@@ -106,81 +106,169 @@ status = "kept-list-order"
 evidence = "docs/evidence/2026-12-26-rsc46-v2-hc: within 0.7 % of libr3d's row, equal error. Against libgeneric_gfx11 only our earlier row is timed: 0.60 / 0.80 / 1.40 (min / median / max) at steps 8 and 16 (docs/evidence/2026-12-23-glm11-m0), so libgeneric_gfx11 may be faster there. Declared, not issued on the two-card layouts; time against libgeneric not measured (a one-card layout that issues it needs that comparison first)"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange_gfx11"
 row = "ar_gather_2rank_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_gather_2rank_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_exact_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_oneshot_2rank_exact_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_wht6_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_oneshot_2rank_wht6_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_wht6_lane_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_oneshot_2rank_wht6_lane_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_rmsnorm_had_quant_iq8r_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_rmsnorm_had_quant_iq8r_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_hc_write_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_hc_write_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_gather_hc_write_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_gather_hc_write_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_gather_3rank_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_gather_3rank_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_oneshot_3rank_exact_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_oneshot_3rank_exact_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_twoshot_3rank_exact_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
 
 [[shadow]]
-library = "libr3d-bc"
+library = "libexchange"
+row = "ar_twoshot_3rank_exact_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
+
+[[shadow]]
+library = "libexchange_gfx11"
 row = "ar_twoshot_8rank_exact_host"
 upstream = "libr3d"
 slice = 3
 status = "unmeasured"
+
+[[shadow]]
+library = "libexchange"
+row = "ar_twoshot_8rank_exact_host"
+upstream = "libr4d"
+slice = 3
+status = "kept-list-order"
+evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
 
 [[shadow]]
 library = "libr3d-bc"
