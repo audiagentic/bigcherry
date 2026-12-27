@@ -5,7 +5,7 @@
 #include "power_transaction.h"
 
 #include "config_loader.h"
-#include "native_fleet_config.h"
+#include "yaml_reader.h"
 #include "native_tuning_fields.h"
 #include "feature_state.h"
 #include "helper_memory.h"
@@ -3183,9 +3183,10 @@ InspectedConfig inspect_config_snapshot(const fs::path& engine, const NativeConf
     // know, and the engine's refusal would hide the reason. A file that does not parse is left to the engine to report.
     nlohmann::json need;
     try {
-        if (const auto section = x_bigcherry_subtree(snapshot.yaml_utf8()); section.is_object())
-            need = section.value("min-release", nlohmann::json());
-    } catch (const std::invalid_argument&) {
+        const auto document = parse_yaml(snapshot.yaml_utf8(), yaml_path.string());
+        if (document.is_object() && document.contains("x-bigcherry") && document.at("x-bigcherry").is_object())
+            need = document.at("x-bigcherry").value("min-release", nlohmann::json());
+    } catch (const std::runtime_error&) {
     }
     if (need.is_string()) {
         try {
