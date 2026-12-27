@@ -30,6 +30,7 @@ class SpechubGfx11Tests(unittest.TestCase):
 
         for filename, mixed in (
             ("glimmer15-tp2-xtx-iq8r.yaml", False),
+            ("glimmer15-tp3-iq8r-bf16i8.yaml", True),
             ("glimmer15-tp3-iq8r.yaml", True),
             ("nemochonk-tp3-xtx.yaml", True),
         ):
