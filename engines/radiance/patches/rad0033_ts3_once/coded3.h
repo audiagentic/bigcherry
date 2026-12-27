@@ -5,8 +5,19 @@ struct BcCoded3 {
     long long minimum = 0;
     long long plain_bytes = 0;
 
-    bool eligible(long long elements, const int* weights, int limit) const {
-        return minimum > 0 && elements >= minimum && elements % 512 == 0 &&
+    // Serial and overlapping ops share the slot and sequence words. Check
+    // each declaration even on cache hits. The second barrier protects
+    // slower readers from the next declaration.
+    template<class Barrier>
+    static bool agree(bool (&lanes)[3], int rank, bool overlap, Barrier meet) {
+        lanes[rank] = overlap;
+        if (!meet()) return false;
+        const bool same = lanes[0] == lanes[1] && lanes[1] == lanes[2];
+        return meet() && same;
+    }
+
+    bool eligible(long long elements, const int* weights, int limit, bool overlap) const {
+        return minimum > 0 && !overlap && elements >= minimum && elements % 512 == 0 &&
                limit >= 4 && weights && weights[0] == 64 && weights[1] == 64 && weights[2] == 0;
     }
 

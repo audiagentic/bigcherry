@@ -90,7 +90,8 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         "coded3-contract", "struct Rendezvous {\n",
         Path(__file__).with_name("coded3.h").read_text(encoding="utf-8") +
         "\nstruct Rendezvous {\n"
-        "    long long coded3_contract[3][9] = {};\n",
+        "    long long coded3_contract[3][9] = {};\n"
+        "    bool coded3_lanes[3] = {};\n",
         guard="struct BcCoded3 {",
     ),
     _edit(
@@ -117,11 +118,20 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
         guard="in->coded3.minimum = k.coded_min",
     ),
     _edit(
-        "coded3-setting", "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole }, &in, g.row_window,",
+        "coded3-setting", "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole }, &in, g.row_window,\n"
+        "                     g.model_window);",
         "    const long long coded_min = host && world == 3 && dt == 0\n"
         "        ? pgeti_hi(p, n_p, \"ts_coded_min\", 0) : 0;\n"
         "    if (coded_min < 0 || (coded_min && numel > 0x7fffffffLL)) return RAD_E_SHAPE;\n"
-        "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole, coded_min }, &in, g.row_window,",
+        "    int rc = acquire(CacheKey{ group, rank, world, dt, numel, host, g.whole, coded_min }, &in, g.row_window,\n"
+        "                     g.model_window);\n"
+        "    if (rc == RAD_OK && coded_min) {\n"
+        "        auto& rv = rv_for(group);\n"
+        '        const bool overlap = pgeti_hi(p, n_p, "overlap", 0) != 0;\n'
+        "        if (!BcCoded3::agree(rv.coded3_lanes, rank, overlap, [&] {\n"
+        "                return rv_barrier_impl(rv, rank, world) == RAD_OK;\n"
+        "            })) { release(in); return RAD_E_STATE; }\n"
+        "    }\n",
         guard="g.whole, coded_min",
     ),
     _edit(
@@ -167,7 +177,8 @@ ENTRY = FilePatch(path="kernelcommon/rad_ar_entry.h", language="none", descripti
     _edit(
         "coded3-launch", "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n    /* BC_VTP36_TS3P_PIECES",
         "    traffic_twoshot(c.in, c.numel, weights, kTrTwoShot);\n"
-        "    if (in->coded3.eligible(c.numel, weights, in->nb_cap)) {\n"
+        "    if (in->coded3.minimum && in->coded3.eligible(c.numel, weights, in->nb_cap,\n"
+        "            RAD_AR_FN(geti_or)(a, \"overlap\", 0) != 0)) {\n"
         "        RAD_AR_TRY(\"ar_coded3\", RAD_AR_FN(ar_coded3)(in->peer_scratch, in->peer_flags,\n"
         "            in->my_scratch, in->my_flags, in->my_seq, in->slot16, c.inp, c.out, c.numel,\n"
         "            in->rank, (long)(uintptr_t)s, c.drain, c.acq, c.pub, weights));\n"

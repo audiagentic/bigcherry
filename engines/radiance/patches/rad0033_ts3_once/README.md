@@ -63,3 +63,14 @@ and duplex eligibility use the plain capacity. Ranks check the selected slot
 size, limits and duplex table at rendezvous. A mismatch refuses startup.
 This option is pending tests with recorded inputs and a served cold prompt.
 No layout enables it.
+
+The architecture already sets `overlap=1` for the second lane's reductions.
+These always use the plain exchange. A serial reduction of the same size
+can still use coding. At width 6,656 a threshold of 524,288 elements admits
+79 rows. The isolated bench began at 128 rows, so check mixed steps below
+that size as part of the served test.
+
+Overlapping and serial declarations can share an instance. When coding is
+enabled the peers check the overlap flag at each declaration, including cache
+hits. Both barriers are at startup. The launch reads the frozen geometry.
+With coding disabled there is no additional synchronization.
