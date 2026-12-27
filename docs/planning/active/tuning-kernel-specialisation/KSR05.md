@@ -156,6 +156,21 @@ Failure behaviour: a rule that no longer matches upstream's text fails the confi
 
 The code predates the design-before-code rule; the lead approved the design before the pull request.
 
+### Step 6 first change, dense on gfx1100
+
+Move dense_gdn_rows.cpp, i8a8_rows.cpp and fused_quant_rows.cpp unchanged into libr3d-bc/dense. Include dense/units.cmake in the parent directory scope to own the S09 GEMM, GDN and prefetch units, the fused quantiser and the shared i8a8 generator. Keep keyed cleanup, shared IQ rows, registry, table order and linker inputs in the parent. Leave W4 and expert settings to their owners. No new wrappers or compiler options.
+
+```text
+before = build(stock source, pinned inputs)
+include(dense/units.cmake)
+link(existing target, each dense source in its original position)
+after = build(same source with moves, same inputs)
+require ordered_rows(before) == ordered_rows(after)
+require kernel_code_compare(before, after) reports no changed, added or missing kernels
+```
+
+Update source readers, ownership paths and boundary counts together. Stop on a changed instruction, row, source flag or failing component test. Keep subsequent families in separate reviews. No card run for a pure move.
+
 ## Code Samples & Guidance
 
 
@@ -228,3 +243,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-22T21:18:16.312387+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T23:46:59.652064+00:00 (updated-by): Updated: section:steps
 - 2026-12-22T23:47:00.639180+00:00 (updated-by): Updated: section:acceptance_criteria, section:notes
+- 2026-12-27T11:05:59.570597+00:00 (updated-by): Updated: section:detailed_solution
