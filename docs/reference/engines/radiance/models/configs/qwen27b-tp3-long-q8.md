@@ -21,7 +21,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0, 1, 2]` |
-| `server.kernels` | `libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref` |
+| `server.kernels` | `libexchange_gfx11,libexchange,libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref` |
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |

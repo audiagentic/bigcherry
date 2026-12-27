@@ -1,8 +1,16 @@
 # Host exchange libraries
 
+## Summary
+
+The exchange libraries provide host-memory collectives for multi-rank engines on gfx1100 and gfx1201.
+
+## Outcome
+
 Multi-rank engines load the exchange provider for each participating engine
 architecture before its ordinary kernels. Use libexchange_gfx11 on gfx1100
 and libexchange on gfx1201. Single-rank engines need neither library.
+
+## Detail
 
 Both providers use the eleven host rows in kernel-shared/exchange. Keep the
 eight-rank row even on smaller groups. Its 8,193-element boundary affects
