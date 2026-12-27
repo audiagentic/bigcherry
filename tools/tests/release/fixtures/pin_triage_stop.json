@@ -1,0 +1,17 @@
+{
+  "current_sha": "0123456789abcdef",
+  "target_sha": "fedcba9876543210",
+  "verdict": "composition-affected",
+  "commit_count": 4,
+  "counts": {
+    "changed_files": 3, "patch_target_files": 2, "drift_failures": 1,
+    "coupling_failures": 0, "origin_candidates": 2, "origin_blocked": 1
+  },
+  "composition": {
+    "ok": false, "abi_mismatch": {}, "shadow_candidates": {},
+    "sources": {
+      "radiance": {"patches": 59, "checked": 0, "errors": ["private diagnostic"]},
+      "radiance-native": {"patches": 0, "checked": 0, "errors": []}
+    }
+  }
+}

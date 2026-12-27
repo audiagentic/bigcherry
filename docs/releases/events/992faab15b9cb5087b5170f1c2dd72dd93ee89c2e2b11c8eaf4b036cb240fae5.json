@@ -1,0 +1,14 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261227_144841_the-nemochonk-production-layou_2552",
+  "files": [
+    "layouts/radiance/production/nemochonk-tp3-xtx.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Production nemochonk-tp3-xtx states x-bigcherry.min-release 2130.6.0: bc-radiance 2130.5.0 refuses its bf16_i8 cache while measuring.",
+  "timestamp-utc": "2026-12-27T14:48:41.406373Z",
+  "user-summary-candidate": "The NemoChonk production layout needs release 2130.6.0 or later and says so."
+}

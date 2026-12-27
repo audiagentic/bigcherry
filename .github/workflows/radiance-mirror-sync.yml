@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   sync:
+    outputs:
+      bumps: ${{ steps.issues.outputs.bumps }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -61,6 +63,7 @@ jobs:
           echo "upstream is $(git rev-parse upstream); new tags: ${new:-none}"
 
       - name: Open a bump issue for each new version tag
+        id: issues
         if: steps.sync.outputs.new_tags != ''
         shell: bash
         env:
@@ -68,8 +71,10 @@ jobs:
           NEW_TAGS: ${{ steps.sync.outputs.new_tags }}
         run: |
           set -euo pipefail
+          set -f
+          bumps='[]'
           for tag in $NEW_TAGS; do
-            printf '%s\n' \
+            url=$(printf '%s\n' \
               "The mirror now holds upstream Radiance $tag. Steps are in the bump-radiance skill; designs, results" \
               "and reviews stay in the planning items, linked from here. The bump pull request closes this issue." \
               "" \
@@ -79,5 +84,72 @@ jobs:
               "- [ ] Card tests against the installed release" \
               "- [ ] Merge and release" \
               "- [ ] Install and Gate E" \
-              | gh issue create --repo "$GITHUB_REPOSITORY" --title "Bump Radiance to $tag" --body-file -
+              | gh issue create --repo "$GITHUB_REPOSITORY" --title "Bump Radiance to $tag" --body-file -)
+            number=${url##*/}
+            [[ "$number" =~ ^[0-9]+$ ]]
+            bumps=$(jq -c --arg tag "$tag" --arg issue "$number" '. + [{tag: $tag, issue: $issue}]' <<< "$bumps")
           done
+          echo "bumps=$bumps" >> "$GITHUB_OUTPUT"
+
+  # The sync job owns the Codeberg credentials. Read the public mirror here, as the build does.
+  triage:
+    needs: sync
+    if: needs.sync.outputs.bumps != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      packages: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.sync.outputs.bumps) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compose the new tag in the published Radiance build image
+        shell: bash
+        env:
+          TAG: ${{ matrix.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          set -euo pipefail
+          hash=$(sha256sum .github/docker/radiance-build/Dockerfile | cut -c1-16)
+          image="ghcr.io/audiagentic/bigcherry-radiance-build:$hash"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$image"
+          git clone --bare https://codeberg.org/audumla/bigcherry-radiance.git work/upstream/radiance.git
+          git -C work/upstream/radiance.git rev-parse --verify "refs/tags/$TAG^{commit}"
+          status=0
+          docker run --rm --network none --shm-size=1g -v "$GITHUB_WORKSPACE:/src:ro" -v "$GITHUB_WORKSPACE/work:/src/work" -w /src \
+            -e BIGCHERRY_ENVIRONMENT=config/environment.example.toml -e BC_WORK_ROOT=/src/work -e PYTHONPATH=tools -e RADIANCE_HOST_CC=gcc-14 -e RADIANCE_HOST_CXX=g++-14 \
+            "$image" bash -euc '
+              git config --global --add safe.directory /src
+              git config --global --add safe.directory /src/work/upstream/radiance.git
+              python3 -m bigcherry --engine radiance pin-triage "$1" --compose --json
+            ' -- "refs/tags/$TAG" > triage.json || status=$?
+          python3 tools/bigcherry/release/triage_comment.py triage.json "$status" > comment.md
+      - uses: actions/upload-artifact@v4
+        id: report
+        with:
+          name: radiance-pin-triage-${{ matrix.issue }}
+          path: triage.json
+          if-no-files-found: error
+      - name: Report on the issue opened for this tag
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ matrix.issue }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          RESULT: ${{ job.status }}
+        run: |
+          if [[ "$RESULT" == success ]]; then
+            printf '\n[Full JSON report](%s)\n' "$REPORT_URL" >> comment.md
+          else
+            printf 'Automatic pin triage failed to produce a report. [Check the run](%s/%s/actions/runs/%s).\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > comment.md
+          fi
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file comment.md

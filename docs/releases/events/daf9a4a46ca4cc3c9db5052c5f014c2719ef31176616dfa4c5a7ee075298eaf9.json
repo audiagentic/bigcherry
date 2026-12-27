@@ -1,0 +1,20 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_144554_the-xtx-cache-store-build-rule_4320",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/kv/kv_store_rows.cpp",
+    "engines/radiance/components/libr3d-bc/kv/units.cmake",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_kv_store_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Group the XTX KV store table, model and norm wrappers and packed QKV generation under kv/. Preserve generated paths and link order.",
+  "timestamp-utc": "2026-12-27T14:45:54.938517Z",
+  "user-summary-candidate": "The XTX cache store build rules now live with the registration table."
+}

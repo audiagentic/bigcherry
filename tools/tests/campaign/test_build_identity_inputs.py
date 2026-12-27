@@ -57,6 +57,7 @@ class BuildIdentityInputsTests(unittest.TestCase):
             }
 
         sources = component_inputs("kv-cache") | component_inputs("kv-cache", "engine/*")   # engine/: rad_core sources
+        sources |= component_inputs("kv-cache", "tests/*.inc")   # included by sched_test and mem_test
         recorder_sources = component_inputs("recorder", "**/*")
         scheduling_sources = component_inputs("scheduling")
         kernel_shared_sources = component_inputs("kernel-shared", "**/*")   # shared kernel source, no component of its own

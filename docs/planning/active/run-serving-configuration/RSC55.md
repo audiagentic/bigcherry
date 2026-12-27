@@ -46,7 +46,7 @@ Steps 1 to 4 are on main. Left: step 5. bigcherry-4 builds, bigcherry-3 reviews 
 3. [x] What helpers, prequeue, drafter and RAM cache really do (#3723, #3728).
 4. [x] Change since the last good start (#3724, #3736).
 5. [ ] **Lower and warn in place of stopping.**
-   - [ ] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S.
+   - [x] 5a. Less free RAM: start again once. Strict mode stops on every warning. Time limits. bc-serve only; needs no cards. S. An engine exit 4 while measuring is handled as before: the plan step lowers the host pool.
    - [ ] 5b. Cache tokens and session length: use what fits. `context_limit.h` and rad0130. S.
 6. Dropped, 27 December: the report of experts that cannot fit with a full cache. The spill warning of step 2 covers what a user can act on.
 
@@ -245,7 +245,6 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 - A size that does not fit no longer stops a start; the summary shows what was asked for and what is used.
 - No secret is written or printed.
 
-
 ## Notes
 
 Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](../../completed/run-serving-configuration/RSC53.md) measures the best cache sizes.
@@ -266,3 +265,4 @@ The figures come from the two start logs and measurement receipts of 2026-12-24 
 - 2026-12-25T11:20:04.087211+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:files, section:validation
 - 2026-12-25T11:20:04.223243+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:22:44.859413+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-27T15:09:38.450992+00:00 (updated-by): Updated: section:steps
