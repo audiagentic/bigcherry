@@ -228,7 +228,7 @@ TEST(experts_first_asks_for_every_expert_and_the_least_cache_with_two_mib_over) 
     CHECK(!fits(6032 * MiB, -1));          /* a cache that could not be sized does not fit */
     CHECK(!fits(11001 * MiB, 0));
 }
-/* The shape of nemochonk-tp3-xtx on 2130.4.0: an expert is 29 layers of 3,342,336 bytes, the third rank (the
+/* The shape of a three-card layout with unequal experts on 2130.4.0: an expert is 29 layers of 3,342,336 bytes, the third rank (the
  * R9700) has 30,778 MiB for weights and cache with 1,376 MiB of statics and spare, and a token costs 10,404 bytes.
  * The fixed bytes are fitted so the three measured counts come out: this tests the arithmetic, not the recording.
  * The proof is the card start. */
@@ -369,7 +369,7 @@ PARSE = FilePatch(path="tests/config_test.cpp", language="none", description="NC
              'TEST(kv_cache_priority_is_experts_first_unless_kv_first_is_asked_for) {\n'
              '    for (const auto& [value, want] : { std::pair<const char*, int>{ nullptr, RAD_OK }, { "kv-first", RAD_OK },\n'
              '                                       { "experts-first", RAD_OK }, { "cache", RAD_E_INVAL } }) {\n'
-             '        std::vector<std::string> args{ "--model", "/m/x.rad" };\n'
+             '        std::vector<std::string> args{ "--model", "/m/x" };\n'
              '        if (value) args.insert(args.end(), { "--kv-cache-priority", value });\n'
              '        Config c;\n'
              '        Argv a(args);\n'

@@ -2,10 +2,12 @@
 
 ## Summary
 
-For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens`, a lending cache and equal experts on every rank: when
-every expert, with the mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the
-cards and the cache takes the rest. When they do not fit, the experts come first and the cache keeps one session. A stated
-`kv-cache-tokens`, uneven ranks, a fleet claim and an engine started without `bc-serve` are as before.
+For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens` and a lending cache: when every expert, with the
+mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the cards and the cache
+takes the rest. When they do not fit, the experts come first and the cache keeps one session. Ranks with equal experts and cache cost are
+decided by the common split. Ranks that differ (`expert-split`) are sized each on its own card, and every rank gets all its experts and a
+cache for the same token count (NCK27). `kv-cache-priority: kv-first` turns the rule off. A stated `kv-cache-tokens`, a fleet claim and an
+engine started without `bc-serve` are as before.
 
 ## Outcome
 
