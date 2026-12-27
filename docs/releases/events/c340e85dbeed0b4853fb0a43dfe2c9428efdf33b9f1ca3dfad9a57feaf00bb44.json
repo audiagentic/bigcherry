@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261227_174700_the-drafter-window-default-is_2929",
+  "files": [
+    "tools/lab/radiance/scheduler_burst.py",
+    "tools/tests/lab/test_scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC59"
+  ],
+  "status": "unreleased",
+  "technical-summary": "CI's host test gate now runs rad0142's two cases (drafter window rule; stated false counts as stated). RSC59 acceptance checked and the item completed.",
+  "timestamp-utc": "2026-12-27T17:47:00.359603Z",
+  "user-summary-candidate": "The drafter-window default is now tested in CI."
+}
