@@ -574,6 +574,14 @@ jobs:
             test -n "$plan"
             PYTHONPATH="$BUNDLE_TOOLS" python3 -m bigcherry --engine radiance release-bundle "$BUNDLE_TAG" \
               --root /src --work /src/work --sdk /opt/rocm-7.2.4 --plan-id "$plan"
+            # The packed bundle reads every production layout (RSC52: it carries none). A release checks the layouts of
+            # main, as hosts get them, under its own version; a PR checks its own.
+            mkdir /tmp/packed
+            tar -xzmf work/release-assets/"$BUNDLE_TAG"/bigcherryrad-*.tar.gz -C /tmp/packed
+            checked=()
+            if [ "$BUNDLE_TAG" != bc-radiance-0.0.0 ]; then checked=(--release-version "${BUNDLE_TAG#bc-radiance-}"); fi
+            python3 "$BUNDLE_TOOLS/bigcherry/release/layout_check.py" --release-root /tmp/packed --production-only \
+              --layouts "$BUNDLE_TOOLS/../layouts/radiance" "${checked[@]}"
           '
 
       - name: Enforce exact tag-bound Python-free archive before upload artifact

@@ -1,0 +1,42 @@
+name: Layout check
+
+# A layout change reaches hosts without a release (RSC52), so every layout is read by the latest published release before
+# it merges. No card, no model file and no engine build; tools/bigcherry/release/layout_check.py says what that covers.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    uses: ./.github/workflows/radiance-build-image.yml
+
+  check:
+    needs: [image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the latest published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release list -R "$GITHUB_REPOSITORY" -L 50 --exclude-drafts --exclude-pre-releases --json tagName \
+                  --jq '[.[].tagName | select(startswith("bc-radiance-"))][0]')
+          test -n "$tag" && test "$tag" != null
+          mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/release"
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/dl"
+          (cd "$RUNNER_TEMP/dl" && sha256sum -c -- *.tar.gz.sha256)
+          tar -xzmf "$RUNNER_TEMP"/dl/*.tar.gz -C "$RUNNER_TEMP/release"
+          echo "RELEASE_VERSION=${tag#bc-radiance-}" >> "$GITHUB_ENV"
+      - name: Read every layout with that release
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/release:/release:ro" \
+            -w /src '${{ needs.image.outputs.image }}' \
+            python3 tools/bigcherry/release/layout_check.py --release-root /release --release-version "$RELEASE_VERSION"
