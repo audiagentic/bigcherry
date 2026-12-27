@@ -1,6 +1,6 @@
 # rad0142_draft_window_default
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC59
 
 ## Summary
