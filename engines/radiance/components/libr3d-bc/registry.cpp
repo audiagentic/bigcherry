@@ -64,7 +64,7 @@ int bc_dense_gdn_row_count();
 const RadKernelInfo* bc_dense_gdn_row_at(int);
 int bc_dense_gdn_owns(const RadKernelInfo*);
 int bc_dense_gdn_chain(const RadKernelInfo*);
-// hc_rows.cpp: libr4d's gated-residual rows from a plain-shim copy of the unit (RCS29 S12).
+// residual/hc_rows.cpp: libr4d's gated-residual rows from a plain-shim copy of the unit (RCS29 S12).
 int bc_hc_row_count();
 const RadKernelInfo* bc_hc_row_at(int);
 int bc_hc_owns(const RadKernelInfo*);

@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -58,7 +59,7 @@ class HcRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "hc_rows.cpp"
+        cls.path = BC / "residual/hc_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = unsuffixed(lr.owned_rows(self.path))
@@ -107,11 +108,11 @@ class HcRows(unittest.TestCase):
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_hc_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
 
     def test_the_rename_list_is_every_extern_c_entry_of_the_unit(self):
-        """The wrapper renames every extern "C" function the pinned unit defines; the list in CMakeLists.txt must name each."""
+        """The wrapper renames every extern "C" function the pinned unit defines; the list in residual/units.cmake must name each."""
         self._need_source()
         text = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").read_text(encoding="utf-8")
         defined = set(re.findall(r'extern "C"\s+[A-Za-z0-9_ *]+?\b([A-Za-z0-9_]+)\(', text))
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         renamed = set(re.search(r"set\(hc_p_names ([^)]*)\)", cm).group(1).split())
         self.assertEqual(sorted(defined), sorted(renamed))
 
@@ -134,16 +135,19 @@ class HcRows(unittest.TestCase):
 
     def test_the_second_copy_of_the_unit_is_plain(self):
         """units/hc_pristine.hip is the compat header and the unit, with every extern "C" entry renamed _p: no register cap, no conversion override."""
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertEqual(cm.count("units/hc_pristine.hip"), 1)
         self.assertIn('"#include \\"bc_gfx11_compat.h\\"\\n"', cm)
         self.assertIn('string(APPEND hc_p_content "#include <r4d-src/r4d_hc_bf16.hip>\\n")', cm)
         self.assertIn('string(APPEND hc_p_content "#define ${n} ${n}_p\\n")', cm)
-        block = cm.split("set(hc_pristine_wrapper")[1].split("set(fused_quant_wrapper")[0]
+        block = (BC / "residual/units.cmake").read_text(encoding="utf-8")
         for forbidden in ("waves_per_eu", "bc_e4m3", "cvt_pk_f32_fp8"):
             self.assertNotIn(forbidden, block)
-        self.assertIn("hc_rows.cpp", cm)
-        self.assertIn("${hc_pristine_wrapper}", cm)
+        parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        self.assertEqual(parent.count("include(residual/units.cmake)"), 1)
+        for name in ("hc_rows", "hc_layout", "hc_shapes", "hc_read_unit", "hc_pristine_wrapper"):
+            self.assertEqual(parent.count('"${' + name + '}"'), 1, name)
+        self.assertIn("${CMAKE_CURRENT_LIST_DIR}/hc_rows.cpp", block)
 
 
 if __name__ == "__main__":
