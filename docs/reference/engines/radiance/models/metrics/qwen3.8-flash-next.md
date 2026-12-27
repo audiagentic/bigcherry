@@ -4,17 +4,19 @@ Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
 ## Current release
 
-Published bundle [2130.1.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.1.0), 25 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) passed for the listed presets (archive `d401103f`).
+Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../../evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `26f10777`). The [2130.1.0 measurements](../../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 167.0 | 3892 | 141.1 | 216.0 | 27.0 |
+| flashnext-4gpu | 170.7 | 3885 | 119.2† | 256.7 | 32.1 |
 
 | Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
 | --- | ---: | ---: | ---: |
-| flashnext-4gpu | 161.3 | 349.5 | 2.09 |
+| flashnext-4gpu | 157.4 | 348.7 | 2.11 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
+
+† Includes a stall of about a second outside the decode steps, cause unknown; time and tokens per step were unchanged. 2130.4.0 measured 141.0 for Flash-Next.
 
 ## Earlier records
 
