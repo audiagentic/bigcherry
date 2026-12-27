@@ -402,13 +402,12 @@ RESIDENT = FilePatch(
         edit(
             "resident",
             "/* ---- uneven worlds: each rank's own prefill staging ring",
-            """if (bc_first_tokens > 0 ||
-            (meta_.arch_id && std::string(meta_.arch_id) == "mistrallarge5" &&
-             !cfg_.tp_ownership.empty() && cfg_.placement == "expert_tiered" &&
-             ranks_.size() == 3 && facts.size() == 3 && wfs.size() == 3 &&
-             !broker_ && cfg_.vram_claim <= 0 && cfg_.gpu_memory_mib <= 0 &&
-             !cfg_.copyless_residents && !cfg_.weights_disk_tier && !cfg_.kv_streams &&
-             kept.empty() && T > 0 && cheaper.size() == 2)) {
+            """if (meta_.arch_id && std::string(meta_.arch_id) == "mistrallarge5" &&
+            !cfg_.tp_ownership.empty() && cfg_.placement == "expert_tiered" &&
+            ranks_.size() == 3 && facts.size() == 3 && wfs.size() == 3 &&
+            !broker_ && cfg_.vram_claim <= 0 && cfg_.gpu_memory_mib <= 0 &&
+            !cfg_.copyless_residents && !cfg_.weights_disk_tier && !cfg_.kv_streams &&
+            kept.empty() && T > 0 && cheaper.size() == 2) {
             const auto nano_resident = [&]() {
                 // Recompute from the original common pools. Named headroom and
                 // arena savings above must not count twice.
@@ -417,36 +416,31 @@ RESIDENT = FilePatch(
                 // queues and reserved headroom are outside these three terms.
                 const int64_t common = cfg_.vram_weights_mib + cfg_.vram_kv_mib;
                 const int64_t available = (vb.weights + vb.kv + vb.unusable) / kMiB;
-                const size_t n = ranks_.size();
-                const auto& kv = bc_first_tokens > 0 ? bc_kv_probes : probes;
-                if (facts.size() != n || wfs.size() != n || kv.size() != n) return;
-                std::vector<int64_t> weights(n), pools(n);
-                int64_t target = (int64_t)cfg_.max_seqs * ctx;
-                for (size_t i = 0; i < n; ++i) {
+                int64_t weights[3], pools[3], target = (int64_t)cfg_.max_seqs * ctx;
+                for (int i = 0; i < 3; ++i) {
                     const auto& f = facts[i];
-                    if (!kv[i] || f.unified || !f.experts) return;
+                    if (!probes[i] || f.unified || !f.experts) return;
                     weights[i] = (f.statics + expert_vram_floor(wfs[i], 0) + kMiB - 1) / kMiB;
                     const int64_t room = std::max(common, available) +
                         vram_budget_rank_spare_mib(cfg_, facts, i, false) +
                         std::max<int64_t>(vb.arena - f.arena, 0) / kMiB;
                     pools[i] = room - weights[i];
                     if (pools[i] < 1) return;
-                    const int64_t count = kv[i]->paged_tokens(pools[i] * kMiB);
+                    const int64_t count = probes[i]->paged_tokens(pools[i] * kMiB);
                     if (count != KVManager::kUnboundedTokens) target = std::min(target, count);
                 }
                 // Preserve the common pool's rounded-up token count even
                 // when it already holds all full-length sessions.
-                // Experts first names its own count: never raised to T.
-                target = bc_first_tokens > 0 ? std::min(target, bc_first_tokens) : std::max(target, T);
-                for (size_t i = 0; i < n; ++i) {
-                    pools[i] = kv[i]->pool_mib_for_tokens(target, pools[i]);
+                target = std::max(target, T);
+                for (int i = 0; i < 3; ++i) {
+                    pools[i] = probes[i]->pool_mib_for_tokens(target, pools[i]);
                     if (pools[i] < 1) return;
                 }
-                for (size_t i = 0; i < n; ++i) {
+                for (int i = 0; i < 3; ++i) {
                     rank_cfg_[i].vram_weights_mib = weights[i];
                     rank_cfg_[i].vram_kv_mib = pools[i];
                     RAD_INFO("Nano resident rank %d: weights %lld MiB, KV %lld MiB, target %lld tokens",
-                             (int)i, (long long)weights[i], (long long)pools[i], (long long)target);
+                             i, (long long)weights[i], (long long)pools[i], (long long)target);
                 }
                 kv_planned_tokens_ = target;
             };
