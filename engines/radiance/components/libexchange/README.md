@@ -6,6 +6,7 @@ The exchange libraries provide host-memory collectives for multi-rank engines on
 
 ## Outcome
 
+Managed multi-rank starts add both providers automatically if neither is named.
 Multi-rank engines load the exchange provider for each participating engine
 architecture before its ordinary kernels. Use libexchange_gfx11 on gfx1100
 and libexchange on gfx1201. Single-rank engines need neither library.

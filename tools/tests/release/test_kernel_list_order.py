@@ -37,20 +37,6 @@ class KernelListOrder(unittest.TestCase):
                     if base in libs:
                         self.assertLess(libs.index("libr3d-bc"), libs.index(base), f"{name}: libr3d-bc must precede {base}")
 
-    def test_multi_rank_layouts_list_both_exchange_providers_first(self):
-        providers = {"libexchange", "libexchange_gfx11"}
-        for group in ("production", "test"):
-            for cfg in (CONFIGS / group).glob("*.yaml"):
-                with self.subTest(layout=cfg.name):
-                    data = yaml.safe_load(cfg.read_text())
-                    ranks = data["x-bigcherry"]["ranks"]
-                    libs = data["server"]["kernels"].split(",")
-                    if sum(rank["count"] for rank in ranks) > 1:
-                        self.assertEqual(set(libs[:2]), providers)
-                        self.assertFalse(providers.intersection(libs[2:]))
-                    else:
-                        self.assertFalse(providers.intersection(libs))
-
     def test_the_lists_are_read(self):
         self.assertGreater(len(list(kernel_lists())), 10)
 

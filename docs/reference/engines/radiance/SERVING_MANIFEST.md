@@ -98,10 +98,10 @@ Retention targets follow measured host-tier bytes per token independently of con
 
 For an engine-only config, `tp` counts the engine cards. The engine measures its own host memory and needs no handoff.
 
-For multiple engine ranks, start `server.kernels` with the exchange providers. The supplied layouts put
-`libexchange_gfx11,libexchange` first. A custom list must place each engine architecture's exchange provider
-before that architecture's ordinary plugins. Use `libexchange_gfx11` for gfx1100 and `libexchange` for gfx1201.
-A missing or late provider prevents startup. A single engine rank needs neither provider, even with helpers.
+For two or more engine ranks, keep the existing YAML kernel list. During inspection and managed startup,
+`bc-serve` prepends `libexchange_gfx11,libexchange` if neither is named. The manifest records the effective list.
+If you name either provider explicitly, the entire list stays as written. Each participating engine architecture
+then needs its provider before its ordinary plugins. A single engine rank needs neither provider, even with helpers.
 Include the engine plugins and `libref`. With helpers, also include each engine architecture's `mailbox` library
 from `archs.yaml`. Helper cards do not count toward `tp`.
 

@@ -23,7 +23,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0, 1]` |
-| `server.kernels` | `libexchange_gfx11,libexchange,libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe_gfx11,libref` |
+| `server.kernels` | `libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe_gfx11,libref` |
 | `model` | `qwen3.8-next-flash-hcbf16.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |

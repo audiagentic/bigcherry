@@ -1,6 +1,7 @@
 #ifdef NDEBUG
 #undef NDEBUG // Assertions are test requirements even in RelWithDebInfo.
 #endif
+#include "managed_kernels.h"
 #include "records_rekey.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
@@ -3575,6 +3576,23 @@ void config_source_precedence() {
         throw std::runtime_error("config source precedence: explicit sources must override the bundled NAME.yaml");
 }
 
+static void test_managed_kernels() {
+    using bc::serving::managed_kernels;
+    auto check = [](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+    };
+    using List = std::vector<std::string>;
+    const List old{"libr3d-bc", "libr4d", "libref"};
+    const List both{"libexchange_gfx11", "libexchange", "libr3d-bc", "libr4d", "libref"};
+    check(managed_kernels(1, old) == old, "single rank acquired exchange providers");
+    check(managed_kernels(2, old) == both, "two ranks need exchange providers first");
+    check(managed_kernels(3, old) == both, "three ranks need exchange providers first");
+    check(managed_kernels(3, both) == both, "duplicate providers");
+    for (const auto& explicit_list : {List{"libexchange", "libr4d"}, List{"libexchange_gfx11", "libr3d-bc"},
+                                     List{"libr4d", "libexchange", "libexchange_gfx11"}})
+        check(managed_kernels(3, explicit_list) == explicit_list, "explicit list escaped validation");
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--bc-serve-exe" && i + 1 < argc) {
@@ -3585,6 +3603,7 @@ int main(int argc, char** argv) {
         }
     }
     try {
+        test_managed_kernels();
         sha256_vectors();
         config_source_precedence();
         Fixture t;
