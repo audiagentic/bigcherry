@@ -17,7 +17,7 @@ endforeach()
 set(fused_quant_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/fused_quant.hip)
 file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"bc_gfx11_i8.h\"\n#include \"bc_gfx11_fp8.h\"\n#include \"../r4d-src/r4d_fused_quant.hip\"\n")
 
-# The parent rewrite step still applies native/r4d_gemm_i8a8.hip.rw.
+# The parent rewrite step still applies kernel-shared/gfx1100/r4d_gemm_i8a8.hip.rw.
 set(i8a8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/i8a8.hip)
 include("${CMAKE_CURRENT_LIST_DIR}/../../kernel-shared/gfx1100/i8a8.cmake")
 bc_i8a8_unit("")

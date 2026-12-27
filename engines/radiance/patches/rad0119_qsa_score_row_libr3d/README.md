@@ -9,7 +9,7 @@ The sparse-attention scoring op resolves to the tuned library row again, as in 2
 
 ## Outcome
 
-Not measured.
+Qwen4 prefill at 120K reached 5,514 tok/s against 4,205 without this patch. At 40K it reached 5,688 against 5,110 tok/s. See the single interleaved runs in the [promotion record](evidence/promotion.json). The generic library precedes libr3d in the XTX lists. Recheck selection after KSR05 step 2.
 
 ## Detail
 

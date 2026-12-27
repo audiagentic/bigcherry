@@ -16,7 +16,7 @@ the same bits.
 
 ## Outcome
 
-Untested (not promoted). VTP36, Qwen3.8-27B on XTX, XTX and R9700 (TP3, no peer access), four fused pieces with the
+Validated in the serving recipe. VTP36, Qwen3.8-27B on XTX, XTX and R9700 (TP3, no peer access), four fused pieces with the
 duplex weights and rad0033's `ts_once`, 2x ABBA against the layouts' pin: one-prompt time to first token -24% (w8a8)
 and -27% (MXFP4) at 2048 tokens, 8 streams +14% and +17%; output bit-identical.
 

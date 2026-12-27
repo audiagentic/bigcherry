@@ -13,7 +13,7 @@ Same bits; `--tune-pin all_reduce:ts_min=0` turns it off.
 
 ## Outcome
 
-Untested (not promoted). Built for VTP31 experiment 3.
+Validated in VTP31 experiment 3. Two ABBA runs against `ts_min=0` gained 5.0%, 3.5% and 6.1% at four, six and eight streams. One stream and prompt latency were unchanged.
 
 ## Detail
 
