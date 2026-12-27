@@ -54,3 +54,17 @@ def test_every_bigcherry_row_names_a_key_of_the_schema() -> None:
     unknown = sorted(part for name in documented() if name.startswith("x-bigcherry.")
                      for part in name.split(".")[1:] if not part.startswith(("*", "<")) and f'"{part}"' not in schema)
     assert not unknown, f"not keys of x-bigcherry: {unknown}"
+
+
+def test_every_bigcherry_section_key_of_the_schema_has_a_row() -> None:
+    schema = (ROOT / "engines/radiance/components/serving/xbigcherry.cpp").read_text(encoding="utf-8")
+    table = schema[schema.index("sections() {"):schema.index("static const auto with_limits")]
+    names = documented()
+    missing = []
+    for section, body in re.findall(r'\{"([a-z]+)", \{((?:\{"[^{}]*\},?\s*)+)\}\}', table):
+        # a section may have one row of its own for all its keys
+        if f"x-bigcherry.{section}" in names:
+            continue
+        missing += [f"x-bigcherry.{section}.{key}" for key in re.findall(r'\{"([a-z0-9-]+)", Kind', body)
+                    if not covered(f"x-bigcherry.{section}.{key}", names)]
+    assert not missing, f"add a row for: {missing}"

@@ -21,10 +21,13 @@ they stand for lack of `handoff.heat`, so they are not in the counts.
 | `max-model-len: 262144` | 4 | in `explain` only; the engine derives the length from the model and the cache | keep: not equivalent |
 
 Every other value that `explain` shows changes when it is left out, or a managed start refuses the layout
-(`num-speculative-tokens`, `rope-scaling`, `tp-wire`, `server.kernels`, `handoff.heat`, `handoff.heat-form`).
+(`num-speculative-tokens`, `rope-scaling`, `tp-wire`, `server.kernels`, `server.host`, `handoff.heat`,
+`handoff.heat-form`). `histogram-period-s: 1` is the exception that `explain` does not show: read from the source,
+`bc-serve` sets 1 itself for a layout with helpers.
 
 **No layout was changed.** Dropping a value changes the layout's hash, so its next start measures the memory plan again,
-and the 18 values that could go buy nothing.
+and the values that could go (the 18 above and the 13 `histogram-period-s: 1`) buy nothing. They may go when a layout is
+edited anyway.
 
 ## Step 3: numbers typed by hand
 
@@ -40,13 +43,12 @@ and the 18 values that could go buy nothing.
 | `tune-pin` | 7 layouts | the tuner chooses | measure what the tuner picks before removing a pin |
 | `max-num-batched-tokens` | 4,096 once | 2,048 | a measured choice for that layout |
 | `pipelined-prefill-min-rows` | 256 in 4 layouts | the plugin's own | from the measured crossing of the two paths |
-| `histogram-period-s` | 1 in 13 layouts | 60 | if every helper layout wants 1, it belongs in the default; that is a behaviour change for hand-written layouts |
+| `histogram-period-s` | 1 in 13 layouts | 1 (`bc-serve` sets it; `explain` shows 60 for lack of a run folder) | it repeats the default already |
 
 Not done here: each stated `kv-cache-tokens` was not compared with what experts-first would give. That needs the memory
 plan of a start, so it stays with the next start of each layout. The layouts README keeps its tables on context length,
 the RAM cache, time limits and power, which explain rules; `SETTINGS.md` is the list of keys.
 
-## Step 4: recommendation to the owner
+## Step 4: for the owner
 
-Drop no production value now. The one change worth a plan is deriving `expert-split` from card memory and speed; the rest
-are choices or have no measured rule behind them.
+No production value is worth dropping.

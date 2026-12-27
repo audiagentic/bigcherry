@@ -4,9 +4,12 @@ Every key a layout in `layouts/radiance` carries: what it does, what happens wit
 explain the features; this page is the one list of keys and defaults. Where the engine decides at load, the rule is given,
 not a number.
 
-"Left out" is what a **managed start** (`bc-serve`, `bc-model`) does. Four keys that the engine alone would default are
+"Left out" is what a **managed start** (`bc-serve`, `bc-model`) does. Five keys that the engine alone would default are
 needed there, and `bc-serve explain` refuses a layout without them: `num-speculative-tokens`, `rope-scaling`,
-`tp-wire` with two or more engine cards, and `server.kernels`.
+`tp-wire` with two or more engine cards, `server.kernels` and `server.host`.
+
+Under `models.<id>` a layout may also use any other option of the pinned engine (`radiance --help` lists them). Only the
+ones our layouts use have a row here; every `x-bigcherry` key has one.
 
 ## Model and cards
 
@@ -41,15 +44,18 @@ needed there, and `bc-serve explain` refuses a layout without them: `num-specula
 
 | Key | Meaning | Values | Left out | Set it when |
 |---|---|---|---|---|
-| `models.<id>.placement` | Where weights live | `all_vram`, `layer_offload`, `expert_tiered`, `auto` | engine default | a routed model larger than the cards |
+| `models.<id>.placement` | Where weights live | `all_vram`, `layer_offload`, `expert_tiered`, `auto` | `auto` | a routed model larger than the cards |
 | `expert-split` | Routed experts per rank | even counts summing to the model's | even split | unequal cards or caches |
 | `ngram-placement` | Where the n-gram table lives | `auto`, `vram`, `ram`, `disk` | `auto`: first of VRAM, RAM, disk that holds it | host memory is wanted elsewhere |
 | `x-bigcherry.helpers` | Cards that serve experts without being engine ranks | list of `{arch, count, placement}` | none | spare cards |
 | `x-bigcherry.helper.*` | `combine`, `combine-min-rows`, `combine-threads`, `power-save`, `count`, `engine-ranks` | see the schema | no combining; `combine-min-rows` 256 | rarely; `combine` for combined helpers |
 | `x-bigcherry.handoff.heat` | Expert heat file that seeds placement | `@layouts/heat/NAME` | a layout with helpers is refused | with helpers |
 | `x-bigcherry.handoff.heat-form` | Form of that file | `counts`, `hot-first` | a layout with helpers is refused | with `heat` |
-| `x-bigcherry.handoff.histogram-period-s` | Seconds between expert histograms | integer | 60 | faster readings |
+| `x-bigcherry.handoff.histogram-period-s` | Seconds between expert histograms | integer | 1 with helpers (`explain` shows 60, having no run folder) | to record less often |
 | `x-bigcherry.handoff.prequeue` | Queue helper work ahead | `auto`, `off` | `auto` | a measured reason |
+| `x-bigcherry.handoff.live-moves` | Move experts between cards while serving | `on`, `off` | `off` | a measured reason |
+| `x-bigcherry.handoff.learned-placement` | Place experts from earlier runs' records | see the schema | `off` | a measured reason |
+| `x-bigcherry.handoff.histogram`, `x-bigcherry.handoff.placement`, `x-bigcherry.handoff.small-rows`, `x-bigcherry.handoff.small-lanes`, `x-bigcherry.handoff.max-rows`, `x-bigcherry.handoff.moe-down-tile`, `x-bigcherry.handoff.skip-owned`, `x-bigcherry.handoff.shm` | Helper hand-off details | see the schema | bc-serve's values | rarely |
 
 ## Drafting
 
@@ -77,7 +83,8 @@ needed there, and `bc-serve explain` refuses a layout without them: `num-specula
 | Key | Meaning | Values | Left out | Set it when |
 |---|---|---|---|---|
 | `server.kernels` | Kernel libraries in selection order | list of library names | refused | always; it must name the libraries of the layout's cards |
-| `server.host`, `server.port` | Listen address | address, port | engine default | always stated |
+| `server.host` | Listen address | `127.0.0.1` | refused: the engine would take 0.0.0.0, a managed start only takes loopback | always |
+| `server.port` | Listen port | port | 8000 | another port is wanted |
 | `x-bigcherry.tuning.tune-pin` | Fixed tuner choices for an operation | `op:key=value,...` | the tuner chooses | a measured choice the tuner misses |
 | `x-bigcherry.memory.host-kv-mib` | RAM cache | MiB, `0`, `auto`, `'<n>x kv'`, `'<n>x session'` | the larger of 12,288 MiB and `auto` | `0` to disable |
 | `x-bigcherry.memory.host-pool-mib` | Pinned host memory for weights | MiB | the measured plan | to force none or a size |
@@ -95,4 +102,5 @@ needed there, and `bc-serve explain` refuses a layout without them: `num-specula
 | `x-bigcherry.variant-of`, `x-bigcherry.differs` | Which layout this varies and in what | not a variant |
 | `x-bigcherry.recommended` | Marks the layout to use first | not marked |
 | `x-bigcherry.min-release` | Oldest release that can run it | any |
+| `x-bigcherry.calibration` | Bounds for calibration runs | see the schema | bc-serve's values | rarely |
 | `x-bigcherry.service`, `x-bigcherry.diagnostics`, `x-bigcherry.kernels` | Service objective, lab switches, kernel overrides: see the schema | defaults |
