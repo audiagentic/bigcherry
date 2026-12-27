@@ -2,7 +2,7 @@
 
 ## Summary
 
-A separate `r3_moe_worker` process per helper card owns routed experts and computes their rows over a pinned-host mailbox with GPU-side signals. `libbc_moe_host.so` is the engine's host side of the production `rad0002_moe_remote_handoff` hooks; the kernel libraries that fill their operations are the [libr3moe](../libr3moe/README.md) component's.
+A separate `r3_moe_worker` process per helper card owns routed experts and computes their rows over a pinned-host mailbox with GPU-side signals. `libbc_moe_host.so` is the engine's host side of the production `rad0002_moe_remote_handoff` hooks; the kernel libraries that fill their operations are the `libr3moe` component's.
 
 ## Outcome
 
