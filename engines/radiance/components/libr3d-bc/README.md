@@ -27,7 +27,7 @@ prefill header it includes) through the standalone shim `bc_gfx11_compat.h` + `b
 byte-identical to libr3's. The same rules still sit in libr3, which keeps serving the shipped configs until the cutover;
 `test_i8a8_unit_in_libr3d_bc.py` keeps the two copies equal.
 
-`quant_act_i8g_bc` and `had_quant_act_i8g_bc` (`vision/quant_vit_rows.cpp`) serve libr4d's `r4d_quant_act_fp8` unit unchanged through `had_quant_act_fp8.hip` with the gfx11 conversion header (RCS29 S08e part 2). The vision tower's `attn_vit_h72_bf16_bc` and the IQ8R quantiser `had_quant_act_iq8r_bc` are gone (RUM32 D3-2): stock libr3d serves both, no slower.
+`quant_act_i8g_bc` and `had_quant_act_i8g_bc` (`vision/quant_vit_rows.cpp`) serve libr4d's `r4d_quant_act_fp8` unit through `had_quant_act_fp8.hip` with the gfx11 conversion header (RCS29 S08e part 2). The vision tower's `attn_vit_h72_bf16_bc` and the IQ8R quantiser `had_quant_act_iq8r_bc` are gone (RUM32 D3-2): stock libr3d serves both, no slower.
 
 `moe_gemm_iqr_bc` serves libr4d's `r4d_moe_iqr` unit unchanged (`moe/moe_iqr_rows.cpp`, `moe_iqr.hip`). The unit calls
 four run-map helpers that libr4d defines inside its MoE unit `r4d_moe.hip`, which is built here too (`units/moe.hip`).

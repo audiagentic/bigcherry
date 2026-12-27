@@ -12,6 +12,10 @@ foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn
     list(APPEND dense_gdn_units "${r4d}/${src}.hip")
     continue()
   endif()
+  if(wname STREQUAL "s09_gdn_rec")
+    list(APPEND dense_gdn_units "${r4d_rw}/${src}.hip")
+    continue()
+  endif()
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${wname}.hip)
   if(wname STREQUAL "s09_gemm_w2a8")
     set(header "#include \"bc_gfx11_i8.h\"\n")
@@ -23,8 +27,7 @@ foreach(u s09_gdn_scan:r4d_gdn_chunk_scan_k128_v128_c64_bf16 s09_gdn_rec:r4d_gdn
 endforeach()
 
 # libr4d's fused gate / norm quantiser unit (RCS29 S10) with the store-counter rule of rewrites.txt applied by the parent rewrite step.
-set(fused_quant_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/fused_quant.hip)
-file(GENERATE OUTPUT ${fused_quant_wrapper} CONTENT "#include \"bc_gfx11_compat.h\"\n#include \"../r4d-src/r4d_fused_quant.hip\"\n")
+set(fused_quant_unit "${r4d_rw}/r4d_fused_quant.hip")
 
 # The parent rewrite step still applies kernel-shared/gfx1100/r4d_gemm_i8a8.hip.rw.
 set(i8a8_wrapper ${CMAKE_CURRENT_BINARY_DIR}/units/i8a8.hip)
