@@ -25,16 +25,16 @@ int bc_moe_iqr_owns(const RadKernelInfo*);
 int bc_moe_w4i8_row_count();
 const RadKernelInfo* bc_moe_w4i8_row_at(int);
 int bc_moe_w4i8_owns(const RadKernelInfo*);
-// attn_prefill_rows.cpp: the libr4d paged-prefill attention rows of r4d_attn_paged_h256_gqa6 (RCS29 S08a).
+// attention/attn_prefill_rows.cpp: the libr4d paged-prefill attention rows of r4d_attn_paged_h256_gqa6 (RCS29 S08a).
 int bc_attn_prefill_row_count();
 const RadKernelInfo* bc_attn_prefill_row_at(int);
 int bc_attn_prefill_owns(const RadKernelInfo*);
-// attn_h128_gqa8_rows.cpp: the libr4d h128 gqa-8 attention rows (global and window prefill, global decode) and the query-row body under attn_paged (GLM05).
+// attention/attn_h128_gqa8_rows.cpp: the libr4d h128 gqa-8 attention rows (global and window prefill, global decode) and the query-row body under attn_paged (GLM05).
 int bc_attn_h128_gqa8_row_count();
 const RadKernelInfo* bc_attn_h128_gqa8_row_at(int);
 int bc_attn_h128_gqa8_owns(const RadKernelInfo*);
 int bc_attn_h128_gqa8_chain(const RadKernelInfo*);
-// attn_h128_gqa16_rows.cpp: the libr4d h128 gqa-16 attention rows (global prefill and decode, and the any-window row), Muse Glimmer at two ranks (GLM02).
+// attention/attn_h128_gqa16_rows.cpp: the libr4d h128 gqa-16 attention rows (global prefill and decode, and the any-window row), Muse Glimmer at two ranks (GLM02).
 int bc_attn_h128_gqa16_row_count();
 const RadKernelInfo* bc_attn_h128_gqa16_row_at(int);
 int bc_attn_h128_gqa16_owns(const RadKernelInfo*);
@@ -88,7 +88,7 @@ int bc_w4_gemv_row_count();
 const RadKernelInfo* bc_w4_gemv_row_at(int);
 int bc_w4_gemv_owns(const RadKernelInfo*);
 int bc_w4_gemv_chain(const RadKernelInfo*);
-// packed_rows.cpp: the packed 16/8 cache rows at head 256, page 4 (RSC46); after the IQR rows.
+// attention/packed_rows.cpp: the packed 16/8 cache rows at head 256, page 4 (RSC46); after the IQR rows.
 int bc_packed_row_count();
 const RadKernelInfo* bc_packed_row_at(int);
 int bc_packed_owns(const RadKernelInfo*);

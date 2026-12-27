@@ -371,7 +371,7 @@ category = "E"
 reason = "calibration-migrate matches stored container digests against the containers under --model-root"
 
 [[name_allow]]
-path = "engines/radiance/components/libr3d-bc/attn_decode_rows.cpp"
+path = "engines/radiance/components/libr3d-bc/attention/attn_decode_rows.cpp"
 match = 'DFlash2 drafter'
 category = "E"
 reason = "the row's registered description string names the architecture variant its drafter geometry serves"

@@ -25,6 +25,8 @@ on:
       - 'README.md'
       - 'tools/docs/**'
       - 'tools/tests/test_docs_catalog.py'
+      - 'tools/tests/test_settings_page.py'
+      - 'tools/tests/release/test_config_pages.py'
       - '.github/workflows/core-offline-validation.yml'
   workflow_dispatch:
 
@@ -97,4 +99,5 @@ jobs:
         env:
           PYTHONPATH: tools
         run: |
-          python -m pytest -q -p no:cacheprovider tools/tests/test_docs_catalog.py
+          python -m pytest -v -p no:cacheprovider tools/tests/test_docs_catalog.py \
+            tools/tests/test_settings_page.py tools/tests/release/test_config_pages.py

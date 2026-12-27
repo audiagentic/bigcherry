@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -61,7 +62,7 @@ class Gqa8Rows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "attn_h128_gqa8_rows.cpp"
+        cls.path = BC / "attention/attn_h128_gqa8_rows.cpp"
 
     def rows_as_registered(self):
         """libr4d's descriptors with the two deliberate differences of the query-row rows: they are registered under attn_paged (the Glimmer block never asks for
@@ -89,7 +90,7 @@ class Gqa8Rows(unittest.TestCase):
     def test_tunable_table_matches_libr4d(self):
         got = owned_tunables(BC / "attn_tunables.h")
         self.assertEqual(got, self.fx["tunables"])
-        for table in ("attn_h128_gqa8_rows.cpp", "attn_decode_rows.cpp"):
+        for table in ("attention/attn_h128_gqa8_rows.cpp", "attention/attn_decode_rows.cpp"):
             self.assertEqual((BC / table).read_text(encoding="utf-8").count('#include "attn_tunables.h"'), 1, table)
             self.assertNotIn("kSplits", (BC / table).read_text(encoding="utf-8").replace("attn_tunables.h", ""), table)
         self.assertTrue(all(t["count_matches"] for t in got))
@@ -142,7 +143,7 @@ class Gqa8Rows(unittest.TestCase):
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py --refresh <radiance source tree>"))
 
     def test_packed_query_bands(self):
-        rows = lr.owned_rows(BC / "attn_h128_gqa8_rows.cpp", "kOwnB16")
+        rows = lr.owned_rows(BC / "attention/attn_h128_gqa8_rows.cpp", "kOwnB16")
         self.assertEqual(len(rows), 4)
         for name, row in rows.items():
             window = "gqa8w_" in name
@@ -170,7 +171,7 @@ class Gqa8Rows(unittest.TestCase):
         self.assertIn("bc_attn_h128_gqa8_chain(k)", reg.split("rad_kernel_chain")[1])
 
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-16 and gqa-8 wrappers alone define
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa8*")), ["r4d_attn_paged_gqa8.hip.rw"])
         self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 2)

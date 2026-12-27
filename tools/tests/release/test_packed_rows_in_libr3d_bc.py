@@ -9,7 +9,7 @@ from bigcherry.core import paths
 from tools.tests.release import libr4d_rows as lr
 
 COMPONENTS = paths.REPO_ROOT / "engines" / "radiance" / "components"
-SOURCE = COMPONENTS / "libr3d-bc" / "packed_rows.cpp"
+SOURCE = COMPONENTS / "libr3d-bc" / "attention/packed_rows.cpp"
 EXPERIMENTAL = COMPONENTS / "libr3d-exp" / "packed_rows.cpp"
 GQA = {f"attn_{stage}_h256_gqa12_b16i8_bc": "12" for stage in ("prefill", "decode", "decode_gq")}
 GQA |= {f"attn_{stage}_h256_gqa8_b16i8_bc": "8" for stage in ("prefill", "decode", "decode_ghq")}

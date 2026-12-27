@@ -1,6 +1,6 @@
 # rad0142_draft_window_default
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC59
 
 ## Summary
@@ -9,7 +9,7 @@ A block drafter keeps its own window in the checkpoint slots without a line in t
 
 ## Outcome
 
-Host tests only. No card run.
+Two card starts passed: the setting came on by itself with a block drafter and stayed off without one.
 
 ## Detail
 

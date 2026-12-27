@@ -1,0 +1,30 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261227_130038_the-xtx-attention-tables-and-b_1974",
+  "files": [
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/README.md",
+    "engines/radiance/components/libr3d-bc/attention/README.md",
+    "engines/radiance/components/libr3d-bc/attention/attn_decode_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/attn_h128_gqa16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/attn_h128_gqa8_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/attn_prefill_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/packed_rows.cpp",
+    "engines/radiance/components/libr3d-bc/attention/units.cmake",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_h128_gqa8_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_attn_prefill_in_libr3d_bc.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_packed_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Group gfx1100 attention registrations, geometry checks, window generation and packed reader generation in attention/units.cmake. Retain the native HIP paths and order and update source scans and the boundary inventory.",
+  "timestamp-utc": "2026-12-27T13:00:38.010444Z",
+  "user-summary-candidate": "The XTX attention tables and build rules now live together in the attention folder."
+}
