@@ -19,7 +19,7 @@ Each kernel we write repeats the same parts: cross-lane exchange, combining part
 
 ## Steps
 
-1. Document: docs/reference/engines/radiance/KERNEL_PATTERNS.md (measured facts only, each with its plan item).
+1. (Done, #3499) Document: docs/reference/engines/radiance/KERNEL_PATTERNS.md (measured facts only, each with its plan item).
 2. Check which upstream helpers compile for gfx1100 with no shim header.
 3. When the second native kernel exists: move the pieces both use; prove no change in instructions.
 4. Streaming policy: only after GLM11's load-order measurement names a winner.

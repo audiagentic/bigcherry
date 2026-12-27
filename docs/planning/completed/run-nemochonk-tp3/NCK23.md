@@ -166,7 +166,7 @@ The joined exchange is a graph change of a few hundred lines and no kernel. Main
 
 The model's weak points: averages hide some waiting, timing itself changes the shares, and it assumes a joined message costs its size on the measured line. Measurements 1 and 2 test this.
 
-Stop rule: drop the joined exchange if it gains less than 2% at both 1 and 8 clients.
+Stop rule: drop the joined exchange only if it gains nothing beyond the spread at 1 and at 8 clients, or is slower at either.
 
 ## Standards
 

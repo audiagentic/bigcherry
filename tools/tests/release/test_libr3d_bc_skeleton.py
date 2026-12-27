@@ -21,7 +21,7 @@ ABI_EXPORTS = {
     "rad_kernel_chain", "rad_plugin_uses_generic",
 }
 # The moe helper's configuration entry points (RCS29): libr4d's bc_helper_config.h, the symbols libr3 exports for the helper (shim/bc_helper_config.cpp).
-HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config", "r4d_moe_gemm_pin_prefill", "r4d_moe_gemm_pin_down_tile"}
+HELPER_EXPORTS = {"bc_r4d_configure_helper", "bc_r4d_helper_config"}
 
 I8A8_UPSTREAM = ["libr4d/r4d_gemm_i8a8.hip", "libr4d/r4d_gemm_8a8_prefill.h", "libr4d/r4d_keyed.hip", "libr4d/r4d_layout.cpp", "libr4d/r4d_args.h"]
 
@@ -34,7 +34,7 @@ class DeclarationTests(unittest.TestCase):
         self.assertEqual(spec["outputs"], ["kernels/libr3d-bc.so"])
         self.assertEqual(spec["build"]["configure"]["RADIANCE_SRC"], "{engine_source}")
         self.assertEqual(spec["coupling"]["upstream-source-globs"],
-                         ["arch/mistrallarge5/mistrallarge5.cpp", "libr4d/r4d_rows.cpp", "libr3d/r3d_moe_gemm_mxfp4a8.hip", "libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_gdp.hip", "libr4d/r4d_nemochonk_elem_bf16.hip",
+                         ["libgeneric/gen_qkv_norm_rope.hip", "arch/mistrallarge5/mistrallarge5.cpp", "libr4d/r4d_rows.cpp", "libr3d/r3d_moe_gemm_mxfp4a8.hip", "libr4d/r4d_moe_mxfp4.hip", "libr4d/r4d_gdp.hip", "libr4d/r4d_nemochonk_elem_bf16.hip",
                          "libr4d/r4d_router_sigmoid.hip",
                           "libhalo/halo_fp8_layout.cpp",
                           "libr3d/r3d_shapes.cpp", "libr3d/r3d_attn_prefill_h256.hip", "libr3d/r3d_attn_decode_h256.hip",

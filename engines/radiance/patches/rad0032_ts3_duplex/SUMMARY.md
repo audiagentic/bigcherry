@@ -4,7 +4,7 @@
 **Plan item:** VTP36
 
 Scope: the exact two-shot all-reduce of a three-rank world whose links differ, under new `--tune-pin` axes of the
-all-reduce rows (`ts_pieces`, `ts_pieces_min`, `ts_fuse`, `ts_duplex`).
+all-reduce rows (`ts_pieces`, `ts_pieces_low`, `ts_pieces_low_min`, `ts_pieces_min`, `ts_fuse`, `ts_duplex`).
 
 ## Summary
 

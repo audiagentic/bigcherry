@@ -1,6 +1,6 @@
 # Experts first: the KV cache takes what every expert leaves
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC53
 
 ## Summary

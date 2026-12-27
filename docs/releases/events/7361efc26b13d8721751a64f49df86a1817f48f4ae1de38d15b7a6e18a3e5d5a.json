@@ -1,0 +1,26 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_133331_glimmer-on-two-xtx-cards-can-s_5900",
+  "files": [
+    "engines/radiance/components/kernel-shared/packed/generate.py",
+    "engines/radiance/components/kernel-shared/packed/layout.rw",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_rows.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_window.hip.rw",
+    "engines/radiance/engine.toml",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py",
+    "tools/tests/release/test_attn_prefill_built_so.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "engines/radiance/components/kernel-shared/packed/decode_h128.inc",
+    "engines/radiance/components/kernel-shared/packed/prefill_h128.inc"
+  ],
+  "plan-item-ids": [
+    "GLM15",
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Generate page-16 GQA16 packed XTX attention from libr3d with separate window and global launchers, chained decode and dynamic split scratch for global prefill.",
+  "timestamp-utc": "2026-12-26T13:33:31.836669Z",
+  "user-summary-candidate": "Glimmer on two XTX cards can split long global attention work with BF16 keys and int8 values."
+}

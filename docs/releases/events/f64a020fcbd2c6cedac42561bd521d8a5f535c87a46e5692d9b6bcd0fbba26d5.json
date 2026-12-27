@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261226_161735_use-the-faster-measured-attent_8039",
+  "files": [
+    "docs/design/glimmer-tp3-packed-kv.md",
+    "engines/radiance/components/libr3d-bc/attn_h128_gqa16_rows.cpp",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/test_attn_h128_gqa16_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Keep packed XTX GQA16 causal window queries 9 through 63 on the scalar row and switch to native prefill at 64. Both timing orders confirm the crossover at 65,536 and 262,144 tokens.",
+  "timestamp-utc": "2026-12-26T16:17:35.243674Z",
+  "user-summary-candidate": "Use the faster measured attention path for short windowed batches on two XTX cards."
+}

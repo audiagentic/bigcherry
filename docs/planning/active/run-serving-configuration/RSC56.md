@@ -116,6 +116,15 @@ Dropped as a prompt step for now: whole experts on each XTX. The pair's experts 
 | 10 | 16/8 cache | Owner's default format; costs some speed at most | RSC46 step 3: two rows to merge, three to write | codex-nck13, proposed |
 | 11 | Final comparison and the owner's decision | - | Steps kept from above | bigcherry-4, bigcherry-1 |
 
+Two small steps for every layout with helpers, from the survey of 27 December. Neither is measured. Any repeatable gain ships.
+
+| # | Step | Expected gain | First test | Owner |
+|---|---|---|---|---|
+| 12 | Hand-off kernel: read routes and owner map before, or beside, the copy of the activation to host memory. Today the copy comes first, and reads of host memory queue behind it | At most the shorter of the two, about 0.3 ms a decode step over 40 layers | Saved requests of 8 and 16 rows on the engine card: today's order, routes first, half the waves each. Same routes, bytes and heat counts, and the helper sees the request earlier | codex-nck13, after GLM15 step 6c2 |
+| 13 | Check the helpers' completion words side by side instead of one after another | Up to two checks a layer with three helpers; unknown | Three finished requests: does the wait kernel get shorter? Then a late first, a late last, a stale ticket and a failed status | codex-nck13, with step 12 |
+
+Not taken from the survey: combining a 256-row part of a prompt before all helpers are done. It helps only when a helper has no route in that part. With ten routes a row, a helper with 1 % of the routes has one in practically every part.
+
 **When to stop.** There is no speed at which prompt work stops. A step is dropped when its own bound fails. After P5 the owner sees the figures again, next to flashnext-4gpu with the gains that also apply there.
 
 ## Detailed Solution & Technical Design
@@ -144,7 +153,7 @@ The two layouts use different model files (experts in the same format, trunk in 
 
 The helper has up to four small lane classes. bc-serve sets one: drafts + 1 = 4 rows. A lane always runs its full row count, so one 32-row lane would slow a single client.
 
-a. *Settings, same day as step 1.* On the better of B and C: `handoff.small-rows: 16` at 4 clients and `32` at 8. This gives the upper limit of the gain. If neither beats today's setting by 5 %, drop b and look at c alone.
+a. *Settings, same day as step 1.* On the better of B and C: `handoff.small-rows: 16` at 4 clients and `32` at 8. This gives the upper limit of the gain. If neither beats today's setting beyond the spread, drop b and look at c alone.
 
 b. *Config key* `x-bigcherry.handoff.small-lanes`, a rising list of at most four. Default derived: drafts + 1 times 1, 2, 4 and 8 sessions, up to max-num-seqs, so 4, 8, 16, 32 here. The derivation must use the largest draft depth in use. The planner already counts lane memory from this list. More pre-queued chains may bring back the delay in c, so b ships only with c.
 
@@ -163,7 +172,7 @@ b. *Split by time.* The helper receives a row once, whatever the number of its e
 - From the profile of step 1 fit, for each card, a fixed cost a request, a cost for each expert touched and a cost for each row.
 - Simulate prefill (2,048 rows) and decode (4, 16, 32 rows) from the held-out routes.
 - Start from today's plan and swap experts between the pair and the R9700, within the same bytes, while the finishing time falls. Weight prefill and decode by the measured share of time.
-- Go on only if the simulation gives 5 % on one phase and costs none on the other. RHP17 was given up partly because no such bound existed.
+- Go on if the simulation gives a gain on one phase and costs none on the other. RHP17 was given up partly because no such bound existed.
 
 The Qwen4 sweep of 24 December is the warning: a helper given nearly all experts made one client take 19.0 ms in place of 10.4. Flash-Next differs, since its experts do not fit on the pair, but more on the helper is not better by itself.
 
@@ -209,6 +218,8 @@ Two cards exchange through host memory; there is no direct path. A 2,048-row exc
 | all | 14.4 s | 2,090 |
 
 The fused write saves one pass over the hidden state, well under 1 % of the step by size, so giving it up is not the risk. The exchange running beside compute slows both, which is why 70 % is assumed. Glimmer on the same two cards went from 21.8 to 15.6 s, more than this, but its exchange share was larger.
+
+**Qwen4 on two XTX has the same limit.** `qwen4-tp2-xtx-iq8r` never pipelines a prompt for the reason above, and it sets no span. The patch would reach it through its layout. First test, no code: the exchange's share of a cold 32K prompt there, from one step trace. Then off, on, on, off with the patch. It has no helper, so it can be tried before the helper queues exist, and it is the simpler first user of the patch. Not measured; Flash-Next's share would give 8 to 16 %.
 
 **Bound before any code:** from step 1's profile take exchange time and compute time of a step as they are now. Build it only if 70 % of the exchange is at least 10 % of the best prompt time after steps 3 to 5.
 
@@ -629,10 +640,10 @@ Related: RSC50 (which layout holds the place), RSC46 and KSR11 (16/8), RSC49 (co
 Smallest test that could disprove each step, before any larger work:
 
 - 1: the run itself. Two starts of one arm must agree within 3 % in ms a step; otherwise repeat before reading a difference.
-- 2a: `small-rows` 16 at 4 clients, 32 at 8. The helper log must show those requests in the small lane. Drop 2b below 5 %.
+- 2a: `small-rows` 16 at 4 clients, 32 at 8. The helper log must show those requests in the small lane. Drop 2b only if there is no gain beyond the spread.
 - 2b: CPU tests for the derived list (1, 2, 6 and 8 sessions; depths 3 and 4; stated values). One client no slower than now.
 - 3a: predicted against logged route shares on held-out text.
-- 3b: the simulation must first reproduce today's measured times within 10 %. Then 5 % predicted, then a card run.
+- 3b: the simulation must first reproduce today's measured times within 10 %. Then a predicted gain, then a card run.
 - 4: one start and one 32K prompt; no helper fault, same greedy reply as piece-by-piece within rounding, faster than the control.
 - 5: replies identical (the exchange is exact); cold 32K beyond the spread.
 - 6: bound first. Without a card: the graph with the setting off is identical to main's; with it on, a count shows exactly one exchange for each block and row range. On cards: deterministic, one request at a time, replies and token scores equal to off; decode unchanged; the start line says it is pipelined. A run without a helper first, then with.
@@ -754,6 +765,10 @@ The card run gets one more case: two small lanes stated and one start with the n
 - With one lane, which is what every layout has today, nothing changes. Next is step 2b, the config key; whether `flashnext-4gpu` uses two lanes is the owner's decision.
 
 2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
+
+2026-12-27: step B was built and not merged: [diff](../../../evidence/2026-12-27-unmerged-branches/rsc56-lane-focus.diff).
+
+**Prompt pipeline on two XTX, 27 December: source reading accepted.** Steps up to 2,048 rows keep today's fused exchange, so decode, mixed steps and short prompts cannot lose. Only wider prompt steps are cut in pieces that overlap. It waits for a trace that shows how much of a cold 32K prompt the exchanges hold up.
 
 ## Change Log
 

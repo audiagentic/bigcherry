@@ -343,7 +343,7 @@ Limits: M0 ran on 2.12.1 and timed the hc rows against libgeneric; 2.13's libr3d
 Next, after RSC46's arm U, in this order:
 1. Card-free: from a decode trace or the resolved graph, which hc row Qwen4 issues at 1 to 8 rows, and whether both libraries store the hc weights alike.
 2. One XTX, one short window: the hc rows of libr3d 2.13 against ours at 1, 2, 4, 8, 16, 64 and 2,048 rows, time and error.
-3. Only if the sum over a step is above 1 % of it: a served A B B A on Qwen4. Stop otherwise.
+3. If either row is faster beyond the spread at some row count: a served A B B A on Qwen4 with each row where it wins.
 
 2026-12-26, rule confirmed by the lead: choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
 
@@ -352,7 +352,7 @@ Next, after RSC46's arm U, in this order:
 | Row | Places a pass | Issued | Result |
 |---|---|---|---|
 | `hc_write_read_e4m3_bc` | 79 | **no** | two cards use the all-reduce that also writes (`ar_hc_write_host`), so the fused read never runs. The 0.7 ms above does not exist here |
-| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, under 1 %: not worth a change alone |
+| `hc_read_e4m3_general_bc` | 1 | yes | 15 to 78 us a step at 1 to 8 rows, small, but any gain counts: take it with the next change to this row |
 | `hc_read_e4m3_bc` | 80 | yes | about 24 us a launch at 1 to 8 rows, so about 1.9 ms of a 10.5 ms step; 884 us at 2,048 rows, about 71 ms for each 2,048 prompt tokens |
 
 The third row is the one that matters, and its 'kept-faster' is not proven: M0 timed it against libgeneric only. libr3d 2.13 has its own native `hc_read_e4m3` (`r3dh_hc_read.hip`, with the int8 twin Qwen4 needs) which accepts the same shape and was never timed here. Ours has also the larger error, up to 4.1e-2 against 2e-3 to 1.2e-2 for libgeneric.
@@ -427,6 +427,19 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 **Order 3 bench correction.** Require chain 2 in the new row from its first build. Identify the control rows for each device from a three-card start log or device graph. Time the entire chained run from the preceding linear operation through the three local launches to the next linear operation, then replace only the middle three by the local junction. Use the same pins. The 1% step threshold applies to this whole-run difference. Report unchained timings separately for diagnosis only. Distribute rows across workgroups as the current norm does, with each workgroup processing successive rows when the grid is capped. One workgroup handles one row at a time. Native XTX cleanup follows GLM15 step 6.
 
 **Order 3 result.** The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step against the required 240, 420 and 630 µs. Stop here without engine integration.
+
+**From the unmerged branches, 27 December.** Findings that were only on branches:
+
+- IQ8R rows, 33 to 47: the measured native kernel uses the same split, waves and padding as today's row at 33 and 40 rows, but two and four shapes were slower in every round. The [first timings and load-order variants](../../../evidence/2026-12-23-glm11-iq8r-native/README.md) are now on main. The steady bench of 27 December decides per shape and replaces these figures where they differ.
+- Two trials for wider products stopped at the instruction check. Moving the scales and shortening the input lifetime raised the three-tile kernel from 193 registers to 209 and 233. Reading the next weight tile early raised the loop from 16 to 20 loads.
+- Upstream's libr3d `gated_had_quant_iq8r` does not chain in 2.13. Small steps stay with our row, which has chain 2.
+- The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e uses it from 512 rows only.
+- The local junction saved time at 32 rows only (first bench, with a fixed threshold that no longer applies). GLM15 step 6d takes it up at 17 to 48 rows.
+- Do not profile a served start with rocprofv3: a 2K prompt stalled a copy queue on both XTX cards.
+
+The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The owner's rule holds: any repeatable gain ships, a loss is left out of the range.
+
+**Closed branches, 27 December.** #3867 (native row at 48 to 64 rows) and #3881 (33 to 64 rows, contains #3867) are closed without merging. Their last commit is `9a3330395`, branch `node/glm11-iq8r33`, kept in `<work-root>/branch-archive/2026-12-27.bundle`. The first timings showed shapes that were slower in every round. The steady bench still decides per shape with the libraries already built; if shapes win, their row goes on a new branch from main, limited to those shapes.
 
 ## Change Log
 

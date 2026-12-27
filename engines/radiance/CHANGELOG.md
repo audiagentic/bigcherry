@@ -1,5 +1,31 @@
 # Changelog
 
+## [2130.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.3.0...bc-radiance-2130.4.0) (2026-12-26)
+
+
+### New and changed
+
+* **patch:** promote rad0144_rsc53_experts_first ([#3865](https://github.com/audiagentic/bigcherry/issues/3865)) ([7f949e7](https://github.com/audiagentic/bigcherry/commit/7f949e7424796eeaf4984efdfde80515c351c28b))
+* **radiance:** fused norm, rotary and 16/8 cache write at head 128 (GLM15) ([#3870](https://github.com/audiagentic/bigcherry/issues/3870)) ([ec47ec6](https://github.com/audiagentic/bigcherry/commit/ec47ec6b61a54d9ee32d545657714d8c47f80314))
+* **radiance:** native XTX packed attention for two-card Glimmer (GLM15 B) ([#3862](https://github.com/audiagentic/bigcherry/issues/3862)) ([7b5d747](https://github.com/audiagentic/bigcherry/commit/7b5d747f3c8fd79c275392c3f03408d704de15b5))
+
+
+### Fixes
+
+* **radiance:** hold small_rows to max_rows only without a small-lane ladder ([#3880](https://github.com/audiagentic/bigcherry/issues/3880)) ([49c5353](https://github.com/audiagentic/bigcherry/commit/49c5353084ad77281aaf714c8bdc7113cb140ac0))
+
+
+### Performance
+
+* **radiance:** pair sorted MXFP4 down projection rows on XTX (NCK26) ([#3879](https://github.com/audiagentic/bigcherry/issues/3879)) ([34dbf6c](https://github.com/audiagentic/bigcherry/commit/34dbf6cdf76641d82f6f17bf909aab1ee1fa7987))
+
+## [2130.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.2.0...bc-radiance-2130.3.0) (2026-12-26)
+
+
+### New and changed
+
+* **patch:** promote rad0143_rsc61_kv_on_step ([#3860](https://github.com/audiagentic/bigcherry/issues/3860)) ([72d0426](https://github.com/audiagentic/bigcherry/commit/72d04262f0df4809408aac2e8ba5a94dfacc8f95))
+
 ## [2130.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.1.0...bc-radiance-2130.2.0) (2026-12-26)
 
 

@@ -1,0 +1,96 @@
+---
+id: KSR13
+order: 0
+plan: tuning-kernel-specialisation
+state: pending
+created-at: '2026-12-27T02:33:24.691935+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-3
+priority: P1
+work: L
+---
+
+# Exchange library: one source for every multi-card kernel, one library per card, host and peer-to-peer rows side by side
+
+## Description
+
+Owner, 2026-12-27: complete the library reorganisation and settle its end state; the host may move to a PCIe 4.0 x16 switch with peer-to-peer access. The end state and the order of all library work are in KSR05; this item is its one new library.
+
+Found on main a6980fad1, card-free:
+- The ranks of one model must run the same exchange protocol, but their kernels come from different places: the RX 7900 XTX ranks take eleven host rows from libr3d-bc (collectives_rows.cpp), the R9700 takes the same rows from upstream's libr4d as five of our patches change it (rad0017, rad0021, rad0024, rad0032, rad0033). Names, bands and chain answers are kept equal by hand and a test.
+- ar_twoshot_8rank_exact_host is registered on the XTX only so that both sides cut their bands alike; no layout has eight ranks.
+- All our rows require device.p2p == 0. The engine measures peer access at start and sets the fact to 1 when every pair of cards has it. Our rows then no longer match and each rank falls to upstream's row for its own card. On XTX and R9700 together these are two implementations (libhalo's entry for libr3d, libr4d's own) that do not share a rendezvous. Read from the source, not run: such a start is expected to fail or wait. Every production layout with two or more cards already sets `p2p: off`, so nothing changes by itself when such a host arrives; a mixed-card layout keeps that setting until this item's step 4 is done.
+- Upstream already keeps both transports in one body: a row is declared for peer access and its host twin is derived from it (other init, `_host` in the name, the fact turned round).
+
+## Steps
+
+1. - [ ] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
+2. - [ ] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. Every kernel list that has two or more ranks names both libraries first.
+3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
+4. - [ ] Peer-to-peer rows from the same table. Only when a host with peer access exists (rule 8: nothing unreachable ships).
+5. - [ ] New exchange work goes here and nowhere else: the coded prompt exchange (GLM15 6c), smaller pieces, RSC56 step 12.
+
+## Detailed Solution & Technical Design
+
+What belongs here: every row that needs two or more ranks, including the ones that do compute in the same kernel (ar_rmsnorm_had_quant_i8g, ar_hc_write, ar_gather_hc_write). The rule is mechanical, as upstream's own test is: a row with a world_size constraint states its transport. Nothing else is in the library, so putting it first in a list cannot displace another row.
+
+```
+kernel-shared/exchange/          source only
+  rows.cpp          one table: op, bands, tunables, launch
+  twoshot.hip       our three-rank form: weights, pieces, duplex, once, coded
+  units             upstream's r4d_ar_* units for the other rows, included for the library's own card
+  wait.h            the one place that differs by card: store wait, fences
+libexchange.so        gfx1201
+libexchange_gfx11.so  gfx1100
+```
+
+One table, two transports (step 4). Only the init and the placement of the mailbox differ:
+
+```
+for row in table:
+    register(row, name + '_host', p2p == 0, host_init)
+    if the build carries peer rows and row.peer_ok:
+        register(row, name, p2p == 1, peer_init)
+```
+
+The two-shot form is ours by now: four of the five patches rewrite it. It becomes our own file with its origin recorded; the other units stay upstream's, included and not copied. If step 1(c) shows that rad_ar_entry.h needs more than hooks, that is reported before any code is written.
+
+Meeting point: the engine's named slot (rad0017) already joins ranks of different libraries. The key becomes `exchange/<protocol version>/group=N`. A rank whose library is missing from the list would take libr4d's or libr3d's row and wait in another slot; the engine therefore refuses a start in which the ranks of one group resolve an exchange from different protocol keys, and names both libraries. No silent fallback.
+
+Peer access, when the switch exists: first `p2p: off` and the normal start; then the measured rates each way for every pair and whether the first-slot effect (HL01) is gone; then step 4. For two equal cards upstream's peer rows can be measured at once with no code of ours. Shard weights stay settings derived from the measured links. Peer rows change where the bytes go, not the arithmetic, so output must be byte-identical to the host rows.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+engines/radiance/components/kernel-shared/exchange/, engines/radiance/components/libexchange/, engines/radiance/components/libr3d-bc/{collectives_rows.cpp,ar_tunables.h,CMakeLists.txt}, patches rad0017, rad0021, rad0024, rad0032, rad0033, layouts/radiance, engine.toml, reference/shadows.toml, tools/tests/release/{test_collective_rows_in_libr3d_bc.py,test_kernel_library_boundaries.py}.
+
+## Validation
+
+Smallest disproving test, before step 2 is finished: build the two libraries with one row (ar_oneshot_3rank_exact_host) and list the declared graph of the three-card 27B with them first. Every row outside the exchange must be the same, and the exchange must keep its bands and chain flags.
+
+Step 2: device code of every moved kernel identical (kernel_code_compare.py), or its resource record identical where only the unit's name changed; the declared graph of every layout identical apart from the library name; the CPU rendezvous test with two different libraries; one start each of the 27B on three cards, Glimmer on two and Flash-Next, known answers.
+Step 3: the R9700's kernels equal to those it ran before; a list with one exchange library missing ends in the refusal, not a wait.
+Step 4: byte-identical output against the host rows at every band; then served A B B A.
+Stop rule: any change in choice or code that a step does not name stops it.
+
+## Effort & Risk
+
+L. The risk is a start that waits or an exchange that is a little slower because a fusion or chain no longer applies across libraries; step 1(a) and the first test look for exactly that. It collides with open exchange work (GLM15 6c and 6c2, RSC56 step 12): the owner put GLM15 6f and the coded exchange first (27 December), so the coded form is kept in a source file of its own and moves with step 2.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+Every multi-rank row a layout uses comes from the exchange library of its card, built from one source. No patch of ours changes an exchange file under libr4d. libr3d-bc has no multi-rank row. Ranks that would use different protocols are refused at start with a clear message. Step 4 is not needed to close: it waits for a host with peer access and then gets its own item. Step 5 is a rule for GLM15 and RSC56, not work of this item.
+
+## Notes
+
+## Change Log
+
+- 2026-12-27T02:33:24.691935+00:00 (created-by): Created by bigcherry-3

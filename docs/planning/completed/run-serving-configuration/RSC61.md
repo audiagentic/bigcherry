@@ -2,7 +2,7 @@
 id: RSC61
 order: 0
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-25T07:52:08.004930+00:00'
 breadth: ''
 skill: advanced
@@ -410,6 +410,10 @@ Ranges to cite for fix 1 at equal state, recomputed by codex from the B2 and B3 
 
 Run F, `qwen4-r9700-iq4r` straight at 4 clients, off, on, on, off, five repeats: at the same number of drafts, on against off is +0.7 % at 0.32 ms a draft (set beforehand), -0.6 % at 0.24 (fitted), -2.6 % at 0.12; limit 1.5 %. One of the two starts alone reads +1.6 % at 0.32. Raw: 16.03 ms at 17.8 drafts against 16.81 at 20.6; tok/s 1.8 % lower with the fewer drafts. No faults. **Fix 2 passes and is promoted in #3806;** this item closes with that merge.
 
+2026-12-27, closed. Fix 1 (rad0140, #3839) and fix 2 (rad0143, #3860) are promoted; both are in release 2130.3.0. Of the steps, 1 to 5 are done. Step 6 is dropped: the owner decides on layouts, and none changes here. Kept with it: the four-client run on `qwen4-r9700-iq4r` passes at equal drafts, one of its two starts alone reads 1.6 % against the limit of 1.5 %.
+
+2026-12-27: the four-way switch of step 1 is kept as [a diff](../../../evidence/2026-12-27-unmerged-branches/rsc61-queue-switch.diff). Never released.
+
 ## Change Log
 
 - 2026-12-25T07:52:08.004930+00:00 (created-by): Created by agent
@@ -433,3 +437,5 @@ Run F, `qwen4-r9700-iq4r` straight at 4 clients, off, on, on, off, five repeats:
 - 2026-12-25T17:59:25.981327+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-25T18:03:32.466788+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:03:56.610157+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T15:09:21.483688+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T15:09:28.192892+00:00 (state-transition): State: in_progress → completed
