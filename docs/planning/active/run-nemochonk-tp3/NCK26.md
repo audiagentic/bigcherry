@@ -282,7 +282,18 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 **Prompt kernel that skips empty upper waves, 27 December.** Over 24 recorded layers at 2,048 rows it takes 4.7 and 2.7 % less time (two orders), with equal bytes. Layers 16, 32, 61 and 66 are slower in both. Next: 256, 512 and 1,024 rows and the cause of the slow layers, then the engine source and a cold 32K prompt, A B B A.
 
-**Step 7, parked for the branch limit.** #3877 (experts by use at load) is closed for now; its last commit is `498c59997`, and `00217b95b` is the same work merged with main (branches `node/nck26-load-order` and `node/nck26-expert-ship`, kept in `<work-root>/branch-archive/2026-12-27.bundle`). It is wanted: it comes back as the next branch when a place is free, for its build and one start.
+**Step 7, parked for the branch limit.** #3877 (experts by use at load) is closed for now; its last commit is `cfce5c236` (GitHub keeps it: `git fetch origin refs/pull/3877/head`). It is wanted: it comes back as the next branch when a place is free.
+
+**Step 7, measured on 26 December: no gain proven on new prompts.** An experimental build, fixed depth 3, order A B B A. The busier XTX served 35.1 % of the routes of a layer with either order.
+
+| Clients | Without the order, ms a step | With it |
+|---|---|---|
+| 1 | 11.27, 11.29 | 11.29, 11.30 |
+| 2 | 14.30, 14.36 | 14.27, 14.28 |
+| 4 | 17.22, 17.19 | 17.13, 17.11 |
+| 8 | 22.13, 22.33 | 22.20, 22.32 |
+
+With adaptive depth at eight clients that share fell to 34.3 % and the step went from 20.29 and 20.24 to 20.00 and 19.96 ms. The 1.4 % is not proven, because the drafts were not equal. Cold prompts of 34,200 tokens took 8.60 to 8.64 s without and 8.51 to 8.71 s with the order. All answers were right. One test remains: familiar prompts at eight clients, with the order made from a recording of the same prompts. No repeatable gain there closes step 7.
 
 ## Change Log
 

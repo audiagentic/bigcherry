@@ -202,7 +202,7 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 - None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
 
-**Parked, 27 December (branch limit).** #3799 is closed without merging; its last commit is `13de02dc8` (branch `node/rsc48-score-windows`, kept in `<work-root>/branch-archive/2026-12-27.bundle`). It conflicts with main and waits for a card check. All experts are resident since RSC53, so it no longer speeds prompts up; it frees memory for the cache and longer sessions. To resume: take the patch onto a new branch from main, check that rad0141 is still free, build, then the card check above.
+**Parked, 27 December (branch limit).** #3799 is closed without merging; its last commit is `13de02dc8` (GitHub keeps it: `git fetch origin refs/pull/3799/head`). It conflicts with main and waits for a card check. All experts are resident since RSC53, so it no longer speeds prompts up; it frees memory for the cache and longer sessions. To resume: take the patch onto a new branch from main, check that rad0141 is still free, build, then the card check above.
 
 ## Change Log
 

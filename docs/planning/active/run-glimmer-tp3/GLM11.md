@@ -439,7 +439,7 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 
 The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The owner's rule holds: any repeatable gain ships, a loss is left out of the range.
 
-**Closed branches, 27 December.** #3867 (native row at 48 to 64 rows) and #3881 (33 to 64 rows, contains #3867) are closed without merging. Their last commit is `9a3330395`, branch `node/glm11-iq8r33`, kept in `<work-root>/branch-archive/2026-12-27.bundle`. The first timings showed shapes that were slower in every round. The steady bench still decides per shape with the libraries already built; if shapes win, their row goes on a new branch from main, limited to those shapes.
+**Closed branches, 27 December.** #3867 (native row at 48 to 64 rows) and #3881 (33 to 64 rows, contains #3867) are closed without merging. Their last commit is `9a3330395`. GitHub keeps it: `git fetch origin refs/pull/3881/head`. The first timings showed shapes that were slower in every round. The steady bench still decides per shape with the libraries already built; if shapes win, their row goes on a new branch from main, limited to those shapes.
 
 ## Change Log
 

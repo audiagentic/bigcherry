@@ -283,7 +283,7 @@ Related: RSC30 (where the slow scan came in), RSC44 (cache design, snapshot orde
 - qwen4-tp2-xtx-iq8r: only the pair with `host-kv-mib: auto`, which is what ships. The arms with the RAM cache at 0 are dropped.
 - If run E passes and the RAM cache goes on in both test layouts, PR 2 is closed unmerged; whoever states a RAM cache of 0 keeps today's rule. Otherwise the fallback is a narrower rule: without a RAM cache, clear ahead only conversations that nobody has come back to yet. Then the wave behaves as today, and a conversation of several turns stays. It needs its own run of both cases.
 
-**Parked, 27 December (branch limit).** #3792 is closed without merging; its last commit is `007bb4dbd` (branch `node/rsc60-clear-on-demand`, kept in `<work-root>/branch-archive/2026-12-27.bundle`). It changes no production layout, because all five have the RAM cache on, and the decision above holds it until the run with the RAM cache on. Reopen it only if that run fails.
+**Parked, 27 December (branch limit).** #3792 is closed without merging; its last commit is `6f912e7ee` (GitHub keeps it: `git fetch origin refs/pull/3792/head`). It changes no production layout, because all five have the RAM cache on, and the decision above holds it until the run with the RAM cache on. Reopen it only if that run fails.
 
 ## Change Log
 
