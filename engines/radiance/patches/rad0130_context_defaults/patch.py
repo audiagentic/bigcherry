@@ -92,7 +92,9 @@ _LIMIT = """        /* RSC42: the served length, from what the least rank's KV p
             if (cfg_.kv_cache_tokens > 0 && kv_planned_tokens_ > 0)
                 kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
             if (!cfg_.ctx_derived) {
-                const bc::context::Fitted len = bc::context::fit_length(cfg_.max_ctx, cfg_.kv_cache_tokens);
+                /* Without a stated amount the pool itself bounds a stated length (0: nothing paged bounds it). */
+                const bc::context::Fitted len = bc::context::fit_length(
+                    cfg_.max_ctx, cfg_.kv_cache_tokens > 0 ? cfg_.kv_cache_tokens : pool);
                 if (!len.why.empty()) {
                     cfg_.max_ctx = len.tokens;
                     for (Config& c : rank_cfg_) c.max_ctx = len.tokens;
