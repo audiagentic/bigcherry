@@ -128,12 +128,12 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 |---|---|---|---|
 | 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
 | 6b | 16/8 on three cards (#3864): bring it onto main, then its start | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-2, bigcherry-4 cards |
-| 6c | **Coded exchange:** the same values in about 12.2 bits instead of 16, exact. The source has it for four and eight ranks | About 3 ms at 30 rows and 6 ms at 64 if coding costs nothing; not measured here | design bigcherry-3, code bigcherry-2 |
-| 6c2 | Make the pieces overlap. Find where the time goes with the kernel's own time stamps, then change the schedule | Up to 4 ms at 32 rows, more at 64; not proven, and partly the same time as 6c | codex-nck13 |
+| 6c | **Measured, no gain for decode.** Coded exchange: the same values in about 12.2 bits instead of 16, exact | 4 to 40 % slower at 5 to 40 rows, mixed at 48 to 64. Prompt sizes are repeated against the prompt's own setting | bigcherry-2 build, bigcherry-4 cards |
+| 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
 | 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
-| 6f | Decode in two overlapping groups of clients. Only on paper until 6c is known | To be recalculated from a step time at 64 rows; a loss at 32 rows and below | bigcherry-3 |
-| 6g | Two against three cards on one build, both with everything that landed | The answer | bigcherry-4 |
+| 6f | Decode in two overlapping groups of clients. On paper; first a settings-only test with prompt steps of 128 and 256 rows | Unknown until that test. A loss at 32 rows and below | design codex-rum64-212, cards bigcherry-4 |
+| 6g | **Measured:** two against three cards on one build. The eight-client arm is repeated with 16/8 on three cards after 6b | Three cards 2 % ahead at one client, 13 to 14 % behind at four and eight | bigcherry-4 |
 
 **6a, result, 27 December.** Three-card int8 layout, one build, A B B A. A is the layout's pin, B adds the two settings.
 
@@ -191,11 +191,36 @@ pass: same bytes on every card, in place and not, odd tails, slot wrap
       faster beyond the spread in both orders at 24 to 64 rows; prompts keep their own setting
 ```
 
+**6c2, what the stamps show, 27 December.** Width 6,656, medians of 64 calls, µs for the slowest card. All bytes were equal.
+
+| Rows | Blocks | 1 piece | 2 pieces | 4 pieces | 8 pieces |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 4 | 178 | 138 | 141 | 141 |
+| 32 | 8 | 183 | 144 | 134 | **124** |
+| 64 | 4 | 354 | 266 | 268 | 271 |
+| 64 | 8 | 364 | 283 | 277 | **255** |
+
+- In steps where the R9700 both sends and receives, it moves 6.8 to 8.0 GB/s in all. One direction alone reaches 6.5 to 7.0. The two XTX cards wait for it in nearly every step.
+- The compiled loop already sends before the slow read is back, so the order inside one pass is not the cause. Under test on the R9700 alone: reads issued one or more passes ahead of the sends, up to a whole piece. A read may not overtake earlier writes on the link, which would explain the figures. If no form is faster at 53 to 213 KB a piece, the loop stays as it is.
+- Eight blocks with eight pieces is faster as it stands. It is repeated without stamps, with four blocks and eight pieces as a control. If it holds, it needs a block count of its own for small messages, so that prompts keep four.
+
 The source has a split form with a flag after each half. Time it before writing a new one. It has no write-once path, so it sends more bytes from the XTX cards.
 
 **6f, why it may work.** Clients do not read each other's cache, so a step can be cut between clients and one group can compute while the other exchanges. At 32 rows two half steps would compute about 41 ms, more than the 38 ms of the whole step with 6a, so it could apply only to large steps. 6g gives the step time at 64 rows that this needs. It takes a change in the engine's step, not only a kernel.
 
 **6g, the comparison.** Production two cards against the three-card test layout, order A B B A, stock power, 1, 4 and 8 clients. Fixed arrival and fixed reply lengths, so both run the same rows. Keep eight clients busy for the whole measurement: a finished request is replaced at once, and the mean of running requests must be above 7.5. Report ms a step, rows a step, tok/s and a cold 32K prompt. The production layout changes only on the owner's order.
+
+**6g, result, 27 December.** Two cards with 16/8 against three with int8 and the settings of 6a, one build, A B B A, all clients kept busy.
+
+| | Two cards | Three cards |
+|---|---:|---:|
+| 1 client, tok/s | 220 | **224** |
+| 4 clients, tok/s | **512** | 444 |
+| 8 clients, tok/s | **624** | 538 |
+| 8 clients, ms a step | **53.6** | 59.9 |
+| Cold 32K prompt, s | **12.6** | 13.6 |
+
+Three cards need 6.3 ms less a step to draw level at eight clients. A step holds at most 64 rows: eight clients with one token and seven drafts each.
 
 ### Not pursued
 
