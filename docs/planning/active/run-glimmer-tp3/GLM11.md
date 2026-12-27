@@ -442,6 +442,21 @@ The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The own
 
 **Closed branches, 27 December.** #3867 (native row at 48 to 64 rows) and #3881 (33 to 64 rows, contains #3867) are closed without merging. Their last commit is `9a3330395`. GitHub keeps it: `git fetch origin refs/pull/3881/head`. The first timings showed shapes that were slower in every round. The steady bench still decides per shape with the libraries already built; if shapes win, their row goes on a new branch from main, limited to those shapes.
 
+**IQ8R at 17 to 32 rows, measured on one XTX, 27 December.** The native two-tile kernel against today's row, both chained, both orders, at 17, 20, 24, 28 and 32 rows. The full table and the source are in the closed #3900 (`git fetch origin refs/pull/3900/head`, commit `4cffe9989`). The kernel for 33 to 64 rows is the same file as in #3881.
+
+| Product, N x K | Time against today's row | Reading |
+|---|---|---|
+| 6656 x 1024, 5120 x 1536, 5120 x 2304, 6656 x 2048 | 0.92 to 0.97 | faster at all stable points |
+| 5120 x 6656 | 0.95 to 0.97 | faster at all five |
+| 14848 x 6656, 19968 x 6656 | 0.97 to 0.99 | faster at all stable points |
+| 1024 x 6656 | 0.95 | faster at 28 and 32 rows, unstable below |
+| 3072 x 5120, 6144 x 5120 | 1.09 to 1.13 | slower |
+| 6656 x 7424, 6656 x 9984 | 1.07 to 1.12 | slower |
+| 128 x 6656, 256 x 5120, 13312 x 5120 | 0.99 to 1.02 | no gain |
+| 2048 x 6656 | unstable | repeat |
+
+Next, when a branch place is free: a rule on M, N, K and alignment, tested on shapes that did not help to choose it, then one PR for XTX decode together with the shapes that win the steady bench at 33 to 64 rows. The rule must not list model shapes.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
