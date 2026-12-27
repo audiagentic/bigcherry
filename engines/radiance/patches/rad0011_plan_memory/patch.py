@@ -82,6 +82,7 @@ nlohmann::json g_rank_gpu = nlohmann::json::array();
 bool g_rank_noted = false;
 std::vector<rad::VramFacts> g_rank_facts;
 std::vector<int64_t> g_rank_expert_unit_bytes;
+std::vector<int64_t> g_rank_expert_bytes, g_rank_expert_all_bytes;   // NCK27: each rank's experts, and holding all
 int64_t g_rank_helper_cap = -1;
 int64_t g_rank_stage = 0;
 int64_t g_rank_drift = 0;
@@ -229,6 +230,13 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
         g_rank_facts = facts;
         g_rank_expert_unit_bytes.clear();
         for (const auto& wf : wfs) g_rank_expert_unit_bytes.push_back(wf.expert_unit_max);
+        g_rank_expert_bytes.clear();
+        g_rank_expert_all_bytes.clear();
+        for (const auto& wf : wfs) {
+            g_rank_expert_bytes.push_back(wf.experts);
+            g_rank_expert_all_bytes.push_back(cfg.draft_expert_placement == "host" ? expert_vram_floor_draft_hosted(wf, 0)
+                                                                                   : expert_vram_floor(wf, 0));
+        }
         g_rank_stage = vb.stage;
         g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
@@ -267,6 +275,7 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
         if (bdfs.size() != g_rank_facts.size() || rank_cfg.size() != g_rank_facts.size() ||
             actual_rank_devices.size() != g_rank_facts.size() ||
             g_rank_expert_unit_bytes.size() != g_rank_facts.size() ||
+            g_rank_expert_bytes.size() != g_rank_facts.size() ||
             g_rank_facts.empty()) {
             g_error = "P1 rank/BDF/VRAM g_rank_facts do not match the measured layout";
             return;
@@ -319,6 +328,11 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             row["expert_plane_bytes"] = payload;
             // Zero for a dense model: the rank has no routed unit to reserve.
             row["expert_unit_bytes"] = g_rank_expert_unit_bytes[i];
+            // NCK27: what this rank's final weights pool is sure to hold of its own experts, all or nothing: an
+            // estimate of a part would size the host pool too small.
+            row["engine_expert_bytes"] = g_rank_expert_bytes[i];
+            row["engine_expert_resident_bytes"] =
+                c.vram_weights_mib * mib >= f.statics + g_rank_expert_all_bytes[i] ? g_rank_expert_bytes[i] : 0;
             gpu.push_back(std::move(row));
             rooms.push_back(std::move(room));
             ledgers.push_back(ledger);

@@ -3,13 +3,14 @@
 #include <algorithm>
 #include <cstdint>
 #include <stdexcept>
+#include <vector>
 
 namespace bc::serving {
 namespace {
 
 constexpr int64_t kMaxMeasuredInteger = (int64_t{1} << 53) - 1;
 
-void exact_fields(const nlohmann::json& value, std::initializer_list<const char*> fields,
+void exact_fields(const nlohmann::json& value, const std::vector<const char*>& fields,
                   const std::string& where) {
     if (!value.is_object() || value.size() != fields.size())
         throw std::runtime_error(where + ": missing or unknown members");
@@ -40,6 +41,15 @@ std::string admitted_ngram_placement(const EngineRankDemand& measured, bool has_
     if ((chosen == "ram") != has_pinned_ngram)
         throw std::runtime_error("native n-gram tier differs from measured pinned-table consumer");
     return chosen;
+}
+
+bool every_rank_holds_its_experts(const EngineRankDemand& measured) {
+    if (measured.gpu.empty()) return false;
+    for (const EngineRankGpuDemand& gpu : measured.gpu)
+        if (!gpu.engine_expert_bytes || !gpu.engine_expert_resident_bytes || *gpu.engine_expert_bytes <= 0 ||
+            *gpu.engine_expert_resident_bytes != *gpu.engine_expert_bytes)
+            return false;
+    return true;
 }
 
 uint64_t engine_resident_units(const EngineRankDemand& measured) {
@@ -117,11 +127,14 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         const auto& row = record.at("gpu").at(i);
         const std::string row_where = where + ".gpu[" + std::to_string(i) + "]";
         const bool has_plane = row.is_object() && (row.contains("expert_plane_bytes") || row.contains("expert_unit_bytes"));
-        if (has_plane)
-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "expert_plane_bytes",
-                               "expert_unit_bytes", "evidence"}, row_where);
-        else
-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"}, row_where);
+        const bool has_held = row.is_object() &&
+                              (row.contains("engine_expert_bytes") || row.contains("engine_expert_resident_bytes"));
+        std::vector<const char*> fields{"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"};
+        if (has_plane) fields.insert(fields.end(), {"expert_plane_bytes", "expert_unit_bytes"});
+        if (has_held) fields.insert(fields.end(), {"engine_expert_bytes", "engine_expert_resident_bytes"});
+        exact_fields(row, fields, row_where);
+        if (i && has_held != out.gpu.front().engine_expert_bytes.has_value())
+            throw std::runtime_error(row_where + ": engine expert facts on some ranks only");
         if (!row.at("bdf").is_string() || row.at("bdf").get<std::string>().empty() ||
             row.at("bdf").get<std::string>() != ordered_bdfs[i])
             throw std::runtime_error(row_where + ".bdf: differs from selected ordered engine devices");
@@ -138,6 +151,14 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
             gpu.expert_unit_bytes = measured_integer(row.at("expert_unit_bytes"), row_where + ".expert_unit_bytes", false);
             if (*gpu.expert_plane_bytes > gpu.claimable_bytes)
                 throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
+        }
+        if (has_held) {
+            gpu.engine_expert_bytes = measured_integer(row.at("engine_expert_bytes"), row_where + ".engine_expert_bytes", false);
+            gpu.engine_expert_resident_bytes = measured_integer(row.at("engine_expert_resident_bytes"),
+                                                                row_where + ".engine_expert_resident_bytes", false);
+            if (*gpu.engine_expert_resident_bytes > *gpu.engine_expert_bytes ||
+                *gpu.engine_expert_resident_bytes > gpu.claimable_bytes)
+                throw std::runtime_error(row_where + ": resident experts exceed the rank's experts or its claimable room");
         }
         gpu.evidence = row.at("evidence").get<std::string>();
         if (gpu.fixed_bytes > gpu.required_bytes || gpu.required_bytes > gpu.claimable_bytes)
