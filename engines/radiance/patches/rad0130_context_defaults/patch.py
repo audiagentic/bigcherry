@@ -43,10 +43,11 @@ _DERIVE = """
     if (cfg_.max_ctx == 0 && cfg_.ctx_wanted > 0) {
         cfg_.max_ctx = cfg_.ctx_wanted;
         cfg_.ctx_derived = true;
-    } else if (const std::string no = bc::context::refuse_stated_length(cfg_.max_ctx, cfg_.kv_cache_tokens);
-               !no.empty()) {
-        RAD_ERR("%s", no.c_str());
-        return RAD_E_INVAL;
+    } else if (const bc::context::Fitted len = bc::context::fit_length(cfg_.max_ctx, cfg_.kv_cache_tokens);
+               !len.why.empty()) {
+        /* RSC55: one session gets the whole stated cache. bc-serve lists every "setting lowered:" line. */
+        cfg_.max_ctx = len.tokens;
+        RAD_WARN("setting lowered: %s", len.why.c_str());
     }"""
 
 _STATED_POOL = """                /* RSC42: a stated amount is the cache's ceiling, and its floor when it fits. */
@@ -73,11 +74,30 @@ _LIMIT = """        /* RSC42: the served length, from what the least rank's KV p
         {
             bc::context::cap_pools(bc_kv_probes, rank_cfg_, cfg_.kv_cache_tokens);
             const int64_t pool = bc::context::pool_tokens(bc_kv_probes, rank_cfg_, KVManager::kUnboundedTokens);
-            /* configure_kv holds a re-sized pool to the common count plan() sized it for: the stated amount now. */
-            if (cfg_.kv_cache_tokens > 0) kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
-            if (const std::string no = bc::context::refuse_pool(pool, cfg_.kv_cache_tokens); !no.empty()) {
-                RAD_ERR("%s", no.c_str());
+            /* RSC55: a stated amount that does not fit is lowered; every rank then comes down to the same count. */
+            const bc::context::Fitted cache =
+                bc::context::fit_pool(pool, cfg_.kv_cache_tokens, bc::context::block_tokens(bc_kv_probes));
+            if (cache.refuse) {
+                RAD_ERR("%s", cache.why.c_str());
                 return RAD_E_NOMEM;
+            }
+            if (!cache.why.empty()) {
+                cfg_.kv_cache_tokens = cache.tokens;
+                for (Config& c : rank_cfg_) c.kv_cache_tokens = cache.tokens;
+                bc::context::cap_pools(bc_kv_probes, rank_cfg_, cache.tokens);
+                RAD_WARN("setting lowered: %s", cache.why.c_str());
+            }
+            /* configure_kv holds a re-sized pool to the common count plan() sized it for: the stated amount now.
+             * 0 means there is no common count to hold; it is never raised. */
+            if (cfg_.kv_cache_tokens > 0 && kv_planned_tokens_ > 0)
+                kv_planned_tokens_ = std::min(kv_planned_tokens_, cfg_.kv_cache_tokens);
+            if (!cfg_.ctx_derived) {
+                const bc::context::Fitted len = bc::context::fit_length(cfg_.max_ctx, cfg_.kv_cache_tokens);
+                if (!len.why.empty()) {
+                    cfg_.max_ctx = len.tokens;
+                    for (Config& c : rank_cfg_) c.max_ctx = len.tokens;
+                    RAD_WARN("setting lowered: %s", len.why.c_str());
+                }
             }
             if (cfg_.ctx_derived) {
                 const bc::context::Length served =
