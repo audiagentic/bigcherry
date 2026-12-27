@@ -28,12 +28,15 @@ check that `releases/<tag>.json` is in the PR.
 
 ## 1. Triage the candidate before moving the pin
 
-1. Identify the **exact commit**, version, `RAD_ABI_VERSION`, layout fingerprint
-   and relevant upstream changes. Do not equate the newest tag with the reviewed
-   target. Run `python3 -m bigcherry --engine radiance pin-triage <ref> --json`;
-   its non-clean verdict is advisory, not an acceptance decision. Run it once
-   at the **current pin** first: it must be `clean`. Native rules for sources a
-   managed patch creates are listed as checked after rebase, not as drift.
+1. Read the bump issue's automatic triage comment and linked JSON artifact first.
+   Check the exact target commit, current pin, version, `RAD_ABI_VERSION`,
+   layout fingerprint and relevant upstream changes. A composition stop is
+   a finding to review. If the job failed, rerun the failed job.
+   Run `python3 -m bigcherry --engine radiance pin-triage <ref> --compose --json`
+   locally only for a different ref, a repair investigation or a failed job.
+   Repair suggestions are enabled by default. Use `--no-repair` to omit them.
+   A baseline check at the current pin must be `clean`. Native rules for
+   sources a managed patch creates are checked after rebase.
 2. Diff upstream against the *registered patch targets* and the components'
    `rewrites.txt` / `native/*.rw` anchors. Test the component rewrites against an
    exact-ref `libr4d` archive with `r3_rewrite.py --check`, without disturbing
