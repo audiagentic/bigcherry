@@ -1,11 +1,11 @@
 schema = 1
 id = "rad0127_nck04_sparse_i8"
 order = 127
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
-plan-ids = ["NCK04"]
+plan-ids = ["NCK04", "NCK25"]
 requires = ["rad0126_nck06_nemochonk", "rad0048_abi44_kv_contract"]
 conflicts = []
 tags = ["kv-cache"]

@@ -21,16 +21,14 @@ Design and review: bigcherry-3. Implementation: bigcherry-4.
 
 ## Steps
 
-1. [ ] Rebuild experiment nck04-sparse-i8 on the current pin and confirm which rows the graph names. No card.
+1. [x] Rebuild experiment nck04-sparse-i8 on the current pin and confirm which rows the graph names. No card.
 2. [x] Test K: compare the packed GPU rows with the BF16 rows bit for bit, and with libref, over the case table.
-3. [ ] Test M: compare a 16/8 run with a BF16 run whose values were rounded the same way, on the whole model.
-4. [ ] Fix every mismatch and repeat 2 and 3 until both are exact.
-5. [ ] Test F: measure the rounding error per layer on real cache pages and score the alternative scalings on the CPU.
-6. [ ] Test Q: paired quality against the native weights, on the 16 short documents and on long ones.
-7. [ ] Decide with the table. If needed, build the one scaling that test F ranks best and repeat 2, 3 and 6.
-8. [ ] One start of NemoChonk with 16/8: the packed rows issued, three facts found at 32K, known answers right, no fault.
-
-Steps 5 to 7 are deferred: they choose a format or another scaling, and NemoChonk keeps BF16. They come back only if test M shows a fault of the rounding itself.
+3. [x] Test M: compare a 16/8 run with a BF16 run whose values were rounded the same way, on the whole model.
+4. [x] Fix every mismatch and repeat 2 and 3 until both are exact.
+5. [x] Check whether a scaling trial is needed. Defer test F because both quality intervals include zero on both sets.
+6. [x] Test Q: paired quality against the native weights, on the 16 short documents and on long ones.
+7. [x] Decide with the table. If needed, build the one scaling that test F ranks best and repeat 2, 3 and 6.
+8. [x] One start of NemoChonk with 16/8: the packed rows issued, three facts found at 32K, known answers right, no fault.
 
 ## Detailed Solution & Technical Design
 
@@ -177,7 +175,7 @@ Large. The likely outcomes are an exact result for the repaired reader, or a fau
 
 - Tests K and M are exact, or each difference has a named cause and a fix.
 - NemoChonk starts with `kv-cache-dtype: bf16_i8` on a normal build, with right answers and no fault.
-- The shipped layout keeps BF16. No speed or format comparison is planned.
+- Report cache capacity and throughput for eight shared sessions and verify expert residency after a stored-plan restart.
 
 ## Notes
 
@@ -185,6 +183,9 @@ Large. The likely outcomes are an exact result for the repaired reader, or a fau
 
 2026-12-26. Owner, 26 December 2026: the work is about adding features, not about layouts. This item ends when the packed rows are exact and can be selected.
 
+2026-12-27. The owner chose 214/214/84 with 16/8 and automatic sizing, accepting 7–10% slower decode for 2.5 times the shared cache. [NCK25 evidence](../../../evidence/2026-12-27-nck25/README.md) records 145 kernel passes, exact rounded controls, paired native-weight intervals including zero, cold retrieval and a saved-plan restart. Both starts held 2,665,024 tokens with all experts resident. At 164/164/184 keep the reservation until NCK27 proves the pool sizing.
+
 ## Change Log
 
 - 2026-12-23T19:51:48.739807+00:00 (created-by): Created by bigcherry-3
+- 2026-12-27T07:30:36.582415+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes

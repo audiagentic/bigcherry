@@ -55,14 +55,15 @@ Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on i
 
 | Experts a layer, XTX / XTX / R9700 | Cache, tokens | 1 client, tok/s | 8 clients, tok/s | Step, 1 / 8 clients |
 |---|---:|---:|---:|---:|
-| 164 / 164 / 184 (shipped) | 1,241,088 | 192.9 | 654.7 | 11.22 / 21.51 ms |
+| 164 / 164 / 184 (shipped then) | 1,241,088 | 192.9 | 654.7 | 11.22 / 21.51 ms |
 | 188 / 188 / 136 | 1,687,552 | 195.1 | 613.9 | 11.11 / 23.89 ms |
 | 214 / 214 / 84 | 2,170,880 | 181.9 | 595.3 | 11.14 / 24.97 ms |
 
 - Experts moved to the XTX cards make room for the cache on the R9700, 36 and 75 % more tokens. At eight clients that costs 6 and 9 % of the speed, since the XTX cards already set the pace there.
-- The shipped split stays: it is the fastest at eight clients. With one client the first two are level within one run.
+- The owner chose 214/214/84 with the 16/8 cache for production on 27 December and accepts the lower speed for the larger cache ([NCK25](NCK25.md)). Step 1 times that layout.
+- With one client the first two are level within one run.
 - This is what faster XTX expert kernels would buy besides speed: a larger cache at less cost.
-- The 8-client step of 21.51 ms is the starting point for step 1. It is one run and gives no shares of the parts.
+- These are single runs with the BF16 cache and give no shares of the parts. Step 1 needs its own start on the new layout.
 - The engine's first measuring pass gives the cache beside all experts correctly for each split: 1,241,756, 1,688,943 and 2,173,420 tokens. NCK27 part A has to arrive at the same three numbers.
 
 ## Detailed Solution & Technical Design

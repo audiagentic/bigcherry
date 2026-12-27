@@ -120,7 +120,7 @@ memory by rank and raw measurements. Recheck tuning pins after any of those inpu
 ## Nano 95B-A7B deployment trial
 
 For normal use start with the [selected Nano configuration](../reference/engines/radiance/models/nemochonk-nano-95b-a7b.md).
-Its expert split is 164/164/184. It uses three coupled MTP proposals with block verification.
+Its expert split is 214/214/84. It uses three coupled MTP proposals with block verification.
 Both ownership patches ship in serving-core. The original controlled comparison below
 uses a different expert split and disables drafting. See the [decision and reproduction steps](../evidence/2026-12-22-nemochonk/README.md).
 

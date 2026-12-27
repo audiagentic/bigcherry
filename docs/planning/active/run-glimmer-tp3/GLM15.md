@@ -128,7 +128,7 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 |---|---|---|---|
 | 6a | **Measured, passed.** Two exchange pieces for all decode steps: pins `ts_pieces_low=2,ts_pieces_min=524288` (#3887) | 0.8 ms at one client, 4.8 at four, 3.9 at eight (about 34 rows); about 0.7 at 64 rows | bigcherry-2 build, bigcherry-4 cards |
 | 6b | 16/8 on three cards (#3886). **Measured, passed:** level with int8 at every client count, known answers right, no faults | None in speed. The owner's cache format, and the same format on both sides of the comparison | bigcherry-4 cards |
-| 6c | Coded exchange: the same values in about 12.2 bits instead of 16, exact. **Served, A B B A:** eight clients 3.8 % faster and 15 % less time to the first token; a cold 32K prompt 13 % slower | Keep it where it wins: exchanges that run beside other computing (prompt steps in two pieces) stay plain. Then the same four starts again | codex-rum64-212, bigcherry-4 cards |
+| 6c | Coded exchange: the same values in about 12.2 bits instead of 16, exact. **Served, A B B A:** eight clients 3.8 % faster and 15 % less time to the first token; a cold 32K prompt 13 % slower. **Second trial passed, 27 December:** exchanges beside other computing stay plain; the 32K prompt is level again and the gain at eight clients stays | PR after the full build, off by default | codex-rum64-212, bigcherry-4 cards |
 | 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
 | 6e | Gated quantiser (#3878) from 512 rows. **Measured on one XTX, 27 December: 3 to 8 % less time at all nine sizes** (512 to 2,048 rows, widths 5,120 to 9,984), in both orders, same bytes. Seven sizes missed the 1 % drift limit of the bench, by less than the gain. It ships after a start with known answers | Prompts only; a few milliseconds of a cold 32K prompt | codex-nck13 |
@@ -385,6 +385,20 @@ One of the three single-client runs with 16/8 took 31.4 ms; the other two agree 
 | Decode-only step, 1 / 8 clients | 23.38 / 59.73 ms | 23.37 / 59.70 ms |
 
 Prompt steps from 1,024 rows run in two pieces with the exchange beside the computing; there the coding, which computes on the card itself, costs more than it saves. Smaller and mixed steps run alone and gain. The cause is inferred from which steps win and lose.
+
+**6c, second trial, 27 December.** The coding is used only for exchanges that run alone. Four starts, A B B A, three runs each:
+
+| | A1, A4 (plain) | B2, B3 (coded) |
+|---|---:|---:|
+| Eight clients, tok/s | 541.3, 540.6 | 561.0, 563.5 |
+| Their time to first token, mean | 0.64, 0.59 s | 0.51, 0.52 s |
+| Cold 32K prompt | 13.66, 13.63 s | 13.57, 13.60 s |
+| Decode-only step, 1 client | 23.37, 23.38 ms | 23.38, 23.39 ms |
+| Decode-only step, 8 clients | 59.69, 59.70 ms | 59.74, 59.70 ms |
+
+So it gains where prompts and replies mix, and costs nothing elsewhere. It does not shorten a decode-only step, so at eight clients three cards stay behind two.
+
+**6f, order of the clients, 27 December.** At 56 and 64 rows each half gave the same bytes as an ordinary batch of the same clients, at every layer on every card (2,385 comparisons), also with the halves swapped. That rules out a fault in the second half's position or cache table in these samples. Whole and split batches do differ, by rounding that depends on the batch size and that some inputs amplify. Neither is always nearer to a client run alone. Sampled answers still need a check before any split is switched on.
 
 **Two groups, replay, 27 December.** Whole decode trunk with frozen inputs, slowest card, median of 60. 64 rows: 53.55 ms whole, 51.45 overlapped. 48 rows: 42.11 and 44.03. The overlapped halves give the bytes of the halves run one after the other. A second replay took 53.27 against 51.45 ms at 64 rows and 49.07 against 47.88 at 56, so the two lines cross at about 53 rows and only steps with nearly all clients gain. With 8 blocks x 8 pieces the halves take 51.17 and 48.27 ms, but the whole batch gets slower (55.49 and 52.18), so today's setting stays.
 

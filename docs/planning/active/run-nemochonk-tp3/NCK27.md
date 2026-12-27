@@ -36,9 +36,9 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 - [ ] A1. The rule of rad0144 for unequal ranks, with its tests. No cards. bigcherry-4. S to M.
 - [ ] A2. The setting `kv-cache-priority: experts-first | kv-first`, engine option and layout key, with its tests. No cards. bigcherry-4. S.
 - [ ] A3. Card starts: Validation, Part A. bigcherry-4.
-- [ ] A4. Remove `kv-cache-tokens` from `nemochonk-tp3-xtx` in the same PR. bigcherry-3 and codex-nck13 review.
+- [x] A4. Remove `kv-cache-tokens` from `nemochonk-tp3-xtx`. Done with NCK25 (#3908), for the split 214/214/84 only.
 
-**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. That is part A together with step A4, which the owner approved. Step A4 is made only after the start of A3 has passed.
+**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. The layout has this since #3908: with 214/214/84 and the 16/8 cache both starts, live and from the stored plan, held 2,665,024 tokens with every expert resident. Other splits, 164/164/184 among them, still need a stated size until part A lands.
 
 **B. The host memory pinned for nothing.** After A. The steps as before:
 
