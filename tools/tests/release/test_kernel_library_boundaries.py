@@ -12,9 +12,6 @@ COMPONENTS = ROOT / "components"
 SHIM = ROOT / "shim"
 SHARED = COMPONENTS / "kernel-shared"
 
-# The mailbox compiles for every helper card, beyond the engine ranks in component.toml.
-KNOWN_MULTI = {"libr3moe.so": {"gfx1030", "gfx1100", "gfx1201"}}
-
 # The upstream directory each -bc library may include from: its own card's (library rule 3). The include must name
 # the directory ("libr3d/x.hip"), so the guard decides from the text; a bare name stays a listed crossing.
 OWN_UPSTREAM = {"libr2d-bc": "libr2d", "libr2d-exp": "libr2d", "libr3d-bc": "libr3d", "libr4d-bc": "libr4d"}
@@ -29,8 +26,6 @@ KNOWN = Counter(
         "libr2d-bc/CMakeLists.txt -> shim/bc_helper_config.cpp": 1,
         "libr2d-bc/CMakeLists.txt -> shim/r3_groups.cmake": 1,
         "libr2d-bc/CMakeLists.txt -> wrapper/r4d_moe.hip": 1,
-        # a test-only include: the packed layouts laid out for the serving and worker tests (RSC52), no kernel source
-        "moe-remote/CMakeLists.txt -> serving/test_layouts.cmake": 1,
         "libr2d-exp/CMakeLists.txt -> -include r3_compat.h": 1,
         "libr2d-exp/CMakeLists.txt -> wrapper/${unit}.hip": 1,
         "libr2d-bc/r2_i8_tile_test.hip -> shim/r3_compat.h": 1,
@@ -85,31 +80,37 @@ KNOWN = Counter(
         "libr4d-bc/had_quant_act_fp8.hip -> shim/bc_gfx11_i8.h": 1,
         "libr4d-bc/had_quant_act_fp8.hip -> wrapper/r4d_quant_act_fp8.hip": 1,
         "libr4d-bc/w4_gemv_row.hip -> libr2d-bc/r2_w4_gemv_launch.h": 1,
-        "moe-remote/CMakeLists.txt -> serving/bc_experts.cmake": 1,
-        "moe-remote/CMakeLists.txt -> serving/bc_serving_v2.cmake": 1,
-        "moe-remote/helper_plugin_fixture.cpp -> libr3d-bc/r3_moe_settings.h": 1,
-        "moe-remote/helper_plugin_fixture.cpp -> shim/bc_helper_config.h": 1,
-        "moe-remote/helper_plugin_mock.cpp -> shim/bc_helper_config.h": 1,
-        "moe-remote/helper_settings_test.cpp -> serving/v2/helper_settings.h": 1,
-        "moe-remote/moe_remote_hook.cpp -> serving/bc_engine_settings.h": 1,
-        "moe-remote/worker_container.h -> serving/experts.h": 1,
-        "moe-remote/worker_plugin_config.h -> serving/v2/helper_settings.h": 1,
-        "moe-remote/worker_plugin_config.h -> shim/bc_helper_config.h": 1,
-        "moe-remote/worker_settings.h -> serving/v2/helper_settings.h": 1,
-        "moe-remote/worker_slot_pool_test.cpp -> serving/experts.h": 1,
     }
 )
 
 
+# The helper side builds no kernel library; what it still takes from one goes with the settings type (KSR08 PR 4).
+KNOWN_HELPER = Counter(
+    {
+        "moe-remote/helper_plugin_fixture.cpp -> libr3d-bc/r3_moe_settings.h": 1,
+        "moe-remote/helper_plugin_fixture.cpp -> shim/bc_helper_config.h": 1,
+        "moe-remote/helper_plugin_mock.cpp -> shim/bc_helper_config.h": 1,
+        "moe-remote/worker_plugin_config.h -> shim/bc_helper_config.h": 1,
+    }
+)
+
+
+def cards():
+    return set(re.findall(r"^  (gfx[0-9a-f]+):$", (ROOT / "archs.yaml").read_text(), re.MULTILINE))
+
+
 def targets(directory):
-    """Resolve the target declarations used by the component CMake builds."""
+    """Resolve the target declarations used by the component CMake builds: {library name or None: its cards}."""
     cmake = (directory / "CMakeLists.txt").read_text()
-    cards = set(
-        re.findall(
-            r"^  (gfx[0-9a-f]+):$", (ROOT / "archs.yaml").read_text(), re.MULTILINE
-        )
-    )
-    values = {"arch_targets": ";".join(sorted(cards))}
+    # A function that builds one library per card: the calls name the card.
+    calls = re.findall(r"(?m)^\s*bc_add_mailbox_library\(\s*(\S+)\s+([^)]+?)\s*\)", cmake)
+    if calls:
+        found = {}
+        for name, card in calls:
+            found.setdefault(name + ".so", set()).update(card.split())
+        assert set().union(*found.values()) <= cards(), (directory, found)
+        return found
+    values = {}
     for name, value in re.findall(r'(?m)^\s*set\((\w+_TARGETS)\s+"?([^")]+)', cmake):
         values[name] = value.split(" CACHE ")[0].strip()
     declarations = re.findall(r"(?m)^\s*GPU_TARGETS\s+([^)\n]+)", cmake)
@@ -117,11 +118,10 @@ def targets(directory):
         declarations.append(values["RAD_GPU_TARGETS"])
     assert declarations, f"Unknown GPU target declaration in {directory}"
     raw = " ".join(declarations)
-    for name in ("R3_TARGETS", "R3MOE_TARGETS", "arch_targets"):
-        raw = raw.replace("${" + name + "}", values.get(name, "unknown"))
+    raw = raw.replace("${R3_TARGETS}", values.get("R3_TARGETS", "unknown"))
     arches = set(re.split(r'[";\s]+', raw)) - {""}
-    assert arches and arches <= cards, (directory, raw)
-    return arches
+    assert arches and arches <= cards(), (directory, raw)
+    return {None: arches}
 
 
 def references(path):
@@ -202,7 +202,6 @@ def dependencies(directory):
 
 
 def test_kernel_library_boundaries():
-    multi = {}
     edges = Counter(dependencies(SHARED))
     for manifest in sorted(COMPONENTS.glob("*/component.toml")):
         spec = tomllib.loads(manifest.read_text())
@@ -210,14 +209,23 @@ def test_kernel_library_boundaries():
         if not plugins:
             continue
         directory = manifest.parent
-        arches = targets(directory)
-        if directory.name != "moe-remote":
-            assert arches == set(spec["targets"]), directory.name
-        if len(arches) > 1:
-            multi.update(dict.fromkeys(plugins, arches))
+        built = targets(directory)
+        if None in built:
+            assert len(built[None]) == 1 and built[None] == set(spec["targets"]), (directory.name, built)
+        else:
+            assert sorted(built) == sorted(plugins), (directory.name, built)
+            assert all(len(arches) == 1 for arches in built.values()), (directory.name, built)
+            assert set().union(*built.values()) == set(spec["targets"]), directory.name
         edges.update(dependencies(directory))
-    assert multi == KNOWN_MULTI
     assert edges == KNOWN, {"new": edges - KNOWN, "retired": KNOWN - edges}
+
+
+def test_the_helper_side_takes_nothing_from_a_kernel_library():
+    edges = Counter(
+        edge for edge in dependencies(COMPONENTS / "moe-remote")
+        if edge.split(" -> ")[1].startswith(("libr", "shim/"))
+    )
+    assert edges == KNOWN_HELPER, {"new": edges - KNOWN_HELPER, "retired": KNOWN_HELPER - edges}
 
 
 def test_only_a_named_own_card_directory_is_allowed(tmp_path, monkeypatch):

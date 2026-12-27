@@ -818,7 +818,7 @@ int main() {
     def test_remote_helper_merges_in_gather_order_and_exposes_diagnostics(self):
         helper = REPO / "engines" / "radiance" / "components" / "moe-remote"
         hook = (helper / "moe_remote_hook.cpp").read_text(encoding="utf-8")
-        ops = (helper / "moe_mailbox_ops.hip").read_text(encoding="utf-8")
+        ops = (helper.parent / "libr3moe" / "moe_mailbox_ops.hip").read_text(encoding="utf-8")
         self.assertNotIn('setenv("R3_MOE_REMOTE_MIN_ROWS"', hook)
         self.assertNotIn('setenv("R3_MOE_REMOTE_MAX_ROWS"', hook)
         self.assertIn("The block's declaration and plugin admission share ONE typed manifest", hook)

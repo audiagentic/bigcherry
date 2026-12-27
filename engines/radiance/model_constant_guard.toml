@@ -21,7 +21,7 @@ patch_roots = ["engines/radiance/patches"]
 architecture_key = "architectures"
 
 [[allow]]
-path = "engines/radiance/components/moe-remote/moe_mailbox_ops.hip"
+path = "engines/radiance/components/libr3moe/moe_mailbox_ops.hip"
 anchor = "x.shape = \"decode rows, hidden=2560, top_k=10\";"
 category = "E"
 reason = "descriptive shape string of a declared op"
