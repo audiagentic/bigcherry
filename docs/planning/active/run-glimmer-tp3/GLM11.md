@@ -431,6 +431,7 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 **From the unmerged branches, 27 December.** Findings that were only on branches:
 
 - IQ8R rows, 33 to 47: the measured native kernel uses the same split, waves and padding as today's row at 33 and 40 rows, but two and four shapes were slower in every round. The [first timings and load-order variants](../../../evidence/2026-12-23-glm11-iq8r-native/README.md) are now on main. The steady bench of 27 December decides per shape and replaces these figures where they differ.
+- The full 128 x 128 kernel for the wide feed-forward product uses 196 registers and no scratch on gfx1100. Capping it at 192 spilled five; splitting the weight reads spilled 17. Both stopped at the instruction check.
 - Two trials for wider products stopped at the instruction check. Moving the scales and shortening the input lifetime raised the three-tile kernel from 193 registers to 209 and 233. Reading the next weight tile early raised the loop from 16 to 20 loads.
 - Upstream's libr3d `gated_had_quant_iq8r` does not chain in 2.13. Small steps stay with our row, which has chain 2.
 - The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e uses it from 512 rows only.
@@ -438,6 +439,23 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 - Do not profile a served start with rocprofv3: a 2K prompt stalled a copy queue on both XTX cards.
 
 The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The owner's rule holds: any repeatable gain ships, a loss is left out of the range.
+
+**Closed branches, 27 December.** #3867 (native row at 48 to 64 rows) and #3881 (33 to 64 rows, contains #3867) are closed without merging. Their last commit is `9a3330395`. GitHub keeps it: `git fetch origin refs/pull/3881/head`. The first timings showed shapes that were slower in every round. The steady bench still decides per shape with the libraries already built; if shapes win, their row goes on a new branch from main, limited to those shapes.
+
+**IQ8R at 17 to 32 rows, measured on one XTX, 27 December.** The native two-tile kernel against today's row, both chained, both orders, at 17, 20, 24, 28 and 32 rows. The full table and the source are in the closed #3900 (`git fetch origin refs/pull/3900/head`, commit `4cffe9989`). The kernel for 33 to 64 rows is the same file as in #3881.
+
+| Product, N x K | Time against today's row | Reading |
+|---|---|---|
+| 6656 x 1024, 5120 x 1536, 5120 x 2304, 6656 x 2048 | 0.92 to 0.97 | faster at all stable points |
+| 5120 x 6656 | 0.95 to 0.97 | faster at all five |
+| 14848 x 6656, 19968 x 6656 | 0.97 to 0.99 | faster at all stable points |
+| 1024 x 6656 | 0.95 | faster at 28 and 32 rows, unstable below |
+| 3072 x 5120, 6144 x 5120 | 1.09 to 1.13 | slower |
+| 6656 x 7424, 6656 x 9984 | 1.07 to 1.12 | slower |
+| 128 x 6656, 256 x 5120, 13312 x 5120 | 0.99 to 1.02 | no gain |
+| 2048 x 6656 | unstable | repeat |
+
+Next, when a branch place is free: a rule on M, N, K and alignment, tested on shapes that did not help to choose it, then one PR for XTX decode together with the shapes that win the steady bench at 33 to 64 rows. The rule must not list model shapes.
 
 ## Change Log
 

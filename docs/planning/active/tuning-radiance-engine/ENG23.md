@@ -89,6 +89,9 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 ## Notes
 
 
+**A, step 1 done, 27 December: parked.** Our starts have one model each, so the engine does not already release a step early every time. The change would reach prompt chunks. It stops at the import of a saved checkpoint: a slot can be handed out again while an earlier transfer on another card is still using it, and nothing waits for that transfer. No fault was seen; the rule cannot be proven safe. The bound was 0.6 % of prompt time.
+
+**B, narrowed.** Only the second or a later decode step while a waiting prompt is held back can be issued early. Every other reason for a full step can change what the step would do. No patch before step 2 shows a gap and how often this case occurs.
 
 ## Change Log
 

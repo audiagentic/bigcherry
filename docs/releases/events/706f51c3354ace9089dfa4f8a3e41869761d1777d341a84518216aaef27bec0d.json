@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261226_225017_faster-model-start-from-a-cold_7151",
+  "files": [
+    "engines/radiance/patches/rad0146_rsc63_table_direct/patch.py",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/patch.toml",
+    "engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md"
+  ],
+  "plan-item-ids": [
+    "RSC63"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0146: table_copy_fill reads whole 4 KiB blocks through a DirectFile per reader thread and falls back to buffered reads.",
+  "timestamp-utc": "2026-12-26T22:50:17.767504Z",
+  "user-summary-candidate": "Faster model start from a cold page cache: the n-gram table is read with direct I/O."
+}
