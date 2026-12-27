@@ -4,7 +4,17 @@ Back to [Qwen4-35B-A3B](../qwen4-35b-a3b.md).
 
 ## Current release
 
-Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). Exact-bundle throughput, prefill, latency, KLD, reference top-1 agreement, draft acceptance and long-context concurrency are not yet qualified in the retained release evidence. The latest recorded [Gate E results](../../../../../evidence/2026-11-24-gate-e-runs/README.md) are for 2130.4.0, not 2130.5.0. The [2130.1.0 measurements](../../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../../evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `26f10777`). The [2130.1.0 measurements](../../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+
+| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| qwen4-tp2-xtx-iq8r | 300.3 | 6495 | 243.0 | 718.6 | 89.8 |
+
+| Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
+| --- | ---: | ---: | ---: |
+| qwen4-tp2-xtx-iq8r | 328.2 | 998.3 | 1.38 |
+
+* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
 
 ## Earlier records
 
