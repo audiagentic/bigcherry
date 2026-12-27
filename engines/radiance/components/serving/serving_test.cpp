@@ -572,10 +572,8 @@ void calibration_store(Fixture& t) {
             (void)Calibration::load(yaml(seed + "  - {key: calibration.x.v, value: 9, seeded: d, evidence: e}\n"));
         },
         "duplicate entry");
-    // The release's seeds (calibration.yaml) and a layout file's own values parse and carry evidence for every rule
-    // parameter the plan reads.
-    Calibration standard = Calibration::standard();
-    standard.add_layout("flashnext-4gpu", bc::serving::fixture::preset("flashnext-4gpu").calibration);
+    // The release's seeds (calibration.yaml) parse and carry evidence for every rule parameter the plan reads.
+    const Calibration standard = Calibration::standard();
     // A layout's value ranks above the release's seed and below the host's refit; it names no layout of its own.
     {
         const Json own = Json::parse(R"([{"key":"calibration.host_reserve.floor_mib","value":1,"seeded":"d","evidence":"e"}])");
@@ -889,9 +887,7 @@ void host_ledger_plan() {
     in.checkpoints.share = "want";
     in.tier_target_bytes = 0;
     // The compiled-in share reproduces today's launch: tier first, 12 GiB.
-    auto standard = bc::serving::Calibration::standard();
-    for (const char* layout : {"flashnext-4gpu", "nemochonk-tp3-xtx"})
-        standard.add_layout(layout, bc::serving::fixture::preset(layout).calibration);
+    const auto standard = bc::serving::Calibration::standard();
     assert(standard.get("calibration.checkpoint_share", {"m", "flashnext-4gpu", "latency"}).value ==
            "tier_first");
     assert(standard.get("calibration.checkpoint_share", {"m", "nemochonk-tp3-xtx", "latency"}).value ==

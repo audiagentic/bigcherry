@@ -37,10 +37,3 @@ x-bigcherry:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
   memory: {host-pool-mib: 8192, host-kv-mib: auto}
-  # Values measured on this arrangement (calibration.yaml's entry form): above the release's seeds, below the host's refits.
-  calibration:
-    # NemoChonk's linear state makes a return warm only where its snapshot survives: the store is sized with the cache.
-    - key: "calibration.checkpoint_share"
-      value: "resumable"
-      seeded: "2026-12-24"
-      evidence: "RSC44 step 2 card run (#3625), host KV tier on: 478 snapshot slots (14.09 GiB pinned) against 48 (1.42 GiB). Returns after 3, 9, 19, 29 and 39 other requests all warm (48 slots: warm after 3 and 9 only, 13.5 s cold from 19); 12 conversations returning after 30 unrelated 12 of 12 warm, 98.7 % cached, against 0 of 12; cold 32K prefill level; decode medians 2-4 % lower at 1 client, inside the spread of the repeats"

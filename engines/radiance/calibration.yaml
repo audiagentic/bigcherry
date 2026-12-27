@@ -12,6 +12,7 @@
 #   evidence  the runs and readings, decode and prefill separately
 schema_version: 1
 entry:
+
   # Host RAM reserve: what start-up leaves free after every planned consumer, max(floor_mib, ceil(total_fraction_ppm x
   # MemTotal / 1000000)). Fractions are integer ppm, as in the serving manifest v1 (a value is an integer, a string or a boolean).
   - key: "calibration.host_reserve.floor_mib"
@@ -24,6 +25,21 @@ entry:
     seeded: "2026-11-02"
     evidence: "the 4 GiB that served on a 91 GiB host is 4.4% of MemTotal; 5% scales that margin to larger hosts"
 
+  # Engine KV backing floor (ppm): the share of the KV ceiling (max_sessions x max_context) the engine card's KV must back before it keeps
+  # experts local. Latency keeps experts engine-local down to this floor; what does not fit still goes to the tail before
+  # the host pool. Throughput takes no floor: it keeps no experts local while the tail has room.
+  - key: "calibration.kv_backing_floor.fraction_ppm"
+    match: {layout: "flashnext-4gpu", objective: "latency"}
+    value: 500000
+    seeded: "2026-11-02"
+    evidence: "run tail-size on flashnext-4gpu, tail 4/8/14 GiB: KV backing 53/64/71% of 8 x 262144; 6-stream decode 364/361/354 tok/s; short-prompt TTFT 1.36/1.67/2.18 s; 219K prefill 3,389/3,464/3,591 tok/s; 8-session prefill 2,422/2,520/3,028 tok/s (no tail, run rad42-fix: 2,452); latency takes the smallest tail point, about 50%"
+
+  - key: "calibration.kv_backing_floor.fraction_ppm"
+    match: {layout: "flashnext-4gpu", objective: "balanced"}
+    value: 600000
+    seeded: "2026-11-02"
+    evidence: "run tail-size on flashnext-4gpu: the 8 GiB tail point (64% backing) keeps decode within 1% of the smallest tail (361 vs 364 tok/s) and TTFT at 1.67 s, with 8-session prefill +4% (2,520 vs 2,422 tok/s); balanced takes about 60%"
+
   # Checkpoint store share: how host RAM left after every fixed consumer and the reserve is split between the host KV tier
   # and the engine's checkpoint store. "tier_first" gives the tier its target (calibration.host_kv_tier.target_mib) first and
   # the store the remainder, between its floor and the checkpoint policy's want, as the engine's own auto-size does;
@@ -35,6 +51,20 @@ entry:
     value: "tier_first"
     seeded: "2026-11-02"
     evidence: "reproduces today's launch (no regression): with the 9 GiB host pool and the 12 GiB host KV tier the engine auto-sized 43 snapshots of 112.48 MiB (4.72 GiB) of a want of 72 (9 a sequence for 8 x 262144 at a 4096 interval), the tier having been placed first (run rsc03-plan step 2, 2026-11-02); with the tier off it sized all 72 (7.91 GiB, run host-pool); planning the want first would itself change today's behaviour"
+
+  # NemoChonk's linear state makes a return warm only where its snapshot survives: the store is sized with the cache.
+  - key: "calibration.checkpoint_share"
+    match: {layout: "nemochonk-tp3-xtx"}
+    value: "resumable"
+    seeded: "2026-12-24"
+    evidence: "RSC44 step 2 card run (#3625), host KV tier on: 478 snapshot slots (14.09 GiB pinned) against 48 (1.42 GiB). Returns after 3, 9, 19, 29 and 39 other requests all warm (48 slots: warm after 3 and 9 only, 13.5 s cold from 19); 12 conversations returning after 30 unrelated 12 of 12 warm, 98.7 % cached, against 0 of 12; cold 32K prefill level; decode medians 2-4 % lower at 1 client, inside the spread of the repeats"
+
+  # The host KV tier's target under checkpoint_share = tier_first: finished sessions' KV kept in pinned host memory.
+  - key: "calibration.host_kv_tier.target_mib"
+    match: {layout: "flashnext-4gpu"}
+    value: 12288
+    seeded: "2026-11-02"
+    evidence: "today's launch (HOST_KV_MIB=12288): the 9 GiB pool plus a 12 GiB tier took post-fill prefill from 1,901 to 3,165 tok/s (the KV-loan collapse avoided), and 6-stream decode after an ~1M-token session fill from 52.8 to 46.9 ms a step, with the n-gram table kept in RAM; a 32 GiB tier (n-gram table on disk) left 0 GiB free and is refused by the reserve"
 
   # Host ledger margin: memory the ledger leaves unplanned beyond the reserve, so what the host loses between the manifest being
   # written and the engine's own host-room check (page cache, swap, other users) does not stop the start or starve the run.
@@ -78,3 +108,14 @@ entry:
     value: 8
     seeded: "2026-11-20"
     evidence: "run eng05-combine-threads (flashnext-4gpu, helper.combine_threads 2/4/8/12/16, two launches each, placement policy off, 20-CPU host): the helper's own combine stage costs 922/926 us a step at 2 threads, 707/687 at 4, 588/571 at 8, 591/591 at 12 and 671/750 at 16, so the knee is 8 (no gain at 12, worse at 16); decode step time does not move with it (1 stream 25.74-25.87 ms across all ten launches, 6 streams and 8 sessions within +-1.2 ms with no trend), so the combine is off the step's critical path and 8 is the cheapest point on the plateau"
+
+  # The tail helper's share of its derived budget (parts per million): the largest the slowest head can keep pace with. The
+  # rule (serving/tail_budget.h) turns fitted per-card service times into this when they are present
+  # (calibration.helper.<arch>.service_fixed_us, .service_ns_per_route, with calibration.helper_tail.window_tail_routes and
+  # .window_head_routes; the helper prints the fit at exit); this entry is the measured share for a layout whose own fits are
+  # not recorded. A layout with neither keeps the tail's full budget. An explicit budget-mib on the tail group overrides both.
+  - key: "calibration.helper_tail.budget_fraction_ppm"
+    match: {layout: "flashnext-4gpu"}
+    value: 250000
+    seeded: "2026-12-16"
+    evidence: "flashnext-4gpu release 2090.25.0, one fresh plan per tail budget, cold 27K prompt twice, single-stream decode, eight streams. Tail owns 100% (4,941 experts, 11.66 GiB) / 75% / 50% / 25% (1,235, 2.92 GiB) / 10% (494, 1.17 GiB): cold TTFT 9.25,9.11 / 8.38,8.61 / 7.67,7.64 / 7.17,7.10 / 7.10,7.04 s; decode step 24.0 / 23.55 / 23.26 / 23.19 / 22.98 ms; eight streams 214-218 / 221 / 228 / 242 / 240 tok/s. The tail was the slowest helper in 81% of prefill layer-chunks and 73% of decode layers at 100%. The knee is 25%: TTFT -23%, decode step -3.4%, eight streams +11%; below it flat. Host pool grew 5.85 -> 14.59 GiB at 25%, slab slots 1,049 -> 575 at 10%"

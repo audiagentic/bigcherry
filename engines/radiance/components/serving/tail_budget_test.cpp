@@ -79,19 +79,16 @@ int main() {
                                        "{\"key\":\"calibration.helper.a.service_ns_per_route\",\"value\":1,\"seeded\":\"d\",\"evidence\":\"e\"}]");
         assert(refused([&] { (void)sv::tail_share(c, at, "a", {"b"}); }, "must be integers"));
     }
-    // Scope: a record for one layout does not reach another; the release's seeds name no layout.
+    // Scope: a record for one layout does not reach another; the release's seed names flashnext-4gpu only.
     {
         const sv::Calibration c = load("[" + rec("calibration.helper_tail.budget_fraction_ppm", 400000, "{\"layout\":\"other\"}") + "]");
         assert(!sv::tail_share(c, at, "gfx1030", {"gfx1100"}));
         assert(sv::tail_share(c, {"", "other", "balanced"}, "gfx1030", {"gfx1100"})->ppm == 400000);
     }
     {
-        sv::Calibration standard = sv::Calibration::standard();
-        assert(!sv::tail_share(standard, {"", "flashnext-4gpu", "balanced"}, "gfx1030", {"gfx1100"}));
-        // As layouts/radiance/production/flashnext-4gpu.yaml states it.
-        standard.add_layout("flashnext-4gpu", Json::parse("[" + rec("calibration.helper_tail.budget_fraction_ppm", 250000) + "]"));
+        const sv::Calibration standard = sv::Calibration::standard();
         const auto s = sv::tail_share(standard, at, "gfx1030", {"gfx1100"});
-        assert(s && s->ppm == 250000 && s->detail.find("budget_fraction_ppm") != std::string::npos);
+        assert(s && s->ppm == 250000 && s->detail.find("2090.25.0") != std::string::npos);
         for (const char* layout : {"flashnext-4gpu-bf16i8", "flashnext-2xtx-rdna2-tail", "flashnext-2xtx-rdna2-tail-combine",
                                    "flashnext-tp2xtx"})
             assert(!sv::tail_share(standard, {"", layout, "balanced"}, "gfx1030", {"gfx1100"}));
