@@ -20,8 +20,7 @@ int main() {
     const Plan capped = plan_reads({{0, 4096}, {100000, 9000}, {300000, 1}}, 4096, 4096, 8192);
     assert(capped.extents.size() == 1 && capped.bytes == 4096 && capped.pieces.size() == 1 && capped.over_cap && !p.over_cap);
 
-    const char* dir = std::getenv("BC_WORK_ROOT");
-    std::string path = std::string(dir && *dir ? dir : ".") + "/expert_reader_test.XXXXXX";
+    std::string path = "./expert_reader_test.XXXXXX";   /* the test's build folder: direct I/O works there */
     const int fd = ::mkstemp(&path[0]);
     assert(fd >= 0);
     std::vector<uint8_t> file(3u * kMaxPiece + 777);      /* a last partial block */
