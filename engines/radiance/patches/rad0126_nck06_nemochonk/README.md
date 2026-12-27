@@ -59,8 +59,7 @@ Without a valid total the launcher keeps the scalar kernel.
 
 For short up projections with at least 40 expected local rows, each lane computes eight columns with the same
 input group. Launch one workgroup per eight quantization groups per routed
-row. The launch width and kernel both read `nck_dot::up_outputs`. Down
-projections and smaller up batches keep the scalar reduction and the original grid. See the
+row. The launch width and kernel both read `nck_dot::up_outputs`. Smaller up batches keep the scalar reduction and the original grid. See the
 [NCK26 replay](../../../../docs/evidence/2026-12-23-nck26-up/README.md).
 
 ### Promotion record
@@ -90,6 +89,6 @@ The composed fixture checks an exact fit, a one-byte rounding boundary, a fully 
 
 ### NCK26 paired expert down projection
 
-Pass the global expert count to the sorted MXFP4 down projection only for a single cohort covering the entire local expert range. The shared schema accepts the optional count on both operations. The gfx1100 launcher reuses weights across adjacent rows of the same expert from 76 estimated local routes. A missing count keeps the scalar path. The fused up projection retains its own threshold.
+Pass the global expert count to the sorted MXFP4 down projection only for a single cohort covering the entire local expert range. The shared schema accepts the optional count on both operations. The gfx1100 launcher reuses weights across adjacent rows of the same expert from 57 estimated local routes. At 57 through 75, a wave handling a singleton skips the second activation and its arithmetic. From 76 routes the original paired loop runs. A missing count keeps the scalar path. The fused up projection retains its own threshold.
 
 The host fixture checks writers at gaps, odd tails and empty experts. Compare both weight tables against the scalar path before timing. Inspect the declared sorted down operation separately from the fused up operation.

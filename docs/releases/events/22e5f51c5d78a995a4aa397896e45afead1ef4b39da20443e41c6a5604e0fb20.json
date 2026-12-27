@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_001021_mid-sized-expert-batches-on-th_1880",
+  "files": [
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "tools/tests/patch/fixtures/nck03_dot.hip",
+    "tools/tests/patch/fixtures/nck26_down.cpp",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK26"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Select a singleton-aware MXFP4 down projection for 57 to 75 estimated local routes on gfx1100. Keep the scalar and full pair paths outside that range.",
+  "timestamp-utc": "2026-12-27T00:10:21.509935Z",
+  "user-summary-candidate": "Mid-sized expert batches on the 7900 XTX can skip duplicate work when an expert has one remaining row."
+}

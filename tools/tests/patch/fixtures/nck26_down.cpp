@@ -6,11 +6,17 @@
 // PAIR_HELPERS
 
 int main() {
-  assert(!use_pair(640, 164, 0) && !use_pair(640, 164, 163));
+  for (auto total : {0, 163})
+    assert(down_form(640, 164, total) == DownForm::scalar);
+  assert(down_form(640, 0, 0) == DownForm::scalar);
   for (int local = 1; local <= 512; ++local)
     for (int total : {local, 512, 1024}) {
-      int first = (76 * total + local - 1) / local;
-      assert(!use_pair(first - 1, local, total) && use_pair(first, local, total));
+      int sparse = (57 * total + local - 1) / local;
+      int dense = (76 * total + local - 1) / local;
+      assert(down_form(sparse - 1, local, total) == DownForm::scalar);
+      assert(down_form(sparse, local, total) == DownForm::sparse_pair);
+      assert(down_form(dense - 1, local, total) == DownForm::sparse_pair);
+      assert(down_form(dense, local, total) == DownForm::pair);
     }
   // Three expert runs, including empty runs, holes and a zero-filled tail.
   for (int start = 0; start <= 1; ++start)

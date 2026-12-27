@@ -2,11 +2,10 @@
 // This exercises real positive and negative rows even if a graph benchmark
 // happens to select only experts outside the local share.
 #include "bc_nck_dot.h"
-static_assert(!nck_dot::use_pair(304, 5, 0));
-static_assert(!nck_dot::use_pair(304, 5, 4));
-static_assert(!nck_dot::use_pair(303, 5, 20));
-static_assert(nck_dot::use_pair(304, 5, 20));
-static_assert(nck_dot::use_pair(303, 6, 20));
+static_assert(nck_dot::down_form(170, 164, 512) == nck_dot::DownForm::scalar);
+static_assert(nck_dot::down_form(180, 164, 512) == nck_dot::DownForm::sparse_pair);
+static_assert(nck_dot::down_form(230, 164, 512) == nck_dot::DownForm::sparse_pair);
+static_assert(nck_dot::down_form(240, 164, 512) == nck_dot::DownForm::pair);
 static_assert(!nck_dot::use_wide(200, 5, 0));
 static_assert(!nck_dot::use_wide(200, 5, 4));
 static_assert(!nck_dot::use_wide(159, 5, 20));
@@ -138,11 +137,19 @@ template <int K, int L, bool F> int run() {
       memset(paired, 0x5a, 10 * cols * 2);
       nck_dot::dot_decode<K, L, false>
           <<<dim3(groups, 10), 256>>>(a, sc, w, s, w, s, sorted, off, out, qs, m);
-      nck_dot::dot_decode_pair<<<dim3(1, 10), 256>>>(
+      nck_dot::dot_decode_pair<false><<<dim3(1, 10), 256>>>(
           a, sc, w, s, w, s, sorted, off, paired, m);
       HIP(hipDeviceSynchronize());
       if (memcmp(out, paired, 10 * cols * 2)) {
         printf("paired down mismatch at hole %d\n", hole);
+        ++errors;
+      }
+      memset(paired, 0x5a, 10 * cols * 2);
+      nck_dot::dot_decode_pair<true><<<dim3(1, 10), 256>>>(
+          a, sc, w, s, w, s, sorted, off, paired, m);
+      HIP(hipDeviceSynchronize());
+      if (memcmp(out, paired, 10 * cols * 2)) {
+        printf("sparse paired down mismatch at hole %d\n", hole);
         ++errors;
       }
     }

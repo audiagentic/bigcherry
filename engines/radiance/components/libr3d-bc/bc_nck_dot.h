@@ -218,9 +218,17 @@ __global__ __launch_bounds__(256) void dot_decode_wide(
 // layouts won on both samples. Estimate from ownership without a host sync.
 constexpr int down_outputs = 4;
 constexpr int pair_min_rows = 76;
-constexpr bool use_pair(int routes, int local, int64_t total) {
-  return local > 0 && total >= local &&
-         int64_t(routes) * local / total >= pair_min_rows;
+// With fewer local routes, avoid fetching and reducing a duplicate row
+// for each unpaired expert. A missing or inconsistent count stays scalar.
+constexpr int sparse_pair_min_rows = 57;
+enum class DownForm { scalar, sparse_pair, pair };
+constexpr DownForm down_form(int routes, int local, int64_t total) {
+  if (local <= 0 || total < local || routes <= 0)
+    return DownForm::scalar;
+  const auto estimate = int64_t(routes) * local / total;
+  return estimate >= pair_min_rows ? DownForm::pair
+       : estimate >= sparse_pair_min_rows ? DownForm::sparse_pair
+                                          : DownForm::scalar;
 }
 // A hole or a leading slot cannot suppress its neighbour's output.
 __host__ __device__ constexpr int down_span(int r, int begin, int end, const int *sorted) {
@@ -230,6 +238,7 @@ __host__ __device__ constexpr int down_span(int r, int begin, int end, const int
     return sorted[r - 1] >= 0 ? 0 : 1;
   return r + 1 < end && sorted[r + 1] >= 0 ? 2 : 1;
 }
+template <bool SkipSingletonWork>
 __global__ __launch_bounds__(256) void dot_decode_pair(
     const uint8_t *aq, const float *as, const void *w0, const void *s0,
     const void *w1, const void *s1, const int *sorted, const int *off, void *y,
@@ -259,58 +268,67 @@ __global__ __launch_bounds__(256) void dot_decode_pair(
     auto e = entry(cls ? s1 : s0, m.sstep[cls], lo / 2) + (long)n * m.srow[cls];
     auto a = aq + (long)r * m.ar;
     auto sc = as + (long)r * m.asr;
+    auto project = [&](auto mode) {
+      constexpr bool dual = decltype(mode)::value;
 #pragma unroll 1
-    for (int i = lane; i < K / 32; i += L) {
+      for (int i = lane; i < K / 32; i += L) {
 
-      auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
-      auto a2 = pair ? a + m.ar : a;
-      auto b0 = mx_ldg16(a2 + i * 32), b1 = mx_ldg16(a2 + i * 32 + 16);
-      decltype(mx_ldg16(w)) packed[M];
-      unsigned scale_codes[M];
-#pragma unroll
-      for (int u = 0; u < M; ++u) {
-        packed[u] = mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
-        scale_codes[u] = e[(long)u * C * m.srow[cls] + i];
-      }
-      __builtin_amdgcn_sched_barrier(0);
-#pragma unroll
-      for (int u = 0; u < M; ++u) {
-        auto bits = packed[u];
-        unsigned exp = scale_codes[u];
-        float scale = __uint_as_float(exp == 255 ? 0x7fc00000u
-                                      : exp      ? (exp << 23)
-                                                 : 0x00400000u);
-        float group = 0, other = 0;
-#pragma unroll
-        for (int j = 0; j < 4; ++j) {
-          unsigned x, z;
-          r4d_mxfp4_unpack8_t(bits[j], 0x3e3c3800u, 0x46444240u, &x, &z);
-          unsigned l = j < 2 ? a0[(j & 1) * 2] : a1[(j & 1) * 2];
-          unsigned h = j < 2 ? a0[(j & 1) * 2 + 1] : a1[(j & 1) * 2 + 1];
-          group = two<0>(l, x, group);
-          group = two<1>(l, x, group);
-          group = two<0>(h, z, group);
-          group = two<1>(h, z, group);
-          {
-            unsigned l = j < 2 ? b0[(j & 1) * 2] : b1[(j & 1) * 2];
-            unsigned h = j < 2 ? b0[(j & 1) * 2 + 1] : b1[(j & 1) * 2 + 1];
-            other = two<0>(l, x, other);
-            other = two<1>(l, x, other);
-            other = two<0>(h, z, other);
-            other = two<1>(h, z, other);
-          }
+        auto a0 = mx_ldg16(a + i * 32), a1 = mx_ldg16(a + i * 32 + 16);
+        decltype(a0) b0{}, b1{};
+        if constexpr (dual) {
+          auto a2 = pair ? a + m.ar : a;
+          b0 = mx_ldg16(a2 + i * 32);
+          b1 = mx_ldg16(a2 + i * 32 + 16);
         }
-        sums[u] += group * sc[i] * scale;
-        sums2[u] += other * sc[i + (pair ? m.asr : 0)] * scale;
-      }
-    }
+        decltype(mx_ldg16(w)) packed[M];
+        unsigned scale_codes[M];
 #pragma unroll
-    for (int u = 0; u < M; u++)
+        for (int u = 0; u < M; ++u) {
+          packed[u] = mx_ldg16(w + (long)u * C * m.wrow[cls] + i * 16);
+          scale_codes[u] = e[(long)u * C * m.srow[cls] + i];
+        }
+        __builtin_amdgcn_sched_barrier(0);
 #pragma unroll
-      for (int i = L / 2; i; i >>= 1) {
-        sums[u] += __shfl_xor(sums[u], i, L);
-        sums2[u] += __shfl_xor(sums2[u], i, L);
+        for (int u = 0; u < M; ++u) {
+          auto bits = packed[u];
+          unsigned exp = scale_codes[u];
+          float scale = __uint_as_float(exp == 255 ? 0x7fc00000u
+                                        : exp      ? (exp << 23)
+                                                   : 0x00400000u);
+          float group = 0, other = 0;
+#pragma unroll
+          for (int j = 0; j < 4; ++j) {
+            unsigned x, z;
+            r4d_mxfp4_unpack8_t(bits[j], 0x3e3c3800u, 0x46444240u, &x, &z);
+            unsigned l = j < 2 ? a0[(j & 1) * 2] : a1[(j & 1) * 2];
+            unsigned h = j < 2 ? a0[(j & 1) * 2 + 1] : a1[(j & 1) * 2 + 1];
+            group = two<0>(l, x, group);
+            group = two<1>(l, x, group);
+            group = two<0>(h, z, group);
+            group = two<1>(h, z, group);
+            if constexpr (dual) {
+              unsigned l = j < 2 ? b0[(j & 1) * 2] : b1[(j & 1) * 2];
+              unsigned h = j < 2 ? b0[(j & 1) * 2 + 1] : b1[(j & 1) * 2 + 1];
+              other = two<0>(l, x, other);
+              other = two<1>(l, x, other);
+              other = two<0>(h, z, other);
+              other = two<1>(h, z, other);
+            }
+          }
+          sums[u] += group * sc[i] * scale;
+          if constexpr (dual) sums2[u] += other * sc[i + (pair ? m.asr : 0)] * scale;
+        }
       }
+#pragma unroll
+      for (int u = 0; u < M; u++)
+#pragma unroll
+        for (int i = L / 2; i; i >>= 1) {
+          sums[u] += __shfl_xor(sums[u], i, L);
+          if constexpr (dual) sums2[u] += __shfl_xor(sums2[u], i, L);
+        }
+    };
+    if (!SkipSingletonWork || pair) project(std::true_type{});
+    else project(std::false_type{});
   }
   if (!lane) {
 #pragma unroll
