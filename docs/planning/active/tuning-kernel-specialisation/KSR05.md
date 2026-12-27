@@ -24,7 +24,11 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
 - [x] **1. Family folders in libr3d-bc.** Dense (#3918), residual (#3921), attention (#3924), KV and vision (#3933), and MoE after the shared helper settings (#3937) each have a build unit in the same plugin.
-- [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
+- [x] **2. One list of libraries for each card type** in `archs.yaml` (28 December). `bc-serve` composes it for a config that states no
+  `server.kernels`; `bigcherry.analysis.kernel_lists` (in the Radiance CI build) holds it against every layout's stated list: 21 of 33
+  choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
+- [ ] **2b. Remove `server.kernels` from the layouts that compare equal.** Waits for a release that composes the list (`min-release`, RSC52):
+  a host with an older release reads the layouts of main and would take upstream's default list.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
 - [x] **5. From KSR06**

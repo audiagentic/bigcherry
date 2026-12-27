@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_205530_a-radiance-layout-may-leave-se_4571",
+  "files": [
+    "engines/radiance/archs.yaml",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/bc_serving_managed_bind.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "tools/bigcherry/analysis/kernel_lists.py",
+    "tools/bigcherry/engine_adapters/radiance_layout.py",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "docs/reference/engines/radiance/KERNEL_LIBRARIES.md"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR05 step 2: a config that states no server.kernels gets the list composed from archs.yaml (exchange libraries, engine-plugins per card type, mailbox libraries, libref); it reaches the engine in the admission. Such a start was refused before. A CI check holds the composed list against every layout's stated list. The list is part of a stored measurement's key, so a layout that later drops its list may measure once again.",
+  "timestamp-utc": "2026-12-27T20:55:30.014678Z",
+  "user-summary-candidate": "A Radiance layout may leave server.kernels out: bc-serve picks the kernel libraries for its cards."
+}
