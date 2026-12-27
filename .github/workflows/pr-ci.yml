@@ -40,6 +40,7 @@ jobs:
           layouts/radiance/**
           !layouts/radiance/**/*.md
           tools/bigcherry/release/layout_check.py
+          tools/bigcherry/release/layout_tests.py
           .github/workflows/layout-check.yml
           PATTERNS
       - id: fork
@@ -172,8 +173,8 @@ jobs:
           !engines/radiance/**/docs/**
           !engines/radiance/tests/**
           !engines/radiance/model_constant_guard.toml
-          layouts/radiance/**
-          !layouts/radiance/**/*.md
+          # layouts/radiance is not here (RSC52): a layout change runs the layout check. Only graphs.json, below, is read
+          # against built kernel libraries.
           tools/bigcherry/campaign/**
           tools/bigcherry/bin/bc-ccache
           tools/bigcherry/core/**

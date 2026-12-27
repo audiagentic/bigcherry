@@ -386,7 +386,7 @@ reason = "file name of the checked-in example manifest fixture (docs/design/serv
 path = "engines/radiance/components/serving/manifest_writer.cpp"
 match = 'flashnext launcher'
 category = "E"
-reason = "provenance text of the interim literals; it is part of the manifest bytes whose hashes golden/layout_manifests.txt pins, so it is reworded with the next manifest revision"
+reason = "provenance text of the interim literals; it is part of the manifest bytes, so it is reworded with the next manifest revision"
 
 [[name_allow]]
 path = "tools/bigcherry/patch/campaign/benchmark.py"

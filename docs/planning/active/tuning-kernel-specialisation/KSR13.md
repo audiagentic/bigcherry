@@ -25,16 +25,93 @@ Found on main a6980fad1, card-free:
 
 ## Steps
 
-1. - [ ] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
-2. - [ ] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
+1. - [x] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
+2. - [x] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
 3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
 Not part of this item: peer-to-peer rows (a new item, when a host reports peer access; nothing unreachable ships). New exchange kernels are written here and nowhere else, under the item that asks for them.
 
-### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+### Detail of the open steps (28 December)
 
-Step 2 is #3922, in review. All eleven descriptors and registry cuts matched on both architectures. The device comparison matched 973 functions per provider. CPU fused metadata covered 24 cases. No new model declarations or GPU byte results were collected. The eight-rank row still supplies the 8,193 boundary.
+Step 2 is on main (#3922): `libexchange` (R9700) and `libexchange_gfx11` (XTX), eleven rows, put first in the kernel list by the serving component. Step 1 is answered by it. Step 3 is two pull requests and needs no new kernel.
 
-In step 3 move the kernel portions of rad0017, rad0021, rad0024, rad0032 and rad0033 together with the optional coded source. Retain engine slot, synchronization and retirement. Validate identical rank agreement before init, including mixed builds. Remove the eight-rank row on both architectures together only after comparing all cuts, instance order and cache keys on either side of 8,192, 524,288 and 268,435,456. Inventory upstream host twins before deleting temporary shadow entries. Test the smallest affected mixed group only if code or declarations change. Keep peer access deferred and new performance work under GLM16.
+#### What the five patches change today
+
+| Patch | Belongs to the exchange library | Stays in the engine |
+|---|---|---|
+| rad0017 shared rendezvous | the hooks in rad_ar_entry.h, bc_ar_share.h, the switch in r4d_ar_entry.hip, the clean-up in r4d_ar_oneshot_2rank_exact.hip | bc_shared_slot.*, its retirement in engine.cpp, the queue priority in ctx.cpp, the log line in engine_bringup.cpp |
+| rad0021 link weights at three ranks | all | nothing |
+| rad0024 decode hand-over | all | nothing |
+| rad0032 pieces and duplex | all | nothing |
+| rad0033 write once, coded form | all, with coded3.h and coded3.inc | nothing |
+
+In total about 460 changed lines in seven upstream files. 90 of them (r4d_rows.cpp) are tuning tables and readers that the
+library already has as ar_tunables.h and config.cpp, so they simply go. libexchange builds from the patched libr4d tree
+today; that is the only reason libr4d must be patched.
+
+#### PR 1: the library makes its own exchange source (M)
+
+`kernel-shared/exchange` gets rule files in the format that packed/*.rw already uses, applied at configure time to
+upstream's unpatched files:
+
+```
+entry.rw      rad_ar_entry.h                  rad0017 hooks, rad0021, rad0024, rad0032, rad0033
+twoshot.rw    r4d_ar_twoshot_Nrank_exact.hip  rad0032, rad0033
+oneshot2.rw   r4d_ar_oneshot_2rank_exact.hip  rad0017 clean-up
+share.h, coded3.h, coded3.inc                 moved, unchanged
+exchange.h    the declarations that the patches add to r4d.h and r4d_args.h
+```
+
+- Rules, not a copy: a copy would be 4,500 lines of upstream text that no upstream fix reaches. This replaces the item's
+  earlier "it becomes our own file". A rule whose text is not found exactly as often as stated stops the build.
+- The rules replace the `RAD_AR_BC_SHARED` switch: this source serves only our two libraries.
+- The generated rad_ar_entry.h must be found before upstream's. r4d_ar_entry.hip includes it by name, so the generated
+  folder comes first in the include path. Check in the dependency file that no unit read upstream's.
+- The four kernel patches go to the archive. rad0017 keeps its engine part and loses its libr4d and kernelcommon files.
+- libr4d is then upstream's text in every exchange file.
+
+**Rendezvous key.** `libr4d.ar.rendezvous/v2/group=N` becomes `exchange/v3/group=N` in share.h and in the engine's log
+line: one constant in bc_shared_slot.h, used by both. A library from an older build then cannot meet a new one by accident.
+
+**A list without the exchange library.** Under bc-serve this is refused before the engine starts: "kernel list lacks
+topology plugin libexchange" (serving.cpp). Keep that rule in KSR05's step 2. The engine's own check
+(bc_rank_collectives_agree) compares kernel names only and runs after the libraries have met, so it cannot see this case: the
+names are equal. A hand-made stock start with an incomplete list therefore ends at the 60-second limit with an error. That
+is enough. No new engine check; state it in the libexchange README.
+
+**Who else reads the patched files:** libr3d-exp names bc_ar_share.h as patch-provided; correct or drop that line. The
+shared build rules sort `r4d_ar_*` units; GLM11 A1 and A2 touch the same files, so this PR starts after both have merged.
+
+**Proof, in this order**
+1. Before any build: apply the rules to upstream's files and compare with the patched files of main, after removing the
+   `RAD_AR_BC_SHARED` lines. Any other difference is an error in a rule.
+2. All device functions of both exchange libraries identical by name (kernel_code_compare.py).
+3. libr4d's device code: only the three-rank two-shot and coded functions differ from main's.
+4. Rows, tuning tables, bands and chain answers unchanged (test_collective_rows_in_libexchange.py). Its tuning-table test
+   compares with "upstream's table plus our axes" instead of the patched table.
+5. The card-free rendezvous test with the two libraries. The two patch tests (vtp31, vtp36) read the generated files.
+6. One start of qwen27b-tp3-long-q8: known answer, one prompt above 8,193 elements, and the log line naming both libraries
+   under the new key. No timing: the device code is the same.
+
+**Also in the PR:** recipes, patch list and generated feature page, libexchange README. The patch figures stay with the
+archived patches.
+
+#### PR 2: the eight-rank row (S)
+
+It exists only so that both cards cut message sizes at 8,192. The untouched libr4d and libr3d both have an eight-rank host
+row of their own, so the cut may stay without ours. Remove it from both libraries at once and compare the declared graphs
+of the multi-card production layouts and of the two-card test layouts:
+
+- Same graphs: remove it, done, no card.
+- Different: every rank must change alike. Then one start of one three-card layout. If the ranks differ, the row stays and
+  its reason goes into the table's comment.
+
+Then the `shadows.toml` lines: `libexchange` stays `kept-list-order`. The reason for `libexchange_gfx11` is now a fixed one,
+not "unmeasured": libr3d's own rows use another protocol and cannot meet an R9700 rank.
+
+#### Closing
+
+Acceptance is met after PR 2, and the item closes. Peer-to-peer rows are not in it: this host has none, and a new item is
+written when a host reports it. New exchange kernels (the wide 16/8 form) belong to GLM16 and are written in this library.
 
 ## Detailed Solution & Technical Design
 
