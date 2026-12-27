@@ -4,7 +4,7 @@ qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache roundi
 
 ![qwen27b-tp3-long-q8-bf16: which GPU does what, and what lives in host memory](../images/qwen27b-tp3-long-q8-bf16.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · tensor-parallel rank 2 of 3; Its share of every layer (tp-ownership): KV heads 2, feed-forward rows 4,096, delta-net key/value heads 4/12; KV cache in VRAM: bf16, for its 2 KV heads; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; Link-weighted two-shot all-reduce (tune-pin: ts_pieces 4, ts_once, ts_duplex); Pipelined prefill on, from 256 rows; Prefill governor: budget 1.5 x the largest request; prompts up to 16,384 tokens never held; Host KV tier off (host-kv-mib 0); Checkpoint slots in pinned host memory, with the drafter's window; Host expert pool 0 MiB: dense model, no experts; ngram-placement disk; a dense model has no n-gram table. No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
+Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 3; Its share of every layer (tp-ownership): KV heads 1, feed-forward rows 6,656, delta-net key/value heads 6/18; KV cache in VRAM: bf16, for its 1 KV head; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): Engine · tensor-parallel rank 2 of 3; Its share of every layer (tp-ownership): KV heads 2, feed-forward rows 4,096, delta-net key/value heads 4/12; KV cache in VRAM: bf16, for its 2 KV heads; Own VRAM split: its weights, then a KV pool from the free memory (rad0029); DFlash drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; Link-weighted two-shot all-reduce (tune-pin: ts_pieces 4, ts_once, ts_duplex); Pipelined prefill on, from 256 rows; Prefill governor: budget 1.5 x the largest request; prompts up to 16,384 tokens never held; Host KV tier sized by bc-serve (host-kv-mib auto); Checkpoint slots in pinned host memory, with the drafter's window; Host expert pool 0 MiB: dense model, no experts; ngram-placement disk; a dense model has no n-gram table. No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
@@ -14,7 +14,7 @@ The three cards form one tensor-parallel world: every layer runs on all three at
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
-This is a variant of [qwen27b-tp3-long-q8](qwen27b-tp3-long-q8.md); it differs in `models.qwen27b.num-speculative-tokens`, `models.qwen27b.draft-short-from`, `models.qwen27b.kv-cache-dtype`, `models.qwen27b.kv-cache-method`, `models.qwen27b.prefix-cache-early-publish`, `x-bigcherry.memory.host-kv-mib`.
+This is a variant of [qwen27b-tp3-long-q8](qwen27b-tp3-long-q8.md); it differs in `models.qwen27b.num-speculative-tokens`, `models.qwen27b.draft-short-from`, `models.qwen27b.kv-cache-dtype`, `models.qwen27b.kv-cache-method`, `models.qwen27b.prefix-cache-early-publish`.
 
 ## Settings
 
@@ -36,6 +36,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `ngram-placement` | `disk` |
 | `num-speculative-tokens` | `3` |
+| `draft-hybrid` | `off` |
 | `checkpoint-draft-window` | `true` |
 | `prefix-resume` | `nearest` |
 | `rope-scaling` | `yarn:4` |
@@ -46,10 +47,10 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `prefill-interleave` | `2` |
 | `tp-ownership` | `kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
-| `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib 0` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152` |
 | `x-bigcherry.variant-of` | `qwen27b-tp3-long-q8` |
-| `x-bigcherry.differs` | `models.qwen27b.num-speculative-tokens, models.qwen27b.draft-short-from, models.qwen27b.kv-cache-dtype, models.qwen27b.kv-cache-method, models.qwen27b.prefix-cache-early-publish, x-bigcherry.memory.host-kv-mib` |
+| `x-bigcherry.differs` | `models.qwen27b.num-speculative-tokens, models.qwen27b.draft-short-from, models.qwen27b.kv-cache-dtype, models.qwen27b.kv-cache-method, models.qwen27b.prefix-cache-early-publish` |
+| `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib auto` |
 
 ## Stock and BigCherry parts
 
@@ -65,11 +66,12 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Pipelined prefill on three ranks and on an int8 trunk, from 256 rows (`pipelined-prefill`) | BigCherry addition | [rad0020](../../../../../../engines/radiance/patches/rad0020_vtp14_tp3_pipelined_prefill/SUMMARY.md), [rad0025](../../../../../../engines/radiance/patches/rad0025_multiseq_pipelined_prefill/SUMMARY.md), [rad0026](../../../../../../engines/radiance/patches/rad0026_mixed_pipelined_prefill/SUMMARY.md), [rad0027](../../../../../../engines/radiance/patches/rad0027_mixed_one_pipelined_prefill/SUMMARY.md), [rad0030](../../../../../../engines/radiance/patches/rad0030_int8_pipelined_prefill/SUMMARY.md), [Prompt processing](../../FEATURES.md#prompt-processing) |
 | Link-weighted three-rank two-shot all-reduce (`x-bigcherry.tuning.tune-pin`) | BigCherry addition | [rad0021](../../../../../../engines/radiance/patches/rad0021_vtp14_weighted_twoshot_3rank/SUMMARY.md), [rad0024](../../../../../../engines/radiance/patches/rad0024_ts3_decode/SUMMARY.md), [rad0032](../../../../../../engines/radiance/patches/rad0032_ts3_duplex/SUMMARY.md), [rad0033](../../../../../../engines/radiance/patches/rad0033_ts3_once/SUMMARY.md) |
 | Prefill governor (`prefill-governor`) | BigCherry addition | [rad0036](../../../../../../engines/radiance/patches/rad0036_prefill_governor/SUMMARY.md), [Concurrent requests](../../FEATURES.md#concurrent-requests) |
+| Host KV tier size derived by bc-serve (`host-kv-mib: auto`, 1.5 x the VRAM KV) | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [Automatic host KV tier](../../../../../../layouts/radiance/README.md#automatic-host-kv-tier) |
 | Host pool or KV tier authored in `x-bigcherry.memory` | BigCherry addition | [config schema](../../../../../../layouts/radiance/README.md) |
 | Upstream kernel libraries used unchanged: `libr4d`, `libgeneric_gfx11`, `libgeneric`, `libr3d`, `libref` (`libgeneric_gfx11` is `libgeneric` built unchanged for gfx1100) | Stock | [libr3d](../../../../../../engines/radiance/components/libr3d/README.md), [libgeneric-gfx11](../../../../../../engines/radiance/components/libgeneric-gfx11/README.md) |
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | Checkpoint slots, with the drafter's window (`checkpoint-draft-window`) | Stock | native Radiance option |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | KV cache format `bf16` | Stock | native Radiance option |
 | All-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
 

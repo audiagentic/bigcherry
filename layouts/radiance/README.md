@@ -10,7 +10,7 @@
 
 `bc-serve` reads the folders it is given: set `BIGCHERRY_CONFIGS` to `production` and `test`, or pass `--configs`.
 
-A serving config is **one native Radiance YAML file**, `layouts/radiance/test/NAME.yaml`; the file name is the config name
+A serving config is **one native Radiance YAML file**, `production/NAME.yaml` or `test/NAME.yaml`; the file name is the config name
 (`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
 [radiance-native-config-x-bigcherry.md](../../docs/design/radiance-native-config-x-bigcherry.md).
 
@@ -27,7 +27,7 @@ cards: [0, 1, 2]                    # Radiance: rank visibility order (a managed
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr3d-bc,libr4d,libref
+  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   qwen27b:                          # exactly one model
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
@@ -75,7 +75,7 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
   with both numbers; below a derived length the length drops to it.
 - Shipped configs leave `max-model-len` out and allow 8 sessions. The number of sessions never limits one session:
   sessions share the cache. Where experts and cache share a card, `kv-cache-tokens` holds the cache at one session of the
-  model's maximum and the experts get the rest. Dense layouts state none, nor does `nemochonk-tp3-xtx` (its experts stay resident beside the larger cache) or `flashnext-4gpu-bf16i8`,
+  model's maximum and the experts get the rest. Dense layouts (the 27B and Glimmer) state none, nor does `nemochonk-tp3-xtx` (its experts stay resident beside the larger cache) or `flashnext-4gpu-bf16i8`,
   where a full-length cache does not fit: there the cache's size is the session limit.
 - With no `kv-cache-tokens`, `kv-cache-priority` says who gets the card on a routed model. `experts-first` (the
   default) keeps every expert on its card and the cache takes the rest, also when the ranks hold different counts

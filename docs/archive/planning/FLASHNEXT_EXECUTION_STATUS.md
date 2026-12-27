@@ -1,6 +1,6 @@
 # Flash-Next four-GPU plan reconciliation — 2026-11-10
 
-**Historical snapshot — 2026-12-18:** This document records earlier execution status, not the current work queue. Consult current active plan items, including [RUM53](../../planning/completed/patching-radiance-upstream/RUM53.md) and [RUM52](../../planning/active/patching-radiance-upstream/RUM52.md), and their acceptance gates. Historical results below are retained for provenance.
+**Historical snapshot — 2026-12-18:** This document records earlier execution status, not the current work queue. Consult current active plan items, including [RUM53](../../planning/completed/patching-radiance-upstream/RUM53.md) and [RUM52](../../planning/completed/patching-radiance-upstream/RUM52.md), and their acceptance gates. Historical results below are retained for provenance.
 
 Host: two gfx1100 RX 7900 XTX head helpers, gfx1201 R9700 engine and gfx1030 RX 6900 XT tail. This is a docs-only investigation: no GPU, no lease, no new benchmark. Scope evidence: plan item Validation/Acceptance/Notes, merged git history, layouts and calibration records, release ledger, and actual results under ${BC_WORK_ROOT}/runs. Use the linked plan items as the action queue, not the obsolete standing to-do list.
 
@@ -117,7 +117,7 @@ Sources: docs/planning/active/patching-radiance-rdna3/RAD23.md and RAD46.md; doc
 | ID | Title | File state | Evidence verdict | Evidence path and finding | Exact next action |
 | --- | --- | --- | --- | --- | --- |
 | [RAD23](../../planning/completed/patching-radiance-rdna3/RAD23.md) | moe-remote: helper count and topology as runtime values (no fixed 2), selectable combine methods | pending | partly; progress-stale | RAD23 tail topology/KLD/bench; layouts.toml; no auto/GPU-combine proof | Split delivered N-helper/CPU combine from still-open selectable auto/GPU modes |
-| [RAD08](../../planning/active/patching-radiance-rdna3/RAD08.md) | Native numerical quality and reference sensitivity | pending | partly | [RAD39](../../planning/completed/patching-radiance-rdna3/RAD39.md) superseded; native JSON delivered, role joins and sensitivity open | Preserve fixed verdicts including RHP22 FAIL; qualify shared methodology |
+| [RAD08](../../planning/completed/patching-radiance-rdna3/RAD08.md) | Native numerical quality and reference sensitivity | pending | partly | [RAD39](../../planning/completed/patching-radiance-rdna3/RAD39.md) superseded; native JSON delivered, role joins and sensitivity open | Preserve fixed verdicts including RHP22 FAIL; qualify shared methodology |
 | [RAD46](../../planning/completed/patching-radiance-rdna3/RAD46.md) | RDNA2 tail helper degrades Flash-Next tail quality: KLD p99.9 +1.17 over the two-XTX helpers on 2.3% of routes | pending | partly; progress-stale | RAD46 tail p99.9 v1.16 pass, v1.17 4G/14G fail | Investigate numerical outliers and disposition current-build tail gate |
 | [RAD49](../../planning/completed/patching-radiance-rdna3/RAD49.md) | flashnext-tp2xtx: dense/attention TP2 on the XTX pair, R9700 + RX 6900 XT hold the experts (Strata-informed) | superseded | historical measured no-go; context caveat | #770/#771/#777/#794/#797 TP and fused helper slices; original raw paths not located | ENG01/RAD43/VTP37/RAD23/RHP09/VTP55 own residuals; no default change |
 

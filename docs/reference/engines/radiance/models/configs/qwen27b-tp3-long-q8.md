@@ -34,6 +34,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `ngram-placement` | `disk` |
 | `num-speculative-tokens` | `7` |
+| `draft-hybrid` | `off` |
 | `draft-short-from` | `2` |
 | `checkpoint-draft-window` | `true` |
 | `kv-cache-method` | `overlap` |
@@ -47,9 +48,9 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `prefill-interleave` | `2` |
 | `tp-ownership` | `kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
-| `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib auto` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152` |
 | `x-bigcherry.recommended` | `true` |
+| `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib auto` |
 
 ## Stock and BigCherry parts
 
@@ -74,14 +75,14 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Upstream kernel libraries used unchanged: `libr4d`, `libgeneric_gfx11`, `libgeneric`, `libr3d`, `libref` (`libgeneric_gfx11` is `libgeneric` built unchanged for gfx1100) | Stock | [libr3d](../../../../../../engines/radiance/components/libr3d/README.md), [libgeneric-gfx11](../../../../../../engines/radiance/components/libgeneric-gfx11/README.md) |
 | Speculative drafter in the container and its depth options | Stock | native Radiance option |
 | Checkpoint slots, with the drafter's window (`checkpoint-draft-window`) | Stock | native Radiance option |
-| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`, `mixed-step-target-ms`) | Stock | native Radiance option |
+| Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | All-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Performance
 
-Not measured on the current release.
+Release gate (Gate E) on bc-radiance 2130.5.0 at stock power: decode 207.4 tok/s for one 128-token completion, prefill 2,645 tok/s for a prompt of about 1,000 tokens, 154.1 and 564.4 tok/s on ordinary text with one and eight clients, 257.6 and 772.6 on repetitive text, and 2.77 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
 
 Earlier records (older releases or other settings; not current-release results): [draft depth 7 against 3, 2060.8.2](../../../../../evidence/2026-12-09-eng18-switch/README.md); [prefill governor](../../../../../evidence/2026-11-16-vtp42-prefill-governor/README.md); [drafter window in checkpoints, 2030.12.0](../../../../../evidence/2026-11-29-rsc21-draft-window-long/README.md).
 

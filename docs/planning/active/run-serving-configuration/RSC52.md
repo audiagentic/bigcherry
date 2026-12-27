@@ -1,6 +1,6 @@
 ---
 id: RSC52
-order: 1
+order: 4
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-23T22:59:13.567095+00:00'
@@ -42,6 +42,10 @@ One PR each. Owners are proposals.
 6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead. It is also the first release whose bundle is copied to the public fork.
 
 Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+Steps 1 and 2 are done. Gate E at this base still assigns BUNDLE_CONFIGS from releases/TAG/configs and index.toml still describes packed=false. Keep #3917 and #3913 pending until merged and check their actual heads. Separate the two directions of compatibility. A layout-only edit must resolve against the current published engine. A new release must resolve the production set from the external tree and include the selected layout content in Gate E reuse identity even though layouts are excluded from the engine payload key. Test with one changed layout and unchanged engine, then reverse the change. An explicit path must win. New archives must omit embedded layouts, rollback to older archives must remain readable. Check dashboard #93 and the rebuilt image separately with the image owner. Require offline start from the last good layout, rejection of a too-new layout and preservation of the old selection after a failed update. Do not perform a release just to validate this. Record steps 3 and 6 only with external evidence. Update the release procedure, Gate E instructions, layouts README and index comment, and the image installation note.
 
 ## Detailed Solution & Technical Design
 

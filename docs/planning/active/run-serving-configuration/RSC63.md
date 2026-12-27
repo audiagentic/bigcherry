@@ -1,6 +1,6 @@
 ---
 id: RSC63
-order: 0
+order: 2
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-26T22:36:39.956568+00:00'
@@ -33,6 +33,10 @@ Proven: the order of the stages, their times, one read at a time in the helpers.
 2. [x] Engine: the n-gram copy reads the container directly, as the weight load already does. One patch to `table_copy_fill`.
 3. [ ] One start line that gives the rate of each stage, so a slow start names its cause.
 4. [x] Card starts, below. Also report step 2 upstream if it wins; the owner approves and posts.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+r3_moe_worker.cpp already records MapWait with zero bytes and worker_bootstrap_timing.h aggregates overlapping layer counters. Report wall intervals at the engine stage boundaries. For table and weights use successful payload bytes / elapsed nanoseconds (decimal GB/s). Show helper wait and unattributed time as durations, never invent a rate for waiting or sum parallel helper times. Count a table hit separately from a copy. Suppress rates with no bytes or zero elapsed. One summary at successful startup. Test with synthetic clocks, cached and absent table, no helpers and overlapping workers. Verify on the next normal start only. Document fields and units in the serving start-log reference and update the RSC63 results. Upstream contact only on owner request.
 
 ## Results (27 December 2026)
 

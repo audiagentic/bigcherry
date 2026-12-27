@@ -1,6 +1,6 @@
 ---
 id: NCK27
-order: 0
+order: 8
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T20:18:45.761730+00:00'
@@ -48,6 +48,12 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 4. [ ] Card run: start, one long prompt, one image, 1 and 8 clients, against the same release without the change.
 
 bigcherry-4 implements B after A. bigcherry-3 reviews.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+Part B uses production nemochonk-tp3-xtx at 214/214/84, BF16 keys and INT8 values, host-pool-mib 8192, host-kv-mib auto and no fixed cache size. Treat the initial host pool as a measuring value. p1_producer.cpp currently derives residency from the common allocation. Pass each final rank's payload and guaranteed resident bytes from the actual split into the receipt. s8_rules.cpp may choose zero only on a complete matching proof, with no helpers and enough tokens for the request or one full session. Unknown, short or inconsistent ranks keep the existing pool. Apply exactly the same proof at manifest_writer.cpp's expert_floor check. Preserve host table allocations.
+
+At seal or live start a failed zero proof must cause one new measurement with the larger pool and a warning naming the rank and shortfall. Disable the zero choice for the rest of that launch. Exercise fresh and stored plans and bound the second failure. Include the 10.3 GiB common allocation versus 16.61 GiB floor fixture, a missing field and a short final rank. One production start should show the same cache capacity and full residency, zero expert transfers and actual pinned host memory, RAM KV and checkpoints. Compare against the same layout and report the measured saving. About 54 GiB was estimated on an older split. Update the model page, memory planning reference, plan receipt description and rad0011/rad0126 evidence.
 
 ## Detailed Solution & Technical Design
 
@@ -192,7 +198,7 @@ Part B: `engines/radiance/patches/rad0011_plan_memory/`, `engines/radiance/patch
 Without cards, as tables on the pure function. The numbers are the tests' input, never the engine's:
 
 - Recorded facts of `nemochonk-tp3-xtx`, no size stated: 1,241,756 tokens, all experts on all three ranks. The same with a host pool of 8,192, 18,336 and 0 MiB.
-- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](NCK23.md)).
+- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](../../completed/run-nemochonk-tp3/NCK23.md)).
 - Equal ranks: the pools of today's rad0144 tests, unchanged. One rank: the same.
 - One rank too small for all its experts and the least cache: no lending on any rank, one session.
 - `kv-first`: the pools of the engine without the rule, on equal and unequal ranks.

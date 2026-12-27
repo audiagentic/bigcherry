@@ -104,10 +104,10 @@ and runtime defaults in their existing owners.
 
 | Existing implementation | Controls | What to verify on a new model |
 |---|---|---|
-| [Glimmer](../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml) | `cards` in TP order, `ranks` by architecture, `tp-wire: exact`, `p2p: "off"`, `tp-ownership` | Match physical devices. `kvfirst` sets the first local KV head, so overlapping slices can copy KV. Verify each query maps to a resident head. Zero owners require explicit plugin support. |
+| [Glimmer](../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml) | `cards` in TP order, `ranks` by architecture, `tp-wire: exact`, `p2p: "off"`, `tp-ownership` | Match physical devices. `kvfirst` sets the first local KV head, so overlapping slices can copy KV. Verify each query maps to a resident head. Zero owners require explicit plugin support. |
 | [Qwen long](../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml) | Independent `lk`, `lv`, `ffn` counts, `kv-cache-dtype: bf16_i8`, host KV, checkpoint and draft scheduling | Check recurrent state and KV separately. Measure cold fill, prefix reuse, resume after eviction and concurrent decode during prefill. Verify the cache reader, writer and attention kernel agree on dtype. Keep RoPE settings model specific. |
 | [Flash-Next TP2](../../layouts/radiance/test/flashnext-tp2xtx-r9700.yaml) | `placement: expert_tiered`, `helpers`, `handoff.heat`, `prefix-resume` | Only engine ranks count towards TP. Supply a heat file for the exact model and measure routed bytes, hit rate and stalls. A populated helper stanza alone cannot add a missing architecture path. |
-| [Flash-Next four cards](../../layouts/radiance/test/flashnext-4gpu-bf16i8.yaml) | Helper head/tail placement and combine | Verify the helper supports the expert format, input width, activation and reduction. Compare helper off against the same engine ranks and workload. |
+| [Flash-Next four cards](../../layouts/radiance/production/flashnext-4gpu.yaml) | Helper head/tail placement and combine | Verify the helper supports the expert format, input width, activation and reduction. Compare helper off against the same engine ranks and workload. |
 | [BigCherry gfx1100 plugin](../../engines/radiance/components/libr3d-bc/) | `server.kernels`, per-architecture library, registration, shape and scratch callbacks | Inspect selected rows for decode, verify and prefill. Compare each new shape to libref. A successful link can still leave a reference fallback on the critical path. |
 
 For a new architecture, inspect its declaration, tensor slicing, cache groups, graph and dispatch
@@ -210,19 +210,20 @@ exit
    then add simultaneous sessions. Reserve room for generated tokens. Validate retrieval near
    the beginning, middle and end, cache resume and sustained generation. BF16 is the reference.
    Native FP8 missed the [quality gates](../evidence/2026-12-21-nck02-tp1-control/README.md).
-   Use the experimental mixed-cache path below for BF16 keys with INT8 values. Measure actual
+   Use the mixed cache below for BF16 keys with INT8 values. Measure actual
    savings including index and scale storage.
 5. Promote a winner only after restart, saturation and same-build quality checks. Retain the
    previous release and config. For rollback, stop the trial owner, verify released memory and
    restore the prior service under its lease. Use the [R9700 control](../../layouts/radiance/test/nemochonk-r9700.yaml)
    with its matched build for regression checks.
 
-## Sparse Nano mixed cache experiment
+## Sparse Nano mixed cache
 
-Build with `--experiment nck04-sparse-i8` and a new run ID. For initial quality tests,
+The patch is in serving-core and the production layout uses it. The steps below are those of the original trial, which
+built it with `--experiment nck04-sparse-i8`. For initial quality tests,
 make a copy of the BF16 trial and change only `kv-cache-dtype` to `bf16_i8`. This format
 requires a full 16-head query group on one R9700, with one KV head, a head width of 256
-and 16-token pages. TP1 and the two owned TP3 layouts are supported by the experimental
+and 16-token pages. TP1 and the two owned TP3 layouts are supported by the
 declaration. Check the selected rows for both decode and prefill.
 
 For historical reproduction at depth three, copy the [archived single-slot YAML](../evidence/2026-12-21-nck04-sparse-i8/nemochonk-r9700-1m-bf16i8.yaml.txt)

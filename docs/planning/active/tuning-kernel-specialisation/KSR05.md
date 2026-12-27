@@ -1,6 +1,6 @@
 ---
 id: KSR05
-order: 2
+order: 12
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T02:23:36.209259+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P0
+priority: P1
 ---
 
 # Kernel library layout: specialised rows per model, fallback to upstream, less of our own code
@@ -21,22 +21,22 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 ## Steps
 
-- [x] Slice 0: shadow gate. engines/radiance/reference/shadows.toml lists every row of ours that has the same name as an upstream row of its card; the components' built-plugin tests fail on an unlisted or stale entry (PR #3383). No shared row helper until it deletes more than it adds.
-- [x] Slice 1 (closed: the copies stay, see Notes): libr4d-bc's owned IQR copies against upstream 2.12's libr4d rows; delete each copy the rules below release. Only the Qwen4 IQ4R configs carry V4 weights, so their shapes decide. First ask what codex-rum64-212's 2.12 runs already compared.
-- [ ] Slice 2: libr3d-bc rows shadowing libr3d, MoE and int8 GEMM families (rad-kbench on one card).
-- [ ] Slice 3: the other shadows (the collectives moved to KSR13; HC read/write, GDN, gqa8-bs4 attention, prefetch); collectives need two or three cards.
-- [x] Slice 4 (from RUM58): the copied all-reduce headers were already gone before this plan reached them (#3244 replaced them with small hooks in upstream's header). On 2.12 upstream wakes the peers of a failed rank itself; the about 30 lines of hooks that overlaps stay (they also fail a refused shared slot at once).
-- [x] Slice 4 acceptance (from RUM58): the mixed XTX and R9700 group (qwen27b-tp3-q8) declares and serves on one short start of the 2.12 build. A failed rank waking its peers is covered by the CPU allocation test. Started on the final 2.12 build, 2026-12-22: the mixed group declared and served (receipt libr3d-bc.so, libr4d.so).
-- [x] Specialisation (from KSR04) (left this item 2026-12-27, see "What closes"): after the deletion slices, one measured candidate per target model (Qwen4, Qwen3.8 27B, Flash-Next, Muse Glimmer, NemoChonk): replay a recorded same-pin workload, profile the critical path, try an existing upstream fusion first, then an isolated row, then an end-to-end A/B; stop where no repeatable gain shows. A measured win is what brings in a model library.
-- [ ] Rows no shipped or candidate config can reach are deleted: derive use card-free if the planner can list rows without a card, else from /graph exports of starts done anyway (Gate E covers four layouts). No starts for coverage.
-- [ ] From RUM32: qualify the rows that are built but unselected or delete them (FP8 rotated activation row, Hadamard FP8, IQ8R wide row); route the gfx1201 helper to libr4d-bc; qualify mixed-card all_reduce ranks before replacing old collectives.
-- [x] (Left this item 2026-12-27, see "What closes") From RUM32 (upstream seams, ex RUM42): propose the hooks that let libr3d-bc drop rewrite residue: MoE activation allocation extent, attention instantiation option bits, libr4d's untuned defaults in a header (deletes r4d_cfg.cpp), engine-neutral names for the r3_ helpers, the E4M3 W4 MoE form.
-- [ ] From RUM55 (patches under libr4d/, libgeneric/, kernelcommon/; baseline 18 at v2.10.1): C1 rad0110, C2 rad0107+rad0108, C3 rad0012, C4 rad0046, C5 collectives rad0032/rad0033/rad0024, C6 the B16 and E4M3 rows of rad0049/0051/0052 and the archive decision on rad0053/rad0054. Each cluster updates recipes, unit-sharing.toml and the catalogue in the same PR; count the patches again at close.
+Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
-- [ ] Lists per card type in archs.yaml in place of a list in every layout (order step 3 below).
-- [ ] Owner 2026-12-23 (the order is replaced by "End state and order" below), rules in docs/reference/engines/radiance/KERNEL_LIBRARIES.md apply to every slice. Order: card split (libr4d-bc gfx1201 only, libr3d-bc gfx1100) -> GLM11 (no shims or facades) -> libr3moe one library per card -> KSR06 boundaries -> the shadow, deletion and patch slices above -> specialisation last.
+- [ ] **1. Family folders in libr3d-bc.** dense is on main (#3918); residual is in review (#3921); then attention, kv, vision and moe. One pull request each, unchanged kernels. codex-nck13.
+- [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
+- [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
+- [ ] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
+- [ ] **5. From KSR06**: the W4 launch header and the row contract move from libr2d-bc to kernel-shared, and the exported helper settings function goes. After KSR08 PR 4.
+- [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
-- [ ] From RCS27 (superseded 2026-12-23): kernel rows of ours that a shipped config selects and that no family in tools/lab/radiance/unit_families.toml checks by name. Owner codex-nck13. Go through them only after the shadow and deletion slices, because a deleted row needs no check. For each: name the existing check that compares it with an independent reference (a selftest case, a built-plugin test, rad-kbench against libref, or a byte comparison in docs/evidence); where there is none, add the smallest one or record that none is possible. Starting groups on the RX 7900 XTX: head-128 and page-4 int8 attention, head-256 and head-128 bf16-KV attention, the window rows, the fused quantisers for group 128 and fp8, GDN conv update, hc read and write, the gfx1100 IQR rows, MoE gather and GEMM, the router, the NemoChonk rows, and the host all-reduce rows (two or three cards). The list comes from names only, so a row may already be covered under its upstream name.
+From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
+
+### Detail of the open steps (27 December, checked against the code by codex-nck13)
+
+For each family, compare the same composed pin and SDK with equal relative source and build paths. RadAddPlugin.cmake hashes a relative path into -cuid. Compare all HIP commands after replacing only the arm root. Compare all built RadKernelInfo fields by index including optional hook presence, concurrency, chain and collective answers, the exported symbols and kernel_code_compare.py. Require zero changes, additions and removals for a pure move, and both built component suites without skips. Carry source, boundary and registration tests into the family folder. Never start a model on identical code and declarations. Dense #3918 passed with 8,519 functions, 89 rows, 49 HIP commands and 14 exports. The baseline passed all 207 tests and the candidate all 208.
+
+For the per-card library lists prove the resolved order and helper visibility against the current lists before deleting layout keys. Reconcile shadows.toml at each merge. At f92b8fe8c there are 27 unmeasured rows including 11 ar_ rows owned by KSR13. Compare each of the other 16 against the row the real fallback order selects, including libgeneric_gfx11. Do not remove a faster or uniquely accurate row. Preserve the tracked W4 header and row-contract crossings until assigned. For each library patch record the source, upstream equivalent, action and proof. Update KERNEL_LIBRARIES.md, REMOVED_KERNELS.md where a row actually leaves, component README, shadow evidence and the boundary guard.
 
 ## Detailed Solution & Technical Design
 
@@ -76,24 +76,32 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
 | GLM11 | Several units native | Nine shim headers still in use |
 
-**Order across the plans** (owner, 27 December 2026: library work before the speed plans)
+**Order across the plans** (owner, 27 December 2026: management, deployment and clean-up before speed; the least work first)
 
-| Order | Item | What is left |
-|---|---|---|
-| 1 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases |
-| 2 | KSR05 | this item: lists per card, shadow rows, family folders |
-| 3 | [KSR08](KSR08.md) | PR 4, the settings type |
-| 4 | [KSR13](KSR13.md) | the exchange library |
-| 5 | [RUM74](../patching-radiance-upstream/RUM74.md) | steps 5 to 7, shorter cache patches |
-| 6 | [RUM75](../patching-radiance-upstream/RUM75.md) | two PRs, after KSR08 PR 4 and not beside KSR13 step 2 |
-| 7 | [GLM11](../run-glimmer-tp3/GLM11.md) | native code for the units still built through the shim |
+| Order | Item | What is left | Effort |
+|---:|---|---|---|
+| 1 | [KSR08](KSR08.md) | PR 4, the settings type | S |
+| 2 | [RSC63](../run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
+| 3 | [RSC59](../run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
+| 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
+| 5 | [RSC64](../run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
+| 6 | [RSC55](../run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
+| 7 | [RUM75](../patching-radiance-upstream/RUM75.md) | two pull requests, after KSR08 PR 4, not beside KSR13 step 2 | S |
+| 8 | [NCK27](../run-nemochonk-tp3/NCK27.md) | host memory pinned for nothing | M |
+| 9 | [RUM70](../patching-radiance-upstream/RUM70.md) | early warning and the service, GitHub only | M |
+| 10 | [RUM74](../patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
+| 11 | [RSC38](../run-serving-configuration/RSC38.md) | several models behind one port | M |
+| 12 | KSR05 | this item | L |
+| 13 | [KSR13](KSR13.md) | the exchange library, under way | L |
+| 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
+| 15 | [RUM72](../patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
-The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side. After these seven come the speed plans: RSC48 and RSC56, then NCK23, NCK26, ENG23, GLM16 and RUM77. A speed pull request that is already open is finished; no new one starts before. A measurement that rides on a start needed anyway may still be read.
+The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side, and work that has begun goes on. Deferred as speed work until these are done: RSC48, RSC56, NCK23, ENG23 and GLM16. No new speed pull request starts before.
 
 **Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../completed/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
@@ -261,6 +269,8 @@ Lead's decision: the copies stay; only the R9700 NLL interval excludes zero in e
 Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.cpp) launches 4 of libr4d's 10 packed bf16_i8 rows on gfx1201. The other 6 return rc=-12 for every case, on main as well: attn_prefill/decode_h256_gqa12_b16i8, attn_decode_gq/ghq_h256_gqa12_b16i8 and attn_decode_gq/ghq_h256_gqa6_bs4_b16i8. Three of the gqa12 rows are the ones flashnext-4gpu-bf16i8 selects. Find what those launches need, make the harness pass it, and count a non-zero rc as a failure instead of hashing the empty output. For the fp8 KV retirement (#3477) the compiled kernels were compared instead: no surviving libr4d kernel changed and the 51 remaining h256 gqa12 attention kernels are byte-identical to main; the serving start, KV capacity and a short greedy reply match.
 
 2026-12-23 (AEDT) RCS27 folded in, lead's decision: one step and one acceptance line. What was not taken over, and why, is in RCS27's last note.
+
+2026-12-27, KSR06 and KSR07 merged in; steps reduced to six.
 
 ## Change Log
 
