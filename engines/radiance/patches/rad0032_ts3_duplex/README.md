@@ -32,7 +32,7 @@ With every axis at its default the launch is the one rad0021 and rad0024 make.
 
 ## Outcome
 
-Untested (not promoted). VTP36, w8a8 and MXFP4 Qwen3.8-27B on XTX + XTX + R9700, with rad0033's `ts_once`, as
+Validated in the serving recipe. VTP36, w8a8 and MXFP4 Qwen3.8-27B on XTX + XTX + R9700, with rad0033's `ts_once`, as
 `all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` against the layouts' 4 x 256 pin:
 
 | | w8a8 | MXFP4 |

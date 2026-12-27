@@ -59,7 +59,7 @@ int bc_fused_quant_row_count();
 const RadKernelInfo* bc_fused_quant_row_at(int);
 int bc_fused_quant_owns(const RadKernelInfo*);
 int bc_fused_quant_chain(const RadKernelInfo*);
-// dense/dense_gdn_rows.cpp: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows, qsa_score and prefetch (RCS29 S09).
+// dense/dense_gdn_rows.cpp: libr4d's dense bf16 / w2a8 GEMM rows, gdn rows and prefetch (RCS29 S09).
 int bc_dense_gdn_row_count();
 const RadKernelInfo* bc_dense_gdn_row_at(int);
 int bc_dense_gdn_owns(const RadKernelInfo*);
@@ -101,7 +101,7 @@ constexpr int kOwnRows = grouped_quant_and_gdp::count;
 constexpr int kOwnRows = 0;
 #endif
 extern "C" int rad_kernel_count(void);
-// The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / qsa_score / prefetch rows, then the gated-residual rows.
+// The rows moved from libr4d, after the own row (and the grouped rows, where built): the int8 GEMM rows, then the routed-experts IQR rows, then the int8 routed-experts rows, then the paged-prefill attention rows, then the attention decode rows, then the Flash-Next gqa-12 attention rows, then the vision attention and int8 quantiser rows, then the KV-store rows, then the bf16 routed-experts rows, then the fused quantiser rows, then the dense GEMM / gdn / prefetch rows, then the gated-residual rows.
 const RadKernelInfo* moved_row_at(int j) {
     // The last three tables are the helper's rows, the S13 audit's rows and the DeepSeek rows: everything before them is the chain below.
     const int before = rad_kernel_count() - kOwnRows - bc_moe_helper_row_count() - bc_wfmt_row_count() - bc_w4_gemv_row_count() - bc_iqr_row_count() - bc_packed_row_count();

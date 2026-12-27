@@ -26,13 +26,35 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 - [x] **1. Family folders in libr3d-bc.** Dense (#3918), residual (#3921), attention (#3924), KV and vision (#3933), and MoE after the shared helper settings (#3937) each have a build unit in the same plugin.
 - [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
-- [ ] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
+- [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
 - [ ] **5. From KSR06**
   - [x] Move the W4 launch and row contract into kernel-shared (#3943).
   - [ ] Replace the exported helper settings interface after reviewing every reader and proving the replacement on the selected rows.
 - [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
+
+### Step 4. Library edits on Radiance 2.13
+
+Enumerate the FilePatch paths in the serving-core recipe under kernelcommon, lib*, and spechub. Include the remaining diagnostic edit and the requested AQL edit separately. “Move” gives the destination of the kernel part only. Keep the edit until its replacement passes. The measurements come from existing package READMEs and promotion records. No drop is justified on this pin.
+
+| Patch | Decision | Source and upstream difference | Proof and removal condition |
+|---|---|---|---|
+| rad0017 | Move with KSR13 | kernelcommon/rad_ar_entry.h and libr4d/r4d_ar_entry.hip, bc_ar_share.h and two-rank exact entry. Upstream rendezvous is local to a DSO. | Keep engine slot ownership. Require mixed-library ranks to join one group and retire it on repeat. |
+| rad0021 | Move with KSR13 | libr4d/r4d_ar_twoshot_Nrank_exact.hip and entry declarations. Replaces equal shard allocation with link weights. | 4/4/1 cut recorded 4096-token TTFT from 2516 to 2241 ms. Preserve shard offsets and exact sums on tails. |
+| rad0024 | Move with KSR13 | kernelcommon/rad_ar_entry.h. Extends upstream's four-rank switch to three-rank decode. | Compare both sides of ts_min and its zero control. Require all ranks to choose the same protocol. |
+| rad0032 | Move with KSR13 | libr4d/r4d_rows.cpp, r4d_args.h, entry and two-shot sources. Adds pieces and duplex partitioning to the whole-message exchange. | Keep the measured tunables and compare exact results with uneven last pieces. |
+| rad0033 | Move with KSR13 | Same sources as rad0032. Replaces one reduced store per peer with a shared publication. | Compare once on/off and coded off, flag sequence and repeated generation reuse. Move the five exchange changes together. |
+| rad0044 | Keep in diagnostic recipe only | libgeneric/gen_router.hip, gen_plugin.h, gen_shapes.cpp and gen_rows.cpp. Upstream has no matching route replay. | VTP44 materialised-tree comparison and diagnostic compile. Exclude from serving. |
+| rad0056 | Keep | `libr4d/bc_b16_{decode,prefill}_impl.h` and bc_kv_rows.h are included by patched upstream libr4d units, which cannot include kernel-shared. Upstream lacks these mixed KV readers. | Keep architecture, runtime, shapes, stores and libref/ref_attn.cpp integration. Require both readers, scale and tail checks, row and device equality before redirecting includes. |
+| rad0107 | Keep | libr4d/r4d_gdn_recurrent_update_k128_v128_bf16_fp32state.hip. Fused variants use a uniform bound instead of the upstream vector bound. | 1256 to 892 vector spills in the recorded comparison. Recheck those variants on the next pin before removal. |
+| rad0112 | Keep | libr4d/r4d_gemm_i8a8.hip. gfx1201 low-tile waves and cached activation loads differ from upstream. | The 27B data includes a chain change. Isolate wave and load rules across gated and plain upstream and owned consumers before removal. |
+| rad0114 | Keep in core | core/device/aql.cpp. Upstream orders after any peer work. Both paths here keep that barrier on shared cards. | RUM66 real 11.55 to 11.14 ms per step. Check shared and exclusive cards in both submission paths. This is runtime ordering. |
+| rad0115 | Keep | libr4d/r4d_moe.hip. Down G2/G4 thresholds 200/480 instead of 24/120. | Both card libraries use it. The XTX promotion record (rad0115 evidence/promotion.json, ab) reports Qwen4 11.36/11.29 versus 11.51/11.45 ms without it. Require equivalent geometry or matched runs around both switches. |
+| rad0116 | Keep | libr4d/r4d_gemm_i8a8.hip. The paired kernel has no chain implementation. Upstream pairs eligible shapes even on chained calls. | Both card libraries use it. The XTX promotion record (rad0116 evidence/promotion.json, ab) reports Qwen4 real 221 versus 211 tok/s. Check chained issue and unchained pairing independently of rad0112. |
+| rad0119 | Keep | libgeneric/gen_rows.cpp. The generic library precedes libr3d in the XTX lists, masking the tuned scorer for up to eight heads. Step 2 must preserve selection until the XTX library supplies the row or the generic library follows libr3d. | 120K prompt 5514 versus 4205 tok/s. Require tuned device selection for every affected head count before restoring the generic constraint. |
+| rad0126 | Move the XTX dot dispatch with GLM11 | libr4d/r4d_moe_mxfp4.hip. Upstream lacks the local-row dot choice. | Keep expert count and architecture plumbing. Require recorded-route parity and unchanged scalar, pair and wide launch boundaries in the owned unit. |
+| rad0127 | Keep | libr4d/r4d_attn_mqa_sparse_h256.hip, r4d_rows.cpp and libref/ref_sdsa.cpp. Upstream lacks the matching sparse mixed-cache reader. | NCK25 checked 145 cases against the rounded control. Require device and reference parity with the same split. |
 
 ### Step 5a. Shared W4 launch and host contract
 
@@ -310,3 +332,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T16:14:50.828347+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-27T17:20:07.758394+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T17:25:33.835032+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T18:41:14.328595+00:00 (updated-by): Updated: section:steps
