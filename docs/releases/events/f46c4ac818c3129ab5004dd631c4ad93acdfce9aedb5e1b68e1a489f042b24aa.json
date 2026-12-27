@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_101219_routed-models-split-unevenly-a_3113",
+  "files": [
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.py",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "layouts/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "NCK27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experts-first sizes ranks with unequal experts or cache cost each on its own card and pages a common token count; new kv-cache-priority setting (experts-first default, kv-first).",
+  "timestamp-utc": "2026-12-27T10:12:19.457161Z",
+  "user-summary-candidate": "Routed models split unevenly across cards now keep every expert on its card when no cache size is stated; kv-cache-priority: kv-first gives the cache priority instead."
+}

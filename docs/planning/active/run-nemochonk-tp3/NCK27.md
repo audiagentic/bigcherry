@@ -33,12 +33,12 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 
 **A. An unstated cache: experts first by default, or KV first by setting (owner, 27 December). First, and on its own.** For every expert model. Design: "Part A" below.
 
-- [ ] A1. The rule of rad0144 for unequal ranks, with its tests. No cards. bigcherry-4. S to M.
-- [ ] A2. The setting `kv-cache-priority: experts-first | kv-first`, engine option and layout key, with its tests. No cards. bigcherry-4. S.
-- [ ] A3. Card starts: Validation, Part A. bigcherry-4.
+- [x] A1. The rule of rad0144 for unequal ranks, with its tests. No cards. bigcherry-4. S to M.
+- [x] A2. The setting `kv-cache-priority: experts-first | kv-first`, engine option and layout key, with its tests. No cards. bigcherry-4. S.
+- [x] A3. Card starts: Validation, Part A. bigcherry-4.
 - [x] A4. Remove `kv-cache-tokens` from `nemochonk-tp3-xtx`. Done with NCK25 (#3908), for the split 214/214/84 only.
 
-**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. The layout has this since #3908: with 214/214/84 and the 16/8 cache both starts, live and from the stored plan, held 2,665,024 tokens with every expert resident. Other splits, 164/164/184 among them, still need a stated size until part A lands.
+**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. The layout has this since #3908: with 214/214/84 and the 16/8 cache both starts, live and from the stored plan, held 2,665,024 tokens with every expert resident. Other splits need no stated size since part A.
 
 **B. The host memory pinned for nothing.** After A. The steps as before:
 
@@ -253,6 +253,10 @@ The first implementation is limited to proving full residency for all ranks of a
 2026-12-25. One remaining step: the PR of steps 1 to 3 with its card start, bigcherry-4. About 54 GiB of host memory is pinned for nothing in a shipped layout, so this is a defect and not a study.
 
 2026-12-27: a first version of the per-rank count (step 2) exists, not reviewed or merged: [diff](../../../evidence/2026-12-27-unmerged-branches/nck27-resident-experts.diff).
+
+2026-12-27: part A done on the cards, [record](../../../evidence/2026-12-27-nck27/README.md). Part B is open.
+
+Open point for part B: on 164/164/184 the start report prints `prefill staging 1.15 GiB` although no ring exists. Fix that line with part B.
 
 ## Change Log
 
