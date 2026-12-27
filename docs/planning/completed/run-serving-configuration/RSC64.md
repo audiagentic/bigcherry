@@ -2,7 +2,7 @@
 id: RSC64
 order: 5
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-27T04:25:38.386805+00:00'
 breadth: ''
 skill: intermediate
@@ -22,17 +22,9 @@ This item writes the reference, finds the values that can go, and lists the numb
 ## Steps
 
 1. [x] **Reference page.** One page for every key a layout may contain. No cards. S.
-2. [x] **Repeated values.** For every key and layout: does leaving it out give the same start? No cards for the comparison. S. Nothing was removed ([record](../../../evidence/2026-12-28-rsc64-settings/README.md)).
+2. [x] **Repeated values.** For every key and layout: does leaving it out give the same start? No cards for the comparison. S. Nothing was removed.
 3. [x] **Hand-typed numbers.** A list with the rule that would replace each number, or the reason it stays. No cards. S. `kv-cache-tokens` against experts-first is left to the next start of each layout.
-4. [ ] **Report to the owner**: the values that can be dropped, and the numbers worth a rule, as one table with one recommendation. Test layouts may be cleaned in the PR of step 2; production layouts only after the owner agrees.
-
-bigcherry-4 implements after NCK27 part A. bigcherry-3 reviews.
-
-### Detail of the open steps (27 December, checked against the code by codex-nck13)
-
-`kv-cache-tokens` is stated as 524,288 in 11 files and as 1,048,576 in 5 (main, 27 December). Compare each with what the experts-first rule of NCK27 gives. A capacity that was reserved on purpose stays.
-
-Enumerate the production and test entries separately from index.toml. Cross-check the YAML paths (5 production, 29 test here). Count a setting by its full path with model and helper names normalized, keeping values such as false, 0, auto and omission distinct. For each key compare explain JSON with one key omitted and then with all proposed omissions. Ignore only provenance, plan identity and path noise. Require identical effective settings including kernel order, context, expert placement and defaults. If a load-time rule cannot be proven from the pin, keep the setting. Preserve explicit measured overrides. Present one owner table with scope, current value, omitted value, source of decision, recommendation and remeasurement cost. Update SETTINGS.md, LAYOUTS.md, layouts/radiance/README.md and the coverage fixture. This inventory makes no layout changes and needs no model.
+4. [x] **Report to the owner**: the values that can be dropped, and the numbers worth a rule, as one table with one recommendation. Given on 28 December.
 
 ## Detailed Solution & Technical Design
 
@@ -106,7 +98,13 @@ No model names or hand-picked constants in the engine. Production layouts change
 
 2026-12-27: requested by the owner through bigcherry-1. Counts taken from main on that day.
 
+2026-12-27: requested by the owner through bigcherry-1. Counts taken from main on that day.
+
+2026-12-28: done in PR 3928; review by bigcherry-3 applied. Result for the owner: no production value is worth dropping ([record](../../../evidence/2026-12-28-rsc64-settings/README.md)). No layout was changed by this item, so the test layouts still state values that equal a default. Deriving `expert-split` is speed work and stays in NCK23. Three test layouts that `explain` refused for lack of a heat file are fixed in PR 3929.
+
 ## Change Log
 
 - 2026-12-27T04:25:38.386805+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T14:01:30.130584+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T14:26:56.954347+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-27T14:26:57.070384+00:00 (state-transition): State: pending → completed
