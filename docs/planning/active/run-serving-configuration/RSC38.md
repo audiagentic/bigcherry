@@ -23,7 +23,7 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.
 3. [ ] `bc-serve front`.
    - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
-   - [ ] 3b. Bring the code of #3720 onto a new branch from main, in a new pull request. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
+   - [x] 3b. The code of #3720 is on main in a new pull request (PR 1 below), 28 December. A swap still loses the conversations; its text and the README say so. bigcherry-3. S.
    - [ ] 3c. **Conversations are kept over a swap** (design: PR 2 below). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
    - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge the new pull request.
 
@@ -31,24 +31,17 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 
 One port, load by name. Three pull requests and one card window. Read from source. Where this differs from "Kept caches" or the validation table below, this section holds: the session owner, not the front, decides what fits.
 
-#### PR 1 = step 3b: bring the front to main (S, no cards)
+#### PR 1 = step 3b: the front on main (S, no cards)
 
-The parked commit 899940a07 still merges with main without a conflict (tried today with `git merge-tree`). Make a branch
-from main, merge that commit, then change:
+Done on top of the parked code:
 
-1. **No release configs.** `front::command` falls back to `<installed release>/configs`. Releases have none any more. Remove
-   the argument. Order: `--configs`, else `BIGCHERRY_CONFIGS`, else stop: "no layouts folder: pass --configs DIR or set
-   BIGCHERRY_CONFIGS". The same message for an empty folder.
-2. **One bad layout must not stop the front.** The host folder follows main, so a layout may use a key or a `min-release`
-   that this engine does not know. Such a file is left out of the model list with one log line naming the file and the
-   reason. Test: three layouts, one unreadable, one too new; the third is served.
-3. **Exit codes.** A session can now measure again or retry by itself (RSC55 5a). The front must wait for the session's end
-   and not treat the first engine's exit as a failure. It watches the session process, so no code should be needed; add
-   the fake-child test.
-4. README: the example with `--configs layouts/radiance/production`; a folder with two directories is also accepted.
+1. The layouts come from `--configs`, else `BIGCHERRY_CONFIGS`. Without a folder, or without one layout to serve, the front stops and names both.
+2. A layout that this engine cannot serve (unreadable, `min-release` above this release, its model file missing, not on 127.0.0.1) is left out of the model list
+   with one line naming the file and the reason. The others are served.
+3. A session that starts its engine again (RSC55) stays one session for the front; a fake-child test covers it.
+4. Every layout of the repository must be one the front can list; the test runs in the layout check.
 
-This is useful without step 3c, so it can merge once the fake-child tests pass and one live swap 27B, Glimmer, 27B has
-worked. Its text must say that a swap loses the conversations until PR 2.
+Before the merge: one live swap 27B, Glimmer, 27B through the port.
 
 #### PR 2 = step 3c: keep conversations in RAM over a swap (M)
 
