@@ -20,10 +20,23 @@ _ENV = re.compile(r'"([A-Z][A-Z0-9_]+)"')
 _SHARED = re.compile(r"\.\./kernel-shared/([A-Za-z0-9_-]+)/")
 
 
+def component_build_text(root: Path) -> str:
+    """Read the plugin build and its family units, excluding lab harnesses."""
+    files = [root / "CMakeLists.txt", *sorted(root.rglob("*.cmake"))]
+    return "\n".join(p.read_text(encoding="utf-8") for p in files
+                     if p.is_file() and "harness" not in p.relative_to(root).parts)
+
+
+def component_tables(root: Path) -> list[Path]:
+    """Include registration sources in every production family."""
+    return sorted(p for p in root.rglob("*.cpp")
+                  if "harness" not in p.relative_to(root).parts
+                  and not p.stem.startswith("test_") and not p.stem.endswith("_test"))
+
+
 def source_literals(root: Path) -> tuple[set[str], set[str], set[str]]:
     # A component's coupling includes that of the shared sources its build file takes (components/kernel-shared/<dir>).
-    cmake = root / "CMakeLists.txt"
-    shared = sorted(set(_SHARED.findall(cmake.read_text(encoding="utf-8")))) if cmake.is_file() else []
+    shared = sorted(set(_SHARED.findall(component_build_text(root))))
     roots = [root, *(root.parent / "kernel-shared" / name for name in shared)]
     files = [p for r in roots for p in r.rglob("*") if p.is_file() and p.suffix in _CPP
              and "test" not in p.stem and "generated" not in p.parts

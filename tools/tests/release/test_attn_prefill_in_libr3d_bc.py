@@ -16,6 +16,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_tables
 
 try:
     from . import libr4d_rows as lr
@@ -155,7 +156,7 @@ class LaunchSiteBlocks(unittest.TestCase):
             body = f.read_text(encoding="utf-8")
             self.assertNotIn("getenv", body)
             self.assertNotIn("R3_ATTN_NATIVE", body)
-        self.assertEqual(sorted(p.name for p in BC.glob("*.cpp") if "bc_engine_settings_snapshot" in p.read_text(encoding="utf-8")), [])
+        self.assertEqual(sorted(p.name for p in component_tables(BC) if "bc_engine_settings_snapshot" in p.read_text(encoding="utf-8")), [])
 
     @unittest.skipUnless(HAVE_SRC and UNIT.is_file(), "libr4d source not at hand")
     def test_rule_applies_to_the_pinned_unit_and_fails_closed(self):
