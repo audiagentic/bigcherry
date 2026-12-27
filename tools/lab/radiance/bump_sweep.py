@@ -4,7 +4,7 @@
     bump_sweep.py --old ROOT/releases/bc-radiance-A --new ROOT/releases/bc-radiance-B --out docs/evidence/DATE-bump-sweep-A-B \
         --work-root WORK --model-root MODELS --qwen4-arm ARM.yaml
 
-Each release root holds bin/radiance, radiance_home/bin/bc-serve and its bundled configs/. Nothing is downloaded or extracted.
+Each release root holds bin/radiance and radiance_home/bin/bc-serve; the layouts are this checkout's (a release carries none). Nothing is downloaded or extracted.
 
 Two groups, each started fresh per slot (one server start per build per slot; a 27B layout and the Qwen4 whole-helper arm
 need the same cards, so they cannot share a start):
@@ -132,12 +132,13 @@ def arm_files(root: Path, group: str, args, scratch: Path) -> tuple[str, Path, P
     """(config name, native YAML pinned to stock power on a free port, configs directory) for a release root."""
     import arm_yaml
     from bigcherry.bench import served_run
+    configs = REPO / "layouts" / "radiance" / "production"
     if group == "27b":
-        base, name, configs = root / "configs" / "qwen27b-tp3-long-q8.yaml", "qwen27b-tp3-long-q8", root / "configs"
+        base, name = configs / "qwen27b-tp3-long-q8.yaml", "qwen27b-tp3-long-q8"
         sets = ["server.port=18414"]
     else:
         import measure_heat
-        base, name, configs = args.qwen4_arm, "bump-sweep-qwen4", root / "configs"
+        base, name = args.qwen4_arm, "bump-sweep-qwen4"
         model, split = measure_heat.read_arm(base)
         key = measure_heat.store_key(args.model_root / model, split)
         heat = measure_heat.heat_path(args.work_root, key)

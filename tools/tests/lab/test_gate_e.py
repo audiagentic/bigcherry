@@ -39,10 +39,21 @@ class GateERunnerTests(unittest.TestCase):
     def test_a_passed_payload_is_skipped_before_any_lease_and_recorded_only_on_pass(self) -> None:
         text = SCRIPT.read_text()
         self.assertIn("--force) FORCE=1", text)
-        self.assertLess(text.index("SKIP: the runtime files and configs equal"), text.index("agent-lease acquire gpu --ttl"))
+        self.assertLess(text.index("SKIP: the runtime files and layouts equal"), text.index("agent-lease acquire gpu --ttl"))
         record = text.index('>"$STATE/last-pass"')
         self.assertLess(text.index('if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]'), record)
         self.assertEqual(run("2020.11.2", "--force", "--bogus").returncode, 2)
+
+    def test_layouts_come_from_the_checkout_and_cover_production(self) -> None:
+        text = SCRIPT.read_text()
+        self.assertNotIn('releases/$TAG/configs', text)
+        self.assertIn("LAYOUT_ROOT=$PWD/layouts/radiance", text)
+        self.assertIn("$LAYOUT_DIGEST", text)
+        listed = text.split("\nLAYOUTS=(", 1)[1].split(")", 1)[0].split()
+        production = {p.stem for p in (ROOT / "layouts/radiance/production").glob("*.yaml")}
+        self.assertLessEqual(production, set(listed))
+        for name in listed:
+            self.assertTrue(any((ROOT / "layouts/radiance" / d / f"{name}.yaml").is_file() for d in ("production", "test")), name)
 
     def test_script_deletes_only_its_own_temp_directory(self) -> None:
         text = SCRIPT.read_text()

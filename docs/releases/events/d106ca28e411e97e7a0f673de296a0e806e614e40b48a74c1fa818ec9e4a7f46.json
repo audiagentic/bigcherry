@@ -1,0 +1,19 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261227_111125_layout-changes-are-checked-aga_4234",
+  "files": [
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/bump_sweep.py",
+    "tools/bigcherry/release/layout_check.py",
+    ".github/workflows/layout-check.yml",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-build.yml"
+  ],
+  "plan-item-ids": [
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC52 step 5: Gate E and bump-sweep read the checkout's layouts; CI reads layouts with the latest published release and each packed bundle (card-free).",
+  "timestamp-utc": "2026-12-27T11:11:25.964636Z",
+  "user-summary-candidate": "Layout changes are checked against the published release before merging."
+}

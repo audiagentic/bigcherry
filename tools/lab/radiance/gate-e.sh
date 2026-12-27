@@ -16,8 +16,11 @@
 #   --discard        delete the temp directory and install root at the end when the run passes (a failed run always keeps them)
 #   --force          start the layouts even when this payload already passed (a changed driver, host or model store)
 #
-# A bundle whose runtime files, configs and ROCm version equal those of the last recorded PASS (and the same layout list) is
-# not started again: the line says SKIP and names that tag. The record is $GATE_E_STATE/last-pass, written only on PASS; the
+# The layouts and their heat files are those of this checkout's layouts/radiance (run it from main): a release carries none
+# (RSC52). The result line names the layouts commit.
+#
+# A bundle whose runtime files and ROCm version equal those of the last recorded PASS, with the same layout list and layout
+# files, is not started again: the line says SKIP and names that tag. The record is $GATE_E_STATE/last-pass, written only on PASS; the
 # result line carries the payload digest.
 #
 # Each layout's start also leaves out-LAYOUT/host-load.txt: the load average and the busiest processes just before the start
@@ -25,7 +28,7 @@
 #
 # Steps: wait for assets; download to a temp directory; check the archive's sha256; `bc-release install` into a fresh
 # root with the ROCm SDK; `bc-release verify`; then per layout, under `agent-lease acquire gpu`, a native
-# `bc-serve serve` of the bundle's config at stock power (an arm copy of its YAML: a gate writes no power setting, and
+# `bc-serve serve` of the layout at stock power (an arm copy of its YAML: a gate writes no power setting, and
 # its fresh work root holds no qualifying receipt) with that fresh work root (so the start includes planning), seconds
 # until state=running, a
 # temperature-0 canary ("The capital of France is", eight tokens, the text must contain "Paris"), decode and prefill rate
@@ -166,7 +169,9 @@ extra=()
 if [ "${3:-}" = repeat ]; then
   extra=(--set models.nemochonk.draft-window=fixed)
 fi
-python3 "$ARM_YAML" "${extra[@]}" --base "$BUNDLE_CONFIGS/$cfg.yaml" --out "$o/native-input.yaml" \
+# @layouts/heat/NAME is read from the folder above the arm file's own
+cp -R -- "$LAYOUT_HEAT" "$(dirname "$o")/" || { echo state=down >"$o/result"; exit 0; }
+python3 "$ARM_YAML" "${extra[@]}" --base "$BASE_LAYOUT" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock --set "server.port=$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
@@ -237,11 +242,19 @@ declare -A SECS TPS PPS LOADS
 # last good plan and admission remains the safety net, instead of measuring again every run
 STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
 
-# one digest over what the bundle runs: every file of bundle.json but the build record (it names the source slice), with the
-# ROCm version and the layouts this gate starts
+# the layouts this gate starts, from this checkout: a release carries none
+LAYOUT_ROOT=$PWD/layouts/radiance
+layout_file() { if [ -f "$LAYOUT_ROOT/production/$1.yaml" ]; then echo "$LAYOUT_ROOT/production/$1.yaml"; else echo "$LAYOUT_ROOT/test/$1.yaml"; fi; }
+for c in "${LAYOUTS[@]}"; do [ -f "$(layout_file "$c")" ] || fail "$c: no layout file in $LAYOUT_ROOT"; done
+LAYOUT_COMMIT=$(git log -1 --format=%h -- layouts/radiance 2>/dev/null)
+[ -z "$(git status --porcelain -- layouts/radiance 2>/dev/null)" ] || LAYOUT_COMMIT=$LAYOUT_COMMIT+local
+LAYOUT_DIGEST=$({ for c in "${LAYOUTS[@]}"; do sha256sum <"$(layout_file "$c")"; done; cat "$LAYOUT_ROOT"/heat/* | sha256sum; } | sha256sum | cut -c1-16)
+
+# one digest over what runs: every file of bundle.json but the build record (it names the source slice), with the
+# ROCm version, the layouts this gate starts and their files
 PAYLOAD=""
 if [ -x "$BS" ] && [ ${#FAILS[@]} -eq 0 ]; then
-  PAYLOAD=$(python3 - "$ROOT/releases/$TAG/bundle.json" "${LAYOUTS[*]}" <<'PY'
+  PAYLOAD=$(python3 - "$ROOT/releases/$TAG/bundle.json" "${LAYOUTS[*]} $LAYOUT_DIGEST" <<'PY'
 import hashlib, json, sys
 m = json.load(open(sys.argv[1]))
 rows = [f"{name} {f['sha256']} {f['mode']}" for name, f in sorted(m["files"].items()) if name != "bigcherry-build-metadata-radiance.json"]
@@ -252,7 +265,7 @@ fi
 if [ -n "$PAYLOAD" ] && [ "$FORCE" = 0 ] && [ -f "$STATE/last-pass" ]; then
   read -r passed_tag passed_payload <"$STATE/last-pass"
   if [ "$passed_payload" = "$PAYLOAD" ]; then
-    line="${TAG#bc-radiance-} | $ID | - | - | SKIP: the runtime files and configs equal $passed_tag's passing run (payload $PAYLOAD)"
+    line="${TAG#bc-radiance-} | $ID | - | - | SKIP: the runtime files and layouts equal $passed_tag's passing run (payload $PAYLOAD)"
     echo "$line"
     [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
     exit 0
@@ -260,13 +273,13 @@ if [ -n "$PAYLOAD" ] && [ "$FORCE" = 0 ] && [ -f "$STATE/last-pass" ]; then
 fi
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
-  BUNDLE_CONFIGS=$ROOT/releases/$TAG/configs
   LOAD=$PWD/tools/lab/radiance/gate_e_load.py
-  export BS BC_MODEL_ROOT ARM_YAML BUNDLE_CONFIGS STATE LOAD
+  export BS BC_MODEL_ROOT ARM_YAML STATE LOAD
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
+    base=$(layout_file "$cfg")
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \
-      --purpose "Gate E $TAG start $cfg" -- bash "$TMP/start-one.sh" "$cfg" "$o" >"$TMP/lease-$cfg.log" 2>&1 \
+      --purpose "Gate E $TAG start $cfg" -- env BASE_LAYOUT="$base" LAYOUT_HEAT="$LAYOUT_ROOT/heat" bash "$TMP/start-one.sh" "$cfg" "$o" >"$TMP/lease-$cfg.log" 2>&1 \
       || fail "$cfg: the leased start did not run (see lease output)"
     r=$o/result
     if [ ! -f "$r" ]; then SECS[$cfg]="-"; continue; fi
@@ -285,7 +298,7 @@ if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; ec
 # the layouts after the two that have their own columns
 rest=""
 for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest) payload ${PAYLOAD:--}"
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest) payload ${PAYLOAD:--} layouts ${LAYOUT_COMMIT:--}"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]; then
