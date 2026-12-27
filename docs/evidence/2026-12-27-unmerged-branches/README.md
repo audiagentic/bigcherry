@@ -12,7 +12,7 @@ Every branch not contained in main was compared with main, line by line, in the 
 | `node/ranking-fix` | engine reservation: design and its card figures | plan item RUM57 |
 | `node/nck26-prefill-plan` | why the prompt GEMM trial stopped, and its shapes | plan item NCK26 |
 | `codex-rum64-212/glm11-quant-plan`, `node/glm11-gate-result`, `node/glm11-iq8r17`, `node/glm11-iq8r-promote` | findings on quantisers, junction and narrow IQ8R rows | plan item GLM11 |
-| `node/rsc20-ensure-from-test` | scheduler test for a failed cache growth, the only test of rad0073 | [diff](kv-growth-fault-test.diff) |
+| `node/rsc20-ensure-from-test` | scheduler test for a failed cache growth. Correction: rad0073 on main already carries this test (#3454), so nothing is missing | [diff](kv-growth-fault-test.diff) |
 | `node/rum56-patch-refs` | report of where patches are named | [diff](patch-refs.diff) |
 | `node/nck27-resident-pool` | experts held per rank, for the host pool size | [diff](nck27-resident-experts.diff) |
 | `node/rsc56-lane-focus` | step B, one armed helper lane a slot | [diff](rsc56-lane-focus.diff) |
