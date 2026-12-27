@@ -1,13 +1,13 @@
 ---
 id: KSR08
-order: 0
+order: 3
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T23:07:40.644460+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P1
+priority: P0
 work: L
 ---
 

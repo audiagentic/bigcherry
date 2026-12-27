@@ -7,7 +7,7 @@ created-at: '2026-12-24T11:33:50.499528+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P0
+priority: P2
 work: L
 ---
 
@@ -717,6 +717,8 @@ Steps 1, 2a, 4, 5, 7, 8 and 9 are settings and card time. Steps 2b and 3b are sm
 - No production layout changes. The former target, taking flashnext-4gpu's place, is dropped with the owner's decision of 26 December; its figures are in this file's history.
 
 ## Notes
+
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 Sources of the figures, for whoever repeats them:
 

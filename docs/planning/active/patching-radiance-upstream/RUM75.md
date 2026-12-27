@@ -1,13 +1,13 @@
 ---
 id: RUM75
-order: 0
+order: 6
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-24T08:20:40.313265+00:00'
 breadth: ''
 skill: intermediate
 created-by: bigcherry-3
-priority: P2
+priority: P0
 work: S
 ---
 
@@ -28,10 +28,10 @@ So this is a small clean-up, not a redesign. It is worth doing for two reasons. 
 
 ## Steps
 
-One PR for steps 1 to 3, one for step 4. Start after RUM73 (2.13.0) has merged.
+One PR for steps 1 to 3, one for step 4. Both after KSR08 PR 4, and not beside KSR13 step 2.
 
 - [ ] 1. **Move the five files** to `engines/radiance/components/moe-remote/engine/`, with rad0106's changes to them applied. Text unchanged otherwise. The build finds them through `native_build.cmake` (below), so no upstream build file is edited.
-- [ ] 2. **Retire rad0106.** Three of its four edits are in those files. The fourth is in `tests/arch_fakes.h` and joins step 3.
+- [ ] 2. **Retire rad0106.** Its edits are in those files and in `tests/arch_fakes.h`, which joins step 3. rad0140 also edits two of the files (`bc_moe_remote.cpp`, `bc_moe_remote_engine.h`): those edits go into the moved files, and rad0140 keeps the rest.
 - [ ] 3. **Test fakes** move to `engine/bc_moe_remote_fakes.h`; `arch_fakes.h` keeps one include line. `moe_remote_hook.cpp` includes the real header instead of its own copy of the tables, and the test that compares the two copies goes.
 - [ ] 4. **Fewer call sites in the engine** (table below). This changes where calls are made, so it needs a card run before the merge.
 
@@ -59,9 +59,9 @@ The blocks (`rad_block_moe_q.h`, `rad_block_hc.h`), the planner and the loader k
 
 ### The one ordering change
 
-Today the ticket kernel is started after `run_step` has prepared staged weights, updated the residency tables and entered KV streaming. After the change it is started before them, on the same stream. By reading, none of these depends on the ticket, and the ticket still comes before every kernel of the pass. Check both points in the code when implementing. If one does not hold, keep the edit in `ctx.cpp` and drop this row.
+Today the ticket kernel is started after `run_step` has prepared staged weights, updated the residency tables and entered KV streaming. After the change it is started before them, on the same stream. KV streaming can queue clears of its own maps on that stream, so the order of commands does change. What must hold: nothing queued or done there reads or writes the ticket cell, the counting slot or the mailbox. By reading this holds for the residency tables, the prompt stager and the cache maps; the file and layer stagers are still to be read. If one does not hold, keep the edit in `ctx.cpp` and drop this row.
 
-An encoder pass gets no ticket today and must get none after.
+An encoder pass and a sampler-only release (`kIssueSampler`) start no ticket kernel today and must start none after. A failure needs its own log text, because `step_error()` belongs to `run_step`.
 
 ## Code Samples & Guidance
 
@@ -115,12 +115,14 @@ return 0
 
 Steps 1 to 3, no card:
 
-1. The five files equal those of the old composed tree byte for byte, apart from include lines.
-2. All arch tests, `r3_moe_factory_bind_test` and the patch tests pass. Check in the log that they ran.
+1. The five files equal those of the old composed tree (all patches applied) byte for byte, apart from include lines. `kernel_code_compare.py` shows no changed kernel, so no model is started.
+2. All arch tests, `r3_moe_factory_bind_test` and the patch tests pass. Check in the log that they ran: the bind test is built only where `libr3moe/CMakeLists.txt` finds `bc_moe_remote.cpp` in the engine tree, and `test_nck06_tp3.py` rewrites the fakes as text. Both must follow the move.
+   Every recipe source composes, and the diagnostic build compiles once.
+   `moe_remote_hook.cpp` asserts equal size and field offsets for the ticket and the expert form.
 3. A small plugin that includes `rad_arch.h` builds against the installed headers.
 4. A fork preview composes and holds the files under `bigcherry/`.
 
-Step 4, on cards before the merge: Flash-Next with its helper, old and new in A B B A order. Same greedy text at one client, no speed loss outside the spread at 1 and 8 clients, one image request if the model takes images, and a clean stop while requests run.
+Step 4, on cards before the merge: one start of flashnext-4gpu with the known answers and a clean stop while requests run. Old against new only if that start looks slower.
 
 ## Effort & Risk
 
@@ -135,9 +137,11 @@ Small. Moving files changes the build identity of the engine and the helper, so 
 1. rad0002 creates no file, and rad0106 is archived.
 2. `ctx.h` and `ctx.cpp` are not edited by rad0002, or the reason is written here.
 3. The tables shared by the engine and the helper plugin are defined once.
-4. Greedy text and speed are unchanged on Flash-Next with its helper.
+4. The known answers pass on Flash-Next with its helpers, and the start shows no loss of speed.
 
 ## Notes
+
+2026-12-27, bigcherry-3: codex-rum64-212's design for steps 1 to 4 reviewed and approved with the corrections above. Codex found the rad0140 edits and the bind test gate.
 
 2026-12-24 (AEDT), bigcherry-3: design by reading rad0002 on the 2.12.1 fork preview; nothing was built. Planned implementer: codex-rum64-212.
 

@@ -1,6 +1,6 @@
 ---
 id: KSR05
-order: 0
+order: 2
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T02:23:36.209259+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: ''
 created-by: agent
 work: L
-priority: P1
+priority: P0
 ---
 
 # Kernel library layout: specialised rows per model, fallback to upstream, less of our own code
@@ -76,10 +76,24 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | KSR08 | Shared headers (#3548), host side in its own library (#3555) | One mailbox library per card; settings type |
 | GLM11 | Several units native | Nine shim headers still in use |
 
-**Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
+**Order across the plans** (owner, 27 December 2026: library work before the speed plans)
+
+| Order | Item | What is left |
+|---|---|---|
+| 1 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases |
+| 2 | KSR05 | this item: lists per card, shadow rows, family folders |
+| 3 | [KSR08](KSR08.md) | PR 4, the settings type |
+| 4 | [KSR13](KSR13.md) | the exchange library |
+| 5 | [RUM74](../patching-radiance-upstream/RUM74.md) | steps 5 to 7, shorter cache patches |
+| 6 | [RUM75](../patching-radiance-upstream/RUM75.md) | two PRs, after KSR08 PR 4 and not beside KSR13 step 2 |
+| 7 | [GLM11](../run-glimmer-tp3/GLM11.md) | native code for the units still built through the shim |
+
+The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side. After these seven come the speed plans: RSC48 and RSC56, then NCK23, NCK26, ENG23, GLM16 and RUM77. A speed pull request that is already open is finished; no new one starts before. A measurement that rides on a start needed anyway may still be read.
+
+**Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f, now [GLM16](../run-glimmer-tp3/GLM16.md) step 3) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
