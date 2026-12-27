@@ -17,7 +17,7 @@ summary = "native w4nl64 MoE inner loop; -6% call time, Flash-Next quality neutr
 manifest = "/spec/processes/engine/kernels/moe_native"
 
 [test]
-targets = ["libr3d_bc_built_plugin_tests"]
+targets = ["libr3d_bc_gated_grid", "libr3d_bc_built_plugin_tests"]
 
 [coupling]
 upstream-headers = ["rad_gpu_fwht_gfx11.h", "r4d_chain.h", "r4d_emit.h", "r4d_fp8_wmma.h", "r4d_fwht.h", "r4d_iqr.h", "r4d_iqr_dec.h", "r4d_keyed.h", "r4d_q8.h", "r4d_quant_act_fp8.hip", "rad_op_schemas.h", "rad_abi.h", "r4d_fuse.cpp", "rad_abi_layout.h", "r4d_plugin.h", "r4d_args.h", "r4d_shapes.cpp", "r4d_fp8_layout.cpp", "rad_row_macros.h"]
