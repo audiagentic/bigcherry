@@ -48,6 +48,13 @@ once the only rule — which is why the marker supersedes it.
 
 ## Read-only pre-bump triage
 
+For each new Radiance version tag, the mirror sync workflow opens a bump issue
+and runs `pin-triage --compose --json` against that tag in the published build
+image. Each issue gets a summary and a link to the full JSON artifact. A
+composition stop (exit 1 with a valid report) is a finding. A missing or
+invalid report fails the job and links the issue to the run. The job reads the
+public mirror, requires no card, and leaves the pin unchanged.
+
 Before moving a pin, run `python3 -m bigcherry --engine <engine> pin-triage <target-ref>`.
 Add `--json` for a machine-readable report. This only reads the
 controller and vendor tree; it may fetch missing refs into the shared bare

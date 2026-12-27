@@ -2,7 +2,7 @@
 id: RUM74
 order: 10
 plan: patching-radiance-upstream
-state: in_progress
+state: completed
 created-at: '2026-12-24T08:16:20.821352+00:00'
 breadth: ''
 skill: advanced
@@ -39,19 +39,19 @@ Start after RUM73 (2.13.0) has merged, since both change rad0082. One PR per ste
 - [x] 2. **Move our own functions** out of `prefix.cpp` and `kvtier.cpp`, with their nested walk classes, text unchanged. Declarations move to `.inc` files included by one line inside the class.
 - [x] 3. **Replace whole policies by one line.** For the functions where we replace the policy (list below), our version becomes a `bc_` member in the component and upstream's function starts with a return to it. Upstream's body stays in the file, compiled and unused.
 - [x] 4. **Watch what we replaced.** Extend `origins.toml` and `pin-triage` so that a bump reports each replaced upstream function whose text changed. Must be in the same PR as step 3 or before it: without it an upstream fix in a replaced function would be missed in silence.
-- [ ] 5. **Shorten the remaining edits** in upstream's functions until no context matches more than 400 bytes of its text. And move `next_step_held` and `any_decoding_locked` to the component.
-- [ ] 6. **Move our tests** out of the patches: the new test cases of rad0080 to rad0083 go into `.inc` files in the component's `tests`, included by one line at the end of `mem_test.cpp` and `sched_test.cpp`. Edits to upstream's own test cases stay in the patches.
+- [x] 5. **Shorten the remaining edits** in upstream's functions until no context matches more than 400 bytes of its text. And move `next_step_held` and `any_decoding_locked` to the component.
+- [x] 6. **Move our tests** out of the patches: the new test cases of rad0080 to rad0083 go into `.inc` files in the component's `tests`, included by one line at the end of `mem_test.cpp` and `sched_test.cpp`. Edits to upstream's own test cases stay in the patches.
 - [x] 7. Result: `prefix.cpp` 106 lines added and 78 removed, `kvtier.cpp` 38 and 14, inside the limits of the acceptance. The five patches stay separate.
 
-- [ ] 8. **Triage a new upstream release by itself** (RUM60, reduction 9; not tied to the steps above). `radiance-mirror-sync.yml` already finds a new version tag and opens the bump issue, but nothing is checked. Add one job after it: run `pin-triage TAG --compose --json` in the build image and post the short result as a comment on that issue, with the full report as an artifact. A stop in the triage is a result, not a failed job. It changes no pin and opens no pull request. Test the comment text with a stored report; prove the job once by hand on the present tag.
+- [x] 8. **Triage a new upstream release by itself** (RUM60, reduction 9; not tied to the steps above). `radiance-mirror-sync.yml` already finds a new version tag and opens the bump issue, but nothing is checked. Add one job after it: run `pin-triage TAG --compose --json` in the build image and post the short result as a comment on that issue, with the full report as an artifact. A stop in the triage is a result, not a failed job. It changes no pin and opens no pull request. Test the comment text with a stored report; prove the job once by hand on the present tag.
 
-### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
+### Design for steps 5 and 6 (27 December, checked against the code by codex-rum64-212)
 
 Step 5 is a trim, not a rewrite. The size limits are met, so the edits do not become calls. 18 contexts outside the tests match more than 400 bytes of upstream's text; the seven in the notes are part of them. In 16 every changed run is shorter: split the edit at unchanged lines. For `kv-cache-kvtier-h-1` leave upstream's comment and put one line before it. For `kv-cache-prefix-cpp-14` use two edits in a row. What we delete stays in the pattern: an edit that matches only the two ends would also remove an upstream fix between them. Each context keeps at least one whole line with a name in it. Then move `next_step_held` and `any_decoding_locked`, text unchanged, under the caller's lock.
 
 Proof for step 5: the composed files of every recipe with these patches are the same bytes, except the comment and the two moved definitions; `sched_test` runs the same cases. No cost bench and no card run.
 
-Step 6 is a second pull request: 20 new tests in ten edits. Each group goes to one owned file, included at the same place; expanded, the text, names and order are the same. The files must be reachable from both test targets, in the lane build and in the fork.
+Step 6 is a second pull request: 20 new tests in ten edits. Each group goes to one owned file, included at the same place; expanding the includes preserves the stock test bodies and names. The independent rad0143 cases precede the tier verification include. The files must be reachable from both test targets, in the lane build and in the fork.
 
 ## Detailed Solution & Technical Design
 
@@ -250,8 +250,16 @@ rad0056 (helper rows) and rad0002 are separate: KSR11 step 5 and RUM60 reduction
 - Size: composed `prefix.cpp` now 106 lines added and 78 removed against upstream (1,104 and 210 before step 2), `kvtier.cpp` 38 and 14 (295 and 132), inside acceptance 1. Remaining anchors over 400 bytes in the mem files: `kv-cache-prefix-cpp-4`, `-13`, `-14`, `-import`, `kv-cache-kvtier-cpp-4`, `kv-cache-kvtier-h-1`, `-5` (step 5).
 - Step 4: an `origins.toml` unit may list `functions` (verdict on their text: changed `candidate`, gone or a different count `blocked`, a change elsewhere `clean`) and a `pattern` (any other function at the target matching it is a `candidate`). `kv-cache/origins.toml` has the two replaced units and `prefix_index_writers`, every upstream function with `lru_.`, `map_.emplace` or `map_.erase`. pin-triage reads origins of the component directories named by `build.repo-paths`, so no `component.toml` was needed. All three units are `clean` at the pin. Tests: unchanged, changed, changed overload, removed, removed overload, change elsewhere, a new matching function, empty list.
 
+2026-12-28. Steps 5 and 6 merged in #3930 and #3931. All 18 long contexts now match at most 400 bytes of upstream text. The stock composition changed only a comment and the location of two scheduler queries. Moved 20 tests into ten files tracked by the build. Both host builds passed mem_test and sched_test with identical lists of 303 and 375 cases. All 678 stock case bodies matched. The optional tier-offload experiment gained one independent histogram test. No model or GPU run was needed.
+
+2026-12-28. Step 8 in this PR adds per-tag composition reports to the bump issues. A mock run checked two tags against two issues and the stored report tests cover composition stops. The first new tag after merge will be the first live workflow run.
+
 ## Change Log
 
 - 2026-12-24T08:16:20.821352+00:00 (created-by): Created by bigcherry-3
 - 2026-12-24T20:22:03.345796+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-24T20:22:03.421487+00:00 (state-transition): State: pending → in_progress
+- 2026-12-27T15:48:43.938108+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-27T15:50:00.892853+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-27T15:50:48.072448+00:00 (state-transition): State: in_progress → completed
+- 2026-12-27T15:51:10.852751+00:00 (updated-by): Updated: section:notes

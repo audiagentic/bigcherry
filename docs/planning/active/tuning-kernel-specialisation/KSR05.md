@@ -89,7 +89,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 7 | [RUM75](../patching-radiance-upstream/RUM75.md) | two pull requests, after KSR08 PR 4, not beside KSR13 step 2 | S |
 | 8 | [NCK27](../run-nemochonk-tp3/NCK27.md) | host memory pinned for nothing | M |
 | 9 | [RUM70](../patching-radiance-upstream/RUM70.md) | early warning and the service, GitHub only | M |
-| 10 | [RUM74](../patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
+| 10 | [RUM74](../../completed/patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
 | 11 | [RSC38](../run-serving-configuration/RSC38.md) | several models behind one port | M |
 | 12 | KSR05 | this item | L |
 | 13 | [KSR13](KSR13.md) | the exchange library, under way | L |
@@ -290,3 +290,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T11:11:33.274057+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T12:09:10.325907+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-27T13:28:07.831194+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-27T15:51:25.669088+00:00 (updated-by): Updated: section:detailed_solution
