@@ -1,5 +1,5 @@
 # What the YAML cannot say: which layout holds each model's production place, and why each test layout exists (RSC50).
-# state: new, starts, eligible, rejected. packed = false: not in a release bundle (until RSC52 step 4 takes all out).
+# state: new, starts, eligible, rejected. packed = false: no serving-test preset is made from it.
 # The owner confirmed the five production layouts on 2026-12-25; every other layout is a test layout.
 
 [production]

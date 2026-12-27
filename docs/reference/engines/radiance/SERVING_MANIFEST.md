@@ -54,7 +54,7 @@ Inspect without starting: `bc-serve explain CONFIG [--json] ...` shows the effec
 ## Configs and engine-only manifests
 
 A serving config names which cards run the engine and which hold experts, for one model, in `x-bigcherry.ranks` and `x-bigcherry.helpers`.
-It is read at run time from the installed bundle or `--configs DIR`, so a model, split or topology is defined without a rebuild. Only the
+It is read at run time from `--configs DIR` or `BIGCHERRY_CONFIGS` (a release carries no layout), so a model, split or topology is defined without a rebuild. Only the
 card types (`engines/radiance/archs.toml`) are compiled in. The owner selects the cards by architecture from the host's detected GPUs; a
 config never names device addresses. An engine may be a list of `{arch, count}` groups in rank order, a world of more than one card type.
 A configuration with no host KV tier (`memory.host-kv-mib: 0`, the engine-only default) has a retention target of 0 tokens, and a dense
