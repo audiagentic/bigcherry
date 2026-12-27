@@ -79,9 +79,9 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 **Order** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, step 1 (reading) at once by codex-rum64-212, beside 1; then steps 2 and 3 as one design, code by codex-rum64-212, merged by bigcherry-2.
+2. KSR13, by codex-rum64-212, after two Glimmer speed-ups that the owner put first: the two decode groups (GLM15 6f) and the coded exchange for prompts (6c). Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
-4. Lists per card. bigcherry-2, after 1 and 2, because both change the lists. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
+4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
 6. Family folders in libr3d-bc: codex-nck13, one PR, same units and flags, device code identical. Native units (GLM11) go on beside it.
 7. KSR07: look for one part that two kernels of our own text share; move it, or record that none exists.

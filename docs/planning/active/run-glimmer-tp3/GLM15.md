@@ -131,7 +131,7 @@ The real-text steps are not equal work: at about 3.4 tokens a client, the two-ca
 | 6c | **Measured, no gain for decode.** Coded exchange: the same values in about 12.2 bits instead of 16, exact | 4 to 40 % slower at 5 to 40 rows, mixed at 48 to 64. Prompt sizes are repeated against the prompt's own setting | bigcherry-2 build, bigcherry-4 cards |
 | 6c2 | Make the pieces overlap. **Time stamps read:** the R9700 sends and receives in turn. Next: a test on that card alone, and eight blocks with eight pieces | About 1.2 to 1.5 ms from the blocks, if it repeats without stamps. More only if the test finds a way to overlap | codex-nck13 |
 | 6d | Local junction (#3873) at 17 to 48 rows | About 0.1 ms | codex-nck13, after 6c2 |
-| 6e | Gated quantiser (#3878) from 512 rows | Prompts only; nothing on decode | bigcherry-2, after 6b |
+| 6e | Gated quantiser (#3878) from 512 rows. **Measured on one XTX, 27 December: 3 to 8 % less time at all nine sizes** (512 to 2,048 rows, widths 5,120 to 9,984), in both orders, same bytes. Seven sizes missed the 1 % drift limit of the bench, by less than the gain. It ships after a start with known answers | Prompts only; a few milliseconds of a cold 32K prompt | codex-nck13 |
 | 6f | Decode in two overlapping groups of clients. On paper; first a settings-only test with prompt steps of 128 and 256 rows | Unknown until that test. A loss at 32 rows and below | design codex-rum64-212, cards bigcherry-4 |
 | 6g | **Measured:** two against three cards on one build. The eight-client arm is repeated with 16/8 on three cards after 6b | Three cards 2 % ahead at one client, 13 to 14 % behind at four and eight | bigcherry-4 |
 
