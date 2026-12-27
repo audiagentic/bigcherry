@@ -202,7 +202,7 @@ def _unclassified(config):
     known = {key for f in CATALOG for key in f.controls.split()}
     # Connection details and provenance are not optimisation controls.
     known.update(("model", "server.host", "server.port", "x.schema", "x.description",
-                  "x.recommended", "x.variant-of", "x.differs"))
+                  "x.recommended", "x.variant-of", "x.differs", "x.min-release", "x.calibration"))
     known.discard("x.power")   # the feature page lists the section; a non-stock profile still needs a look in a report
 
     def unknown_keys(node, prefix):
