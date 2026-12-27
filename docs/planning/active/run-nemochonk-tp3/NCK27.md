@@ -142,47 +142,26 @@ Use a pair of optional fields on each GPU record, engine_expert_bytes and engine
 
 ### Sealing and serving
 
-The authored pool is the initial measuring value. An engaged optional containing zero is a valid result and triggers remeasurement. The engine budgets pinned host tables separately, so zero means zero for expert overflow. Each round must use its own authenticated rank receipt. Bind it to the measured layout, ordered devices, cache request and plan identity. Do not carry the first round's full-residency decision into the second. The existing round bound still applies.
+As built (review of 28 December, which drops the two points marked below).
 
-In manifest_writer.cpp allow the common expert allocation below the floor only with the same final receipt proving full residency on every rank, no helpers and usable tokens covering the stated cache or, when absent, one full session. Retain that proof for replay. At seal or live startup, missing or invalid proof for the zero expert pool triggers today's larger pool calculation and one new measurement. Keep the larger pool for the rest of this start. Warn with the card, required and available bytes or tokens, and replacement pool. Stop only if the ordinary pool cannot run either.
-
-After the final live split and before loading weights, the engine stops that attempt with a named zero_pool_proof_failed reason and the shortfall. In session.cpp extend the stored-plan retry near lines 1511–1516 and 1680 to fresh plans. Both paths share the same one-retry budget with sealing. Invalidate the zero-pool receipt, disable the residency shortcut and restart bc-serve's engine child with the newly measured plan. Recheck these locations after RUM73.
+- The authored pool is the first measuring value. A derived zero is a result like any other and is measured again with no pool. Each round uses its own rank receipt.
+- One function, `v2::every_expert_resident`, is the proof: no helpers and every rank holding all its experts. It chooses the zero pool and lets the writer accept a common expert budget below the floor.
+- A round measured at zero that is not fully resident, or whose engine refuses its budget, takes the ordinary pool for the rest of the start, with one warning. The writer then leaves the residency fact out, so the sealed plan replays unchanged.
+- At serving, with a zero pool on several cards, the plan check does not apply the floor. The engine checks every rank's final pool before it reads a weight. A failure is `BC_CFG_PLAN_MISMATCH`, so bc-serve drops a stored measurement and measures once more.
+- With a host drafter or `copyless_residents` a rank reports nothing held: experts stay in host memory.
+- **Dropped: the token requirement.** The proof is read at the cache size the final split chose, and since part A the pool does not change the cache. The card run shows the same cache tokens as before instead.
+- **Dropped: a separate retry for a plan measured in the same start.** A failure there is very unlikely; the start stops with the message and the next start measures again.
 
 ## Code Samples & Guidance
 
 ```text
 for each rank in the measured BDF order:
     payload = footprint.experts
-    need = checked_add(rank.statics, expert_vram_floor(footprint, 0))
-    held = payload if checked_mib(rank.weights_mib) >= need else 0
-    write(payload, held)
+    held = payload if rank.weights_mib >= rank.statics + expert_vram_floor(footprint, 0) else 0
+    (held = 0 with a host drafter or copyless residents)
 
-if receipt has no new fields or helpers present or dense:
-    use existing calculation
-else if every rank has positive payload and held == payload:
-    unowned_expert_resident_bytes = unowned_expert_bytes
-else:
-    keep conservative partial-ownership calculation
-
-apply existing pool derivation
-remeasure if the requested pool changed, including a change to zero
-required_tokens = stated_cache_tokens if present else full_session_tokens
-proof = current_receipt_matches and no_helpers and routed and all_ranks_hold_all
-for check in [seal, live_split_before_weights]:
-    if routed and no_helpers and expert_pool == 0:
-        if not proof_at(check) or usable_tokens_at(check) < required_tokens:
-            signal zero_pool_proof_failed(card, bytes_or_tokens)
-    else:
-        apply ordinary floor and placement checks
-
-on zero_pool_proof_failed:
-    if retry_used: stop_with_shortfall()
-    retry_used = true
-    invalidate_zero_pool_receipt()
-    disable_resident_shortcut_for_this_start()
-    plan = measure_once_with_ordinary_host_pool()
-    warn(card, bytes_or_tokens, plan.host_pool)
-    seal_and_start_with_ordinary_checks(plan)
+if no helpers and routed and every rank has held == payload > 0: host pool 0
+else: the ordinary calculation
 ```
 
 ## Files

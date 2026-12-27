@@ -1037,6 +1037,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         in.live_pin_bytes = live_pin();
         sources["pin_available_bytes"] = *in.live_pin_bytes;
         s10.p1_record = v2::produce_p1(in, facts, opts.sys_root, sources);
+        // A missing fact is the ordinary calculation, so the sealed plan replays unchanged.
+        if (request.ordinary_host_pool) s10.p1_record.at("resource_inputs").erase("unowned_expert_resident_bytes");
         // The plan echoes the host pool it was measured with; S8 derives the pool from what was measured. When they
         // differ, the plan is for another pool and the launcher measures once more with the derived one (that
         // configuration has its own cache key, so this happens once per configuration).

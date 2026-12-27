@@ -235,19 +235,21 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
         g_rank_expert_all_bytes.clear();
         for (const auto& wf : wfs) {
             g_rank_expert_bytes.push_back(wf.experts);
-            g_rank_expert_all_bytes.push_back(cfg.draft_expert_placement == "host" ? expert_vram_floor_draft_hosted(wf, 0)
-                                                                                   : expert_vram_floor(wf, 0));
+            // -1: never all resident. A host drafter's experts are in wf.experts and not in the floor; copyless
+            // residents keep a host copy of every movable expert.
+            g_rank_expert_all_bytes.push_back(cfg.draft_expert_placement == "host" || cfg.copyless_residents
+                                                  ? -1 : expert_vram_floor(wf, 0));
         }
         g_rank_stage = vb.stage;
         g_rank_drift = vb.drift;
         g_rank_ngram_placement = rad::table_placement_name(cfg.ngram_resolved);
     }
+    g_zero_pool_need.clear();
     if (bc_plan::mode() == bc_plan::Mode::check && p.host_pool_mib == 0 && p.vram.experts < p.vram.expert_floor &&
         facts.size() > 1) {
         for (size_t i = 0; i < facts.size(); ++i)
-            g_zero_pool_need.push_back(facts[i].statics + (cfg.draft_expert_placement == "host"
-                                                               ? expert_vram_floor_draft_hosted(wfs.at(i), 0)
-                                                               : expert_vram_floor(wfs.at(i), 0)));
+            g_zero_pool_need.push_back(cfg.draft_expert_placement == "host" || cfg.copyless_residents
+                                           ? -1 : facts[i].statics + expert_vram_floor(wfs.at(i), 0));
     }
     if (bc_plan::mode() == bc_plan::Mode::check) {
         // before any pool is configured (Engine::plan() configures them after this call): RSC08 S4
@@ -279,12 +281,10 @@ void bc_plan_memory_helper_cap(int64_t bytes) {
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices) {
     for (size_t i = 0; i < g_zero_pool_need.size(); ++i) {
         const int64_t have = i < rank_cfg.size() ? rank_cfg[i].vram_weights_mib * (int64_t(1) << 20) : 0;
-        if (have >= g_zero_pool_need[i]) continue;
-        std::fprintf(stderr, "radiance: zero_pool_proof_failed: card %zu has %lld bytes for weights, holding all its experts "
-                             "needs %lld, and there is no host pool for the rest; state host-pool-mib\n",
-                     i, (long long)have, (long long)g_zero_pool_need[i]);
+        if (g_zero_pool_need[i] >= 0 && have >= g_zero_pool_need[i]) continue;
+        const int rc = bc_plan::report_zero_pool_unproved(i, have, g_zero_pool_need[i]);
         std::fflush(nullptr);
-        std::_Exit(1);
+        std::_Exit(rc);
     }
     /* Capture each rank's split only after vram_budget_rank_split. */
     if (!bc_plan::rank_measure_out().empty()) {
@@ -349,7 +349,8 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             // estimate of a part would size the host pool too small.
             row["engine_expert_bytes"] = g_rank_expert_bytes[i];
             row["engine_expert_resident_bytes"] =
-                c.vram_weights_mib * mib >= f.statics + g_rank_expert_all_bytes[i] ? g_rank_expert_bytes[i] : 0;
+                g_rank_expert_all_bytes[i] >= 0 && c.vram_weights_mib * mib >= f.statics + g_rank_expert_all_bytes[i]
+                    ? g_rank_expert_bytes[i] : 0;
             gpu.push_back(std::move(row));
             rooms.push_back(std::move(room));
             ledgers.push_back(ledger);

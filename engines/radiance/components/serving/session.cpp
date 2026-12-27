@@ -4310,6 +4310,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         return -1;
     };
     bool budget_replanned = false;
+    // NCK27: a zero pool this start chose itself and that did not hold is not chosen again; the round budget starts over.
+    bool ordinary_pool = false;
+    const auto drop_zero_pool = [&](const std::string& why) {
+        ordinary_pool = true;
+        std::cerr << "bc-serve: WARNING a zero host pool does not hold (" << why
+                  << "); keeping the ordinary host pool for this start\n";
+    };
+    const auto chose_zero_pool = [&] { return !ordinary_pool && measuring_pool == 0 && initial_pool != 0; };
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4522,8 +4530,16 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                     engine_reason(measurement_log) + "; see " + measurement_log.string();
             // The engine's one source of this exit is its VRAM fit (rad0011, bc_plan_memory.cpp: static weights, staging
             // and the expert floor). The floor follows from the host pool, so a predicted pool can cause it.
-            if (WIFEXITED(measuring_status) && WEXITSTATUS(measuring_status) == kEngineRoomRefusalExit)
+            if (WIFEXITED(measuring_status) && WEXITSTATUS(measuring_status) == kEngineRoomRefusalExit) {
+                if (chose_zero_pool()) {
+                    drop_zero_pool("the measuring engine refused it");
+                    require_retired_transport();
+                    restart_with_pool(initial_pool);
+                    round = -1;
+                    continue;
+                }
                 throw HostPoolRefused(why);
+            }
             throw PlanFailed(why);
         }
         release_measuring_helpers(group, baseline, in, measuring);
@@ -4588,6 +4604,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         NativeWriterRequest final_request = writer_base;
         final_request.host_pool_limit_mib = host_pool_limit_mib;
         final_request.allow_pool_retry = round < kMaxHostPoolChanges;
+        final_request.ordinary_host_pool = ordinary_pool;
         final_request.options = round_options;
         if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
         final_request.unmeasured = false;
@@ -4637,6 +4654,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             const int64_t pool = finished.derived_pool_mib;
             if (finished.host_pool_limit_mib) host_pool_limit_mib = finished.host_pool_limit_mib;
             std::cerr << finished.notes;
+            if (chose_zero_pool() && pool > 0) {
+                drop_zero_pool("the measurement made with it needs " + std::to_string(pool) + " MiB");
+                measured_pools = {measuring_pool};
+                round = 0;
+            }
             if (round == kMaxHostPoolChanges || !measured_pools.insert(pool).second)
                 throw PlanFailed("native v3 host pool did not converge (last " + std::to_string(pool) + " MiB)");
             require_retired_transport();

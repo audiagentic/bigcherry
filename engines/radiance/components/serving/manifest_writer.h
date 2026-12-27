@@ -134,6 +134,7 @@ struct NativeWriterRequest {
     uint64_t engine_resident_units = 0;   // spec.handoff.placement.engine_resident_units (RUM36); 0 = left out
     std::optional<int64_t> host_pool_limit_mib;
     bool allow_pool_retry = false;
+    bool ordinary_host_pool = false;  // a zero pool failed in this start: leave the all-resident fact out (NCK27)
     bool want_s8_replay_evidence = false; // measured only: also return the exact P1/P2 record S8 consumed
 };
 
