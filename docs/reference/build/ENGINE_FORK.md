@@ -48,7 +48,7 @@ write requires review of the exact generated release commit. Use `--github OWNER
 override the repository linked by the source tag. The generated README and tag point at
 source even when there is no binary release page.
 
-The source fork omits operational layouts and heat files, including generated presets,
+The source fork omits operational layouts, heat files,
 layout snapshots and the install test archive. Supply your own configs. Run the layout
 integration tests in BigCherry, where those fixtures are available.
 

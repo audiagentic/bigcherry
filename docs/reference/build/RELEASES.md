@@ -158,7 +158,10 @@ engine asset or by the native installer.
 (RSC52). The packer refuses an archive with one (`check_layout_free_archive`),
 as it refuses script files, Python caches, Python/shell shebangs and
 interpreter references in human-readable runtime metadata. Layouts live in
-`layouts/radiance/` and are read from a folder on the host. This is an **asset
+`layouts/radiance/` and are read from a folder on the host. A changed layout makes
+no release and starts no engine build: the layout check reads it with the latest
+release and runs the serving tests that take their configuration from layouts.
+Only a changed `graphs.json` runs an engine build. This is an **asset
 invariant**; hardware dense/helper acceptance is separate from offline
 installation verification.
 

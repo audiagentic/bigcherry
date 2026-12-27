@@ -250,8 +250,8 @@ Build with `-DCMAKE_PREFIX_PATH=<installed radiance>` and
 `-DRADIANCE_SRC=<radiance source>`; build `bc-serve bc_serving_test`
 then run `ctest --output-on-failure`. Tests are CPU-only, including a
 synthetic KFD/PCI/proc/sysfs tree. The resolver tests are engine-free: they select a
-config through a C++ preset (`test_config_fixture.h`), generated from the shipped `layouts/radiance/test/NAME.yaml` by
-`gen_fixture_presets.py` (a test fails when they drift); the production resolver reads a config only from its YAML.
+config through a C++ preset (`test_config_fixture.h`), read at run time from the layout of that name under
+`layouts/radiance`; no layout value is copied into this folder.
 
 Commands: `--detect [--json]`, `--schema`, `--validate <site> [profile]`, `--explain [--json]` (read-only). The manifest is written
 by the session owner in-process (there is no `--write-manifest` command); the engine admits the plan its own start was given.

@@ -176,9 +176,8 @@ Owner, 2026-12-24: our layouts are not published, but the docs use them as examp
 | Left out | Why |
 |---|---|
 | `engines/radiance/configs`, `tools/lab/radiance/heat` | layouts and heat files |
-| `serving/test_config_presets.inc` and its generator | a copy of every layout |
 | `serving/release_testdata` | the test archive holds copies of two layouts |
-| `serving/golden/layout_manifests.txt`, `rsc02_resource_parity.json`, `live_policy_derive.golden` | results computed from our layouts |
+| `serving/golden/rsc02_resource_parity.json`, `live_policy_derive.golden` | results computed from our layouts |
 | `tools/tests/fixtures/calibration` | measurements of our four-card layout |
 
 The tests that read these files stay in the source but are not run in the fork; `bigcherry/build.sh` names them. They still run in BigCherry for every release. `calibration.yaml`, `archs.yaml` and `helper_profile.yaml` stay: the launcher needs them, and they hold no layout. Layout names in comments, test sources and patch notes stay too.

@@ -43,9 +43,21 @@ One PR each. Owners are proposals.
 
 Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
 
-### Detail of the open steps (27 December, checked against the code by codex-nck13)
+### State (28 December, checked on the installed release 2130.6.0)
 
-Steps 1 and 2 are done. Since #3917, Gate E reads the layouts of the checkout and CI checks them against a release. #3913 is open: releases without layouts. Separate the two directions of compatibility. A layout-only edit must resolve against the current published engine. A new release must resolve the production set from the external tree and include the selected layout content in Gate E reuse identity even though layouts are excluded from the engine payload key. Test with one changed layout and unchanged engine, then reverse the change. An explicit path must win. New archives must omit embedded layouts, rollback to older archives must remain readable. Check dashboard #93 and the rebuilt image separately with the image owner. Require offline start from the last good layout, rejection of a too-new layout and preservation of the old selection after a failed update. Do not perform a release just to validate this. Record steps 3 and 6 only with external evidence. Update the release procedure, Gate E instructions, layouts README and index comment, and the image installation note.
+Steps 1 and 3 to 6 are done: #3913 (releases without layouts), #3917 (checks), dashboard #93 and #95, and 2130.6.0, the first release without layouts. Step 2 was not: the serving tests still held a committed copy of every layout's values, so a changed value also changed a file under `engines/radiance`. #3894 and #3914 are in published release notes for that reason alone. And the engine build started for every change under `layouts/radiance`: #3927, #3929 and #3934 ran all of its stages.
+
+Both are ended here:
+
+- The serving tests read the layouts at run time with the component's own YAML reader. The copy, its generator and an unused list of layout hashes are deleted.
+- `layouts/radiance` leaves the path lists of the engine build, except `graphs.json`. That file records which kernels each layout selects, and only built libraries can confirm it.
+- The layout check now also builds and runs the serving tests that read layouts (`tools/bigcherry/release/layout_tests.py`). They need the engine's headers only, no kernel and no engine build. One test that reads layouts stays with the engine build, because it links the engine: the helper groups of the Flash-Next layouts in moe-remote.
+
+Open: read "plan reused" in the record of the next normal start of each saved launch. No start only for this. Gate E on 2130.6.0 carried the stored plan over for all six layouts and measured none.
+
+The `kernels` lists leave the layouts under KSR05.
+
+Known limit: `bc-serve explain` without `--native-config` does not compare the layout's kernel list with the installed libraries. The layout check therefore reads options, keys and values, not kernel choices.
 
 ## Detailed Solution & Technical Design
 
@@ -71,7 +83,7 @@ It replaces engines/radiance/configs with its candidates folder, tools/lab/radia
 | Recorded kernel choices (today shipped_graph_selections.json) | layouts | change with a layout; an engine change that alters them updates them in its own PR |
 | The four values in calibration.yaml that match on the layout name flashnext-4gpu | layouts, inside that layout's file | they were measured on that arrangement |
 | Other calibration.yaml values, archs.yaml, helper_profile.yaml | release | rules of the engine and facts about cards |
-| Test presets and golden manifests of the serving tests | neither: made during the test build | today committed copies, so a layout edit touches engine files |
+| Test presets and golden manifests of the serving tests | neither: the tests read the layouts | a committed copy would make a layout edit touch engine files |
 
 The four values move into a new `x-bigcherry.calibration` list with the same keys, objective and evidence. They rank between the release's values and what the host has learned, as today.
 
@@ -123,7 +135,7 @@ Saved launches hold a layout name. The host folder has production and test layou
 
 - The release tool counts changes by folder. `layouts/` is outside `engines/radiance`, and is added to the excluded folders of bc-platform.
 - The key that decides whether a release has a new runtime no longer contains layouts or heat files.
-- The path lists that start an engine build do not contain `layouts/`.
+- The path lists that start an engine build contain nothing of `layouts/` but `graphs.json`.
 - A commit that changes engine and layouts together counts for the engine only.
 
 ### Checks
@@ -207,7 +219,7 @@ Risks:
 ## Acceptance Criteria
 
 - A published release contains no layout and no heat file, and an engine without a layouts folder says what is missing.
-- A merged layout change creates no release PR and no engine build, and reaches a host with one update command.
+- A merged layout change creates no release PR and no engine build, and reaches a host with one update command. Exception: a changed `graphs.json` (another kernel choice) runs one engine build, because only built libraries can confirm it.
 - An installed engine that is too old refuses a layout by naming both versions.
 - Every saved launch of this host whose layout still exists starts without measuring again.
 - Each release's checks cover the full production set, and the results name release and layouts commit.

@@ -197,8 +197,6 @@ class Generator(unittest.TestCase):
                         ".heat",
                         ".hot-first",
                         ".tar.gz",
-                        "test_config_presets.inc",
-                        "layout_manifests.txt",
                         "live_policy_derive.golden",
                         "rsc02_resource_parity.json",
                         "example.flashnext-4gpu.json",

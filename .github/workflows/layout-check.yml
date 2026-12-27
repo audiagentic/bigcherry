@@ -1,7 +1,8 @@
 name: Layout check
 
 # A layout change reaches hosts without a release (RSC52), so every layout is read by the latest published release before
-# it merges. No card, no model file and no engine build; tools/bigcherry/release/layout_check.py says what that covers.
+# it merges, and the serving tests that take their configuration from the layouts run. No card, no model file and no engine
+# build; tools/bigcherry/release/layout_check.py and layout_tests.py say what each covers.
 
 on:
   workflow_call:
@@ -47,3 +48,35 @@ jobs:
           docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/release:/release:ro" \
             -w /src '${{ needs.image.outputs.image }}' \
             python3 tools/bigcherry/release/layout_check.py --release-root /release --release-version "$RELEASE_VERSION"
+
+  serving-tests:
+    needs: [image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore the upstream radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+      - name: Check out the pinned source
+        run: |
+          set -euo pipefail
+          pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
+          clone=work/upstream/radiance.git
+          mkdir -p work/upstream
+          [ -d "$clone" ] || git clone -q --bare https://codeberg.org/audumla/bigcherry-radiance.git "$clone"
+          git -C "$clone" cat-file -e "$pin^{commit}" 2>/dev/null \
+            || git -C "$clone" fetch -q https://codeberg.org/audumla/bigcherry-radiance.git "+refs/*:refs/*"
+          git clone -q --shared --no-checkout "$clone" "$RUNNER_TEMP/radiance"
+          git -C "$RUNNER_TEMP/radiance" checkout -q --detach "$pin"
+      - name: Serving tests that read the layouts
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker run --rm --init --shm-size=1g -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=tools -e BC_WORK_ROOT=/out \
+            -e CC=gcc-14 -e CXX=g++-14 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/radiance:/radiance:ro" \
+            -v "$RUNNER_TEMP:/out" -w /src '${{ needs.image.outputs.image }}' \
+            python3 -m bigcherry.release.layout_tests --engine radiance --source /radiance --build /out/layout-tests

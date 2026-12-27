@@ -1,7 +1,6 @@
 """A serving config is its native YAML (the TOML catalogue is gone), one file per layout under layouts/radiance."""
 from __future__ import annotations
 
-import importlib.util
 import re
 import unittest
 from pathlib import Path
@@ -89,23 +88,6 @@ class NativeProfileTests(unittest.TestCase):
                 mine, base = paths(load(name)), paths(load(section["variant-of"]))
                 actual = {k for k in mine.keys() | base.keys() if mine.get(k) != base.get(k) and k != "server.port"}
                 self.assertEqual(actual, set(section["differs"]))
-
-    def test_the_resolver_test_presets_are_generated_from_the_yaml_files(self):
-        """A preset (test_config_presets.inc) is named after, and generated from, its shipped YAML: it cannot drift."""
-        spec = importlib.util.spec_from_file_location("gen_fixture_presets", SERVING / "gen_fixture_presets.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        for name in NAMES:
-            model, = load(name)["models"].values()
-            steps = model.get("prefill-interleave")
-            with self.subTest(name=name):
-                preset = module.preset(serving_layouts.layout_path(ROOT, name))
-                if type(steps) is int:
-                    self.assertIn(f'tuning.prefill_interleave={steps}"', preset)
-                else:
-                    self.assertNotIn("tuning.prefill_interleave=", preset)
-        self.assertEqual((SERVING / "test_config_presets.inc").read_text(encoding="utf-8"), module.render(),
-                         "run engines/radiance/components/serving/gen_fixture_presets.py --write")
 
 
 if __name__ == "__main__":

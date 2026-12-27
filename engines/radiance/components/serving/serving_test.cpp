@@ -73,7 +73,7 @@
 
 namespace {
 // An engine-free resolver test names a config; production gets it from its YAML through the inspector, so the test hands
-// the resolver the matching preset (test_config_fixture.h: one per shipped layouts/radiance/test/NAME.yaml).
+// the resolver the matching preset (test_config_fixture.h reads it from the layout of that name).
 bc::serving::Resolved tresolve(bc::serving::Options options, const nlohmann::json& facts,
                                const bc::serving::NativeEngineSettings* native = nullptr) {
     if (!options.inspected)

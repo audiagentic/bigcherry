@@ -24,18 +24,108 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 3. [ ] `bc-serve front`.
    - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
    - [ ] 3b. Bring the code of #3720 onto a new branch from main, in a new pull request. Two small additions: when no config is found, the front says so and names `--configs`; the README example uses `--configs layouts/radiance/production`. Releases no longer carry layouts, so the front finds nothing without that option. No cards. bigcherry-4. S.
-   - [ ] 3c. **The front keeps conversations over a swap** (design under "Kept caches"). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
+   - [ ] 3c. **Conversations are kept over a swap** (design: PR 2 below). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
    - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge the new pull request.
 
-### Detail of the open steps (27 December, checked against the code by codex-nck13)
+### Detail of the open steps (28 December)
 
-#3720 is closed and nothing of the front is on main; its last commit is 899940a07.
+One port, load by name. Three pull requests and one card window. Read from source. Where this differs from "Kept caches" or the validation table below, this section holds: the session owner, not the front, decides what fits.
 
-3b. Recover refs/pull/3720/head (899940a07) on an isolated current branch and port the reviewed front to the current serving interfaces. Use an explicit --configs layouts/radiance/production in the README. Test absent and empty directories with a diagnostic naming --configs. Keep compatibility with the current loader while RSC52 is pending.
+#### PR 1 = step 3b: bring the front to main (S, no cards)
 
-3c. No layout currently states prefix-cache-save. Have the front own a bounded retention store scoped by model and compatible cache identity. Finish saving before replacing the child, publish complete files atomically and reject stale or interrupted snapshots. Exercise a failed swap, queued requests, API key isolation, idle shutdown and memory and disk limits with fake children. Cold fallback must still answer correctly.
+The parked commit 899940a07 still merges with main without a conflict (tried today with `git merge-tree`). Make a branch
+from main, merge that commit, then change:
 
-3d. After the fake tests, use the smallest A → B → A swap proving reuse. Record model identity, returned answer, reused tokens and child shutdown. Keep the live swap distinct from a direct cached request. Update the front CLI and operator documentation, recovery and cache retention notes. Merge the new pull request only after this check.
+1. **No release configs.** `front::command` falls back to `<installed release>/configs`. Releases have none any more. Remove
+   the argument. Order: `--configs`, else `BIGCHERRY_CONFIGS`, else stop: "no layouts folder: pass --configs DIR or set
+   BIGCHERRY_CONFIGS". The same message for an empty folder.
+2. **One bad layout must not stop the front.** The host folder follows main, so a layout may use a key or a `min-release`
+   that this engine does not know. Such a file is left out of the model list with one log line naming the file and the
+   reason. Test: three layouts, one unreadable, one too new; the third is served.
+3. **Exit codes.** A session can now measure again or retry by itself (RSC55 5a). The front must wait for the session's end
+   and not treat the first engine's exit as a failure. It watches the session process, so no code should be needed; add
+   the fake-child test.
+4. README: the example with `--configs layouts/radiance/production`; a folder with two directories is also accepted.
+
+This is useful without step 3c, so it can merge once the fake-child tests pass and one live swap 27B, Glimmer, 27B has
+worked. Its text must say that a swap loses the conversations until PR 2.
+
+#### PR 2 = step 3c: keep conversations in RAM over a swap (M)
+
+**Change of place.** The present plan lets the front decide what fits. It would have to predict the next model's memory
+from a stored plan ("need(C), may be unknown"), and half of its rules exist only for that. The session owner knows the
+number: it holds the manifest and reads the host's free memory before it starts the engine. So the owner decides, and the front
+only passes a folder. A single model started with `bc-serve serve` can then use it too.
+
+    bc-serve serve NAME ... --keep-cache-dir DIR        # the front passes this; without it nothing changes
+
+Owner, before each engine start:
+
+```
+kept  = files DIR/*.kv, oldest first, this config's own file last
+free  = min(MemAvailable, room of every cgroup above us)
+
+1. size the start as if the kept files were free memory:  free + sum(kept)
+2. while free < demand of this start and kept is not empty:
+       delete the first of kept; log its name and size; read free again
+3. serving start only (never the measuring one):
+       n = RAM cache + snapshots of this start
+       own = size of this config's file, 0 without one
+       if free space of DIR + own >= n  and  free + own - demand >= n:
+             pass DIR/NAME.kv to the engine
+       else  delete the own file; no saving in this run; one log line says why
+```
+
+- **Point 1 is needed.** An automatic RAM cache is sized from free memory, and since RSC55 5b a size that does not fit is
+  lowered instead of refused. Without it, kept files of other models would quietly shrink the next model's cache.
+- In 2, `demand` includes the time when the engine loads its own file: file and memory exist together, so `own` does not
+  count as free there.
+- The path goes into the engine admission document (new field `prefix_cache_save`, set where the engine applies the
+  admission). It is in no layout and not in the plan key, so no start measures again because of it. A path stated in a
+  layout wins.
+- No file when a card shares memory with the CPU (there the option changes the memory plan), when the RAM cache is off, or
+  with `checkpoint_share = resumable`. One log line each.
+- After `running`, the owner deletes a file that is still there: it did not match.
+- Folder 0700, files 0600, no links, owned by us; `.tmp` files are removed at a start. One folder per front run folder, as
+  already planned.
+- Front option: `--keep-cache ram | off`, default `ram`; folder `/dev/shm/bc-front-<uid>-<id>`.
+
+**What this removes from the plan:** need(C) from stored plans, "need unknown", the check at the front, and the second
+check before a copy. 22 test cases become about 12, in the session's tests with a fake engine and made-up memory
+figures:
+
+| Case | Expected |
+|---|---|
+| Room for all | every file stays |
+| Next model needs room | oldest first, own file last; stops as soon as it fits |
+| Automatic RAM cache with kept files present | same size as without them |
+| Need 20, free 23, own file 8, 3 left in the folder | loaded and saved |
+| Same with free 19 | own file dropped, start goes on |
+| Folder too small, or cgroup limit tight | no saving, start goes on |
+| First start of a model (measures) | the measuring engine gets no path; the serving one does |
+| File does not match | gone after `running` |
+| Shared memory, RAM cache off, resumable, path in the layout | as above |
+| Folder is a link or another user's | refused, nothing deleted |
+| Two fronts, same model | separate files |
+| Plan key with and without the option | equal |
+
+**Step 3d, one card window of about 25 minutes,** as written in the item, after PR 2's tests. Every layout used needs a
+stored plan before.
+
+#### PR 3: the disk option (S to M)
+
+The owner asked for "dropped or stored on disk, by option". Dropping is the default and comes with PR 2. Disk is
+`--keep-cache disk` (always) and `--keep-cache-overflow disk` (only what does not fit in RAM). It adds the move between
+two folders: write `.tmp`, sync, rename, delete the source; any error drops the file. Same place in the owner, step 2 "delete"
+becomes "move". No card window; the tests use small folders.
+
+#### Order and owner
+
+PR 1, PR 2, card window, PR 3. bigcherry-4 has the item; PR 1 can start when a branch place is free. PR 2 touches session.cpp
+and the admission document, as NCK27 part B does: start it after that has merged.
+
+Nothing here needs a decision from the owner: the rules (RAM first, nothing put back into VRAM, drop or disk by option,
+several models) are unchanged.
 
 ## Detailed Solution & Technical Design
 

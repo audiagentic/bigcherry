@@ -37,8 +37,6 @@ on:
       - '!engines/radiance/**/docs/**'
       - '!engines/radiance/tests/**'
       - '!engines/radiance/model_constant_guard.toml'
-      - 'layouts/radiance/**'
-      - '!layouts/radiance/**/*.md'
       - 'tools/bigcherry/campaign/**'
       - 'tools/bigcherry/bin/bc-ccache'
       - 'tools/bigcherry/core/**'
