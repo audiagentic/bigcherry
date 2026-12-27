@@ -10,6 +10,8 @@ diagram under their model: [Qwen3.8-27B](models/qwen3.8-27b.md#configurations),
 [Muse Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md) configs are described on
 their model pages.
 
+Every key a layout may contain, and what happens without it, is in [SETTINGS.md](SETTINGS.md).
+
 | Example | Engine ranks | Helpers |
 | --- | --- | --- |
 | [Flash-Next, four GPUs](../../../../layouts/radiance/production/flashnext-4gpu.yaml) | One R9700 | RX 7900 XTX pair for hot experts and an RX 6900 XT for the tail |

@@ -21,9 +21,9 @@ This item writes the reference, finds the values that can go, and lists the numb
 
 ## Steps
 
-1. [ ] **Reference page.** One page for every key a layout may contain. No cards. S.
-2. [ ] **Repeated values.** For every key and layout: does leaving it out give the same start? No cards for the comparison. S.
-3. [ ] **Hand-typed numbers.** A list with the rule that would replace each number, or the reason it stays. No cards. S.
+1. [x] **Reference page.** One page for every key a layout may contain. No cards. S.
+2. [x] **Repeated values.** For every key and layout: does leaving it out give the same start? No cards for the comparison. S. Nothing was removed ([record](../../../evidence/2026-12-28-rsc64-settings/README.md)).
+3. [x] **Hand-typed numbers.** A list with the rule that would replace each number, or the reason it stays. No cards. S. `kv-cache-tokens` against experts-first is left to the next start of each layout.
 4. [ ] **Report to the owner**: the values that can be dropped, and the numbers worth a rule, as one table with one recommendation. Test layouts may be cleaned in the PR of step 2; production layouts only after the owner agrees.
 
 bigcherry-4 implements after NCK27 part A. bigcherry-3 reviews.
@@ -109,3 +109,4 @@ No model names or hand-picked constants in the engine. Production layouts change
 ## Change Log
 
 - 2026-12-27T04:25:38.386805+00:00 (created-by): Created by bigcherry-3
+- 2026-12-27T14:01:30.130584+00:00 (updated-by): Updated: section:steps

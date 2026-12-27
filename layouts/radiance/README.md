@@ -45,6 +45,8 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   memory: {host-pool-mib: 0, host-kv-mib: auto}
 ```
 
+Every key, its allowed values and what happens without it: [SETTINGS.md](../../docs/reference/engines/radiance/SETTINGS.md).
+
 - **Two halves, one file.** Everything Radiance has an option for is in its own sections, parsed only by Radiance's parser (the
   engine's `--bc-inspect-native-config` returns what it read). `x-bigcherry` is skipped by Radiance and is a closed, typed schema
   (`schema: 1`: service, memory, handoff, helper, kernels, ranks, helpers) that bc-serve decodes from the same sealed bytes.
