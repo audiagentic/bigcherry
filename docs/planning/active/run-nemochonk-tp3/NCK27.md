@@ -155,6 +155,8 @@ The first implementation is limited to proving full residency for all ranks of a
 
 2026-12-25. One remaining step: the PR of steps 1 to 3 with its card start, bigcherry-4. About 54 GiB of host memory is pinned for nothing in a shipped layout, so this is a defect and not a study.
 
+2026-12-27: a first version of the per-rank count (step 2) exists, not reviewed or merged: [diff](../../../evidence/2026-12-27-unmerged-branches/nck27-resident-experts.diff).
+
 ## Change Log
 
 - 2026-12-23T20:18:45.761730+00:00 (created-by): Created by bigcherry-3

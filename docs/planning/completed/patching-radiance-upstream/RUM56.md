@@ -209,6 +209,8 @@ Each patch.toml gets optional sections. A generator (`bigcherry patch gen-lists`
 
 Tests that use a live patch as an *example* of a mechanism (anchor, guard, compose, naming) switch to fixture packages under `tools/tests/fixtures/patches/fx00NN_*` with the same layout, loaded by setting the patches root. Tests that test a patch's own behaviour move into that package's `tests/` folder (the archive precedent already does this) and are collected from `engines/radiance/patches/*/tests`. After both, a patch id outside its folder means a real dependency.
 
+2026-12-27: slice R1 was written on the 2.12 bump branch and not merged. It is kept as [a diff](../../../evidence/2026-12-27-unmerged-branches/patch-refs.diff).
+
 ## Change Log
 
 - 2026-12-19T10:59:15.365345+00:00 (created-by): Created by agent

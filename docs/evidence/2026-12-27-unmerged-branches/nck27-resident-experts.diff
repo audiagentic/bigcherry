@@ -1,0 +1,144 @@
+diff --git a/engines/radiance/components/serving/manifest_writer_v3_test.cpp b/engines/radiance/components/serving/manifest_writer_v3_test.cpp
+index e007c8659..be7253900 100644
+--- a/engines/radiance/components/serving/manifest_writer_v3_test.cpp
++++ b/engines/radiance/components/serving/manifest_writer_v3_test.cpp
+@@ -380,6 +380,27 @@ int main(int argc, char** argv) {
+                 catch (const std::runtime_error&) { refused_over = true; }
+                 check(refused_plain && refused_half && refused_over,
+                       "a record without, with half of, or beyond its expert-plane facts sized a reservation");
++                {   // NCK27: the host pool is for experts no card keeps; each rank says what its own final pool holds
++                    Json held = rich;
++                    for (auto& row : held["gpu"]) { row["engine_expert_bytes"] = 600; row["engine_expert_resident_bytes"] = 600; }
++                    check(sv::every_rank_holds_its_experts(sv::decode_engine_rank_demand(held, two, "held")),
++                          "ranks that hold all their experts were not seen to");
++                    check(!sv::every_rank_holds_its_experts(sv::decode_engine_rank_demand(rich, two, "older receipt")),
++                          "a receipt without the facts was read as full residency");
++                    Json short_rank = held; short_rank["gpu"][1]["engine_expert_resident_bytes"] = 0;
++                    check(!sv::every_rank_holds_its_experts(sv::decode_engine_rank_demand(short_rank, two, "short rank")),
++                          "one short rank still left no host pool");
++                    Json some = held;
++                    some["gpu"][1].erase("engine_expert_bytes"); some["gpu"][1].erase("engine_expert_resident_bytes");
++                    Json alone = held; alone["gpu"][0].erase("engine_expert_bytes");
++                    Json more = held; more["gpu"][0]["engine_expert_resident_bytes"] = 601;
++                    int refused = 0;
++                    for (const Json& bad : {some, alone, more}) {
++                        try { (void)sv::decode_engine_rank_demand(bad, two, "bad"); }
++                        catch (const std::runtime_error&) { ++refused; }
++                    }
++                    check(refused == 3, "facts on some ranks, half a pair, or more resident than the rank's experts were admitted");
++                }
+             }
+             check(refused_missing && refused_mismatch && refused_invalid,
+                   "an absent, contradictory or unresolved n-gram receipt was admitted");
+diff --git a/engines/radiance/components/serving/rank_demand.cpp b/engines/radiance/components/serving/rank_demand.cpp
+index 8b4f0a3dc..a47d4e836 100644
+--- a/engines/radiance/components/serving/rank_demand.cpp
++++ b/engines/radiance/components/serving/rank_demand.cpp
+@@ -3,13 +3,14 @@
+ #include <algorithm>
+ #include <cstdint>
+ #include <stdexcept>
++#include <vector>
+ 
+ namespace bc::serving {
+ namespace {
+ 
+ constexpr int64_t kMaxMeasuredInteger = (int64_t{1} << 53) - 1;
+ 
+-void exact_fields(const nlohmann::json& value, std::initializer_list<const char*> fields,
++void exact_fields(const nlohmann::json& value, const std::vector<const char*>& fields,
+                   const std::string& where) {
+     if (!value.is_object() || value.size() != fields.size())
+         throw std::runtime_error(where + ": missing or unknown members");
+@@ -42,6 +43,15 @@ std::string admitted_ngram_placement(const EngineRankDemand& measured, bool has_
+     return chosen;
+ }
+ 
++bool every_rank_holds_its_experts(const EngineRankDemand& measured) {
++    if (measured.gpu.empty()) return false;
++    for (const EngineRankGpuDemand& gpu : measured.gpu)
++        if (!gpu.engine_expert_bytes || !gpu.engine_expert_resident_bytes || *gpu.engine_expert_bytes <= 0 ||
++            *gpu.engine_expert_resident_bytes != *gpu.engine_expert_bytes)
++            return false;
++    return true;
++}
++
+ uint64_t engine_resident_units(const EngineRankDemand& measured) {
+     if (measured.gpu.empty()) throw std::runtime_error("engine expert reservation: no rank facts; remeasure");
+     uint64_t units = UINT64_MAX;
+@@ -116,11 +126,14 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
+         const auto& row = record.at("gpu").at(i);
+         const std::string row_where = where + ".gpu[" + std::to_string(i) + "]";
+         const bool has_plane = row.is_object() && (row.contains("expert_plane_bytes") || row.contains("expert_unit_bytes"));
+-        if (has_plane)
+-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "expert_plane_bytes",
+-                               "expert_unit_bytes", "evidence"}, row_where);
+-        else
+-            exact_fields(row, {"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"}, row_where);
++        const bool has_held = row.is_object() &&
++                              (row.contains("engine_expert_bytes") || row.contains("engine_expert_resident_bytes"));
++        std::vector<const char*> fields{"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"};
++        if (has_plane) fields.insert(fields.end(), {"expert_plane_bytes", "expert_unit_bytes"});
++        if (has_held) fields.insert(fields.end(), {"engine_expert_bytes", "engine_expert_resident_bytes"});
++        exact_fields(row, fields, row_where);
++        if (i && has_held != out.gpu.front().engine_expert_bytes.has_value())
++            throw std::runtime_error(row_where + ": engine expert facts on some ranks only");
+         if (!row.at("bdf").is_string() || row.at("bdf").get<std::string>().empty() ||
+             row.at("bdf").get<std::string>() != ordered_bdfs[i])
+             throw std::runtime_error(row_where + ".bdf: differs from selected ordered engine devices");
+@@ -138,6 +151,14 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
+             if (*gpu.expert_plane_bytes > gpu.claimable_bytes)
+                 throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
+         }
++        if (has_held) {
++            gpu.engine_expert_bytes = measured_integer(row.at("engine_expert_bytes"), row_where + ".engine_expert_bytes", false);
++            gpu.engine_expert_resident_bytes = measured_integer(row.at("engine_expert_resident_bytes"),
++                                                                row_where + ".engine_expert_resident_bytes", false);
++            if (*gpu.engine_expert_resident_bytes > *gpu.engine_expert_bytes ||
++                *gpu.engine_expert_resident_bytes > gpu.claimable_bytes)
++                throw std::runtime_error(row_where + ": resident experts exceed the rank's experts or its claimable room");
++        }
+         gpu.evidence = row.at("evidence").get<std::string>();
+         if (gpu.fixed_bytes > gpu.required_bytes || gpu.required_bytes > gpu.claimable_bytes)
+             throw std::runtime_error(row_where + ": fixed/required demand exceeds measured claimable room");
+diff --git a/engines/radiance/components/serving/rank_demand.h b/engines/radiance/components/serving/rank_demand.h
+index 66d2b5409..4c6ed4a16 100644
+--- a/engines/radiance/components/serving/rank_demand.h
++++ b/engines/radiance/components/serving/rank_demand.h
+@@ -19,6 +19,10 @@ struct EngineRankGpuDemand {
+     // engine reservation.
+     std::optional<int64_t> expert_plane_bytes;
+     std::optional<int64_t> expert_unit_bytes;
++    // This rank's own routed experts and how many of those bytes its final weights pool is sure to hold: all of them, or
++    // 0 when they do not all fit with their spare slots (NCK27). Both or neither, as above.
++    std::optional<int64_t> engine_expert_bytes;
++    std::optional<int64_t> engine_expert_resident_bytes;
+     std::string evidence;
+ };
+ 
+@@ -39,6 +43,10 @@ struct EngineRankDemand {
+ std::string admitted_ngram_placement(const EngineRankDemand& measured, bool has_pinned_ngram,
+                                      const std::string& requested);
+ 
++/* Whether every engine rank reports that its final pool holds all of its experts (NCK27). False when any rank says less, has
++ * none, or carries no such facts. */
++bool every_rank_holds_its_experts(const EngineRankDemand& measured);
++
+ /* How many routed experts every rank can hold at once: the smallest floor(plane / unit) over the ranks (tensor-parallel puts
+  * each expert on every rank). Throws, naming "remeasure", when a rank carries no expert-plane facts. */
+ uint64_t engine_resident_units(const EngineRankDemand& measured);
+diff --git a/engines/radiance/components/serving/v2/p1_producer.cpp b/engines/radiance/components/serving/v2/p1_producer.cpp
+index 45a38aed5..c6b9392a7 100644
+--- a/engines/radiance/components/serving/v2/p1_producer.cpp
++++ b/engines/radiance/components/serving/v2/p1_producer.cpp
+@@ -172,6 +172,10 @@ json produce_p1(const bc::serving::ManifestInputs& manifest_inputs, const json&
+   native.unowned_expert_resident_bytes = unowned_bytes - unowned_experts_beyond_vram(
+       native.engine_plan, unowned_bytes, static_cast<int64_t>(native.engine_plan.vram.cards.size()),
+       integral(request.at("kv_backing_floor_ppm"), "kv_backing_floor_ppm"));
++  // NCK27: the plan's one expert budget is what every rank would get alike. A rank's final pool can be larger (uneven
++  // ranks); when the engine reports that each holds all of its experts, none is left for the host pool.
++  if (engine_only && routed && every_rank_holds_its_experts(ranks))
++    native.unowned_expert_resident_bytes = unowned_bytes;
+   namespace fp = r3::worker_footprint;
+   const fp::Shape shape{model.layers, model.experts, model.hidden, model.intermediate,
+                         cs.top_k, r3::moe_shm::kActGroup};

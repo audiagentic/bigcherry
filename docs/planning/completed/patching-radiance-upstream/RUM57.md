@@ -267,6 +267,42 @@ Correction to the floor-on-the-live-split result above: with the engine-kept lay
 
 2026-12-25, parked. The owner decided that live moves stay in the code, off by default. One remaining step: one card run on flashnext-4gpu with cold prompts of about 27K tokens, prose and code, learned placement off and on, two starts each; bigcherry-4. No gain there closes this item.
 
+**Brought over on 27 December from the closed ranking fix (#3462).**
+
+2026-12-23 (AEDT), engine reservation under the ranking fix (PR #3462, held): design proposed, waiting for the lead's ok.
+
+Findings. The engine-first reservation is what the converged measurement shows as not fitting the host pool: both the old and the fixed plan start at 9216 MiB, raise the pool to 12034 MiB and derive from that receipt. Old ranking: the engine's experts still do not fit, 746 units are reserved (737 after a second round). Fixed ranking: the helpers take 1,630 more, everything left fits, no_room, nothing reserved; the helpers get the hottest experts the engine used to hold. Coding agent at 8 streams then falls 4 percent (204 and 202 against 211 and 211 tok/s), prose rises 5 percent. That the lost reservation causes the fall is a hypothesis: the engine card computes its own experts beside the helpers, and holding none of the hottest leaves it less to do.
+
+Step 0, smallest disproving test, before any rule is built: a scratch build of the fix that reserves 737 units, one start against the held PR's build, coding agent and prose at 1, 4 and 8 streams, twice each. If the agent figure does not come back to 211, the reservation is not the cause: stop, and look for it in the per-step helper and engine times.
+
+Proposed rule (no constant): where the pool had to be raised above the configured host-pool size, the engine holds, hottest first, the experts that the raise was for.
+
+```
+after the converged measurement, if not carried and helpers exist:
+    room = derive_engine_first(receipt)
+    if room.units == 0 and measured_pool > configured_pool:
+        unit = largest expert unit over the ranks
+        room.units = ceil((measured_pool - configured_pool) / unit)
+        room.reason = derived
+    first = bound_engine_first(room, routed, helper_held)
+    if first.reason == derived: reserve first.units and measure again (existing round)
+    a second measurement that cannot hold them: the existing refine, then single-pass fallback
+```
+
+Cost to show: the reserved experts come out of the KV cache VRAM, about 2.8 GiB on Flash-Next if the whole raise is reserved, against about 1.7 GiB today. Open until step 0: whether the second measurement's pool need falls by the reserved bytes.
+
+Pass rule: coding agent and prose at 1, 4 and 8 streams, none below the current main build; KV token capacity reported beside it. Stop rule: if no rule meets it, close #3462 and record the fix as not worth keeping.
+
+2026-12-23 (AEDT), step 0 of the engine reservation (one start per arm, prompts twice; tok/s as main / fix / fix asked to reserve 737):
+- coding agent 1 stream: 116.1, 116.6 / 114.3, 115.3 / 114.6, 115.0
+- coding agent 4 streams: 161.0, 160.3 / 159.2, 156.7 / 160.2, 150.4
+- coding agent 8 streams: 206.1, 211.7 / 202.9, 208.7 / 202.5, 209.7
+- prose 1: 118.0, 124.2 / 123.8, 123.4 / 124.5, 123.1
+- prose 4: 180.0, 179.2 / 178.0, 182.6 / 179.7, 182.5
+- prose 8: 268.1, 267.8 / 277.5, 277.5 / 277.6, 276.3
+- KV capacity: 1,429,204 tokens (20.69 GiB) / 1,536,948 (22.12 GiB) / same as fix
+The reservation did not take: the reserved measurement held 0 of the 737 and the start fell back to the single-pass plan (room_shrank), so the third arm is a second copy of the fix and the hypothesis is untested. The rule proposed above cannot work as written: a reservation request alone does not move KV VRAM to experts. Agent loss on these prompts is about 1.5 percent (smaller than the 4 percent of the first check), prose 8 gains 3.5 percent, KV capacity rises 7.5 percent. Waiting for the lead's decision.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent

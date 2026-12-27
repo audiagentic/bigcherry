@@ -399,6 +399,46 @@ Next, C1 as designed: libr3d-bc compiles `libr3d/r3dh_hc_read.hip` itself, witho
 
 Rule for each: chosen by time over the steps the layout runs, one PR a unit, and a start of the production layout before the old row leaves. No new unit goes through the shim: the 16/8 rows for three cards (GLM15 step 3) use `libr3d`'s and `libr4d`'s own sources.
 
+### GLM11 order 3 and GLM15 step 7
+
+**Order.** Bench the local junction first. The native XTX conversion is cleanup unless a paired measurement proves a saving. No engine or layout change in the bench PR. Use experimental libraries only.
+
+**What the shim costs.** In the gfx1100 object of GLM15 B (38ca7952), the unchained group-256 gate (activation 0) has 24 static wait instructions, 46 VGPRs and zero LDS bytes. The upstream XTX gate has 36, 31 and zero. At 1,024 threads, BF16 weights and no residual input, the ordinary group-256 norm has 34 waits, 37 VGPRs and 128 bytes of static LDS against 61, 34 and 128 for the 32-wave XTX row. The latter also stages a BF16 row in dynamic LDS (2n bytes). All four have zero register spills and no matrix instructions to emulate. Counts are static across branches, not elapsed time. No separate shim penalty identified.
+
+[M0 points](../../../evidence/2026-12-23-glm11-m0/points.tsv) show the upstream gate losing from 32 rows. Its one workgroup per 256 columns increases dispatch work compared with grouping waves. The XTX norm prefetches up to 8,192 columns and stages the row. Compare those choices individually before attributing the loss to either. Reuse the 256-lane sum order and 128-column rotation. Keep the existing launch geometry as the control, including the narrow aligned norm path. The upstream gated row lacks chaining and requires contiguous codes and scales.
+
+**Junction bench.** Start with the arithmetic of `sandwich_iq8r_row_lds` in `r4d_fused_quant.hip`. Use one native source with compile-time device paths on gfx1100 and gfx1201. Leave the collective untouched. Benchmark the same completed BF16 sum and initial residual through the three current local launches and through one launch. Restore inputs outside timing.
+
+```text
+one workgroup per row, width from operands, reject unsupported LDS size
+stage finished sum, synchronize, reduce squares in the existing order
+post = bf16(post_norm(sum, post_weight, post_eps, weight_offset))
+residual = bf16(residual + post)
+write residual and stage it, synchronize before the second reduction
+y = bf16(pre_norm(residual, weight, eps, weight_offset))
+write optional unrotated y, rotate each 128 of y independently
+share one scale across the two halves, emit signed codes and scale
+```
+
+Check bytes before timing on both cards. Include residual, optional BF16 output, codes and scales. Exercise 1, 8, 32, 64 and 2,048 rows, multiple widths including 6,656, padding canaries, zeros, all-zero groups, rounding ties, both weight types and distinct epsilons. Respect existing alias rules and invalid shape responses. At 1, 8, 32 and 64 time paired launches in both orders. No engine work unless 104 times the saving on the slower card reaches 1% of the matching step. Report the actual eligible junction count separately. Apply GLM15 step 7 for any subsequent integration.
+
+**XTX cleanup.** Replace only the two IQ8R entry points, one unit per PR. Keep both chain-2 forms, including the gated row at small M. Test the same bytes against today's XTX rows, with both activations, optional residual and output, padded strides, zero-valued rows, empty input refusal, and both sides of each launch threshold through 2,048. Compare chained and ordinary issuance with the same pins. Keep the previous row on any loss at a served size. Require a production start and issued row evidence before removal. Other users of the fused unit keep their source.
+
+**Order 3 bench correction.** Require chain 2 in the new row from its first build. Identify the control rows for each device from a three-card start log or device graph. Time the entire chained run from the preceding linear operation through the three local launches to the next linear operation, then replace only the middle three by the local junction. Use the same pins. The 1% step threshold applies to this whole-run difference. Report unchained timings separately for diagnosis only. Distribute rows across workgroups as the current norm does, with each workgroup processing successive rows when the grid is capped. One workgroup handles one row at a time. Native XTX cleanup follows GLM15 step 6.
+
+**Order 3 result.** The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step against the required 240, 420 and 630 µs. Stop here without engine integration.
+
+**From the unmerged branches, 27 December.** Findings that were only on branches:
+
+- IQ8R rows, 33 to 47: the measured native kernel uses the same split, waves and padding as today's row at 33 and 40 rows, but two and four shapes were slower in every round. The [first timings and load-order variants](../../../evidence/2026-12-23-glm11-iq8r-native/README.md) are now on main. The steady bench of 27 December decides per shape and replaces these figures where they differ.
+- Two trials for wider products stopped at the instruction check. Moving the scales and shortening the input lifetime raised the three-tile kernel from 193 registers to 209 and 233. Reading the next weight tile early raised the loop from 16 to 20 loads.
+- Upstream's libr3d `gated_had_quant_iq8r` does not chain in 2.13. Small steps stay with our row, which has chain 2.
+- The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e uses it from 512 rows only.
+- The local junction saved time at 32 rows only (first bench, with a fixed threshold that no longer applies). GLM15 step 6d takes it up at 17 to 48 rows.
+- Do not profile a served start with rocprofv3: a 2K prompt stalled a copy queue on both XTX cards.
+
+The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The owner's rule holds: any repeatable gain ships, a loss is left out of the range.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -417,3 +457,6 @@ Rule for each: chosen by time over the steps the layout runs, one PR a unit, and
 - 2026-12-25T23:32:48.093219+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:43:14.002276+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T23:57:32.980087+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T14:30:57.370797+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T14:34:10.687260+00:00 (updated-by): Updated: section:notes
+- 2026-12-26T16:19:34.776764+00:00 (updated-by): Updated: section:notes
