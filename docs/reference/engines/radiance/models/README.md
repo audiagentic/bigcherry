@@ -10,7 +10,7 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 262,144 [5] | 524,288 x 8 [14] | The shipped configs set `rope-scaling: yarn:2` [6]. The publisher describes static YaRN, factor 4, up to 1,000,000, and warns it can affect short texts [5] |
 | [Qwen4-35B-A3B](qwen4-35b-a3b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling needed [8] |
 | [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 1,048,576 [8] | 1,048,576 x 8 [13] | No scaling needed [8] |
-| [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. The separate capacity trial uses 1,048,576 x 2 with drafting off. |
+| [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. Eight sessions share one automatically sized pool (2,665,024 tokens measured with drafting). |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
 The limits above describe shipped settings or earlier resolved automatic limits. Exact-release long-context and simultaneous-session capacity for [2130.1.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.1.0) are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.

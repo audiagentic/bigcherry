@@ -283,7 +283,7 @@
     if (name == "nemochonk-tp3-xtx") {
         Preset p;
         p.name = "nemochonk-tp3-xtx";
-        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a BF16 cache shared by all sessions, with adaptive MTP up to depth 3";
+        p.description = "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a shared cache with BF16 keys and INT8 values, with adaptive MTP up to depth 3";
         p.model = "nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad";
         p.tp_wire = "exact";
         p.ranks.push_back({"gfx1100", 2});
@@ -293,9 +293,9 @@
         p.sets.push_back("tuning.p2p=\"off\"");
         p.sets.push_back("tuning.pipelined_prefill=\"off\"");
         p.sets.push_back("tuning.tp_ownership=\"kv=0,0,1;kvfirst=0,0,0;q=0,0,16;lk=10,10,4;lv=10,10,4;ffn=6144,6144,0;shx=1536,1536,1024\"");
-        p.sets.push_back("tuning.expert_split=\"164,164,184\"");
+        p.sets.push_back("tuning.expert_split=\"214,214,84\"");
         p.sets.push_back("engine.placement=\"expert_tiered\"");
-        p.sets.push_back("engine.kv_cache_dtype=\"bf16\"");
+        p.sets.push_back("engine.kv_cache_dtype=\"bf16_i8\"");
         p.sets.push_back("engine.rope_scaling=\"none\"");
         p.sets.push_back("service.max_sessions=8");
         p.sets.push_back("engine.max_num_batched_tokens=2048");

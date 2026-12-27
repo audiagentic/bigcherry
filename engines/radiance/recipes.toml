@@ -56,6 +56,7 @@ patches = [
   "rad0121_glm04_museglimmer_owned",
   "rad0125_nck05_ownership",
   "rad0126_nck06_nemochonk",
+  "rad0127_nck04_sparse_i8",
   "rad0128_glm10_pipelined_prefill",
   "rad0132_tier_empty_leader",
   "rad0130_context_defaults",
@@ -290,8 +291,8 @@ description = "Nano TP3 ownership is included in serving-core."
 patches = []
 
 [experiment.nck04-sparse-i8]
-description = "Nano TP1 and TP3 packed BF16-key INT8-value sparse MQA with BF16 draft and unchanged index."
-patches = ["rad0127_nck04_sparse_i8"]
+description = "Nano packed sparse MQA is included in serving-core."
+patches = []
 
 [experiment.glm10-pipelined-prefill]
 description = "GLM10: two-piece Muse Glimmer prefill at TP2 and owned TP3; card qualification pending."
