@@ -263,158 +263,18 @@ FAKES = FilePatch(path="tests/sched_fakes.h", language="none", description="a fa
 
 SCHED_TEST = FilePatch(path="tests/sched_test.cpp", language="none", description="host tokens counted once", edits=(
     Edit(id="host-tokens-sched-test", anchor=re.escape("TEST(a_cut_restore_is_counted_once_per_admission) {"),
-         mode="insert_before", text="""/* BC_RSC26_HOST_TOKENS_TEST: of the tokens an admission reuses, those a restore brought back from the host are
- * counted once, clamped to what was reused, per request and in total. A later request that finds the same
- * blocks resident adds nothing. */
-TEST(host_restored_tokens_are_the_reused_part_of_a_restore) {
-    Fixture f;
-    f.build();
-    CHECK_OK(f.start());
-    f.pc.seed(256);
-    f.pc.lin = 256;
-    f.pc.src = 3;
-    /* overlapping ranges merge (64..140); 240..400 adds the 16 up to the 256 reused */
-    f.pc.runs_next = { { 96, 140 }, { 240, 400 }, { 64, 128 } };
-
-    uint64_t a = f.submit(1000, 8);
-    CHECK(f.sch.step() != nullptr);
-    CHECK_EQ(f.sch.find(a)->n_cached, 256);
-    CHECK_EQ(f.sch.metrics().prefix_host_restored_tokens, 92);
-    std::vector<Scheduler::ReqStat> live(8);
-    const int n = f.sch.requests(live.data(), 8);
-    bool seen = false;
-    for (int i = 0; i < n; ++i)
-        if (live[(size_t)i].id == a) {
-            seen = true;
-            CHECK_EQ(live[(size_t)i].cached_host_tokens, 92);
-            CHECK(live[(size_t)i].cached_host_tokens <= live[(size_t)i].cached_tokens);
-        }
-    CHECK(seen);
-    f.commit_plain();
-
-    uint64_t b = f.submit(1000, 8);                 /* the same prefix, now resident: nothing from the host */
-    CHECK(f.sch.step() != nullptr);
-    CHECK_EQ(f.sch.metrics().prefix_host_restored_tokens, 92);
-    (void)b;
-}
-
-/* A refused attempt counts nothing: the ranges its restore reported stay with the request until an admission. */
-TEST(host_restored_tokens_are_not_counted_for_a_refused_attempt) {
-    Fixture f;
-    f.build(/*blocks=*/12, /*states=*/64);
-    CHECK_OK(f.start());
-    uint64_t a = f.submit(150, 8);                  /* ten blocks of twelve */
-    CHECK(f.sch.step() != nullptr);
-    f.commit_plain();
-    f.pc.runs_next = { { 0, 32 } };
-    uint64_t b = f.submit(150, 8);                  /* no room beside a: refused */
-    (void)f.sch.step();
-    CHECK_EQ(f.sch.find(b)->n_computed, 0);
-    CHECK(f.pc.runs_next.empty());                  /* taken by the refused attempt */
-    CHECK_EQ(f.sch.metrics().prefix_host_restored_tokens, 0);
-    (void)a;
-}
-
-""", guard=re.escape("BC_RSC26_HOST_TOKENS_TEST"), expect_matches=1, max_span_lines=1,
+         mode="insert_before", text='#include "tests/host_tokens_sched_test.inc"\n', guard='\\#include\\ "tests/host_tokens_sched_test\\.inc"', expect_matches=1, max_span_lines=1,
          rationale="new tests before the cut-restore test"),
 ))
 
 MEM_TEST = FilePatch(path="tests/mem_test.cpp", language="none", description="restorable_from names each block", edits=(
     Edit(id="host-tokens-mem-test",
          anchor=re.escape("TEST(dropping_a_clean_entry_gives_its_vram_back_and_keeps_it_restorable) {"),
-         mode="insert_before", text="""/* BC_RSC26_HOST_TOKENS_MEM_TEST: restorable_from names each entry's block on the chain, which the engine turns
- * into the prompt token ranges a restore brought back. */
-TEST(restorable_from_names_each_entrys_block) {
-    TierFixture x;
-    CHECK_OK(x.build());
-    const auto prompt = tok_run(7600, 336);
-    publish(x.f, 1, prompt, 320);                   /* twenty 16-token blocks */
-    x.f.kv.free_sequence(1);
-    CHECK_EQ(copy_now(x.t).size(), 20u);
-    CHECK_EQ(x.f.pc.drop_clean(), 20);
-    std::vector<int64_t> at = { 99 };
-    CHECK_EQ(x.f.pc.restorable_from(prompt, {}, INT64_MAX, nullptr, &at).size(), 20u);
-    CHECK_EQ(at.size(), 20u);
-    for (size_t i = 0; i < at.size(); ++i) CHECK_EQ(at[i], (int64_t)i);
-    bool cut = false;
-    const size_t kept = x.f.pc.restorable_from(prompt, {}, 5, &cut, &at).size();
-    CHECK(cut);
-    CHECK_EQ(at.size(), kept);
-}
-
-""", guard=re.escape("BC_RSC26_HOST_TOKENS_MEM_TEST"), expect_matches=1, max_span_lines=1,
+         mode="insert_before", text='#include "tests/host_tokens_mem_test.inc"\n', guard='\\#include\\ "tests/host_tokens_mem_test\\.inc"', expect_matches=1, max_span_lines=1,
          rationale="a new test before the drop test it builds on"),
     Edit(id="restore-cap-mem-test",
          anchor=re.escape("TEST(a_restored_hybrid_conversation_resumes_at_its_tip_snapshot) {"),
-         mode="insert_before", text="""/* BC_RSC26_RESTORE_CAP: a host restore promotes only blocks a hit can use. On a hybrid model that is the blocks
- * before the deepest surviving snapshot; with none surviving nothing is promoted (the copy stays on the host). */
-static std::vector<int32_t> cap_prompt() { return tok_run(7700, 336); }   /* 21 published entries, 20 restorable */
-
-TEST(a_hybrid_restore_with_no_surviving_snapshot_promotes_nothing) {
-    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
-    const auto prompt = cap_prompt();
-    publish_hybrid(x, 1, prompt, {});
-    x.f.kv.free_sequence(1);
-    CHECK_EQ(copy_now(x.t).size(), 21u);
-    CHECK_EQ(x.f.pc.drop_clean(), 21);
-    REQUIRE_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);   /* the chain is on the host */
-    PCBinding<PrefixCache> b(&x.f.pc);
-    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
-    const int64_t promoted = x.t.stats().promoted;
-    CHECK_EQ(b.restore_plan(turn(3, prompt, {}), 0).size(), 0u);
-    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 0);
-    CHECK_EQ(x.t.stats().promoted, promoted);
-    CHECK_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);     /* the host copy is kept */
-    CHECK_EQ(x.f.pc.lookup(prompt, {}).n_attn_tokens, 0);
-}
-
-TEST(a_hybrid_restore_stops_before_the_deepest_surviving_snapshot) {
-    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
-    const auto prompt = cap_prompt();
-    publish_hybrid(x, 1, prompt, {128});
-    x.f.kv.free_sequence(1);
-    CHECK_EQ(copy_now(x.t).size(), 21u);
-    CHECK_EQ(x.f.pc.drop_clean(), 21);
-    REQUIRE_EQ(x.f.pc.restorable_from(prompt, {}).size(), 20u);
-    PCBinding<PrefixCache> b(&x.f.pc);
-    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
-    std::vector<int64_t> at;
-    const auto plan = b.restore_plan(turn(3, prompt, {}), 0, false, nullptr, &at);
-    CHECK_EQ(plan.size(), 8u);                                    /* entries 0..7, the 128 tokens the snapshot covers */
-    CHECK_EQ(at.size(), 8u);
-    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 8);
-    const CacheHit hit = x.f.pc.lookup(prompt, {});
-    CHECK_EQ(hit.n_linear_tokens, 128);
-    CHECK_EQ(x.f.pc.restorable_from(prompt, {}).size(), 12u);     /* the rest stays on the host */
-}
-
-TEST(a_hybrid_restore_with_its_tip_snapshot_still_restores_the_whole_chain) {
-    TierFixture x(/*with_linear=*/true, /*ckpt_slots=*/32);
-    const auto prompt = cap_prompt();
-    publish_hybrid(x, 1, prompt, {128, 320});
-    x.f.kv.free_sequence(1);
-    CHECK_EQ(copy_now(x.t).size(), 21u);
-    CHECK_EQ(x.f.pc.drop_clean(), 21);
-    PCBinding<PrefixCache> b(&x.f.pc);
-    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
-    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 20);
-    CHECK_EQ(x.f.pc.lookup(prompt, {}).n_linear_tokens, 320);
-}
-
-TEST(a_pure_attention_restore_is_not_capped) {
-    TierFixture x;
-    CHECK_OK(x.build());
-    const auto prompt = cap_prompt();
-    publish(x.f, 1, prompt, 320);
-    x.f.kv.free_sequence(1);
-    CHECK_EQ(copy_now(x.t).size(), 20u);
-    CHECK_EQ(x.f.pc.drop_clean(), 20);
-    PCBinding<PrefixCache> b(&x.f.pc);
-    b.flush_fn = [&]() { return !copy_now(x.t).empty(); };
-    CHECK_EQ(engine_restore(x, b, turn(3, prompt, {})), 20);
-}
-
-""", guard=re.escape("BC_RSC26_RESTORE_CAP"), expect_matches=1, max_span_lines=1,
+         mode="insert_before", text='#include "tests/restore_cap_mem_test.inc"\n', guard='\\#include\\ "tests/restore_cap_mem_test\\.inc"', expect_matches=1, max_span_lines=1,
          rationale="new tests beside the hybrid restore tests, after the helpers they use"),
 ))
 

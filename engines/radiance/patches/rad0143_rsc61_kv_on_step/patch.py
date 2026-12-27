@@ -167,7 +167,7 @@ TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the t
     if (shared) {
 """, "BC_RSC61: close() leaves a stream"),
     edit("tests",
-         "TEST(kv_tier_verify_passes_unchanged_entries_and_samples_by_slot) {\n",
+         '#include "tests/tier_verify_mem_test.inc"\n',
          """/* BC_RSC61: where the copies go, and the same bytes there and back on the step's stream. */
 TEST(kv_tiers_copy_on_the_step_stream_only_beside_an_open_prefetch) {
     const std::vector<std::pair<bool, bool>> one{{true, true}};
@@ -199,7 +199,7 @@ TEST(kv_tiers_on_the_step_stream_move_the_same_bytes) {
     tc.corrupt_rank = 0;
     run_transfer(tc);
 }
-TEST(kv_tier_verify_passes_unchanged_entries_and_samples_by_slot) {
+#include "tests/tier_verify_mem_test.inc"
 """, "kv_tiers_on_the_step_stream_move_the_same_bytes"),
 ))
 
