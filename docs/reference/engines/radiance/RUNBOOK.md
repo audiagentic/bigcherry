@@ -66,7 +66,7 @@ file offline with `bc-serve explain --native-config /path/to/config.yaml`.
 
 ## Start, inspect and stop
 
-Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `configs/`, `bin/radiance` and runtime home unless overridden; it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
+Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `bin/radiance` and runtime home unless overridden; a release carries no layout, so set `BIGCHERRY_CONFIGS` to the layouts folders (or pass `--configs`); it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
 
 ```sh
 /path/to/install-root/releases/bc-radiance-X.Y.Z/radiance_home/bin/bc-serve explain flashnext-r9700 --model-root /path/to/models
@@ -94,7 +94,7 @@ comparison with the retired Bash launcher.
 ## A config for a new host
 
 `bc-serve init [MODEL] --work-root DIR [--model-root DIR]` writes an editable config for this host's cards. It detects
-the cards by architecture, reads the release's shipped configs for the model (by name or model path, e.g. `qwen27b`,
+the cards by architecture, reads the configs of `--configs` or `BIGCHERRY_CONFIGS` for the model (by name or model path, e.g. `qwen27b`,
 `flashnext`), keeps those whose `x-bigcherry.ranks` and `helpers` the cards satisfy (and, with `--model-root`, whose
 model file exists), and copies the best one to `DIR/configs/NAME.yaml`: most cards used, then the config marked
 `x-bigcherry.recommended: true`, then the longest context. It prints the `bc-serve start` line to use, never overwrites

@@ -22,7 +22,6 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from .. import serving_layouts
 from ..core import engines
 
 SCHEMA = "bigcherry-radiance-runtime-v1"
@@ -72,52 +71,10 @@ BUILD_METADATA = "bigcherry-build-metadata-radiance.json"
 # must match at least one file in every newly packaged build.
 RUN_SCOPE = "engine-runtime"
 ELF_DEBUG_POLICY = "gnu-objcopy-split-debug-strip-all-v1"
-# Deliberately explicit: unknown RSC12 configurations must be reviewed and
-# added to the engine payload contract, not silently copied from a checkout.
-# Native profiles are one per packed serving layout: every layouts/radiance/{production,test}/NAME.yaml the index does not
-# mark `packed = false` is the released
-# set (the single authority of that config's engine settings), so adding or removing a config changes the release without a
-# code edit. A checkout's other YAML is local input.
 class BundleError(RuntimeError):
     pass
 
 
-def native_release_profiles(root: Path) -> tuple[str, ...]:
-    return tuple(path.name for path in serving_layouts.packed_files(root))
-
-
-NATIVE_RELEASE_PROFILES = native_release_profiles(Path(__file__).resolve().parents[3])
-OPTIONAL_NATIVE_PROFILES = NATIVE_RELEASE_PROFILES
-NATIVE_PROFILE_MEMBERS = frozenset(f"configs/{name}" for name in OPTIONAL_NATIVE_PROFILES)
-NATIVE_PROFILE_LIMIT = 16 * 1024 * 1024
-# Heat seeds are the files the released configs name (`heat: "@layouts/heat/NAME"`), read from layouts/radiance/heat; a
-# config that names one ships it, one that stops naming it stops shipping it, and no list is kept here. Archive members live at
-# prefix/heat; no checkout, lab launcher, or host-specific seed path is shipped. The reuse key binds the seed contents.
-HEAT_DIR = serving_layouts.HEAT
-_HEAT_REFERENCE = re.compile(r"@layouts/heat/([A-Za-z0-9._-]+)")
-
-
-def shipped_heat_seeds(root: Path) -> tuple[str, ...]:
-    names: set[str] = set()
-    for config in serving_layouts.packed_files(root):
-        names.update(_HEAT_REFERENCE.findall(config.read_text(encoding="utf-8")))
-    return tuple(sorted(names))
-
-
-def shipped_heat_digests(root: Path) -> dict[str, str]:
-    """name -> sha256 of the seed source; a config naming a seed that is absent is an error, not a skipped file."""
-    digests = {}
-    for name in shipped_heat_seeds(root):
-        source = root / HEAT_DIR / name
-        if not source.is_file():
-            raise BundleError(f"a config names heat seed {name} but {HEAT_DIR}/{name} is absent")
-        digests[name] = hashlib.sha256(source.read_bytes()).hexdigest()
-    return digests
-
-
-_REPO_ROOT = Path(__file__).resolve().parents[3]
-SHIPPED_HEAT_DIGESTS = shipped_heat_digests(_REPO_ROOT)
-SHIPPED_HEAT_SEEDS = tuple(SHIPPED_HEAT_DIGESTS)
 # Data files bc-serve reads at run time, shipped as data/NAME (sources under engines/radiance/); the C++ installer keeps the
 # same list (release_archive.cpp kDataFiles).
 SHIPPED_DATA = ("archs.yaml", "calibration.yaml", "helper_profile.yaml")
@@ -126,7 +83,6 @@ RUN_MANIFEST = (
     ("radiance_home/bin/bc-serve", True),
     ("radiance_home/bin/bc-release", True),
     (BUILD_METADATA, True),
-    *((f"heat/{name}", True) for name in SHIPPED_HEAT_SEEDS),
     *((f"data/{name}", True) for name in SHIPPED_DATA),
     ("radiance_home/helpers/libbc_moe_host.so", True),
     ("radiance_home/helpers/r3_moe_worker", True),
@@ -142,24 +98,11 @@ RUN_MANIFEST = (
 )
 
 
-def selected_native_profiles(names: set[str]) -> tuple[str, ...]:
-    return tuple(name for name in OPTIONAL_NATIVE_PROFILES if f"configs/{name}" in names)
-
-
-def check_native_profile_selection(native_profiles: tuple[str, ...]) -> None:
-    if len(set(native_profiles)) != len(native_profiles) or set(native_profiles) - set(OPTIONAL_NATIVE_PROFILES):
-        raise BundleError("unapproved or repeated native profile selection")
-
-
-def payload_contract_key(*, native_profiles: tuple[str, ...] = ()) -> str:
-    """Versioned payload schema and selection policy, including optional files."""
+def payload_contract_key() -> str:
+    """Versioned payload schema and selection policy."""
     policy = {"schema": SCHEMA, "scope": RUN_SCOPE, "manifest": RUN_MANIFEST,
               "build_metadata": BUILD_METADATA, "build_identity_schema": 2,
-              "elf_debug_policy": ELF_DEBUG_POLICY,
-              "shipped_heat_digests": SHIPPED_HEAT_DIGESTS}
-    if native_profiles:
-        check_native_profile_selection(native_profiles)
-        policy["native_profiles"] = sorted(native_profiles)
+              "elf_debug_policy": ELF_DEBUG_POLICY}
     return hashlib.sha256(json.dumps(policy, sort_keys=True,
                                       separators=(",", ":")).encode()).hexdigest()
 
@@ -167,13 +110,6 @@ def payload_contract_key(*, native_profiles: tuple[str, ...] = ()) -> str:
 @dataclass(frozen=True)
 class ReleaseTarget:
     lane: str
-    profiles: tuple[str, ...]
-
-    def select_profiles(self, requested: tuple[str, ...]) -> tuple[str, ...]:
-        check_native_profile_selection(requested)
-        if requested and requested != self.profiles:
-            raise BundleError("native release requires its declared YAML profiles")
-        return self.profiles
 
     def serving_contract(self, files: dict) -> dict:
         return {"edition": 3, "lane": self.lane,
@@ -182,7 +118,7 @@ class ReleaseTarget:
 
 
 def release_target() -> ReleaseTarget:
-    return ReleaseTarget(RELEASE_LANE, NATIVE_RELEASE_PROFILES)
+    return ReleaseTarget(RELEASE_LANE)
 
 
 def contract_mismatch(stored: object, expected: dict) -> bool:
@@ -320,9 +256,6 @@ def check_no_interpreter(name: str, path: Path) -> None:
     scanning arbitrary binary bytes as though they were source code.
     """
     rel = PurePosixPath(name)
-    native_profile = name in NATIVE_PROFILE_MEMBERS
-    if native_profile and not 0 < path.stat().st_size <= NATIVE_PROFILE_LIMIT:
-        raise BundleError(f"native profile must be bounded nonempty YAML: {name}")
     if (any(part == "__pycache__" for part in rel.parts)
             or rel.suffix.lower() in {".py", ".pyc", ".pyo", ".sh", ".bash", ".zsh"}
             or rel.name.startswith(("python", "pypy"))):
@@ -330,7 +263,7 @@ def check_no_interpreter(name: str, path: Path) -> None:
     with path.open("rb") as source:
         if source.read(2) == b"#!":
             raise BundleError(f"script shebang in runtime asset: {name}")
-        if native_profile or rel.suffix.lower() in {".toml", ".json", ".txt", ".ini", ".conf"}:
+        if rel.suffix.lower() in {".toml", ".json", ".txt", ".ini", ".conf"}:
             # Scan the complete text file, not just its first bytes. Text is
             # streamed one line at a time; large data files are not decoded.
             source.seek(0)
@@ -339,34 +272,8 @@ def check_no_interpreter(name: str, path: Path) -> None:
                     text = line.decode("utf-8")
                 except UnicodeDecodeError as exc:
                     raise BundleError(f"non-UTF8 runtime metadata: {name}") from exc
-                if native_profile and "\0" in text:
-                    raise BundleError(f"NUL in native profile: {name}")
                 if re.search(r"(?i)\b(?:python(?:[0-9]+(?:\.[0-9]+)*)?|pypy(?:[0-9]+)?)\b", text):
                     raise BundleError(f"interpreter reference in runtime asset: {name}")
-
-
-def check_committed_config(root: Path, name: str, content: bytes) -> None:
-    """The shipped config must be the committed engine source at HEAD."""
-    relative = serving_layouts.layout_path(root, name).relative_to(root).as_posix()
-    result = subprocess.run(
-        ["git", "-C", str(root), "show", f"HEAD:{relative}"],
-        check=False, capture_output=True,
-    )
-    if result.returncode or result.stdout != content:
-        raise BundleError(f"uncommitted or absent tagged RSC12 config: {relative}")
-
-
-def check_committed_heat(root: Path, name: str, content: bytes) -> None:
-    """Ship only the exact checked-in heat source, never mutable lab output."""
-    if name not in SHIPPED_HEAT_DIGESTS:
-        raise BundleError(f"heat seed no config names: {name}")
-    relative = f"{HEAT_DIR}/{name}"
-    result = subprocess.run(
-        ["git", "-C", str(root), "show", f"HEAD:{relative}"],
-        check=False, capture_output=True,
-    )
-    if result.returncode or result.stdout != content:
-        raise BundleError(f"uncommitted or absent tagged heat seed: {relative}")
 
 
 def check_run_manifest(names: set[str]) -> None:
@@ -376,25 +283,22 @@ def check_run_manifest(names: set[str]) -> None:
         if (any(part == "__pycache__" for part in rel.parts)
                 or rel.suffix.lower() in {".py", ".pyc", ".pyo", ".sh", ".bash", ".zsh"}):
             raise BundleError(f"interpreter or shell file in runtime asset: {name}")
-        if name not in NATIVE_PROFILE_MEMBERS and not any(
-                fnmatch.fnmatchcase(name, pattern) for pattern, _ in RUN_MANIFEST):
+        if not any(fnmatch.fnmatchcase(name, pattern) for pattern, _ in RUN_MANIFEST):
             raise BundleError(f"non-runtime file in scoped bundle: {name}")
     for pattern, required in RUN_MANIFEST:
         if required and not any(fnmatch.fnmatchcase(name, pattern) for name in names):
             raise BundleError(f"missing runtime requirement: {pattern}")
 
 
-def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] = ()) -> dict[str, Path]:
-    """Choose the binary build plus the *committed* engine config closure.
+def runtime_files(build: Path, root: Path) -> dict[str, Path]:
+    """Choose the binary build plus the engine's data files. A release carries no layout and no heat file (RSC52).
 
-    Configs are source inputs, not generated build products or site overlays.
     The archive-relative paths are independent of the source checkout.
     """
-    check_native_profile_selection(native_profiles)
     files: dict[str, Path] = {}
     build_root = build.resolve()
     for pattern, _ in RUN_MANIFEST:
-        if pattern.startswith(("configs/", "heat/", "data/")):
+        if pattern.startswith("data/"):
             continue
         for item in sorted(build.glob(pattern)):
             if not item.is_file():
@@ -402,29 +306,6 @@ def runtime_files(build: Path, root: Path, *, native_profiles: tuple[str, ...] =
             if not item.resolve().is_relative_to(build_root):
                 raise BundleError(f"runtime symlink escapes build directory: {item}")
             files[item.relative_to(build).as_posix()] = item
-    for folder in serving_layouts.FOLDERS:
-        if (root / folder).is_symlink() or (root / folder).parent.is_symlink():
-            raise BundleError("symlink in native config source directory")
-    for name in native_profiles:
-        source = serving_layouts.layout_path(root, name)
-        if not source.is_file() or source.is_symlink():
-            raise BundleError(f"missing or unsafe RSC12 config: {name} (if the tag's tree has no such file, the tag is older than the tooling's profile list: "
-                              "the list is a fixed allowlist, so a tag cut before a profile was added cannot be bundled by newer tooling)")
-        if name in native_profiles:
-            if source.stat().st_mode & 0o111:
-                raise BundleError(f"native profile must be non-executable: {name}")
-            check_no_interpreter(f"configs/{name}", source)
-        check_committed_config(root, name, source.read_bytes())
-        files[f"configs/{name}"] = source
-    heat_dir = root / HEAT_DIR
-    if heat_dir.is_symlink() or heat_dir.parent.is_symlink():
-        raise BundleError("symlink in heat seed source directory")
-    for name in SHIPPED_HEAT_SEEDS:
-        source = heat_dir / name
-        if not source.is_file() or source.is_symlink():
-            raise BundleError(f"missing or unsafe heat seed: {name}")
-        check_committed_heat(root, name, source.read_bytes())
-        files[f"heat/{name}"] = source
     data_dir = root / "engines/radiance"
     for name in SHIPPED_DATA:
         source = data_dir / name
@@ -446,7 +327,7 @@ def candidate_payload_sha256(build: Path, root: Path) -> str:
 
     This is a build-side identity, not the installed (stripped) archive digest.
     """
-    files = runtime_files(build, root, native_profiles=NATIVE_RELEASE_PROFILES)
+    files = runtime_files(build, root)
     members = {name: digest(path) for name, path in sorted(files.items())}
     return hashlib.sha256(json.dumps(members, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -518,13 +399,12 @@ def check_no_experimental(files: dict[str, Path], experimental: tuple[str, ...])
 
 
 def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
-         *, native_profiles: tuple[str, ...] = (), target: ReleaseTarget | None = None) -> dict:
+         *, target: ReleaseTarget | None = None) -> dict:
     if not re.fullmatch(r"bc-radiance-[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise BundleError("unsafe Radiance release tag")
     target = target or release_target()
     build, plan_id, binary_sha = select_build(record, work_root, target.lane)
-    native_profiles = target.select_profiles(native_profiles)
-    files = runtime_files(build, root, native_profiles=native_profiles)
+    files = runtime_files(build, root)
     verify_serving_build(build, root, target)
     identity = stock_identity(root)
     version = sdk_version(sdk)
@@ -589,6 +469,7 @@ def pack(record: dict, root: Path, work_root: Path, sdk: Path, tag: str,
             sidecar = work_root / "release-debug" / tag / (item_name + ".debug")
             sidecar.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(symbol_file, sidecar)
+        check_layout_free_archive(staged)
         staged.replace(dest)
         (out / checksums).write_text(f"{sha}  {name}\n")
         return asset
@@ -630,8 +511,6 @@ def verify_runtime_tree(target: Path, asset: dict, manifest: dict,
         raise BundleError("runtime file set differs from manifest")
     for name, receipt in checks.items():
         path = target.joinpath(*PurePosixPath(name).parts)
-        if name in NATIVE_PROFILE_MEMBERS and receipt["mode"] != 0o644:
-            raise BundleError(f"native profile must be non-executable: {name}")
         if (not path.is_file() or path.stat().st_size != receipt["size"]
                 or digest(path) != receipt["sha256"]):
             raise BundleError(f"runtime file SHA-256 mismatch: {name}")

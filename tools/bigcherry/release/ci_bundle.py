@@ -20,7 +20,6 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-from .. import serving_layouts
 from pathlib import Path
 
 from . import runtime_assets as ra
@@ -139,16 +138,15 @@ def build_inputs_tree(root: Path) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
-def _payload_key(target: ra.ReleaseTarget, native_profiles: tuple[str, ...]) -> str:
-    policy = ra.payload_contract_key(native_profiles=native_profiles)
+def _payload_key(target: ra.ReleaseTarget) -> str:
+    policy = ra.payload_contract_key()
     return hashlib.sha256(f"{policy} {target.lane}".encode()).hexdigest()
 
 
-def runtime_key(root: Path, rocm_version: str, *, native_profiles: tuple[str, ...] = ()) -> dict[str, str]:
+def runtime_key(root: Path, rocm_version: str) -> dict[str, str]:
     target = ra.release_target()
-    profiles = target.select_profiles(native_profiles)
     return {**ra.stock_identity(root), "runtime": ri.runtime_digest(root), "build_inputs": build_inputs_tree(root),
-            "payload_contract": _payload_key(target, profiles), "rocm_version": rocm_version}
+            "payload_contract": _payload_key(target), "rocm_version": rocm_version}
 
 
 #: the members of a runtime key that decide reuse; engine_tree and config_tree are the provenance of the build
@@ -184,15 +182,14 @@ def lane_build(work_root: Path, plan_id: str | None = None) -> tuple[Path, str, 
     return build, build.name, ra.digest(build / "bin/radiance")
 
 
-def pack_and_verify(tag: str, *, root: Path, work_root: Path, sdk: Path, plan_id: str | None = None,
-                    native_profiles: tuple[str, ...] = ()) -> dict:
+def pack_and_verify(tag: str, *, root: Path, work_root: Path, sdk: Path, plan_id: str | None = None) -> dict:
     """Pack the lane build into the release archive and restore it into a scratch work root; only a restorable archive is kept."""
     if not TAG.fullmatch(tag):
         raise CiBundleError(f"not a bc-radiance release tag: {tag}")
     _build, plan, binary_sha = lane_build(work_root, plan_id)
     target = ra.release_target()
     record = {"notes": f"release asset lane build: {target.lane} build_plan_id={plan} binary_sha256={binary_sha}"}
-    asset = ra.pack(record, root, work_root, sdk, tag, native_profiles=native_profiles, target=target)
+    asset = ra.pack(record, root, work_root, sdk, tag, target=target)
     out = work_root / "release-assets" / tag
     archive, checksum = out / asset["name"], out / asset["checksum_name"]
     scratch = Path(tempfile.mkdtemp(prefix="ci-bundle-verify-", dir=out))
@@ -201,39 +198,10 @@ def pack_and_verify(tag: str, *, root: Path, work_root: Path, sdk: Path, plan_id
     finally:
         shutil.rmtree(scratch)
     receipt = {**asset, "release_tag": tag,
-               "runtime_key": runtime_key(root, asset["rocm_version"], native_profiles=native_profiles)}
+               "runtime_key": runtime_key(root, asset["rocm_version"])}
     (out / (asset["name"][: -len(".tar.gz")] + ra.CI_RECEIPT_SUFFIX)).write_text(json.dumps(receipt, sort_keys=True, indent=1) + "\n")
     return receipt
 
-
-def tagged_config(root: Path, tag: str, name: str) -> bytes:
-    """Read the immutable config at the exact release tag, never HEAD."""
-    if name not in ra.NATIVE_RELEASE_PROFILES or not TAG.fullmatch(tag):
-        raise CiBundleError("unapproved tag/config in engine release")
-    for folder in serving_layouts.FOLDERS:
-        result = subprocess.run(
-            ["git", "-C", str(root), "show", f"refs/tags/{tag}:{folder}/{name}"],
-            check=False, capture_output=True,
-        )
-        if not result.returncode:
-            break
-    if result.returncode:
-        raise CiBundleError(f"RSC12 config is absent from release tag {tag}: {name}")
-    return result.stdout
-
-
-
-def tagged_heat(root: Path, tag: str, name: str) -> bytes:
-    """Read the approved heat source from the immutable release tag."""
-    if name not in ra.SHIPPED_HEAT_SEEDS or not TAG.fullmatch(tag):
-        raise CiBundleError("unapproved tag/heat in engine release")
-    result = subprocess.run(
-        ["git", "-C", str(root), "show", f"refs/tags/{tag}:{serving_layouts.HEAT}/{name}"],
-        check=False, capture_output=True,
-    )
-    if result.returncode:
-        raise CiBundleError(f"heat seed is absent from release tag {tag}: {name}")
-    return result.stdout
 
 def tagged_build_inputs_tree(root: Path, tag: str) -> str:
     """Compile-affecting inputs of the selected immutable tag, not checkout HEAD."""
@@ -304,9 +272,6 @@ def verify_publish_candidate(tag: str, directory: Path, *, root: Path) -> dict:
     if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
         raise CiBundleError("upload receipt has no valid runtime file names")
     target = ra.release_target()
-    native_profiles = ra.selected_native_profiles(set(names))
-    if native_profiles != target.select_profiles(native_profiles):
-        raise CiBundleError("release archive omits the native release's required profiles")
     if (not isinstance(key, dict)
             or set(key) - {"runtime"} != {"engine_tree", "config_tree", "build_inputs",
                                           "payload_contract", "rocm_version"}
@@ -314,7 +279,7 @@ def verify_publish_candidate(tag: str, directory: Path, *, root: Path) -> dict:
             or any(key.get(k) != v or receipt.get(k) != v for k, v in identity.items())
             or key.get("build_inputs") != tagged_build_inputs_tree(root, tag)
             or key.get("rocm_version") != receipt.get("rocm_version")
-            or key.get("payload_contract") != _payload_key(target, native_profiles)):
+            or key.get("payload_contract") != _payload_key(target)):
         raise CiBundleError("release runtime key differs from tagged source/payload policy")
     with tempfile.TemporaryDirectory(prefix="rsp01-upload-verify-") as scratch:
         extracted = Path(scratch) / "unpacked"
@@ -324,12 +289,6 @@ def verify_publish_candidate(tag: str, directory: Path, *, root: Path) -> dict:
             raise CiBundleError("archive engine/owner contract differs from the tagged release")
         if manifest.get("release_tag") != origin:
             raise CiBundleError("archive manifest belongs to a different original release")
-        for name in native_profiles:
-            if (extracted / "configs" / name).read_bytes() != tagged_config(root, tag, name):
-                raise CiBundleError(f"released RSC12 config differs from tagged source: {name}")
-        for name in ra.SHIPPED_HEAT_SEEDS:
-            if (extracted / "heat" / name).read_bytes() != tagged_heat(root, tag, name):
-                raise CiBundleError(f"released heat seed differs from tagged source: {name}")
     return receipt
 
 
@@ -363,21 +322,13 @@ def verify_reusable_archive(tag: str, root: Path, receipt: dict) -> None:
                 manifest.get("release_tag") != receipt.get("reused_from", tag)):
             raise CiBundleError("reusable archive source tag mismatch")
         target = ra.release_target()
-        native_profiles = ra.selected_native_profiles(set(manifest["files"]))
-        if native_profiles != target.select_profiles(native_profiles):
-            raise CiBundleError("reused archive omits the native release's required profiles")
         if ra.contract_mismatch(manifest.get("serving_contract"), target.serving_contract(manifest["files"])):
             raise CiBundleError("reused engine/owner contract differs from the tagged release")
-        for name in native_profiles:
-            if (extracted / "configs" / name).read_bytes() != tagged_config(root, tag, name):
-                raise CiBundleError(f"released native profile differs from tagged source: {name}")
 
 
-def find_reusable(tag: str, *, root: Path, rocm_version: str, limit: int = 40,
-                  native_profiles: tuple[str, ...] = ()) -> tuple[str, dict] | None:
+def find_reusable(tag: str, *, root: Path, rocm_version: str, limit: int = 40) -> tuple[str, dict] | None:
     """The newest earlier bc-radiance release whose published receipt has this runtime key, with that receipt."""
-    native_profiles = ra.release_target().select_profiles(native_profiles)
-    want = runtime_key(root, rocm_version, native_profiles=native_profiles)
+    want = runtime_key(root, rocm_version)
     listing = json.loads(_gh(["release", "list", "--limit", str(limit), "--json", "tagName"], root))
     for entry in listing:
         other = entry["tagName"]
@@ -404,8 +355,6 @@ def find_reusable(tag: str, *, root: Path, rocm_version: str, limit: int = 40,
             continue
         try:
             ra.check_run_manifest(set(names))
-            if set(ra.selected_native_profiles(set(names))) != set(native_profiles):
-                continue
             verify_reusable_archive(other, root, receipt)
         except (ra.BundleError, CiBundleError, OSError, ValueError, KeyError, tarfile.TarError):
             continue
@@ -456,9 +405,6 @@ def apply_prune(plan: dict, *, root: Path) -> None:
 def cmd_release_bundle(args) -> int:
     root = Path(args.root).resolve()
     try:
-        native_profiles = tuple(args.native_profile)
-        if native_profiles and (args.verify_publish_dir is not None or args.prune or args.print_lane):
-            raise CiBundleError("--native-profile selects members for packing or reuse lookup")
         if args.print_lane:
             if not TAG.fullmatch(args.tag):
                 raise CiBundleError("lane selection requires one exact Radiance release tag")
@@ -476,14 +422,14 @@ def cmd_release_bundle(args) -> int:
             return 0
         if args.find_reusable:
             rocm = args.rocm or image_rocm_version(root)
-            found = find_reusable(args.tag, root=root, rocm_version=rocm, native_profiles=native_profiles)
+            found = find_reusable(args.tag, root=root, rocm_version=rocm)
             print(json.dumps({"reuse": found[0], "receipt": found[1]} if found else {"reuse": None}, sort_keys=True))
             return 0
         if not args.sdk:
             raise CiBundleError("--sdk is required to pack a bundle")
         sdk = Path(args.sdk)
         receipt = pack_and_verify(args.tag, root=root, work_root=Path(args.work), sdk=sdk,
-                                  plan_id=args.plan_id, native_profiles=native_profiles)
+                                  plan_id=args.plan_id)
     except (CiBundleError, ra.BundleError, OSError, ValueError, KeyError) as exc:
         print(f"release-bundle: {exc}", file=sys.stderr)
         return 1
@@ -499,8 +445,6 @@ def add_parser(sub) -> None:
     p.add_argument("--work", default="work", help="work root holding builds/ (default work)")
     p.add_argument("--sdk", help="ROCm SDK root the build used (required to pack; the build names its SDK, never the host default)")
     p.add_argument("--plan-id", help="lane build plan id (default: the one build under the work root)")
-    p.add_argument("--native-profile", action="append", choices=ra.OPTIONAL_NATIVE_PROFILES, default=[],
-                   help="include an explicitly approved committed YAML profile in the runtime archive")
     p.add_argument("--verify-publish-dir",
                    help="final pre-upload gate: verify exactly one Python-free tagged engine archive/receipt/checksum (no SDK)")
     p.add_argument("--print-lane", action="store_true", help="print the build lane selected by the exact release tag")

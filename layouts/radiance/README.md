@@ -57,8 +57,12 @@ x-bigcherry:                        # what BigCherry owns and Radiance has no op
   differ anywhere else.
 - **Evidence** stays in comments above the key it justifies. Quote strings that YAML 1.1 reads as booleans (`"off"`, `"on"`).
 - `bc-serve explain NAME --native-config NAME.yaml [--json]` runs the same admission as a start (inspect and reconcile with the
-  matched engine) offline: it uses the matched engine's config inspector without starting a server or helpers. The released bundle ships every `NAME.yaml`
-  (`tools/bigcherry/release/runtime_assets.py NATIVE_RELEASE_PROFILES`).
+  matched engine) offline: it uses the matched engine's config inspector without starting a server or helpers.
+- A release carries no layout and no heat file: an installed `bc-serve` reads them from these folders on the host.
+- `x-bigcherry.min-release: MAJOR.MINOR.PATCH` (optional) names the oldest release the layout works with; an older one
+  refuses it. State it only when an older release fails. A development build notes that it cannot compare.
+- `x-bigcherry.calibration` holds values measured on this arrangement, in `calibration.yaml`'s entry form without
+  `match.layout`. They rank above the release's values and below what the host has refitted.
 
 ### Context length and KV cache size
 
