@@ -2,7 +2,7 @@
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_quant_vit_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_quant_vit_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that the unit is built unchanged (no rewrite block, one wrapper)."""
+libr4d's concurrent and chain answers; and the private gfx1100 E4M3 conversion rules."""
 import json
 import os
 import re
@@ -92,15 +92,15 @@ class QuantVitRows(unittest.TestCase):
         self.assertIn("bc_quant_vit_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_quant_vit_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_units_are_built_unchanged(self):
+    def test_only_the_e4m3_producer_has_a_native_rule(self):
         parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(parent.count("include(vision/units.cmake)"), 1)
         self.assertEqual(parent.count('"${quant_vit_rows}"'), 1)
         cm = component_build_text(BC)
         unit = "r4d_quant_act_fp8"
         self.assertIn("had_quant_act_fp8.hip", cm)
-        self.assertIn(f"#include <{unit}.hip>", (BC / "had_quant_act_fp8.hip").read_text(encoding="utf-8"))
-        self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
+        self.assertIn(f"#include <r4d-src/{unit}.hip>", (BC / "had_quant_act_fp8.hip").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [unit + ".hip.rw"], unit)
         self.assertIn("quant_vit_rows.cpp", cm)
 
 

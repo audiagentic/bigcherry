@@ -64,6 +64,71 @@ This is a build cleanup. Changes to selection, arithmetic or native implementati
 
 Regenerate the list from actual build units including dense/units.cmake and the new exchange library. The boundary guard counts include edges, not reachable kernels. Separate helper settings (KSR08), exchange protocol (KSR13) and device compatibility operations. Map each remaining wrapper to its card, selected rows and production or test users before removal. Prioritize dead wrappers and exact existing native equivalents. Record the restore commit, compare chain, scratch and device code, remove only unused headers and reduce the guard counts in the same PR. A changed kernel needs a focused byte and timing comparison on its affected shapes. Move IQ8R 17–64 and junction speed work to GLM16. No new broad profiling.
 
+### XTX compatibility inventory after #3952
+
+Use the indexed, zero-based row sequence of `libr3d-bc` at ca1e4205c. The 78 descriptors and all 8,029 GPU functions agree with 937e935aa. Row numbers below refer to that snapshot only. A row can use more than one translation unit.
+
+G = glimmer15-tp3-iq8r-bf16i8, N = nemochonk-tp3-xtx, L = qwen27b-tp3-long-q8, Q = qwen4-tp2-xtx-iq8r, F = flashnext-4gpu (XTX helpers only). Match device bands to the provider and row in order, including the worker's own selections. A declaration is evidence of use even if no launch was profiled. Timing shares for this build are unknown.
+
+Use the union of the 27 December G and 26 December Q rank-zero graphs (Q changed only the port), 23 December L and Q rank declarations, NCK25 P declarations, the production graph fixture and Flash-Next helper fixture. Earlier N graphs predate 16/8. Count any positive observation conservatively, including old splits. The plugin sequence can rule out a row but cannot prove a launch. Resolve unknowns at the next ordinary start, recording both XTX ranks, verification, vision and helper bands. Never drop a unit on absence from a graph alone.
+
+| Group | Unit | Registered rows or link dependency | Production evidence | Remaining dependency and native alternative |
+|---|---|---|---|---|
+| 1 | model_bf16 | 27–29, 75 FP8 and packed KV stores | L 27–28, N 28 in declaration, others unknown | FP8 conversion. Generic FP8 store alone cannot replace the packed stores. |
+| 1 | s09_gdn_rec | 41–43 recurrent and two conv updates | Q L 41,43 | FP8 conversion. Stock recurrent and conv rows exist. Check fused output and chain. |
+| 1 | had_quant_act_fp8 | 9 group-32 activation, 25–26 int8, 68 rotated FP8 | N 9, N Q L 26, F 68 | FP8 conversion. Stock activation rows exist. Preserve the helper's rotated entry and scale. |
+| 1 | fused_quant | 34–40 gate, gated and norm quantisation, 67 gated helper | Q 34,37, L 35,37–38,40, G 38,40, F 67 | FP8 conversion. Native gated trial parked in GLM15 6e. Stock gated IQ8R lacks the chain. Keep its small steps too. |
+| 1 | grouped_r4d_nemochonk_elem_bf16 | 6–8 GDP gate and ReLU², 10–13 residual reads and write | N | FP8 conversion. Stock has single reads and a write. No proven replacement for the dual read. |
+| 2 | s09_gdn_scan | dimensions for 41–43, no scan row | Q L through the recurrent launcher | BF16 matrix. First isolate the dimensions helper and prove geometry equality. |
+| 2 | s09_gemm_m64 | 44 BF16 m16 forwards directly to the m64 launcher | G N Q L launch m64 at 9–16 rows | BF16 matrix. Stock m64 WMMA exists. Preserve the m16 launch decision. |
+| 2 | s09_gemm_w2a8 | 45 W2A8 | G N Q L | Integer matrix. Stock W2A8 m16 and tiled paths exist. |
+| 2 | grouped_r4d_gdp | 5 GDP update | N | BF16 matrix. Stock GDP update exists, M0 favours ours. |
+| 2 | grouped_r4d_router_sigmoid | 3 sigmoid top-10 scatter | N | BF16 matrix. No equivalent combined stock row established. |
+| 2 | bc_iqr_gemm | 70–71 IQR m64 and tiled | L | Integer matrix in shared IQR. Stock IQR rows exist. Preserve the gfx1201 build. |
+| 2 | grouped_r4d_moe_mxfp4 | 0–1 MXFP4 and fused ReLU² | N | FP8 conversion and matrix. Native dot and gate paths cover only part. Stock plain MXFP4 cannot replace the fused row. |
+| 2 | i8a8 | 14–17 int8 narrow, tiled, IQ8R narrow and multi | N Q 14–15, G L 16, Q 17 | Integer matrix. Native IQ8R trials cover limited widths. GLM16 owns speed decisions. |
+| 2 | moe | 2,4 inverse gather/scatter, 19–20 int8 and W4, 31–33 router, expert and gather, 66 W4 | N 2,4, Q 19,31,33, F 33,66 | Integer and FP8 matrix plus native helpers. Stock covers parts. Keep the shared run-map launchers for moe_iqr. |
+| 3 | attn_h128_gqa4 | decode and scratch behind 24 | L | Attention primitives and E4M3 conversion. Stock FP8 decode exists, M0 favours ours. |
+| 3 | attn | 21–23 H256 GQA6, 24 FP8, 53 query-row | L 22–24 | Attention specialization and conversion. Stock BF16 and query-row alternatives do not establish packed parity. |
+| 4 | hc_pristine | 47 BF16 HC read | Q uses E4M3 mix, F only runs helper operations, G N L have no BF16 HC read | Conversion, transpose and BF16 matrix. Stock hc_read_bf16 exists. All three Flash-Next TP2 tests select 47. |
+| 4 | attn_h128_gqa16 | 59 int8 decode fallback above eight query rows and scratch | G has GQA8 and packed KV | Attention specialization. Stock GQA16 int8 decode exists. Test G TP2 needs the wide case. |
+| 4 | attn_window | 60 window GQA16 int8 | No production GQA16 int8 window | Window specialization and conversion. Stock matching window row exists. Test G TP2 needs it. |
+| 4 | attn_h128_gqa8 | 50 int8 prefill | G uses packed 54 | Attention specialization. No exact stock H128 GQA8 int8 prefill identified. Test G TP3 int8 needs it. |
+| 4 | attn_h128_gqa8w | 52 window int8 prefill and link helpers | G uses packed 56 | Attention specialization. Stock window and decode exist, verify prefill separately before changing test G. |
+| 4 | attn_h128_gqa2w | no independent row, referenced by attn | No registered GQA2w row | Attention primitives. No standalone row to substitute. Remove the caller reference first. |
+| 4 | attn_h128_gqa3 | no independent row, referenced by attn | No registered GQA3 row | Attention primitives. Stock relative attention is a different contract. |
+| 4 | attn_h128_gqa4w | no independent row, referenced by attn | No registered GQA4w row | Attention primitives. No standalone substitute. Keep distinct from 24. |
+| 4 | attn_h256_gqa2 | no independent row, referenced by attn | No registered H256 GQA2 row | Attention primitives. Stock decode exists but cannot resolve the internal symbols. |
+| 4 | moe_iqr | 18 IQR experts | Q uses int8 experts. Test qwen4-tp2-xtx-iq4r selects moe_gemm_iqr under the old name. | Integer matrix. Stock moe_gemm_iqr exists. Compare restrictions before any deletion. |
+| KSR13 | exchange ar_entry | exchange rows 0–10 and lifecycle hooks | Q 0,1,5,6 and G N L 7–9, no eight-rank layout | Host dispatch. Check wrapper removal separately from the wire algorithm. |
+| KSR13 | exchange ar_gather_2rank | exchange 0 | Q | Peer gather. Stock two-rank gather exists. |
+| KSR13 | exchange ar_oneshot_2rank_exact | exchange 1,5,6 | Q | Exact sum and HC writes. Stock exact sum alone does not cover the fused rows. |
+| KSR13 | exchange ar_gather_Nrank | exchange 7 | G N L | Peer gather. Check three-rank scratch and order. |
+| KSR13 | exchange ar_oneshot_Nrank_exact | exchange 8 | G N L | Stock exact sum exists. Retain host flag semantics. |
+| KSR13 | exchange ar_twoshot_Nrank_exact | exchange 9,10 | G N L 9 | Stock exact sum exists. It does not establish the same ownership, duplex or once protocol. |
+| 4 | exchange ar_oneshot_2rank_wht6 | exchange 2,3 | Only Q has two engine ranks and it uses exact wire | Stock WHT6 exists. Check linked support functions before removal. |
+| Unknown | exchange ar_ln_had_quant_i8 | link dependency of ar_entry | No direct table row | Check the fused norm path before trimming. |
+| Unknown | exchange fused_quant | exchange 4 via ar_entry and internal helpers | No positive match for 4 | FP8 conversion as in fused_quant. A standalone norm does not cover the collective. |
+| Unknown | exchange quant_act_fp8 | internal quantisation dependency | No direct row | FP8 conversion as in had_quant_act_fp8. Check the linked symbols. |
+
+Exchange numbers use the separate libexchange_gfx11 sequence. KSR13 owns those wrappers. All ten include the conversion, integer and FP8 matrix headers. The eight ar units show no direct gfx12 matrix or conversion call in their bodies. Check indirect uses during device lowering before removing any header there.
+
+Group 1 requires conversion or transpose alone, 2 matrix operations, 3 attention and 4 no production match for the specified geometry. Group 4 is a review queue. Before deletion, prove every test and helper path still has a GPU row and no linked caller remains. Compare chain, scratch and selected geometry, then apply the M0 parity and time checks on the affected shapes. An old M0 win does not by itself authorize a switch.
+
+Direct builds 30, 44 and 46 no longer include compatibility headers. Same-card HC reads 48–49, H128 int8 launchers 51, 58–59, generated packed readers 54–57, 61–65 and 72–74, W4 GEMV 69 and packed stores 76–77 have no direct gfx11 shim. Row 59 still calls the fallback above. Keep prefetch selection in KSR05. See [the removal log](../../../reference/engines/radiance/REMOVED_KERNELS.md) for the M0 handovers and restore points including #3624, and #3859 and #3950 for unreferenced launchers and host wrappers. Experimental rows remain outside production.
+
+### A1 and A2 design
+
+A1 moves the existing E4M3 functions unchanged to a gfx1100 header. The five group 1 units use named calls in the private XTX source tree. Match the pack call sites in model, GDN, quantisation and their shared q8 header with counted rewrite blocks. The fused and elementwise producers both use q8. Keep current callers on other cards and the installed upstream tree unchanged. Fail on source drift. The compatibility header includes the same implementation for units that still need other emulated operations.
+
+    extract the exact pack and unpack functions once
+    for each of the five producers:
+        compile its private source with named conversion calls and no shim
+    compare all gfx1100 functions, indexed row descriptors and exports
+    stop on any difference and run the built plugin checks
+
+A2 isolates the GDN dimension check and removes references to H128 GQA2w, GQA3, GQA4w and H256 GQA2 only after proving no registered row can enter those branches. Reject a change to any retained function, exported symbol or row. Match each removed function to an unreachable object. Preserve the m64 launcher, which runs for row 44. Neither step needs a model start on that proof.
+
 ## Detailed Solution & Technical Design
 
 Per unit, choose the smallest native form in this order: (a) upstream's own unit for that card does the job: use it and delete ours; (b) the unit already has a native form selected by a launch-site option: select it and drop the header; (c) our own kernel source for the card in the component. Not an option: a new .rw layer over another card's text that still needs the imitation header.
@@ -519,3 +584,4 @@ Next, when a branch place is free: a rule on M, N, K and alignment, tested on sh
 - 2026-12-26T16:19:34.776764+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T19:08:56.463431+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T19:47:06.196609+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps

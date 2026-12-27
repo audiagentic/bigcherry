@@ -24,3 +24,11 @@ reason = "edits are to disjoint regions of the unit; composition is proven by ga
 [unit.r4d_attn_paged_window]
 layers = ["rewrite:libr3d-bc", "rewrite:libr4d-bc"]
 reason = "GLM15 builds independent copies. The XTX copy uses native gfx11 WMMA for int8. The R9700 copy adds packed H128 and omits the upstream launchers."
+
+[unit.r4d_gdn_recurrent_update_k128_v128_bf16_fp32state]
+layers = ["patch:rad0107_gdn_update_no_spill", "rewrite:libr3d-bc"]
+reason = "rad0107 controls recurrent update register pressure. GLM11 redirects the two output pack calls in the private gfx1100 copy after composition."
+
+[unit.r4d_model_bf16]
+layers = ["patch:rad0056_b16i8_kv", "rewrite:libr3d-bc"]
+reason = "rad0056 adds the packed KV store. GLM11 redirects the eight E4M3 pack calls in the private gfx1100 copy and leaves the packed KV layout unchanged."

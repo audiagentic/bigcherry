@@ -3,7 +3,7 @@ units r4d_model_bf16 and r4d_qk_norm_rope_gate.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_kv_store_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_kv_store_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one compile each)."""
+libr4d's concurrent and chain answers; and the private gfx1100 E4M3 conversion rules."""
 import json
 import os
 import re
@@ -96,14 +96,14 @@ class KvStoreRows(unittest.TestCase):
         self.assertIn("bc_kv_store_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
         self.assertIn("bc_kv_store_chain(k)", reg.split("rad_kernel_chain")[1])
 
-    def test_units_are_built_unchanged(self):
+    def test_only_the_e4m3_producer_has_a_native_rule(self):
         parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
         self.assertEqual(parent.count("include(kv/units.cmake)"), 1)
         self.assertEqual(parent.count('"${kv_store_rows}"'), 1)
         cm = component_build_text(BC)
         for unit in ("r4d_model_bf16", "r4d_qk_norm_rope_gate"):
             self.assertEqual(cm.count(unit + ".hip"), 1, unit)
-            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
+            self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [unit + ".hip.rw"] if unit == "r4d_model_bf16" else [], unit)
         self.assertIn("kv_store_rows.cpp", cm)
 
 
