@@ -64,6 +64,9 @@ class Component:
     coupling: dict[str, tuple[str, ...] | str | int] = field(default_factory=dict)
     #: unproven kernels (KSR11): built beside the shipped home, never packed into a release
     experimental: bool = False
+    #: CMake targets of this component that the engine's own tree builds (component.toml [build] engine-targets); empty
+    #: when the component is configured and built in a tree of its own
+    engine_targets: tuple[str, ...] = ()
 
     def content_digest(self) -> str:
         """sha256 over every file of the component (path and bytes), the identity a build binds."""
