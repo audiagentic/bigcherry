@@ -8,17 +8,7 @@ alone ([record](../../../../evidence/2026-12-23-qwen4-helper-layouts/README.md))
 
 ## Performance
 
-Published bundle [2130.1.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.1.0), 25 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) passed for the listed presets (archive `d401103f`).
-
-| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 284.6 | 5802 | 228.9 | 688.9 | 86.1 |
-
-| Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
-| --- | ---: | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 319.3 | 1034.0 | 1.59 |
-
-* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
+Published bundle [2130.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.5.0), 27 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). Exact-bundle throughput, prefill, latency, KLD, reference top-1 agreement, draft acceptance and long-context concurrency are not yet qualified in the retained release evidence. The latest recorded [Gate E results](../../../../evidence/2026-11-24-gate-e-runs/README.md) are for 2130.4.0, not 2130.5.0. The [2130.1.0 measurements](../../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
 
 Bundle 2120.9.0 added packed GQA8 cache support on the R9700; INT8 remains the serving default. The [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md) and [kernel and startup evidence](../../../../evidence/2026-12-23-rsc46-r9700/README.md) describe the provisional 2.12.1 qualification, not model quality or throughput on this release.
 
