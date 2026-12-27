@@ -31,14 +31,85 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 
 ## Steps
 
+**A. An unstated cache: experts first by default, or KV first by setting (owner, 27 December). First, and on its own.** For every expert model. Design: "Part A" below.
+
+- [ ] A1. The rule of rad0144 for unequal ranks, with its tests. No cards. bigcherry-4. S to M.
+- [ ] A2. The setting `kv-cache-priority: experts-first | kv-first`, engine option and layout key, with its tests. No cards. bigcherry-4. S.
+- [ ] A3. Card starts: Validation, Part A. bigcherry-4.
+- [ ] A4. Remove `kv-cache-tokens` from `nemochonk-tp3-xtx` in the same PR. bigcherry-3 and codex-nck13 review.
+
+**What the owner wants of production** (27 December): three cards, every expert on them, and all the memory left goes to one cache that the eight clients share. That is part A together with step A4, which the owner approved. Step A4 is made only after the start of A3 has passed.
+
+**B. The host memory pinned for nothing.** After A. The steps as before:
+
 1. [ ] Unit test that reproduces the wrong pool from the numbers above.
 2. [ ] Report the resident experts of each rank in the engine's plan, taken from the final per-rank pools.
 3. [ ] Use them in the launcher's pool calculation.
 4. [ ] Card run: start, one long prompt, one image, 1 and 8 clients, against the same release without the change.
 
-codex-nck13 implements after RUM73. bigcherry-3 reviews.
+bigcherry-4 implements B after A. bigcherry-3 reviews.
 
 ## Detailed Solution & Technical Design
+
+### Part A: experts first on uneven ranks
+
+**What happens today** (2130.4.0, R9700, 5,336 experts):
+
+| Stated cache | Tokens the start gets | Experts of the R9700 on its card |
+|---|---:|---:|
+| none | 1,989,789 | 121 |
+| 1,048,576 | 1,048,576 | 5,336 |
+| 1,245,184 | 1,245,184 | 2,634 |
+
+The most that fits beside all experts is 1,241,756 tokens.
+
+**Cause.**
+
+1. The rule "experts first" exists: `vram_experts_first` in rad0144 (RSC53), on main since 2130.4.0. It asks for the same experts on every rank. This layout splits them 164/164/184, so it is left out.
+2. The common split then runs alone. It gives the experts what the host pool cannot hold and the cache the rest. The launcher measures a second time with a host pool of 18,336 MiB instead of 8,192, so the experts' share falls and the cache's count `T` rises to 1,989,789.
+3. `nano_resident` (rad0126) prices each rank with all its experts and does find 1,241,756 tokens. Its next line, `target = max(target, T)`, is there to keep a count that was rounded up by a few tokens. Here it raises the target far above what fits, the R9700's cache cannot be sized, and the function returns without a change.
+
+So the size of the host pool decides whether the experts stay on the cards. It must not.
+
+**The setting.** `kv-cache-priority`, engine option `--kv-cache-priority`, one value for the whole start:
+
+| Value | With no cache size stated |
+|---|---|
+| `experts-first` (default) | Every expert on its card, the cache takes the rest. If they do not all fit beside the least cache: one session, and the experts take the rest |
+| `kv-first` | The split without the rule: the cache takes what the experts' floor leaves |
+
+A stated `kv-cache-tokens` wins over both; the start log then says that the setting has no effect. A model without routed experts ignores it, also with one log line. The setting is part of the measurement's identity: a stored plan made with one value is not used for the other. It follows the way other options reach the engine (`contract/serving.toml`, the `Config` member, help text, generated field pages).
+
+**One rule, in rad0144.** `vram_experts_first` stays the only place that decides. It gets the facts of every rank instead of one pair of numbers:
+
+- `all[i]`: the experts of rank i with the mover's spare slots; `least[i]`: the smallest cache that will do on rank i, both as today.
+- `elastic[i]`: the memory for experts and cache of rank i alone, from `vram_budget_trial` with that rank's facts only.
+- **fit**: `all[i] + least[i] + 2 MiB <= elastic[i]` on every rank.
+- **tokens**: the least, over the ranks, of the tokens that fit in `elastic[i] - all[i]`; not above `max-num-seqs` times the session length.
+
+What it does with the answer:
+
+| Case | Action |
+|---|---|
+| `kv-first`, or a stated size, or no routed experts | nothing, as before the rule |
+| Does not fit | the cache does not lend and keeps one session, on equal and on unequal ranks (as rad0144 does today) |
+| Fits, equal ranks | today's change of the facts; same pools as today, to the byte |
+| Fits, unequal ranks | the common split cannot say it, because it takes the largest expert share and the largest cache of any rank together. The rule hands `tokens` to the per-rank step, and every rank gets all its experts and a cache for that count |
+
+**The per-rank step** is what `nano_resident` does today. It stops choosing a target of its own when the rule gave one:
+
+```text
+if rule.fits and ranks are unequal:  target = rule.tokens        # T is not looked at
+else:                                as today, for a stated size
+```
+
+It must arrive at the same room as the rule. Today it adds the named headroom, the arena savings and the MiB lost in rounding to the common pools; the trial of one rank alone should give the same. Prove it on the recorded facts of this layout: 1,241,756 tokens from both. If they differ, the rule uses the per-rank step's sum, and there is still one sum.
+
+**No model name.** The per-rank step runs only for `arch_id == "mistrallarge5"` with three ranks. The facts that matter are: `expert_tiered`, more than one rank, and ranks that differ in experts or in cache cost. Use those, with vectors in place of arrays of three. For a stated size, list every layout in `layouts/radiance` whose split changes by this. If one changes, keep the old condition for stated sizes, say so here, and merge the rest.
+
+**Not in Part A:** the host pool stays at 18,336 MiB a rank. Part B removes it. Part A makes B simpler, since the pool no longer changes the cache.
+
+### Part B: the host pool
 
 **Cause.** The launcher derives `experts / ranks + host tables + 1,024 MiB`, unless the engine says that all experts are resident; then it derives 0. The numbers match exactly: 49,627,004,928 / 3 bytes + 1,536 MiB + 1,024 MiB = 18,336 MiB.
 
@@ -110,9 +181,33 @@ on zero_pool_proof_failed:
 
 ## Files
 
-`engines/radiance/patches/rad0011_plan_memory/`, `engines/radiance/patches/rad0126_nck06_nemochonk/`, and in `engines/radiance/components/serving/`: `v2/p1_producer.cpp`, `v2/p1_measurement.*`, `v2/s8_rules.*`, `contract/serving.toml`, with their tests.
+Part A: `engines/radiance/patches/rad0144_rsc53_experts_first/`, `engines/radiance/patches/rad0126_nck06_nemochonk/`, `engines/radiance/components/serving/contract/serving.toml` with its generated pages, `layouts/radiance/README.md`, `layouts/radiance/production/nemochonk-tp3-xtx.yaml`.
+
+Part B: `engines/radiance/patches/rad0011_plan_memory/`, `engines/radiance/patches/rad0126_nck06_nemochonk/`, and in `engines/radiance/components/serving/`: `v2/p1_producer.cpp`, `v2/p1_measurement.*`, `v2/s8_rules.*`, `contract/serving.toml`, with their tests.
 
 ## Validation
+
+### Part A
+
+Without cards, as tables on the pure function. The numbers are the tests' input, never the engine's:
+
+- Recorded facts of `nemochonk-tp3-xtx`, no size stated: 1,241,756 tokens, all experts on all three ranks. The same with a host pool of 8,192, 18,336 and 0 MiB.
+- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](NCK23.md)).
+- Equal ranks: the pools of today's rad0144 tests, unchanged. One rank: the same.
+- One rank too small for all its experts and the least cache: no lending on any rank, one session.
+- `kv-first`: the pools of the engine without the rule, on equal and unequal ranks.
+- A stated size, 1,048,576 and 1,245,184: today's pools under both values of the setting.
+- The setting: unknown value refused; a stored plan of the other value not used; the log line with a stated size and with a dense model.
+
+Card starts of `nemochonk-tp3-xtx`, one build:
+
+- **No size stated.** All 5,336 experts of the R9700 on its card, no promotions, about 1,241,756 tokens, the same count in both measuring rounds and in the live start. Start again from the stored plan: same split.
+- **As shipped today**, for comparison. Known answers, a cold 32K prompt, 1, 4 and 8 clients: level.
+- **`kv-first`**, one short start: about 1,989,789 tokens, as on 2130.4.0.
+- One start of an expert layout with equal ranks and no stated size: same split as on main.
+
+### Part B
+
 
 Check old records, partial field pairs, invalid byte ranges, overflow, ordered PCI addresses, helper layouts and equal splits. Missing data retains today's calculation. Use the measured 10.3 GiB common allocation and 16.61 GiB floor. A complete matching receipt permits zero including a positive authored pool becoming zero. Check host-only tables are added once. Test explicit and implied token budgets at the boundary and one page short.
 
@@ -131,6 +226,8 @@ Medium. The risk is a pool that is too small: an expert that does not fit then h
 
 
 ## Acceptance Criteria
+
+- Part A: with no stated cache every expert model loads all experts that fit and the cache takes the rest, whatever the host pool; `kv-first` gives the old behaviour. A stated cache behaves as before. One rule for equal and unequal ranks, with no token count, pool size or model name in it.
 
 - `nemochonk-tp3-xtx` pins no more than its host tables, staging and checkpoints need. The expected gain is about 54 GiB.
 - Output is identical and speed is unchanged.

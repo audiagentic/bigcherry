@@ -225,6 +225,11 @@ class EngineLayout:
         return self.patches + "/"
 
 
+def has_native_upstream_arm(name: str) -> bool:
+    """Whether a performance comparison can include an unpatched upstream server of its own (llama.cpp's three-arm rule)."""
+    return name == LLAMACPP
+
+
 def _relative(value: object, field: str, name: str) -> str:
     if not isinstance(value, str) or not value:
         raise EngineError(f"engine {name!r}: layout.{field} must be a non-empty string")
