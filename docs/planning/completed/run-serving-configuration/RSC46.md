@@ -548,6 +548,8 @@ Next: arm C's start twice more, with three eighth-client readings each. 16/8 is 
 
 **Closed, 2026-12-26 (#3821).** The four checks: the five production layouts cannot select a new row, and no existing kernel changed; one Qwen4 start with 16/8 on a normal build issued all five rows, keys 5 of 5 in 8 requests (up to 200,000 tokens, four at once), no fault; one production start planned the same rows as before, 13.57 ms a step against 13.58 to 13.68; two code reviews. Not covered here: three-card Glimmer (GLM15) and NemoChonk (NCK25). Production formats are unchanged.
 
+2026-12-27: the unit checks of the first Qwen4 rows on two XTX are in [this record](../../../evidence/2026-12-23-rsc46-xtx/README.md). The rows were built again for step 3.
+
 ## Change Log
 
 - 2026-12-23T03:21:43.232620+00:00 (created-by): Created by agent

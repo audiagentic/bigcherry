@@ -755,6 +755,8 @@ The card run gets one more case: two small lanes stated and one start with the n
 
 2026-12-26, on the owner's decision that the work is about features and not layouts: the comparison of a 32K prompt beside three replying clients is dropped, and no layout states two lanes unless the owner asks. The feature is the key `small-lanes` (#3842). The 12 fresh starts with two lanes stay, as the proof that it is safe to use (RSC57).
 
+2026-12-27: step B was built and not merged: [diff](../../../evidence/2026-12-27-unmerged-branches/rsc56-lane-focus.diff).
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3

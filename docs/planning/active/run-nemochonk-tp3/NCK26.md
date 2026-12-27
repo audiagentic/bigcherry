@@ -33,7 +33,7 @@ The kernel trace of 2026-12-23 (UTC) corrects the first reading, which followed 
    2. [x] Reuse one input group across eight outputs in the up projection. Byte equality and ABBA recorded in #3645.
    3. [ ] New down projection. Byte equality, then timing.
    4. [ ] Engine run, order A B B A.
-3. [ ] Candidate 2: `gemm_8a8_prefill_kernel<0,128>` for prompts.
+3. [x] Candidate 2, `gemm_8a8_prefill_kernel<0,128>`. Stopped at the private XTX assembly check. Recomputing scale addresses reduced loop scratch loads from four to two and spills from 11 to four at 240 VGPRs and 64 loop matrix instructions. Two other specializations also changed instruction order. The zero-load and unchanged-kernel checks both failed. No device timing or production change.
 4. [ ] Candidate 3: `moe_mx_pre_kernel`, the down projection for prompts.
 5. [ ] Candidate 4: GDP scan for prompts.
 6. [ ] After each merged fix: trace again and reorder.
@@ -144,7 +144,27 @@ A short tile must not pay for four rows. Compile the body for 1, 2 and 4 live ro
 
 ### Candidate 2: gemm_8a8_prefill_kernel
 
-11 spilled registers, 48 bytes of scratch. First look in the built code whether scratch is used inside the inner loop. If so, lower the registers in use at once, as in rad0112. If not, the spill is harmless, and the question is the arithmetic: compare with `gemm_8a8_prefill_m64_kernel` and other tile sizes at the shapes of this model. No target until that is known.
+**Step 3, XTX prompt GEMM.** Release 2130.3.0, libr3d-bc.so (SHA-256 starts 393ead8c), gfx1100 object 17. The loop at kernel offsets 0x794 through 0x22d4 reloads four 32-bit values from scratch per lane per iteration (offsets 8, 0, 4 and 12). Two feed LDS scale addresses. Two form the global scale pointer. The last load is followed immediately by vmcnt(0). Stores precede the loop. Seven more words return after it. These are repeated loads, without a measurement of their exposed cost. Both M128 and M64 use 240 VGPRs, spill 11 and reserve 48 bytes per lane. M128 uses 19,456 bytes LDS and eight wave32s per group. The register ceiling is six waves per SIMD (1,536 / 240 rounded down), three groups per WGP. Removing the loads alone need not raise occupancy.
+
+**Where it runs.** The host graph supplies shapes only. Applying libr3d-bc/i8a8_rows.cpp and the tiled launcher to both XTX ranks gives the same table. Group 128 i8a8h uses gemm_i8a8_nt_m16_bc through M=64, then gemm_i8a8_tiled_bc. The latter takes M64 until ceil(M/128) × (N/128) reaches 96. The table gives the first M for the 128-row tile up to the layout limit of 2,048. Counts are declarations per rank, including draft weights separately where present. Verify device launches before timing.
+
+| Weight | K → N | Trunk + draft | First M |
+|---|---|---:|---:|
+| gdp_in | 3072 → 7680 | 32 | 129 |
+| ffn_up | 3072 → 6144 | 4 | 129 |
+| gdp_out | 640 → 3072 | 32 | 385 |
+| ffn_down | 6144 → 3072 | 4 | 385 |
+| ffn_latent_out | 768 → 3072 | 28 + 1 | 385 |
+| ffn_down_shexp | 1536 → 3072 | 28 + 1 | 385 |
+| ffn_up_shexp | 3072 → 1536 | 28 + 1 | 897 |
+| mtp.eh_proj | 6144 → 1024 | 0 + 1 | 1409 |
+| ffn_latent_in | 3072 → 768 | 28 + 1 | 1921 |
+
+Qwen4 TP2 also uses the group-128 unit, with other dimensions. Glimmer TP2 and the 27B trunk declare group 256. The 27B host declaration needed drafting off because libref cannot join the draft weights. Leave the draft path unclassified.
+
+**First experiment.** Keep the original symbols and launch geometry. In a private gfx1100 unit, specialize only the 128-row, group-128 path. Keep the scale block base uniform, add a 32-bit clamped lane offset at the load and recompute the LDS scale offsets at use. Preserve the final-row clamp, scale prefetch distance, barriers and fold order. Compare the built loop with the release. Stop if the four loads remain or the change trades them for spills or lower occupancy. M64 already spills and doubles the number of blocks on full tiles, so leave its boundary alone.
+
+Before any use outside the lab, require byte equality including padded strides and tail rows at each transition and at 2,048. Compare both orders on the two XTX cards, record launch names, test other users for unchanged dispatch and ISA and leave R9700 untouched. Stop on any mismatch or repeatable loss. Only a measured saving warrants a served cold 32K comparison. The 528 ms estimate assumes a halving of the entire kernel time.
 
 ### Candidate 3: moe_mx_pre_kernel
 
@@ -260,3 +280,5 @@ Large, in separate small PRs. Candidate 1 is medium.
 - 2026-12-23T23:17:02.904194+00:00 (state-transition): State: pending → in_progress
 - 2026-12-23T23:17:05.314671+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-26T17:17:41.415510+00:00 (updated-by): Updated: section:validation
+- 2026-12-26T17:53:45.543410+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-26T18:10:42.883869+00:00 (updated-by): Updated: section:steps
