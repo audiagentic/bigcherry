@@ -79,4 +79,4 @@ jobs:
           docker run --rm --init --shm-size=1g -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=tools -e BC_WORK_ROOT=/out \
             -e CC=gcc-14 -e CXX=g++-14 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/radiance:/radiance:ro" \
             -v "$RUNNER_TEMP:/out" -w /src '${{ needs.image.outputs.image }}' \
-            python3 -m bigcherry.release.layout_tests --source /radiance --build /out/layout-tests
+            python3 -m bigcherry.release.layout_tests --engine radiance --source /radiance --build /out/layout-tests

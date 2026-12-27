@@ -6,7 +6,7 @@ from pathlib import Path
 from bigcherry.release import layout_tests
 
 ROOT = Path(__file__).resolve().parents[3]
-CMAKE = (ROOT / layout_tests.COMPONENT / "CMakeLists.txt").read_text(encoding="utf-8")
+CMAKE = (ROOT / "engines/radiance" / layout_tests.COMPONENT / "CMakeLists.txt").read_text(encoding="utf-8")
 
 
 class LayoutTests(unittest.TestCase):
@@ -21,7 +21,7 @@ class LayoutTests(unittest.TestCase):
             self.assertLessEqual(run_by[name], labelled, name)
 
     def test_the_runner_builds_and_runs_the_label(self):
-        configure, build, run = layout_tests.commands(*(Path(p) for p in ("/s", "/b", "/clang", "/rocm", "/p")))
+        configure, build, run = layout_tests.commands("radiance", *(Path(p) for p in ("/s", "/b", "/clang", "/rocm", "/p")))
         self.assertIn("-DRADIANCE_SRC=/s", configure)
         self.assertIn(f"add_custom_target({build[-1]} DEPENDS ${{bc_layout_ctests}})", CMAKE)
         self.assertIn(f"LABELS {layout_tests.LABEL})", CMAKE)
