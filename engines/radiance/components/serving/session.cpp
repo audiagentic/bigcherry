@@ -1559,6 +1559,12 @@ class Owner {
                     const auto engine_start = report_kv_capacity();
                     if (s_.publish_feature_states) report_effective(engine_start);
                 }
+                // A speed test or release check must not pass on a value that was lowered or raised.
+                if (s_.publish_feature_states && s_.strict_production_features) {
+                    const Json warnings = record_.at("effective").value("warnings", Json::array());
+                    if (!warnings.empty())
+                        throw PlanFailed("strict production feature refusal: " + warnings.front().get<std::string>());
+                }
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
                 if (event("running")) remember_start();
@@ -1697,18 +1703,29 @@ class Owner {
                 std::cerr << "bc-serve: learned placement: this session's routes were not kept: " << e.what() << '\n';
             }
         }
-        // One more attempt of this same start, only for a refused stored measurement and only after a clean teardown:
+        // One more attempt of this same start, only for a refused stored measurement or for host memory that shrank
+        // between the plan and the start (never a lab, quality or calibration run: those need the stated sizes; nor a
+        // strict one, which would refuse the second start's warning after a whole load), and only after a clean teardown:
         // every child verified gone, power restored (any further failure, the restore's included, ends it), the
         // record durable, no stop asked for, and the cards still this process's to use.
-        bool again = !refused_stored_plan_.empty() && s_.may_measure_again && exited && failures.size() == 1 &&
-                     !save_failed_ && !stop_requested();
+        const bool room_changed = (!room_refusal_.empty() || engine_refused_room_) && !s_.lab_run && !s_.quality &&
+                                  s_.calibration_ingest_store.empty() && !s_.strict_production_features;
+        bool again = (!refused_stored_plan_.empty() || room_changed) && s_.may_measure_again && exited &&
+                     failures.size() == 1 && !save_failed_ && !stop_requested();
         if (again) {
             const auto allowed = s_.may_measure_again.invoke("session.may_measure_again");
             again = allowed && allowed.value();
         }
-        if (again)
+        if (again && !refused_stored_plan_.empty())
             std::cerr << "bc-serve: WARNING the engine refused the stored measurement (" << refused_stored_plan_
                       << "); the entry is removed and this start measures again\n";
+        else if (again) {
+            const std::string warning = "memory: free memory changed while starting (" +
+                                        (room_refusal_.empty() ? engine_room_refusal_in(engine_log_) : room_refusal_) +
+                                        "); started again with sizes that fit";
+            std::cerr << "bc-serve: WARNING " << warning << '\n';
+            if (s_.held_control) s_.held_control->warnings.push_back(warning);
+        }
         std::string final_state;
         if (again)
             final_state = "restarting";   // not a terminal state: launchers keep waiting
@@ -1901,6 +1918,17 @@ class Owner {
         } catch (const std::exception&) {
             std::cerr << "bc-serve: feature state unavailable\n";
         }
+        // The owner's own warnings go first: a restart or a raised limit explains what follows.
+        {
+            Json own = Json::array();
+            if (s_.held_control)
+                for (const auto& warning : s_.held_control->warnings) own.push_back(warning);
+            for (const auto& warning : limit_warnings_) own.push_back(warning);
+            if (!own.empty()) {
+                for (const auto& warning : effective_.value("warnings", Json::array())) own.push_back(warning);
+                effective_["warnings"] = std::move(own);
+            }
+        }
         record_["effective"] = effective_;
         auto& report = record_.at("effective");
         compare_start(report);
@@ -2029,15 +2057,21 @@ class Owner {
     void begin_phase(bool measuring, size_t helpers) {
         helpers_ = std::max(helpers_, helpers);
         const auto allowed = measuring ? timing_.measuring_total(helpers) : timing_.serving_total(helpers);
-        const auto refuse = [](const char* key, std::chrono::milliseconds stated, std::chrono::milliseconds least) {
-            if (stated.count() && stated < least)
-                throw PlanFailed(std::string("x-bigcherry.limits.") + key + " is " +
-                                 std::to_string(stated.count() / 1000) + " s, below the " +
-                                 std::to_string(least.count() / 1000) +
-                                 " s its phases are allowed one after another; raise it or lower their limits");
+        const auto raise = [this](const char* key, std::chrono::milliseconds& stated, std::chrono::milliseconds least) {
+            if (!stated.count() || stated >= least) return;
+            const std::string name = std::string("x-bigcherry.limits.") + key;
+            const std::string warning = name + " is " + std::to_string(stated.count() / 1000) + " s, below the " +
+                                        std::to_string(least.count() / 1000) +
+                                        " s its phases are allowed one after another; the sum is used";
+            stated = {};   // not stated: the waits then follow the running sum of the phases entered
+            if (std::none_of(limit_warnings_.begin(), limit_warnings_.end(),
+                             [&](const std::string& seen) { return seen.rfind(name, 0) == 0; })) {
+                limit_warnings_.push_back(warning);
+                std::cerr << "bc-serve: WARNING " << warning << '\n';
+            }
         };
-        refuse("detached-start-s", timing_.detached_start_timeout, allowed);
-        refuse("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total(helpers));
+        raise("detached-start-s", timing_.detached_start_timeout, allowed);
+        raise("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total(helpers));
         phases_ += allowed;
         publish_waits(true);
     }
@@ -2183,8 +2217,11 @@ class Owner {
         inputs.pin_available_bytes = live.value().pin_available_bytes;
         if (const auto refusal = v2::require_measured_host_room(
                 spec.resources.host, spec.processes.engine.scheduler.tp,
-                spec.plan.engine_memory->expected.checkpoints.slot_bytes, inputs, helper_resident_mib))
-            throw PlanFailed(v2::render_human("native serving pre-exec room", *refusal));
+                spec.plan.engine_memory->expected.checkpoints.slot_bytes, inputs, helper_resident_mib)) {
+            const std::string why = v2::render_human("native serving pre-exec room", *refusal);
+            if (refusal->code == v2::ConfigErrorCode::admission_refused) room_refusal_ = why;   // not bad facts
+            throw PlanFailed(why);
+        }
     }
 
     void start_helpers() {
@@ -2456,6 +2493,8 @@ class Owner {
     static constexpr int kEngineConfigRefusalExit = 2;
     bool engine_config_refused_ = false;
     std::string refused_stored_plan_; // what the engine's plan check named; "" = no such refusal
+    std::string room_refusal_;        // the owner's own host-memory check before exec; "" = it passed
+    std::vector<std::string> limit_warnings_;   // stated time limits that were raised, once per key
 
     // The line after the engine's plan-mismatch refusal in the engine log (the field and what differed), else "". The
     // engine prints the typed code ("radiance: config: BC_CFG_PLAN_MISMATCH (RAD_E_SCHEMA, -9)"); the older lower-case
@@ -2471,6 +2510,28 @@ class Owner {
                 return at == std::string::npos ? line : what.substr(at);
             }
         return {};
+    }
+
+    // What the engine's room refusal named (BC_SERVING_ADMISSION_REFUSAL={...} in its log): host RAM, pinned memory or
+    // a card. Without that line only the log can say.
+    static std::string engine_room_refusal_in(const fs::path& log) {
+        constexpr std::string_view mark = "BC_SERVING_ADMISSION_REFUSAL=";
+        std::ifstream in(log);
+        for (std::string line; std::getline(in, line);) {
+            if (line.rfind(mark, 0) != 0) continue;
+            const Json r = Json::parse(line.substr(mark.size()), nullptr, false);
+            if (!r.is_object()) break;
+            try {
+                std::string what = "the engine found too little " + r.at("resource").get<std::string>();
+                if (r.contains("device_bdf") && r.at("device_bdf").is_string())
+                    what += " on " + r.at("device_bdf").get<std::string>();
+                return what + ": needed " + std::to_string(r.at("required_bytes").get<int64_t>()) + " bytes, available " +
+                       std::to_string(r.at("available_bytes").get<int64_t>()) + " bytes";
+            } catch (const Json::exception&) {
+                break;
+            }
+        }
+        return "the engine refused its memory plan; see " + log.string();
     }
 
     // The engine's own line for a port it could not listen on ("server: cannot bind HOST:PORT"), else "".
