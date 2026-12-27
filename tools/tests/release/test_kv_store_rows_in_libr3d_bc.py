@@ -3,7 +3,7 @@ units r4d_model_bf16 and r4d_qk_norm_rope_gate.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_kv_store_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_kv_store_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
-libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one wrapper each)."""
+libr4d's concurrent and chain answers; and that both units are built unchanged (no rewrite block, one compile each)."""
 import json
 import os
 import re
@@ -101,9 +101,8 @@ class KvStoreRows(unittest.TestCase):
         self.assertEqual(parent.count("include(kv/units.cmake)"), 1)
         self.assertEqual(parent.count('"${kv_store_rows}"'), 1)
         cm = component_build_text(BC)
-        for wrapper in ("model_bf16:r4d_model_bf16", "qk_norm:r4d_qk_norm_rope_gate"):
-            unit = wrapper.split(":")[1]
-            self.assertEqual(cm.count(wrapper), 1, wrapper)
+        for unit in ("r4d_model_bf16", "r4d_qk_norm_rope_gate"):
+            self.assertEqual(cm.count(unit + ".hip"), 1, unit)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [], unit)
         self.assertIn("kv_store_rows.cpp", cm)
 
