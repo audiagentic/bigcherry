@@ -397,15 +397,18 @@ def _shadow_candidates(current: Path, target: Path, root: Path) -> dict[str, lis
         return name.removeprefix("bc_").removesuffix("_bc")
 
     listed = tomllib.loads((root / "reference/shadows.toml").read_text())["shadow"]
-    def upstream_rows(tree, library):
-        return {base(name) for source in ("libgeneric", library.removesuffix("-bc"))
+
+    def upstream_rows(tree, upstream):
+        return {base(name) for source in ("libgeneric", upstream)
                 for name in literals((tree / source).glob("*rows*.*"))}
 
-
     candidates = {}
-    for library in ("libr2d-bc", "libr3d-bc", "libr4d-bc"):
-        added = upstream_rows(target, library) - upstream_rows(current, library)
-        component = root / "components" / library
+    providers = [(name, name.removesuffix("-bc"), name) for name in ("libr2d-bc", "libr3d-bc", "libr4d-bc")]
+    providers.extend([("libexchange_gfx11", "libr3d", "kernel-shared/exchange"),
+                      ("libexchange", "libr4d", "kernel-shared/exchange")])
+    for library, upstream, source in providers:
+        added = upstream_rows(target, upstream) - upstream_rows(current, upstream)
+        component = root / "components" / source
         ours = literals(path for path in component.rglob("*") if path.suffix in {".cpp", ".h", ".inc", ".hip"})
         known = {entry["row"] for entry in listed if entry["library"] == library}
         hits = sorted(name for name in ours - known if base(name) in added)

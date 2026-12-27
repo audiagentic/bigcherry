@@ -1,6 +1,7 @@
 #define _GNU_SOURCE 1
 #include "native_fleet_config.h"
 #include "bc_serving_managed.h"
+#include "managed_kernels.h"
 
 #include "fleet/fleet.h"
 #include "v2/document_bytes.h"
@@ -234,7 +235,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                          {"step_phase_trace", bc_serving_step_phase_supported()},
                          {"model", cfg.model},
                          {"radiance_home", cfg.radiance_home},
-                         {"kernels", cfg.kernel_hierarchy},
+                         {"kernels", managed_kernels(cfg.tp, cfg.kernel_hierarchy)},
                          {"listener", {{"host", cfg.host}, {"port", cfg.port}}},
                          {"tp", cfg.tp},
                          {"tp_wire", stated("--tp-wire", cfg.tp_wire_exact ? "exact" : "wht6")},

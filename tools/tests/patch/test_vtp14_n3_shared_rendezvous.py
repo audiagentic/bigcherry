@@ -151,16 +151,35 @@ class SharedRendezvousTests(unittest.TestCase):
             ]
             fixture = Path(__file__).parent / "fixtures/radiance_ar_allocation_test.cpp"
             executable = root / "ar_allocation_test"
+            common = [
+                compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+                "-pthread", "-I", str(root), "-I", str(root / "abi"), "-I", str(root / "libr4d"),
+                "-I", str(root / "kernelcommon"), "-I", str(bridge.parent),
+            ]
+            # Each DSO must have its own private rendezvous map. A missing engine
+            # bridge strands the ranks on distinct barriers and hits the timeout.
+            probe = root / "exchange.cpp"
+            probe.write_text(
+                '#include "r4d_ar_entry.hip"\n'
+                'extern "C" __attribute__((visibility("default"))) void* meet(int rank) {\n'
+                '    auto& rv = rv_for(81);\n'
+                '    return rv_barrier_impl(rv, rank, 2) == RAD_OK ? &rv : nullptr;\n'
+                '}\n'
+            )
+            plugins = [root / "libexchange_gfx11.so", root / "libexchange.so"]
+            for plugin in plugins:
+                compiled = subprocess.run(
+                    [*common, "-shared", "-fPIC", "-fvisibility=hidden", str(probe), "-ldl", "-o", str(plugin)],
+                    capture_output=True, text=True, timeout=30, check=False,
+                )
+                self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             compiled = subprocess.run(
-                [compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections",
-                 "-Wl,--gc-sections", "-pthread", "-I", str(root), "-I", str(root / "abi"),
-                 "-I", str(root / "libr4d"), "-I", str(root / "kernelcommon"), "-I", str(bridge.parent),
-                 *(f"-Wl,--export-dynamic-symbol={symbol}" for symbol in exports),
+                [*common, *(f"-Wl,--export-dynamic-symbol={symbol}" for symbol in exports),
                  str(fixture), str(bridge), "-ldl", "-o", str(executable)],
-                capture_output=True, text=True, timeout=30,
-            check=False)
+                capture_output=True, text=True, timeout=30, check=False,
+            )
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
-            executed = subprocess.run([executable], capture_output=True, text=True, timeout=5, check=False)
+            executed = subprocess.run([executable, *plugins], capture_output=True, text=True, timeout=5, check=False)
             self.assertEqual(executed.returncode, 0, executed.stdout + executed.stderr)
 
 

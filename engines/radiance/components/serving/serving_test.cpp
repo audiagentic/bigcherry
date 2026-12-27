@@ -1,6 +1,7 @@
 #ifdef NDEBUG
 #undef NDEBUG // Assertions are test requirements even in RelWithDebInfo.
 #endif
+#include "managed_kernels.h"
 #include "records_rekey.h"
 #include "../moe-remote/heat_publication.h"
 #include "calibration.h"
@@ -1805,7 +1806,9 @@ void session_engine_plan(Fixture& t) {
             if (end == std::string::npos) break;
             begin = end + 1;
         }
-        std::reverse(expected_kernels.begin(), expected_kernels.end());
+        assert(expected_kernels.at(0) == "libexchange_gfx11");
+        assert(expected_kernels.at(1) == "libexchange");
+        std::reverse(expected_kernels.begin() + 2, expected_kernels.end());  // Keep both exchange providers first.
         const int native_port = select_free_port();
         const Json execution_settings = {
             {"max_batched_tokens", 384}, {"checkpoint_interval", 1536}, {"kv_dtype", "i8"},
@@ -1862,6 +1865,12 @@ void session_engine_plan(Fixture& t) {
                     assert(plan.argv.empty() && plan.helpers.empty());   // nothing was prepared to start
                 } catch (const ss::PlanFailed& error) {
                     refusal = error.what();
+                } catch (const std::runtime_error& error) {
+                    // resolve() checks provider presence and order before the planner wraps failures.
+                    refusal = error.what();
+                    if (refusal.find("native config admission: kernel list lacks topology plugin libexchange") != 0 &&
+                        refusal.find("native config admission: libexchange") != 0)
+                        throw;
                 }
                 for (const ss::ChildKind kind : kinds)
                     assert(kind == ss::ChildKind::native_config_inspector);   // never a writer, helper or engine
@@ -1874,6 +1883,18 @@ void session_engine_plan(Fixture& t) {
             };
             if (const std::string pass = preflight([](ss::Env&) {}); !pass.empty())
                 throw std::runtime_error("preflight: a matching YAML was refused: " + pass);
+            for (size_t i : {0u, 1u}) {
+                const auto exchange = expected_kernels.at(i).get<std::string>();
+                Json list = expected_kernels;
+                list.erase(i);
+                refused_for("kernel list lacks topology plugin " + exchange, [&](ss::Env& env) {
+                    env["TEST_NATIVE_INSPECT_KERNELS"] = list.dump();
+                });
+                list.push_back(exchange);
+                refused_for(exchange + " must precede", [&](ss::Env& env) {
+                    env["TEST_NATIVE_INSPECT_KERNELS"] = list.dump();
+                });
+            }
             // Trace is a property of the matched binary, not an authored config or runtime flag.
             for (const std::string capability : {"false", "missing", "true", "1"}) {
                 const auto failure = preflight([&](ss::Env& env) {
@@ -3581,6 +3602,23 @@ void min_release_check() {
     if (!ok) throw std::runtime_error("min-release: an older release refuses, others do not");
 }
 
+static void test_managed_kernels() {
+    using bc::serving::managed_kernels;
+    auto check = [](bool ok, const char* message) {
+        if (!ok) throw std::runtime_error(message);
+    };
+    using List = std::vector<std::string>;
+    const List old{"libr3d-bc", "libr4d", "libref"};
+    const List both{"libexchange_gfx11", "libexchange", "libr3d-bc", "libr4d", "libref"};
+    check(managed_kernels(1, old) == old, "single rank acquired exchange providers");
+    check(managed_kernels(2, old) == both, "two ranks need exchange providers first");
+    check(managed_kernels(3, old) == both, "three ranks need exchange providers first");
+    check(managed_kernels(3, both) == both, "duplicate providers");
+    for (const auto& explicit_list : {List{"libexchange", "libr4d"}, List{"libexchange_gfx11", "libr3d-bc"},
+                                     List{"libr4d", "libexchange", "libexchange_gfx11"}})
+        check(managed_kernels(3, explicit_list) == explicit_list, "explicit list escaped validation");
+}
+
 int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::string(argv[i]) == "--bc-serve-exe" && i + 1 < argc) {
@@ -3591,6 +3629,7 @@ int main(int argc, char** argv) {
         }
     }
     try {
+        test_managed_kernels();
         sha256_vectors();
         config_source_precedence();
         min_release_check();

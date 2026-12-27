@@ -24,6 +24,19 @@ HEADER = "libr4d/r4d_gemm_8a8_prefill.h"
 
 
 class UnitSelectionTests(unittest.TestCase):
+    def test_exchange_checks_only_units_for_the_requested_architecture(self):
+        self.assertIn("libexchange", cc.ARCHES["gfx1100"].composed_by)
+        units = [("host.cpp", []), ("entry.hip", ["--offload-arch=gfx1201"]),
+                 ("wrapper.hip", ["--offload-arch=gfx1100"]),
+                 ("shared.hip", ["--offload-arch=gfx1201", "--offload-arch=gfx1100"])]
+        with patch.object(cc, "_dependencies", return_value=set()) as deps:
+            cc._compile_units(cc.ARCHES["gfx1100"], "libexchange", units, Path("."), set(),
+                              "syntax", Path("."), cc.Report(), set())
+        self.assertEqual([call.args[:2] for call in deps.call_args_list],
+                         [("host.cpp", []), ("wrapper.hip", ["--offload-arch=gfx1100"]),
+                          ("shared.hip", ["--offload-arch=gfx1100"])])
+
+
     def test_nano_gfx11_wrappers_are_not_excluded(self):
         # The full composition gate needs ROCm. Check the wrapper list in offline CI too.
         cmake = paths.REPO_ROOT / "engines/radiance/components/libr3d-bc/CMakeLists.txt"
