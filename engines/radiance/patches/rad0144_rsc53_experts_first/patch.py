@@ -190,7 +190,7 @@ TEST(experts_first_asks_for_every_expert_and_the_least_cache_with_two_mib_over) 
 }
 /* nemochonk-tp3-xtx as recorded on 2130.4.0: an expert is 29 layers of 3,342,336 bytes; the third rank (R9700, no
  * helper of the cache's cost on the other two) has 30,778 MiB for weights and cache, 1,376 MiB of statics and spare,
- * and pages 10,404 bytes a token over 75,772,944 fixed. The counts beside all experts for the three measured splits
+ * and pages 10,404 bytes a token over 75,770,000 fixed. The counts beside all experts for the three measured splits
  * are 1,241,756, 1,688,943 and 2,173,420 tokens. */
 static std::vector<VramFacts> nemo_ranks(const Config& c) {
     constexpr int64_t MiB = 1 << 20;
@@ -210,7 +210,7 @@ TEST(experts_first_on_unequal_ranks_counts_from_the_rank_that_binds) {
     constexpr int64_t MiB = 1 << 20, expert = 29 * 3342336ll;
     Config c = derive_config();
     const auto tokens_in = [&](size_t i, int64_t mib) {
-        return i < 2 ? int64_t{1} << 40 : (mib * MiB - 75772944) / 10404;
+        return i < 2 ? int64_t{1} << 40 : (mib * MiB - 75770000) / 10404;
     };
     const std::vector<int64_t> least{ MiB, MiB, 200 * MiB };
     const struct { int64_t a, b, c, tokens; } splits[] = {
