@@ -54,4 +54,8 @@ int main() {
     }
     report_features(doc, "engine ready", {});
     check(doc["warnings"].size() == 2);
+    auto lowered = doc;
+    const std::string said = "W setting lowered: kv-cache-tokens 9 does not fit; 8 used";
+    report_features(lowered, said + "\n" + said + "\nengine ready", {});
+    check(lowered["warnings"].size() == 3 && lowered["warnings"][2] == "kv-cache-tokens 9 does not fit; 8 used");
 }

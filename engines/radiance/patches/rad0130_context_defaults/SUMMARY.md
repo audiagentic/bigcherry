@@ -17,7 +17,7 @@ and their stored-plan key is the same with and without this patch. Not run: a st
 ## Detail
 
 - A derived length is a ceiling: the KV floor and ceiling are sized by the trained length at most, so what YaRN adds comes only from VRAM nothing else wants.
-- A stated max-model-len is served as before. A kv-cache-tokens that does not fit, or is below a stated length, is refused with both numbers.
+- A stated max-model-len is served as stated while the cache holds it. A kv-cache-tokens that does not fit is lowered to what fits, and a length above the cache is lowered to it (RSC55), each logged as `setting lowered:` and listed in the start report; only a cache under one block is refused.
 - A stated amount cuts every rank's pool to what it needs, in whole blocks, after any uneven split; the served limit is rounded down to what the pool pages.
 - Generator plugins set their own length during declare and never derive one.
 - The measuring start writes the decided length to the rank receipt; the arithmetic is in components/serving/context_limit.h.
