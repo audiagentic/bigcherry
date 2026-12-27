@@ -61,16 +61,32 @@ The option increases pinned memory at initialization. At 2,048 × 6,656 the
 18 payload slots together grow from 468 to 822.66 MiB. The original window
 and duplex eligibility use the plain capacity. Ranks check the selected slot
 size, limits and duplex table at rendezvous. A mismatch refuses startup.
-This option is pending tests with recorded inputs and a served cold prompt.
 No layout enables it.
 
 The architecture already sets `overlap=1` for the second lane's reductions.
 These always use the plain exchange. A serial reduction of the same size
 can still use coding. At width 6,656 a threshold of 524,288 elements admits
-79 rows. The isolated bench began at 128 rows, so check mixed steps below
-that size as part of the served test.
+79 rows. The isolated bench began at 128 rows, so rows 79–127 have no
+separate timing result.
 
 Overlapping and serial declarations can share an instance. When coding is
 enabled the peers check the overlap flag at each declaration, including cache
 hits. Both barriers are at startup. The launch reads the frozen geometry.
 With coding disabled there is no additional synchronization.
+
+### Three-card Glimmer check
+
+On captured residuals the four-piece exchange produced identical bytes to
+plain exchange at 128–1,024 rows. Coding overlapping reductions too slowed
+a cold 32K prompt by 13%. The retest kept those reductions plain.
+
+The retest used the three-card 16/8 test layout with only the threshold
+changed between starts (0, 524288, 524288, 0). The two host libraries
+were privately relinked with the overlap rule. All device functions
+matched the earlier build. At eight clients throughput rose from 541 to
+561–563 tokens/s (+3.6% and +4.2% in the two orders). Mean time to first
+token fell from 0.61 to 0.52 s. Decode-only steps stayed near 23.38 ms
+at one client and 59.72 ms at eight. The three cold 32K prompts per start
+took 13.61–13.67 s plain and 13.33–13.70 s with the option enabled.
+Each start passed eight long and eight short checks. All four answer
+files matched byte for byte.
