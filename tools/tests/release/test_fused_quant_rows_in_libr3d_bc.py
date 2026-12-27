@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 
 from bigcherry.core import paths
+from bigcherry.core.component_coupling import component_build_text
 
 try:
     from . import libr4d_rows as lr
@@ -40,7 +41,7 @@ class FusedQuantRows(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
-        cls.path = BC / "fused_quant_rows.cpp"
+        cls.path = BC / "dense/fused_quant_rows.cpp"
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
@@ -116,9 +117,9 @@ class FusedQuantRows(unittest.TestCase):
         """r4d_fused_quant is built as units/fused_quant.hip with no block of its own: the all-reduce quantiser kernels' gfx12 s_wait_storecnt becomes the gfx11
         s_waitcnt_vscnt through the one textual rule of rewrites.txt (it moved there from a block when the all-reduce units
         were moved, RCS29 collectives). Nothing else of the unit is edited."""
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = component_build_text(BC)
         self.assertEqual(cm.count("units/fused_quant.hip"), 1)
-        self.assertIn("fused_quant_rows.cpp", cm)
+        self.assertIn("${CMAKE_CURRENT_LIST_DIR}/fused_quant_rows.cpp", cm)
         self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists())
         rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
         body = [l for l in (BC / "rewrites.txt").read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]

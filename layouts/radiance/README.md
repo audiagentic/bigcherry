@@ -81,6 +81,10 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
   sessions share the cache. Where experts and cache share a card, `kv-cache-tokens` holds the cache at one session of the
   model's maximum and the experts get the rest. Dense layouts state none, nor does `nemochonk-tp3-xtx` (its experts stay resident beside the larger cache) or `flashnext-4gpu-bf16i8`,
   where a full-length cache does not fit: there the cache's size is the session limit.
+- With no `kv-cache-tokens`, `kv-cache-priority` says who gets the card on a routed model. `experts-first` (the
+  default) keeps every expert on its card and the cache takes the rest, also when the ranks hold different counts
+  (`expert-split`); when they do not all fit, the cache keeps one session. `kv-first` gives the cache what the experts'
+  floor leaves. A stated size wins over both.
 - `gpu-headroom-mib` is the VRAM to leave free, not a way to size the cache.
 - The engine logs `context limit: N tokens (model|YaRN|cache|explicit)` and `/v1/models` reports that number. The measured
   plan carries it, so a repeated start reuses the plan. Static YaRN changes every prompt, so it stays opt-in.

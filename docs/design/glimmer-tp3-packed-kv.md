@@ -1,6 +1,6 @@
 # Glimmer with BF16 keys and int8 values: native rows for two and three cards
 
-Plan: [GLM15](../planning/active/run-glimmer-tp3/GLM15.md) steps 1 to 4. Rewritten on 26 December 2026; it replaces the design of #3775,
+Plan: [GLM15](../planning/completed/run-glimmer-tp3/GLM15.md) steps 1 to 4. Rewritten on 26 December 2026; it replaces the design of #3775,
 which built on the shim units and gated the work on comparisons between layouts.
 
 ## What is missing

@@ -2,7 +2,7 @@
 id: NCK25
 order: 0
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-23T19:51:48.739807+00:00'
 breadth: ''
 skill: advanced
@@ -110,7 +110,7 @@ Use the accepted NCK07 method, not the KL between the two caches. Three recordin
 1. The 16 documents, 4,202 positions, as before.
 2. New: at least eight documents of 16K to 32K tokens, scoring the last 512 positions of each (`score_from`). The old documents are shorter than the 2,048-token selection, so they never tested it. Take them from public sources, not used for calibration.
 
-Keep the direct KL as a diagnostic only, and beside it the KL of a changed prefill step size with BF16 ([rule](README.md#decision-and-evidence)). Replaying routes (rad0044) is optional: it covers other model code today, and is worth porting only if test Q cannot decide.
+Keep the direct KL as a diagnostic only, and beside it the KL of a changed prefill step size with BF16 ([rule](../../active/run-nemochonk-tp3/README.md#decision-and-evidence)). Replaying routes (rad0044) is optional: it covers other model code today, and is worth porting only if test Q cannot decide.
 
 ### Decision
 
@@ -185,7 +185,13 @@ Large. The likely outcomes are an exact result for the repaired reader, or a fau
 
 2026-12-27. The owner chose 214/214/84 with 16/8 and automatic sizing, accepting 7–10% slower decode for 2.5 times the shared cache. [NCK25 evidence](../../../evidence/2026-12-27-nck25/README.md) records 145 kernel passes, exact rounded controls, paired native-weight intervals including zero, cold retrieval and a saved-plan restart. Both starts held 2,665,024 tokens with all experts resident. At 164/164/184 keep the reservation until NCK27 proves the pool sizing.
 
+
+
+**Closed, 27 December.** All eight steps are done and the acceptance criteria are met in the [evidence](../../../evidence/2026-12-27-nck25/README.md); #3908 is merged. Test F (other scalings) was not needed. No reading of the fork branches marked open under "Ideas from forks" is recorded; nothing here waits for them. For other splits the cache size follows from NCK27 part A (#3915).
+
 ## Change Log
 
 - 2026-12-23T19:51:48.739807+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T07:30:36.582415+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria, section:notes
+- 2026-12-27T11:55:27.392280+00:00 (updated-by): Updated: section:notes
+- 2026-12-27T11:55:31.602763+00:00 (state-transition): State: pending → completed

@@ -1,13 +1,13 @@
 ---
 id: GLM11
-order: 0
+order: 7
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-2
-priority: P1
+priority: P0
 work: L
 ---
 
@@ -434,8 +434,9 @@ Check bytes before timing on both cards. Include residual, optional BF16 output,
 - The full 128 x 128 kernel for the wide feed-forward product uses 196 registers and no scratch on gfx1100. Capping it at 192 spilled five; splitting the weight reads spilled 17. Both stopped at the instruction check.
 - Two trials for wider products stopped at the instruction check. Moving the scales and shortening the input lifetime raised the three-tile kernel from 193 registers to 209 and 233. Reading the next weight tile early raised the loop from 16 to 20 loads.
 - Upstream's libr3d `gated_had_quant_iq8r` does not chain in 2.13. Small steps stay with our row, which has chain 2.
-- The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e uses it from 512 rows only.
-- The local junction saved time at 32 rows only (first bench, with a fixed threshold that no longer applies). GLM15 step 6d takes it up at 17 to 48 rows.
+- The native gated quantiser gave equal bytes, was slower below 512 rows and faster at most points above. GLM15 step 6e tried it from 512 rows; parked, as no served gain showed.
+- The local junction saved time at 32 rows only (first bench, with a fixed threshold that no longer applies). GLM16 step 4 takes it up at 17 to 48 rows.
+- From GLM15 (closed 27 December): window attention at 16/8 for 9 to 63 rows (gqa 16, XTX) still runs the shim row. The native row took 0.33 against 0.12 ms at 9 rows and 0.39 against 0.16 ms at 16, at 65,536 tokens. It needs a native row for small steps before the shim can go. GLM15 step 5, the remaining shim rows of this model, is the table above.
 - Do not profile a served start with rocprofv3: a 2K prompt stalled a copy queue on both XTX cards.
 
 The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The owner's rule holds: any repeatable gain ships, a loss is left out of the range.

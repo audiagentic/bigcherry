@@ -148,6 +148,8 @@ class NemoRanks(unittest.TestCase):
             block = bringup.split("/* NCK06_RESIDENT */", 1)[1].split(
                 "/* ---- uneven worlds: each rank's own prefill staging ring", 1
             )[0]
+            # rad0144's per-rank step (NCK27) follows rad0126's block and is not part of it.
+            block = block.split("/* BC_RSC53: the per-rank step.", 1)[0]
             fixture = Path(__file__).parent / "fixtures/nck08_resident.cpp"
             cpp = root / "resident.cpp"
             plan = (root / "core/bc_plan_memory.cpp").read_text()
