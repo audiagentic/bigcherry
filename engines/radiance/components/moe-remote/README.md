@@ -10,7 +10,7 @@ The **engine hand-off patch** is validated in the Radiance production `serving-c
 
 ## Detail
 
-Before the first callback, the worker looks up `bc_r4d_configure_helper` in each participating plugin. The type and implementation live in `kernel-shared/helper-config`. Each plugin copies one valid configuration and rejects later attempts to replace it.
+The worker checks each provider and its target card through the registry. Its W4 launcher uses the [default engine snapshot](RSC06_KERNEL_CONFIG.md). Older stored plans can be [converted once](../serving/README.md#converting-stored-manifests-records-migrate).
 
 For live placement control, read [ADMISSION.md](ADMISSION.md): the per-step **admission ledger**, GPU consumption proof, safe lane/helper **drain**, placement quiescence and reopen, and same-placement **epoch cycles**. Draining gates admission and requires proof that the old placement has finished before a new epoch can begin; epoch cycles alone do **not** move expert ownership or migrate weights.
 

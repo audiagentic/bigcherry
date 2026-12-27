@@ -213,6 +213,13 @@ indexes x and y, not a layer and expert), excluding the experts moved by the pre
 `R3_MOE_WORKER_*` arm settings, `R3_MOE_WORKER_LAYOUT` and `BC_SERVING_MANIFEST` are gone. Jobs that used them and could not be migrated
 are archived in `experiments/radiance/archive-helper-env-jobs/` and `experiments/radiance/archive-engine-only-jobs/`.
 
+## Retired helper kernel settings
+
+The helper uses the W4 defaults. The engine keeps its three public MoE switches.
+Run `bc-serve records-migrate --root <work-root>/cache/named-configs --apply` once to
+preserve measurements from plans with retired helper switches or the GEMV probe.
+Otherwise the next start of an affected layout reports the unusable plan and measures again.
+
 ## Migration status
 
 | Step | State |
