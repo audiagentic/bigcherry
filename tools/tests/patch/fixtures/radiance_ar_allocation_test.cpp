@@ -2,6 +2,7 @@
 #include "bc_shared_slot.h"
 
 #include <cassert>
+#include <dlfcn.h>
 #include <stdexcept>
 #include <thread>
 
@@ -227,7 +228,28 @@ void test_native_traffic() {
     assert(g_ar_route_bytes[1][kTrOneShot].load() == 64);
 }
 
-int main() {
+void test_exchange_libraries(const char* a, const char* b) {
+    void* libs[] = {dlopen(a, RTLD_NOW | RTLD_LOCAL), dlopen(b, RTLD_NOW | RTLD_LOCAL)};
+    assert(libs[0] && libs[1] && libs[0] != libs[1]);
+    void* slots[2]{};
+    auto run = [&](int rank) {
+        owner_id = 97;
+        auto meet = reinterpret_cast<void* (*)(int)>(dlsym(libs[rank], "meet"));
+        assert(meet);
+        slots[rank] = meet(rank);
+        assert(slots[rank] && meet(rank) == slots[rank]);
+    };
+    std::thread first(run, 0), second(run, 1);
+    first.join();
+    second.join();
+    assert(slots[0] == slots[1]);
+    rad::bc_shared_slot_retire_owner(97);
+    for (void* lib : libs) dlclose(lib);
+}
+
+int main(int argc, char** argv) {
+    assert(argc == 3);
+    test_exchange_libraries(argv[1], argv[2]);
     test_capacity_reuse();
     test_native_traffic();
     test_unpublished();

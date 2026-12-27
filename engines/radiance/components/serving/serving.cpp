@@ -426,6 +426,7 @@ Json parse_set(const std::string& key, const std::string& raw) {
 struct ArchInfo {
     std::vector<std::string> plugins;     // kernels/<plugin> in selection order, e.g. libr4d-bc.so then libr4d.so; the last is the card's own
     std::vector<std::string> formats;
+    std::string exchange;                 // multi-rank engine groups only
     std::string mailbox;                  // kernels/<mailbox>: loaded by an engine of this card when there are helpers
     uint64_t reserve_mib = 0;
     std::vector<std::string> roles;
@@ -462,6 +463,7 @@ ArchInfo arch_info(const std::string& arch) {
     ArchInfo info;
     info.plugins = a.at("plugins").get<std::vector<std::string>>();
     info.formats = a.at("formats").get<std::vector<std::string>>();
+    info.exchange = a.value("exchange", std::string());
     info.mailbox = a.value("mailbox", std::string());
     info.reserve_mib = a.at("reserve-mib").get<uint64_t>();
     info.roles = a.at("roles").get<std::vector<std::string>>();
@@ -1442,14 +1444,33 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
           "RSC01 memory/host KV projection", "memory.host_kv_mib");
     alias("engine.host_headroom_mib", value_at(values, "memory.host_reserve_mib"),
           "RSC03 memory/reserve projection: one reserve for the plan and the engine", "memory.host_reserve_mib");
-    // The engine architecture's plugin (archs.yaml), each engine card's mailbox library when helpers exist, then ref.
+    // Exchange providers first for TP, then the engine architecture's plugins (archs.yaml), each engine card's mailbox library when helpers exist, then ref.
     {
         // every engine group's plugins, in rank order and once each (a mixed world loads each architecture's libraries)
-        std::string stems, archs, mailboxes;
+        std::string exchanges, stems, archs, mailboxes;
+        size_t world = 0;
+        for (const auto& group : layout.engine_groups) world += group.second;
         std::set<std::string> have;
         for (const auto& [arch, count] : layout.engine_groups) {
             archs += (archs.empty() ? "" : "+") + arch;
             const ArchInfo info = arch_info(arch);
+            if (world > 1) {
+                if (info.exchange.empty())
+                    throw std::runtime_error("archs.yaml: " + arch + " has no exchange library");
+                const auto exchange = info.exchange.substr(0, info.exchange.rfind(".so"));
+                if (have.insert(exchange).second) exchanges += exchange + ",";
+                if (native) {
+                    const auto& list = native->kernels;
+                    const auto provider = std::find(list.begin(), list.end(), exchange);
+                    if (provider == list.end())
+                        throw std::runtime_error("native config admission: kernel list lacks topology plugin " + exchange);
+                    for (const auto& plugin : info.plugins) {
+                        const auto stem = plugin.substr(0, plugin.rfind(".so"));
+                        if (std::find(list.begin(), provider, stem) != provider)
+                            throw std::runtime_error("native config admission: " + exchange + " must precede " + stem);
+                    }
+                }
+            }
             for (const std::string& plugin : info.plugins) {
                 const std::string stem = plugin.substr(0, plugin.rfind(".so"));
                 if (have.insert(stem).second) stems += (stems.empty() ? "" : ",") + stem;
@@ -1460,7 +1481,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             const std::string mailbox = info.mailbox.substr(0, info.mailbox.rfind(".so"));
             if (have.insert(mailbox).second) mailboxes += "," + mailbox;
         }
-        const std::string required = stems + mailboxes + ",libref";
+        const std::string required = exchanges + stems + mailboxes + ",libref";
         if (native) {
             std::istringstream tokens(required);
             for (std::string kernel; std::getline(tokens, kernel, ',');)

@@ -1795,7 +1795,9 @@ void session_engine_plan(Fixture& t) {
             if (end == std::string::npos) break;
             begin = end + 1;
         }
-        std::reverse(expected_kernels.begin(), expected_kernels.end());
+        assert(expected_kernels.at(0) == "libexchange_gfx11");
+        assert(expected_kernels.at(1) == "libexchange");
+        std::reverse(expected_kernels.begin() + 2, expected_kernels.end());  // Keep both exchange providers first.
         const int native_port = select_free_port();
         const Json execution_settings = {
             {"max_batched_tokens", 384}, {"checkpoint_interval", 1536}, {"kv_dtype", "i8"},
@@ -1864,6 +1866,18 @@ void session_engine_plan(Fixture& t) {
             };
             if (const std::string pass = preflight([](ss::Env&) {}); !pass.empty())
                 throw std::runtime_error("preflight: a matching YAML was refused: " + pass);
+            for (size_t i : {0u, 1u}) {
+                const auto exchange = expected_kernels.at(i).get<std::string>();
+                Json list = expected_kernels;
+                list.erase(i);
+                refused_for("kernel list lacks topology plugin " + exchange, [&](ss::Env& env) {
+                    env["TEST_NATIVE_INSPECT_KERNELS"] = list.dump();
+                });
+                list.push_back(exchange);
+                refused_for(exchange + " must precede", [&](ss::Env& env) {
+                    env["TEST_NATIVE_INSPECT_KERNELS"] = list.dump();
+                });
+            }
             // Trace is a property of the matched binary, not an authored config or runtime flag.
             for (const std::string capability : {"false", "missing", "true", "1"}) {
                 const auto failure = preflight([&](ss::Env& env) {

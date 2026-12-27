@@ -20,7 +20,7 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 FX_DIR = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 CALLBACKS = ["launch", "scratch", "opd_shape", "init", "fini", "layout", "relayout", "unrelayout", "tune_valid"]
-TABLES = ["i8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "moe_helper_rows.cpp", "wfmt_rows.cpp", "attn_prefill_rows.cpp", "attn_h128_gqa8_rows.cpp", "attn_h128_gqa16_rows.cpp", "attn_decode_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp", "collectives_rows.cpp", "packed_rows.cpp"]
+TABLES = ["i8a8_rows.cpp", "moe_iqr_rows.cpp", "moe_w4i8_rows.cpp", "moe_helper_rows.cpp", "wfmt_rows.cpp", "attn_prefill_rows.cpp", "attn_h128_gqa8_rows.cpp", "attn_h128_gqa16_rows.cpp", "attn_decode_rows.cpp", "quant_vit_rows.cpp", "kv_store_rows.cpp", "moe_bf16_rows.cpp", "fused_quant_rows.cpp", "dense_gdn_rows.cpp", "hc_rows.cpp", "packed_rows.cpp"]
 
 
 def source_null_pattern(path):
@@ -145,20 +145,11 @@ class BuiltPlugin(unittest.TestCase):
             self.assertEqual(self.lib.rad_kernel_chain(i), 2 if base in fx["chained"] else 0, name)
             self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
 
-    def test_launch_answers_of_the_collective_rows_come_from_the_callbacks(self):
-        """The eleven host-mailbox collective rows: collective 1 (the only rows of the plugin that are), concurrent 0 (libr4d's stateful rule), chain 2 for ar_hc_write_host and
-        ar_gather_hc_write_host (libr4d's kChainedHostTwins) and 0 for the rest; every other row of the plugin answers collective 0."""
+    def test_exchange_rows_belong_only_to_the_exchange_plugin(self):
         fx = json.loads((FX_DIR / "libr4d_collective_rows.json").read_text(encoding="utf-8"))
-        names = list(source_null_pattern(BC / "collectives_rows.cpp"))
-        self.assertEqual(len(names), 11)
-        for name in names:  # these rows have libr4d's names
-            i, _ = self.rows[name]
-            self.assertEqual(self.lib.rad_kernel_collective(i), 1, name)  # libr3's answer; libr4d says 2 (link release) for the two hc_write rows
-            self.assertEqual(self.lib.rad_kernel_concurrent(i), 0 if any(name.startswith(p) for p in fx["stateful_prefixes"]) else 1, name)
-            self.assertEqual(self.lib.rad_kernel_chain(i), 2 if name in fx["chained"] else 0, name)
+        self.assertFalse(self.rows.keys() & fx["rows"].keys())
         for name, (i, _) in self.rows.items():
-            if name not in names:
-                self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
+            self.assertEqual(self.lib.rad_kernel_collective(i), 0, name)
 
     def test_launch_answers_of_the_dense_gdn_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_dense_gdn_rows.json").read_text(encoding="utf-8"))

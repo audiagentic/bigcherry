@@ -1,12 +1,13 @@
 """RCS29 collectives: libr4d's host-mailbox collective rows (ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host,
-ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host, and ar_twoshot_8rank_exact_host for its band cut) are served by libr3d-bc from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
+ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host, and ar_twoshot_8rank_exact_host for its band cut) are served by the exchange libraries from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
 r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 and the three-rank units r4d_ar_gather_Nrank, r4d_ar_oneshot_Nrank_exact (also r4d_ar_wide_dims) and r4d_ar_twoshot_Nrank_exact.
 
 libr4d does not list these rows: it derives each from the peer-to-peer row at load (r4d_rows.cpp host_twins). derived_rows() applies the same derivation to the pinned
 descriptors (device.p2p 1 -> 0, `_host` on the name, the init replaced through host_init_for, "over P2P IPC scratch" and "peer-accessible" reworded), and the owned table is
 compared with the result in every field (fixtures/libr4d_collective_rows.json, extracted from the pinned libr4d source; refresh after a pin bump with
-`PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libr3d_bc.py --refresh <radiance source tree>`). Also pinned: the derivation rules and the init map in
+`PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libexchange.py --refresh <radiance source tree>`). Also pinned: the derivation rules and the init map in
 the source, both tunable tables, libr4d's concurrent and chain answers, and that the units are built with the store-counter rewrite."""
+import ctypes
 import hashlib
 import json
 import os
@@ -26,13 +27,62 @@ except ImportError:  # run as a script (--refresh, or the generator)
     import libr4d_rows as lr
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
-BC = ENGINE / "components" / "libr3d-bc"
+BC = ENGINE / "components" / "kernel-shared" / "exchange"
+PLUGIN = ENGINE / "components" / "libexchange"
+OVERLAY = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_collective_rows.json"
 BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write",
         "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact", "ar_twoshot_8rank_exact"]
 ROWS = [n + "_host" for n in BASE]
 # The rows keep libr4d's names (no _bc suffix): ranks of different cards must issue the same collective kernels by name (RankContract below).
 ROW_MAP = {n: n for n in ROWS}
+
+
+class ExchangePlugin(unittest.TestCase):
+    def test_built_exchange_table(self):
+        from tools.tests.release.test_libr3d_bc_had_quant_rows import Row
+
+        path = os.environ.get("BC_EXCHANGE_SO")
+        if not path and not os.environ.get("BC_REQUIRE_BUILT"):
+            self.skipTest("set BC_EXCHANGE_SO to the exchange plugin")
+        self.assertTrue(path)
+        library = ctypes.CDLL(path)
+        library.rad_kernel_at.restype = ctypes.POINTER(Row)
+        library.rad_kernel_schema_at.restype = ctypes.c_void_p
+        fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        count = library.rad_kernel_count()
+        self.assertEqual(count, len(ROWS))
+        self.assertFalse(library.rad_kernel_at(-1))
+        self.assertFalse(library.rad_kernel_at(count))
+        linked = {"ar_hc_write", "ar_gather_hc_write", "ar_rmsnorm_had_quant_i8g"}
+        for i, name in enumerate(ROWS):
+            row = library.rad_kernel_at(i).contents
+            self.assertEqual(row.name.decode(), name)
+            op = fx["rows"][name]["op"]
+            self.assertEqual(row.op.decode(), op)
+            self.assertTrue(row.launch and row.init and row.fini and row.opd_shape, name)
+            self.assertEqual(library.rad_kernel_chain(i), 2 if name in fx["chained"] else 0, name)
+            self.assertEqual(library.rad_kernel_concurrent(i), 0, name)
+            release = Path(path).name == "libexchange.so" and op in linked
+            self.assertEqual(library.rad_kernel_collective(i), 2 if release else 1, name)
+        # These fields came from the previous gfx11 provider before the move.
+        from tools.tests.release.test_libr3d_bc_reference_rows import answers
+        expected = json.loads(FIXTURE.with_name("libr4d_exchange_answers.json").read_text())
+        if Path(path).name == "libexchange.so":
+            for record in expected.values():
+                if record["op"] in linked:
+                    record["collective"] = 2
+        self.assertEqual(answers(path), expected)
+        from tools.tests.release.test_libr3d_bc_op_schemas import declared
+        records = json.loads(FIXTURE.with_name("libr3d_bc_op_schemas.json").read_text())
+        self.assertEqual(declared(path), {r["op"]: records[r["op"]] for r in expected.values()})
+        schemas = library.rad_kernel_schema_count()
+        self.assertEqual(schemas, len({row["op"] for row in fx["rows"].values()}))
+        self.assertTrue(all(library.rad_kernel_schema_at(i) for i in range(schemas)))
+        self.assertFalse(library.rad_kernel_schema_at(-1))
+        self.assertFalse(library.rad_kernel_schema_at(schemas))
+
+
 # libr4d's host_init_for (r4d_rows.cpp): the init of a peer-to-peer row and the init of its host twin.
 HOST_INIT = {"r4d_rad_ar_init": "r4d_rad_ar_host_init", "r4d_rad_ar_ln_init": "r4d_rad_ar_ln_host_init", "r4d_rad_ar_win_init": "r4d_rad_ar_win_host_init",
              "r4d_rad_ar_ln_win_init": "r4d_rad_ar_ln_win_host_init"}
@@ -158,7 +208,7 @@ def exact_rows_at(rows, world):
 
 
 def rank_contract(src_root=None):
-    """What a rank on libr4d does that a rank on libr3d-bc has to match, from the pinned source."""
+    """What a rank on libr4d does that a rank on libexchange_gfx11 has to match, from the pinned source."""
     root = src_root or lr.SRC
     rows = list(lr.pp_rows(lr.preprocess(root / "libr4d" / "r4d_rows.cpp", lr.r4d_include_dirs(root)), "kKernels").values())
     twins = [h for h in map(host_twin, rows) if h]
@@ -312,7 +362,7 @@ int main() {
             exe = Path(td) / "pieces"
             inc = [f for d in [*lr.r4d_include_dirs(lr.SRC), BC] for f in ("-I", str(d))]
             subprocess.run([lr.host_cxx(), "-std=c++17", *inc, "-x", "c++", "-",
-                            str(BC / "r4d_cfg.cpp"), "-o", str(exe)],
+                            str(BC / "config.cpp"), "-o", str(exe)],
                            input=program, text=True, check=True)
             subprocess.run([str(exe)], check=True)
 
@@ -330,7 +380,7 @@ int main() {
         self._need_source()
         want, have = self.fx, extract()
         if want != have:
-            self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
+            self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libexchange.py --refresh <radiance source tree>"))
 
     def test_concurrent_chain_and_collective_answers_follow_libr4d(self):
         for n in ROWS:
@@ -338,29 +388,24 @@ int main() {
         text = self.path.read_text(encoding="utf-8")
         owned = re.findall(r'"([a-z0-9_]+)",\n', text.split("kChainedRows[] = {")[1].split("};")[0])
         self.assertEqual(owned, self.fx["chained"])
-        reg = (BC / "registry.cpp").read_text(encoding="utf-8")
-        self.assertNotIn("bc_collectives_owns(k)", reg.split("rad_kernel_concurrent")[1].split("rad_kernel_collective")[0])
-        self.assertIn("bc_collectives_owns(k)", reg.split("rad_kernel_collective")[1].split("rad_kernel_chain")[0])
-        self.assertIn("bc_collectives_chain(k)", reg.split("rad_kernel_chain")[1])
-
     def test_the_units_are_built_with_the_store_counter_rewrite_and_the_native_define(self):
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
+        cm = (PLUGIN / "CMakeLists.txt").read_text(encoding="utf-8")
         for u in UNITS:
             self.assertIn(u, cm, u)
         self.assertIn("collectives_rows.cpp", cm)
-        self.assertIn("BC_LIBR3_NATIVE", cm.split("collective_units")[1].split("rad_add_plugin")[0])
-        rules = (BC / "rewrites.txt").read_text(encoding="utf-8")
+        self.assertIn("BC_LIBR3_NATIVE", cm.split("set(units")[1].split("rad_add_plugin")[0])
+        rules = (PLUGIN / "rewrites.txt").read_text(encoding="utf-8")
         rule = 'asm volatile("s_wait_storecnt 0x0" ::: "memory") ==> asm volatile("s_waitcnt_vscnt null, 0x0" ::: "memory")'
         self.assertIn(rule, rules)
-        self.assertFalse((BC / "native" / "r4d_fused_quant.hip.rw").exists(), "the global rule covers the fused-quantiser unit's one site")
+        self.assertFalse((PLUGIN / "native" / "r4d_fused_quant.hip.rw").exists(), "the global rule covers the fused-quantiser unit's one site")
 
     def test_pinned_units_have_only_the_gfx12_wait_the_rule_rewrites(self):
         """Pin-bump guard for the textual rule: every file the collective units and the fused quantiser compile (the CMake unit list plus their includes) uses s_wait_storecnt only
         in the exact form the rule rewrites, and no other gfx12-only s_wait_*cnt form (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt)."""
         self._need_source()
-        cm = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
-        units = re.search(r"set\(collective_unit_names ([^)]*)\)", cm).group(1).split()
-        self.assertEqual(sorted(units), sorted(UNITS))
+        cm = (PLUGIN / "CMakeLists.txt").read_text(encoding="utf-8")
+        units = re.search(r"set\(units ([^)]*)\)", cm).group(1).split()
+        self.assertEqual(sorted(units), sorted([*UNITS, "r4d_fused_quant", "r4d_quant_act_fp8"]))
         files = compiled_inputs(lr.SRC, [*units, "r4d_fused_quant"])
         self.assertGreater(len(files), len(units) + 1, "no include was followed")
         sites = 0
@@ -376,7 +421,7 @@ int main() {
 
 
 class RankContract(unittest.TestCase):
-    """Ranks of different cards (--rank-devices; two gfx1100 ranks on libr3d-bc, a gfx1201 rank on libr4d) meet at one all-reduce rendezvous by arrival order, and the engine
+    """Ranks of different cards (--rank-devices; two gfx1100 ranks on libexchange_gfx11, a gfx1201 rank on libr4d) meet at one all-reduce rendezvous by arrival order, and the engine
     refuses a start unless every rank issues the same collective kernels, by name, band and launch geometry (bc_rank_collectives_agree). So, for every collective op: the same
     row names, the same band cuts, and the same constraints, priority, tunables, concurrent and chain answers (the tests above) as libr4d's rows.
 
@@ -407,7 +452,7 @@ class RankContract(unittest.TestCase):
     def test_no_other_libr3d_bc_table_adds_a_cut_to_a_collective_op(self):
         """A cut from any row of the plugin moves a band, so the collective ops' rows live in this table alone."""
         ops = set(self.fx["rank_contract"]["band_cuts"])
-        for path in BC.glob("*.cpp"):
+        for path in [*BC.glob("*.cpp"), *PLUGIN.glob("*.cpp"), *OVERLAY.glob("*.cpp")]:
             if path.name == "collectives_rows.cpp":
                 continue
             text = lr._strip_comments(path.read_text(encoding="utf-8"))
@@ -471,7 +516,7 @@ int main(int argc, char** argv) {
 
 
 class ArLaunchConfig(unittest.TestCase):
-    """The owned r4d_cfg_ar and ts_* readers (r4d_cfg.cpp), compiled for the host, answer exactly what libr4d's built ones answer: defaults, each key supplied, all supplied,
+    """The owned r4d_cfg_ar and ts_* readers (config.cpp), compiled for the host, answer exactly what libr4d's built ones answer: defaults, each key supplied, all supplied,
     the world size from the parameter or the launch, and the four-rank fence even with no tensor and below the old 131072-element threshold."""
 
     def test_owned_readers_equal_the_references(self):
@@ -482,7 +527,7 @@ class ArLaunchConfig(unittest.TestCase):
             drv, exe = Path(td) / "drv.cpp", Path(td) / "drv"
             drv.write_text(DRIVER, encoding="utf-8")
             inc = [f for d in [*lr.r4d_include_dirs(lr.SRC), BC] for f in ("-I", str(d))]
-            build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", *inc, str(drv), str(BC / "r4d_cfg.cpp"), "-ldl", "-o", str(exe)], capture_output=True, text=True)
+            build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", *inc, str(drv), str(BC / "config.cpp"), "-ldl", "-o", str(exe)], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr[-1500:])
             run = subprocess.run([str(exe), REF], capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr[-800:])

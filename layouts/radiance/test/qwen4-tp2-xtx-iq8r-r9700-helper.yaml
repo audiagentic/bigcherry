@@ -4,7 +4,7 @@ server:
   host: 127.0.0.1
   port: 36080
   # The same kernel order as the IQ4R pair: libr4d-bc, the IQR overlay, stays first.
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe_gfx11,libref
+  kernels: libexchange_gfx11,libexchange,libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libr3moe_gfx11,libref
 models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad

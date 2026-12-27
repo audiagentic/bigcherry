@@ -18,7 +18,7 @@ from pathlib import Path
 from bigcherry.core import paths
 
 LIST = paths.REPO_ROOT / "engines" / "radiance" / "reference" / "shadows.toml"
-LIBRARIES = ("libr3d-bc", "libr4d-bc", "libr2d-bc")
+LIBRARIES = ("libexchange", "libexchange_gfx11", "libr3d-bc", "libr4d-bc", "libr2d-bc")
 STATUSES = ("unmeasured", "kept-faster", "kept-slower-upstream", "kept-accuracy", "kept-list-order")
 
 
