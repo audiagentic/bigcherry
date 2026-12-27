@@ -96,6 +96,7 @@ class NemoRanks(unittest.TestCase):
             subprocess.run([exe], check=True)
 
     def test_packed_sparse(self):
+        self.assertIn("rad0127_nck04_sparse_i8", recipe()["patch-set"]["serving-core"]["patches"])
         self.chain("nck04-sparse-i8")
 
     def chain(self, experiment):
@@ -116,7 +117,7 @@ class NemoRanks(unittest.TestCase):
                 files = load_patch_files(name)
                 result = apply_all(files, root)
                 self.assertTrue(all(f.ok for f in result), (name, result))
-                if name in extra or name.startswith(("rad0125_", "rad0126_")):
+                if name in extra or name.startswith(("rad0125_", "rad0126_", "rad0127_")):
                     self.assertTrue(
                         all(
                             f.ok

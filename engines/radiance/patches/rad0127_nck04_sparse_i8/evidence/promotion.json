@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0127_nck04_sparse_i8",
+  "default-on": false,
+  "models": [
+    "NemoChonk Nano IQ8R with sparse BF16 keys and INT8 values on gfx1201 and two gfx1100 dense ranks."
+  ],
+  "checks": {
+    "mechanics": "Built the 2.13.0 chain with rad0127 and passed 145 sparse cases. See docs/evidence/2026-12-27-nck25/README.md.",
+    "activation": "Rank 2 issued packed sparse attention and cache stores at all eight trunk sites. Draft attention remained BF16.",
+    "identity": "Against rounded BF16, 7104 positions matched exactly. Both paired quality intervals included zero on short and long sets against native weights.",
+    "ab": "The new split held 2665024 shared tokens versus 1048640. At eight clients T0 throughput fell from 638 to 575 tokens/s."
+  }
+}

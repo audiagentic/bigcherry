@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_072458_nemochonk-can-share-266-milli_9456",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/patch.toml",
+    "layouts/radiance/production/nemochonk-tp3-xtx.yaml",
+    "tools/tests/patch/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "NCK25"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote the packed sparse attention reader for NemoChonk and choose a 214/214/84 expert split with automatic shared KV sizing.",
+  "timestamp-utc": "2026-12-27T07:24:58.001823Z",
+  "user-summary-candidate": "NemoChonk can share 2.66 million cache tokens across eight clients on the tested three cards. The larger cache trades some decode speed for capacity."
+}
