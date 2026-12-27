@@ -27,7 +27,7 @@ from pathlib import Path
 
 from . import registry as patch_registry
 from . import validation as patch_validation
-from ..core import paths
+from ..core import engines, paths
 from ..source import sources as source_registry
 
 VALIDATION_PACKAGE_POLICY_VERSION = "rd-validation-package-v1"
@@ -450,7 +450,7 @@ def check_performance_evidence_for_patch(
 ) -> tuple[str, ...]:
     """Check one optimization package without inspecting unrelated patches."""
     # The 3-arm native/baseline/patched rule is llama.cpp's; radiance has no native-upstream arm here.
-    if descriptor.engine != "llamacpp":
+    if not engines.has_native_upstream_arm(descriptor.engine):
         return ()
     resolved_root = root or paths.patches_root(descriptor.engine)
     if descriptor.representation != patch_registry.REPRESENTATION_PACKAGED:
