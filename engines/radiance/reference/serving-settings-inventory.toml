@@ -992,16 +992,6 @@ default = "1"
 status = "validated"
 
 [[setting]]
-key = "env.R3_MOE_PROBE"
-type = "str"
-class = "experiment"
-owner = "engines/radiance/components/libr3d-bc/component.toml"
-source = "component default / lifecycle status"
-lifecycle = "startup-only"
-default = ""
-status = "diagnostic"
-
-[[setting]]
 key = "env.R3_MOE_AHALF"
 type = "bool"
 class = "tuned"

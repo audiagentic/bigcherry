@@ -27,9 +27,9 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 - [ ] **2. One list of libraries for each card type** in `archs.yaml`, in place of a list in every layout. bigcherry-2, before or after KSR13 step 2, not beside it.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
-- [ ] **5. From KSR06**
+- [x] **5. From KSR06**
   - [x] Move the W4 launch and row contract into kernel-shared (#3943).
-  - [ ] Replace the exported helper settings interface after reviewing every reader and proving the replacement on the selected rows.
+  - [x] Retire the private setter and getter. The worker uses the same defaults and older plans can be converted with records-migrate.
 - [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
@@ -69,6 +69,21 @@ stop on any difference
 ```
 
 Update the driver, source checks, build inputs and boundary guard. Remove the four W4 cross-library exceptions. Leave HIP source paths unchanged to preserve compilation unit IDs.
+
+### Step 5b. Retire helper-only settings
+
+The sole getter is the XTX grouped W4 launch. Its helper form uses native, fp16 and ahalf set to one and probe zero in every layout. The worker links rad_core, which can export bc_serving_engine_settings, but never installs an engine manifest. Its snapshot then returns those same defaults. Engine processes still use their own public switches. Remove the private setter, getter, configuration loop and probe. Keep provider, ABI and card checks.
+
+```text
+load helpers through Registry and verify every requested name and card
+read the engine snapshot at the existing XTX launch point
+keep mode 0, 1 or 2 + ahalf according to native and fp16
+for a stored record, remove only retired leaves and matching provenance
+    read the old fields, reseal the converted record and carry the measurement
+on strict replay failure without conversion, measure once again
+```
+
+Do not change the lookup key. Check migrated and unconverted starts, all public engine forms, the default snapshot with worker linkage, unchanged device code and indexed rows, and the loss of exactly the two helper exports. The retired probe and nondefault helper forms leave the lab manifest too. Update the schema, examples, migration help and library documentation.
 
 ### Detail of the open steps (27 December, checked against the code by codex-nck13)
 
@@ -332,4 +347,6 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T16:14:50.828347+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-27T17:20:07.758394+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T17:25:33.835032+00:00 (updated-by): Updated: section:steps
-- 2026-12-27T18:41:14.328595+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T18:08:27.633100+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T18:35:23.039801+00:00 (updated-by): Updated: section:steps
+- 2026-12-27T19:08:00.986744+00:00 (updated-by): Updated: section:steps

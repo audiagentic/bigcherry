@@ -145,7 +145,7 @@ DRIVER = r'''
 #include <iostream>
 #include "rad_abi.h"
 #include "r4d_args.h"
-#include "bc_helper_config.h"
+#include "bc_engine_settings.h"
 
 static std::map<const void*, std::string>& names() { static std::map<const void*, std::string> m; return m; }
 static std::string g_log;
@@ -176,7 +176,13 @@ static RadTensor tensor(uint32_t dtype, std::vector<long long> shape) {
     return t;
 }
 
-// argv: plugin native fp16 ahalf probe; "x" = do not install the setting. stdin: one case a line.
+static BcEngineSettings settings{};
+extern "C" int bc_serving_engine_settings(BcEngineSettings* out) {
+    if (!settings.manifest) return 0;
+    *out = settings;
+    return 1;
+}
+// argv: plugin native fp16 ahalf; "x" = do not install the setting. stdin: one case a line.
 int main(int argc, char** argv) {
     void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
@@ -184,9 +190,10 @@ int main(int argc, char** argv) {
     auto at = reinterpret_cast<const RadKernelInfo* (*)(int)>(dlsym(so, "rad_kernel_at"));
     if (!count || !at) return 2;
     if (std::strcmp(argv[2], "x")) {
-        auto configure = reinterpret_cast<int (*)(const BcR4dHelperConfig*)>(dlsym(so, "bc_r4d_configure_helper"));
-        const BcR4dHelperConfig cfg{sizeof(BcR4dHelperConfig), (uint32_t)atoi(argv[2]), (uint32_t)atoi(argv[3]), (uint32_t)atoi(argv[4]), (uint32_t)atoi(argv[5])};
-        if (!configure || configure(&cfg) != 0) return 2;
+        settings.manifest = 1;
+        settings.moe_native = atoi(argv[2]);
+        settings.moe_fp16 = atoi(argv[3]);
+        settings.moe_ahalf = atoi(argv[4]);
     }
     std::string line;
     while (std::getline(std::cin, line)) {
@@ -232,8 +239,8 @@ int main(int argc, char** argv) {
 }
 '''
 
-# (native, fp16, ahalf, probe) -> the form libr3's rewrite selects (mode bits 4..7): 0 upstream, 1 native bf16, 2..7 native f16 (2 + 2 * probe + halves staged).
-FORMS = {(0, 1, 1, 0): 0, (1, 0, 1, 0): 1, **{(1, 1, h, probe): 2 + 2 * probe + h for probe in (0, 1, 2) for h in (0, 1)}}
+# Public engine choices. An unconfigured worker selects form 3.
+FORMS = {(0, 1, 1): 0, (1, 0, 1): 1, (1, 1, 0): 2, (1, 1, 1): 3}
 RECEIPTS = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_launch_receipts.json"
 # The int8-activation rows libr3d-bc served before this unit took libr3's rewrite: their dispatches must not have changed.
 SERVED = (("moe_gemm_w4a8i8_bc", "w4a8i8"), ("moe_gemm_w4a8i8_bc", "w4a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl64a8i8h"), ("moe_gemm_w4a8i8_bc", "w4nl32a8i8h"))
@@ -248,13 +255,13 @@ def cases(rows, rows_of_t=(2, 8, 40, 384, 2048, 20480), experts=(8, 256)):
 def build_driver(td):
     src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
     src.write_text(DRIVER, encoding="utf-8")
-    inc = [x for d in [RAD / "components/kernel-shared/helper-config", RAD / "shim", *lr.r4d_include_dirs(lr.SRC)] for x in ("-I", str(d))]
+    inc = [x for d in [RAD / "components/serving", RAD / "shim", *lr.r4d_include_dirs(lr.SRC)] for x in ("-I", str(d))]
     build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
     assert build.returncode == 0, build.stderr[-2000:]
     return exe
 
 
-def drive(exe, so, lines, setting=("x", "x", "x", "x")):
+def drive(exe, so, lines, setting=("x", "x", "x")):
     r = subprocess.run([str(exe), so, *map(str, setting)], input="\n".join(lines) + "\n", capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
     out = r.stdout.splitlines()
@@ -266,7 +273,7 @@ def receipts(exe, so):
     """{case: receipt} of the served rows, kernel names factored out into a list."""
     lines = cases(SERVED)
     names, out = [], {}
-    for case, got in zip(lines, drive(exe, so, lines, setting=(1, 1, 1, 0))):
+    for case, got in zip(lines, drive(exe, so, lines, setting=(1, 1, 1))):
         words = got.split()
         for i in range(2, len(words)):
             name, rest = words[i].split("|", 1)
@@ -285,7 +292,7 @@ def form_receipts(exe, so):
     """{"setting ..." / "rule": the dispatches}: the helper settings' forms, and the unit's own rule over the two weight forms."""
     out = {f"setting {setting}": drive(exe, so, form_lines(), setting=setting) for setting in FORMS}
     lines = cases((("moe_gemm_w4a8_bc", "w4nl64a8h"), ("moe_gemm_w4a8_bc", "w4a8h")))
-    out["rule"] = drive(exe, so, lines, setting=(1, 1, 1, 0))
+    out["rule"] = drive(exe, so, lines, setting=(1, 1, 1))
     return out
 
 
@@ -316,6 +323,9 @@ class HelperForms(_Dispatch):
 
     def test_dispatches_are_as_recorded(self):
         self.assertEqual(self.got, self.want)
+
+    def test_worker_default(self):
+        self.assertEqual(drive(self.exe, SO, form_lines()), self.want["setting (1, 1, 1)"])
 
     def test_each_setting_changes_the_dispatched_form(self):
         for setting, form in FORMS.items():
