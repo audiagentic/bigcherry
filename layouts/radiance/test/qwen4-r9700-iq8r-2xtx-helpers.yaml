@@ -28,5 +28,5 @@ x-bigcherry:
     - {arch: "gfx1201", count: 1}
   helpers:
     - {arch: "gfx1100", count: "all", placement: "head"}
-  handoff: {heat-form: counts, histogram-period-s: 1}
+  handoff: {heat: "@layouts/heat/qwen4-tp2-iq8r.rank0.heat", heat-form: counts, histogram-period-s: 1}
   memory: {host-kv-mib: 0}

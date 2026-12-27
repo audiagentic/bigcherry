@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261227_140447_three-qwen4-test-layouts-with_8887",
+  "files": [
+    "layouts/radiance/test/qwen4-r9700-iq4r-2xtx-helpers.yaml",
+    "layouts/radiance/test/qwen4-r9700-iq8r-2xtx-helpers.yaml",
+    "layouts/radiance/test/qwen4-tp2-xtx-iq4r-r9700-helper.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC64"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Three Qwen4 helper test layouts named no handoff.heat and were refused before start; they now name the recorded rank 0 counts file.",
+  "timestamp-utc": "2026-12-27T14:04:47.211867Z",
+  "user-summary-candidate": "Three Qwen4 test layouts with helpers can start again."
+}
