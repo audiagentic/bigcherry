@@ -33,7 +33,6 @@ Everything at head size 128, page 16, `q_dtype` bf16, `kv_dtype` bf16_i8. One ca
 | `attn_prefill_h128_gqa16_b16i8_bc`, `attn_decode_h128_gqa16_b16i8_bc` | R9700 | window 0 | `libr4d/r4d_attn_paged_h128_gqa16.hip`, packed form of rad0056 |
 | `attn_window_h128_gqa16_b16i8kv_bc` | XTX | causal window, 9–63 queries | scalar path in the existing window unit |
 | `attn_window_h128_gqa16_b16i8kv_bc` | R9700 | window at least 1 | `libr4d/r4d_attn_paged_window.hip` with the packed rules we have |
-| `kv_store_page16_h128_b16i8_bc` | R9700 | packed store | `libr4d/r4d_model_bf16.hip`; needed where the fused row does not match |
 
 The trunk always asks with `causal` 1 and the drafter keeps its own int8 cache, so no row for non-causal packed attention is needed. The
 rows must not accept it.
@@ -81,11 +80,9 @@ spill; keep the faster form.
 - rad0056 allows head size 128 only in the shim build: the `#else` branch of two `static_assert`s, in `bc_b16_prefill_impl.h` and
   `bc_b16_decode_impl.h`, must accept it too. With that change the global rows compile for gfx1201 without a spill, and so does the window row
   (the same probe).
-- Global rows: `attn_h128_gqa16_b16.inc` as it is, after `libr4d`'s own unit. Move the file to `kernel-shared/packed`; add the scratch
-  callback `g8_prefill_h128_scratch(a, 392)` and the split capability.
-- Window row: apply the packed rules (`KV8` 3) of `native/r4d_attn_paged_window.hip.rw` without `BC_WIN_NATIVE_LAUNCH`, so the gfx11 blocks
-  drop out. Split the file in two, packed rules in `kernel-shared/packed` and gfx11 rules in `libr3d-bc`. The second part and its unit go when
-  the XTX rows above replace the shim row and no other row needs it.
+- Global rows use the private copy of the GQA16 unit in `libr4d-bc`. Clear `O_FOLDQ` in decode including the one-wave case. Global prefill uses `g8_prefill_h128_scratch(a, 392)` and dynamic splitting.
+- The R9700 window unit applies one value scale per 32 channels to both the scalar and WMMA paths. Only the XTX int8 rules remain in `libr3d-bc`.
+- The fused row from step A covers every Glimmer store on this rank. Omit the standalone R9700 store.
 - The rows live in `libr4d-bc`, which every layout with this card lists first.
 
 ### One launch for norm, rotary and store
@@ -159,3 +156,14 @@ A and B are independent. C needs B's generator. Rows start in `libr3d-exp` only 
 Build A and B from one base. Keep the int8 tables unchanged. For packed causal queries select exactly one row at 8 and 9 queries for each of window zero and window positive. Reject noncausal queries. Only global prefill advertises dynamic splitting. Compare the window kernel with prefetch 2 before choosing the form.
 
 In one leased XTX session, check correctness at one row, 2,048 rows and a window starting inside a page first. Stop on any mismatch. Run the remaining reference and mutant cases above before timing. Check the issued kernel names in the log. Compare with A at 1–8, 9–63, 64 and 2,048 rows over 8K to 256K context. Keep the shim for any band where the native row loses and record the exception in the PR. The production two-card start must give correct replies without faults and a median step no slower than A. Step C copies only the three-card test layout and changes its cache type.
+
+### Step C window timing follow-up
+
+On the XTX, GQA8 window prefill cost 4.47–5.92 times the int8 query-row kernel at the measured 9 and 16 query endpoints.
+Use eight decode tiles for 9–16 queries, then prefill from 17. Global GQA8 still switches at 9.
+Compare 1, 8, 9, 12, 15, 16, 17, 24, 32, 48 and 63 queries with int8 in both orders. Include 1, 8, 9, 15 and 16 in the reference checks.
+
+On the R9700, packed window attention took about 1.6 times the int8 time at 1,024 and 2,048 rows at 64K context.
+Keep the scaled probabilities for one 32-value group across its two matrix operations. The device compile drops from
+204 vector registers to 191 without spilling. Compare output bits with the previous packed row before timing 512, 1,024
+and 2,048 rows again. Keep the distinct scales and masked keys in the reference cases.

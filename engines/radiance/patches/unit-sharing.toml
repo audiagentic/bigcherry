@@ -20,3 +20,7 @@ reason = "edits are to disjoint regions of the unit; composition is proven by ga
 [unit.r4d_moe]
 layers = ["patch:rad0115_moe_down_tiles", "rewrite:libr3d-bc"]
 reason = "edits are to disjoint regions of the unit; composition is proven by gate 1 and the compile gates"
+
+[unit.r4d_attn_paged_window]
+layers = ["rewrite:libr3d-bc", "rewrite:libr4d-bc"]
+reason = "GLM15 builds independent copies. The XTX copy uses native gfx11 WMMA for int8. The R9700 copy adds packed H128 and omits the upstream launchers."
