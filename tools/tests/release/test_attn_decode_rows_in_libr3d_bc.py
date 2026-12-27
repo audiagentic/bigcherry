@@ -1,12 +1,13 @@
-"""RCS29 S08c: the remaining attention rows whose launchers libr3d-bc's units/attn.hip already defines (libr4d's r4d_attn_paged_h256_gqa6 unit, S08a) are served by libr3d-bc.
+"""Check the H256 GQA6 packed rows and the H128 FP8 drafter row against the pinned upstream descriptors.
 
-The 22 rows: gqa-6 page-16 prefill/decode (f8 and i8 caches), gqa-6/-4/-2 split-KV decode and tree decode, windowed gqa-2 / gqa-8 decode, and the gqa-2 / gqa-8 query-row
-rows. Pinned: the owned table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_attn_decode_rows.json; refresh after a pin bump with
-`PYTHONPATH=tools python tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py --refresh <radiance source tree>`); the shared tunable table; libr4d's concurrent and chain
-answers; and that the only compile units added are the four geometry wrappers, each built once from libr4d's text, with no rewrite block or fusion hook."""
+Only the H256 decode launch and scratch callbacks use the native XTX packed implementation.
+Refresh the upstream fixture after a pin bump with
+PYTHONPATH=tools python tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py --refresh <radiance source tree>.
+"""
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -45,7 +46,22 @@ class DecodeRows(unittest.TestCase):
 
     def rows_as_registered(self):
         rows = json.loads(json.dumps(self.fx["rows"]))
+        decode = rows["attn_decode_h256_gqa6_b16i8"]
+        decode.update(launch="bc_packed_decode_g6", scratch="bc_packed_decode_g6_scratch")
         return rows
+
+    @unittest.skipUnless(HAVE_SRC, "needs the pinned Radiance source")
+    def test_packed_decode_uses_the_same_split_setting_for_launch_and_scratch(self):
+        packed = BC.parent / "kernel-shared" / "packed"
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, "-B", str(packed / "generate.py"),
+                            str(lr.SRC / "libr3d"), tmp, "6"], check=True)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["packed_decode_g6.hip"])
+            unit = (Path(tmp) / "packed_decode_g6.hip").read_text()
+        self.assertEqual(unit.count('const int sp = (int)r3dh_geti_or(a, "splits", 0);'), 2)
+        self.assertIn("decode_scratch<256, 6, 16, PACKED_OPT>(a, 784)", unit)
+        self.assertIn("packed_decode<6, Gate::none, 16>(a, s)", unit)
+        self.assertIn("R3DH_D_OPT & ~O_PF8 & ~O_FOLDQ", unit)
 
     def test_attention_family_inputs(self):
         parent = (BC / "CMakeLists.txt").read_text(encoding="utf-8")
