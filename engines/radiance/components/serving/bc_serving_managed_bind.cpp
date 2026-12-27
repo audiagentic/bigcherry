@@ -57,7 +57,8 @@ int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet) {
         return refuse("memory.card-headroom-mib is not honoured by a single-model managed start on this runtime; remove it");
     rad::fleet::ModelEntry& model = fleet->models.front();
     rad::Config& cfg = model.cfg;
-    if (cfg.given.find("--kernels") == cfg.given.end() && !a.kernels.empty()) {
+    // The same test as the inspector's: a list not given, or given empty, is not stated.
+    if ((cfg.given.find("--kernels") == cfg.given.end() || cfg.kernel_hierarchy.empty()) && !a.kernels.empty()) {
         cfg.kernel_hierarchy = a.kernels;
         cfg.given.insert_or_assign("--kernels", "engine admission: archs.yaml engine-plugins");
         std::string list;

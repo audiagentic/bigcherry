@@ -204,6 +204,11 @@ int main() {
                       unstated.models[0].cfg.given.count("--kernels") == 1,
                   "the admitted kernel list was not bound");
             check(take(listed) == 0, "the second admission was refused");
+            rad::fleet::FleetConfig empty = fleet();
+            empty.models[0].cfg.given["--kernels"] = "yaml";
+            check(bc_serving_managed_bind(&empty) == 0 && empty.models[0].cfg.kernel_hierarchy == listed.kernels,
+                  "an empty stated list did not take the admitted one");
+            check(take(listed) == 0, "the third admission was refused");
             rad::fleet::FleetConfig stated = fleet(2);
             stated.models[0].cfg.kernel_hierarchy = {"libexchange", "libother"};
             stated.models[0].cfg.given["--kernels"] = "yaml";

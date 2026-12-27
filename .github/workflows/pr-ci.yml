@@ -207,6 +207,9 @@ jobs:
           tools/bigcherry/cli/component_tests.py
           tools/bigcherry/cli/main.py
           tools/bigcherry/cli/engine_scope.py
+          tools/bigcherry/analysis/kernel_lists.py
+          tools/bigcherry/analysis/kernel_lists_keep.txt
+          tools/bigcherry/serving_layouts.py
           tools/tests/release/libr4d_rows.py
           tools/tests/release/built_rows.py
           tools/tests/release/shipped_graph_selections.py

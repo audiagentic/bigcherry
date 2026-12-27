@@ -138,7 +138,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | Order | Item | What is left | Effort |
 |---:|---|---|---|
 | 1 | [KSR08](../../completed/tuning-kernel-specialisation/KSR08.md) | Done. The settings type moved in #3937 | S |
-| 2 | [RSC63](../run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
+| 2 | [RSC63](../../completed/run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
 | 3 | [RSC59](../../completed/run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
 | 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
 | 5 | [RSC64](../../completed/run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |

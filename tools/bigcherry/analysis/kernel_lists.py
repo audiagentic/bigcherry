@@ -48,7 +48,7 @@ def provide_engine_symbols(home: Path, scratch: Path) -> None:
         return
     source = scratch / "stub.c"
     source.write_text("".join(f"void {name}(void) {{}}\n" for name in sorted(names)), encoding="utf-8")
-    subprocess.run(["cc", "-shared", "-fPIC", "-o", str(scratch / "stub.so"), str(source)], check=True)
+    subprocess.run([os.environ.get("RADIANCE_HOST_CC") or "cc", "-shared", "-fPIC", "-o", str(scratch / "stub.so"), str(source)], check=True)
     ctypes.CDLL(str(scratch / "stub.so"), mode=ctypes.RTLD_GLOBAL)
 
 

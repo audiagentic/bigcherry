@@ -2,7 +2,7 @@
 id: RSC63
 order: 2
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-26T22:36:39.956568+00:00'
 breadth: ''
 skill: advanced
@@ -52,6 +52,14 @@ Step 1 merged as #3891 and step 2 as #3890 (patch rad0146, now in `serving-core`
 | 6 | new | kept | 55.5 | 20.6 |
 
 Known answers 8/8 long and 8/8 short on every start, no faults, equal expert counts a helper. One start each of qwen4-tp2-xtx-iq8r (40.5 s) and nemochonk-tp3-xtx (43.5 s) passed the same answers. Every new start was faster than every main start; main varies from 98 to 156 s, so the size of the gain is not settled. Step 3: `bc-serve` logs each stage's bytes and rate after the start canary; read it in the next start made anyway.
+
+**Step 3 seen on cards (28 December).** One flashnext-4gpu start of a current lane build, through health and a clean stop:
+
+```
+bc-serve: start 141.0 s; helpers 22.8 GB in 22.7 s (1.01 GB/s), 22.9 GB in 23.0 s (1.00 GB/s), 3.4 GB in 4.9 s (0.70 GB/s); table 51.2 GB in 48.6 s (1.05 GB/s); weights 21.5 GB in 13.9 s (1.55 GB/s); rest 55.6 s
+```
+
+This start measured its plan first and the host was not quiet, so its times are not a comparison with the table above.
 
 ## Detailed Solution & Technical Design
 
@@ -106,3 +114,4 @@ M. Step 2 is small and can ship first. Risk: more host memory during the start (
 ## Change Log
 
 - 2026-12-26T22:36:39.956568+00:00 (created-by): Created by bigcherry-3
+- 2026-12-27T22:30:44.941123+00:00 (state-transition): State: pending → completed
