@@ -57,7 +57,7 @@ The parent keeps one plugin and controls registration order. The [MoE unit](moe/
 `moe_bf16_rows.cpp`, `moe_helper_rows.cpp`, `moe_iqr_rows.cpp`, `moe_w4i8_rows.cpp`,
 `wfmt_rows.cpp` and `moe_i8_tile_layout.cpp`.
 
-Upstream `libhalo/halo_fp8_layout.cpp` (the `halo_rad_*_i8_block` hooks) is included unchanged by `layout.cpp`.
+Upstream `libhalo/halo_fp8_layout.cpp` (the `halo_rad_*_i8_block` hooks) is compiled directly, as are the libr3d and libr4d shapes, libr4d FP8 layout and fusion hooks. The keyed allocation unit uses default visibility so the core can call `rad_plugin_freed`. The version script limits exports to the plugin ABI.
 
 ## Remaining qualification (requires gfx1100)
 

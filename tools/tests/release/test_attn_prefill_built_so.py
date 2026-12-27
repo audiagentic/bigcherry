@@ -171,7 +171,7 @@ class BuiltPlugin(unittest.TestCase):
                 self.assertEqual(self.rows[name][1].priority, want, name)
 
     def test_fuse_include_adds_no_row_outside_the_slice(self):
-        """fuse.cpp (libr4d's r4d_fuse.cpp) is reachable only through the gated rows' replaces; it must register nothing and export nothing."""
+        """libr4d's r4d_fuse.cpp is reachable only through the gated rows' replaces; it must register nothing and export nothing."""
         names = set()
         for t in TABLES:
             names |= set(source_null_pattern(BC / t))

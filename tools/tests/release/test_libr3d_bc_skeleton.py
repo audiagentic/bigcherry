@@ -41,12 +41,14 @@ class DeclarationTests(unittest.TestCase):
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
                           *I8A8_UPSTREAM])
         self.assertFalse((COMP / "launcher.hip").exists())
-        self.assertIn("#include <halo_fp8_layout.cpp>", (COMP / "layout.cpp").read_text())
         self.assertFalse((COMP / "r3dh_gemm_i8a8.hip").exists())
         self.assertFalse((COMP / "r3dh_i8_layout.cpp").exists())
 
         cmake = (COMP / "CMakeLists.txt").read_text()
         self.assertIn("rad_add_plugin(libr3d-bc kernels", cmake)
+        sources = cmake.split("rad_add_plugin(libr3d-bc kernels", 1)[1].split("GPU_TARGETS", 1)[0]
+        for source in ("${RADIANCE_SRC}/libhalo/halo_fp8_layout.cpp", "${r3d}/r3d_shapes.cpp", "${r4d}/r4d_keyed.hip"):
+            self.assertEqual(sources.count(source), 1)
         self.assertIn("GPU_TARGETS gfx1100", cmake)
         self.assertIn("HIP_VISIBILITY_PRESET hidden", cmake)
         self.assertIn("CXX_VISIBILITY_PRESET hidden", cmake)
@@ -113,7 +115,7 @@ class SharedObjectTests(unittest.TestCase):
         lib = ctypes.CDLL(str(SO), mode=ctypes.RTLD_LOCAL)
         lib.rad_kernel_count.restype = ctypes.c_int
         lib.rad_kernel_schema_count.restype = ctypes.c_int
-        lib.rad_kernel_at.restype = ctypes.POINTER(Row)
+        lib.rad_kernel_at.restype = ctypes.c_void_p  # Bounds checks use only pointer presence.
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
         # Check the complete serving registry, including the Nano rows.
         fixture = Path(__file__).parent / "fixtures/libr3d_bc_row_answers.json"

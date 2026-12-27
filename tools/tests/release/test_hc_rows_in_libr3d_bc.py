@@ -148,6 +148,8 @@ class HcRows(unittest.TestCase):
         for name in ("hc_rows", "hc_layout", "hc_shapes", "hc_read_unit", "hc_pristine_wrapper"):
             self.assertEqual(parent.count('"${' + name + '}"'), 1, name)
         self.assertIn("${CMAKE_CURRENT_LIST_DIR}/hc_rows.cpp", block)
+        self.assertIn("${r4d}/r4d_shapes.cpp", block)
+        self.assertIn("${r4d}/r4d_fp8_layout.cpp", block)
 
 
 if __name__ == "__main__":
