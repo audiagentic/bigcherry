@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_174043_added-checks-for-output-change_7146",
+  "files": [
+    "tools/lab/radiance/eng22_law.py",
+    "tools/lab/radiance/eng22_compare.py",
+    "tools/lab/radiance/eng22-arms.md",
+    "tools/tests/lab/test_eng22_law.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare greedy token IDs and top-five log probabilities across loads. Test token and adjacent-pair counts with whole-reply permutations, independent stock controls and Holm correction.",
+  "timestamp-utc": "2026-12-28T17:40:43.421928Z",
+  "user-summary-candidate": "Added checks for output changes when testing different drafting settings."
+}

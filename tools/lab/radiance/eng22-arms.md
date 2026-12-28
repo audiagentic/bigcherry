@@ -79,3 +79,47 @@ the build under test. A successful launch alone proves no controller acted.
   seeded draws and requires a distribution check. Require improvement beyond
   control repeat range and no loss at any load. Keep existing settings if
   inconclusive. No configuration in this screen ships automatically.
+
+## ENG22 output checks
+
+Use three separate managed starts under the same lease rules. Use arm indices
+0 and 1 for two stock runs and 2 for the candidate. Add `spechub` before
+`libref` to the explicit kernel list in both private Flash-Next layouts.
+For Glimmer use the production kernel list. Keep this probe separate from the
+timing workload. Run from the checkout with `PYTHONPATH=tools`. For example,
+on each Glimmer start with the URL, arm index and new output directory set, run
+
+```bash
+python3 tools/lab/radiance/eng22_law.py greedy --url "$URL" --model glimmer --arm "$INDEX" --output "$OUT/trace.jsonl"
+python3 tools/lab/radiance/eng22_law.py sample --url "$URL" --model glimmer --arm "$INDEX" --output "$OUT/pilot.jsonl"
+```
+
+Run the sampled probe alone for Flash-Next with `--model flashnext`. The
+200-seed pilot can stop a trial. Require at least one bit of empirical entropy
+at a majority of positions per prompt. After reviewing the pilot collect the
+remaining independent seed window with `--start 200 --count 800` and a new file.
+A raw completion asks for 24 tokens so that the first nine are away from the
+length limit. Eight workers refill slots without waiting for a whole batch.
+A stop before position nine pads the remainder with an end symbol.
+
+Run `python3 tools/lab/radiance/eng22_compare.py greedy` with all three trace
+files. Each of eight fixed prompts runs once at each load. Cyclic padding
+fills partial batches and is excluded from analysis. Inspect both gaps at
+the first unequal token and the median, 95th, 99th percentile and maximum
+absolute difference of shared-token log probabilities. An alternative outside
+the top five is unresolved. Compare with stock across loads and stock repeats.
+Check the unspeculated row counts and proposal counts before interpreting.
+
+Run the same command with `sample` and the three pilot files, then with
+`sample --seeds 1000` and all six sample files. NumPy is required. Each
+comparison shuffles entire replies within prompt 10,000 times. For each
+prompt, the first eight cells are token positions 2 through 9 and the next
+eight are adjacent pairs from 1–2 to 8–9. Each cell reports empirical total
+variation (TV), its upper-tail permutation p-value and the Holm adjustment
+across 64 cells. The first Holm cutoff at family level 0.05 corresponds to
+the smallest grid distance strictly above the eighth largest null distance.
+A critical TV above one means this test cannot resolve that cell. This is an
+observed rejection threshold, not a guarantee of statistical power. Compare
+the candidate's mean TV to the stock repeat permutation 95th percentile,
+including the stock repeat itself as a calibration check. A nonsignificant
+result alone cannot establish equality.
