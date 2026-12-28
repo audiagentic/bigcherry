@@ -372,6 +372,14 @@ Card-free tests: the split function (fits: unchanged; one card short: moved; no 
 non-resident; less than a session: tokens reported; stated length not held: refused; even counts; sum kept; two, three
 and four ranks), one log line for each condition, and a recording-builder test that the second plan is made once.
 
+### Placement implementation and validation (codex-nck13, reviewed GO by bigcherry-3)
+
+Compute an ownership proposal from a complete fixed measurement. At the experts-first decision use each rank's own measured arena, statics, reservations, mover spares and routed weight footprint including device-resident draft experts. Reserve per-sequence state and the requested minimum (explicit length or one chunk). Keep at least the even top-k ownership minimum. Where not all experts fit, keep as many as possible on each card and give remaining room to KV. Use actual KV probes. Report the shortfall by rank and refuse an unsatisfied stated length or a cache smaller than one prompt chunk. Log the reason when the rule is excluded.
+
+Keep the authored expert split in the native snapshot and key it with the fit mode. Store a distinct effective split for admission. Pair cards using the original split before applying the effective decision on every launch, including replay. With spill enabled and spare capacity elsewhere, transfer pairs to the largest spare in rank order, preserving total ownership. Validate the candidate against kernel restrictions. Retain both the first receipt and its inputs. Re-declare through one more measuring process, independently of the pool-change allowance. Compare (non-resident expert count, negative cache tokens) lexicographically. Keep the first receipt on a tie or loss and never measure a third split. Only then size the host pool. Report the final decision, counts and context once per start.
+
+Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy after the pass cap and compare with the hand split, known answers and top log probabilities.
+
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
 **Hand split 208/208/96, 8,192-token chunks, test copy.** All experts resident, cache 2,349,616 tokens (214/214/84:
