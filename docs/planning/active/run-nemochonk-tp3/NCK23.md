@@ -287,6 +287,11 @@ Cost that decides it: the prompt kernel on gfx1100 and gfx1201 reads the same ma
 layout too (a transposed tile load), and so does the loader. Keeping two copies does not fit. The ceiling is the down
 launch: about 6.4 of 37.6 ms a step at eight clients and 1.1 of 14.1 at one (the historical NCK26 timing).
 
+Review (bigcherry-3, 28 December): count the quantised values per expert and launch, weighted by launches, at one
+and eight clients, and state the gain as time (at one client at most about 6.5 % of a step even at 84 % skipped). The
+bench starts with the prompt kernel in the column layout on gfx1100 and gfx1201: any loss there ends the idea. The
+order of additions changes, so quality needs the paired KL check.
+
 Test before any engine work: a one-card bench on recorded activations, today's paired dot against the column form at
 1, 8 and 16 rows an expert, with a CPU reference for the values.
 
@@ -336,8 +341,15 @@ log: "expert split 214,214,84 -> 208,208,96: ranks 0 and 1 short 312 MiB beside 
   Which card computes an expert changes, and gfx1201 and gfx1100 round differently: compare top log
   probabilities, not bytes.
 - The split in use goes into the stored plan and the start log, so a replay loads the same experts.
-- Manifest field `expert-split-fit: spill | fixed`, default `spill`. A layout that fits today never changes.
-- Question for review: should a stated split be moved at all, or only when the manifest asks for it?
+- Manifest field `expert-split-fit: fixed | spill`, default `fixed`. With `fixed`, a fall-back gives one warning
+  that names the short card, the cache tokens lost and the split that would fit. `spill` moves only when asked.
+
+Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code. If that is not better than
+the shipped layout, build only the warning. If the spill is built: beside `vram_experts_first`, not in rad0126;
+reuse `vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots;
+run the kernel refusal check on the new split; order the cards by the stated split; leave out helper cards, stated
+cache or pool sizes and fleet claims; check whether a tuning key holds the local expert count; key the stored plan on
+the stated split and mode and keep the split in use.
 - Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
   sum kept), and a recording-builder test that the second plan is made once.
 
