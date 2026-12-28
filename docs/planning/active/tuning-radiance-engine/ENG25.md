@@ -43,7 +43,7 @@ The native reader currently requires a head or tail placement on each group. Kee
 
 Projecting the 317 hottest tail units back to the engine (about 20% tail budget) saved about 148 ms in that model, 1.9% on prose, zero on code and under 2 ms per eight-client round. Increasing to about 30% lost about 160 ms on prose. These estimates apply per-layer fractions from mixed end histograms to observed route totals, using the other start's marginal service fit. They cannot isolate added engine work. Shrinking would need about 767 MiB more engine slots.
 
-Layers 3, 15, 18 and 19 account for 73% of the gap. On each, five experts carry 57–77% of tail routes in L1's cumulative histogram. The same sets take at most about 0.1% of their layer's routes in each of the original eight phases. Mean tail share on those phases was at most 0.4%, versus 3.06% on one novel in the screen. Both combined prose passages came from that novel. Test wider coverage before changing capacity.
+Layers 3, 15, 18 and 19 account for 73% of the gap. On each, five experts carry 57–77% of tail routes in L1's cumulative histogram. The same sets take at most 0.118% of their layer's routes in each of the original eight phases. Mean tail share on those phases was at most 0.4%, versus 3.06% on one novel in the screen. Both combined prose passages came from that novel. Test wider coverage before changing capacity.
 
 ### Next recording and fixed decision rule
 
@@ -167,3 +167,4 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 - 2026-12-28T23:44:39.892692+00:00 (updated-by): Updated: order=5, section:steps, section:detailed_solution, section:acceptance_criteria
 - RV9890
 - 2026-12-28T23:55:22.488540+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-28T23:55:54.081487+00:00 (updated-by): Updated: section:detailed_solution
