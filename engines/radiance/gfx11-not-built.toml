@@ -3,9 +3,10 @@
 # The dropped rows: docs/design/radiance-libr3-row-disposition.md.
 
 [[group]]
-reason = "Upstream libr3d serves IQR GEMM on gfx11 (GLM11)"
+reason = "Upstream libr3d serves IQR and W2A8 GEMM on gfx11 (GLM11)"
 units = [
     "r4d_gemm_iqr", "r4d_gemm_iqr_p1", "r4d_gemm_iqr_p2", "r4d_gemm_iqr_p3",
+    "r4d_gemm_w2a8_nt",
 ]
 
 [[group]]

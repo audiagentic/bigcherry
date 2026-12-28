@@ -20,6 +20,7 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 | --- | --- | --- | --- | --- |
 | `bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_tiled` | IQR, group 128 | gfx1100 | DFlash projections use libr3d. The gfx1201 rows remain. | `60816c994:libr3d-bc/CMakeLists.txt` |
 | `gemm_bf16_nt_m16_bc` | BF16, 9–16 rows | gfx1100 | Upstream wins across the measured layouts. | `60816c994:libr3d-bc/dense/dense_gdn_rows.cpp` |
+| `gemm_w2a8_nt_bc` | W2A8 | gfx1100 | Upstream `gemm_nt_q_w2a8_halo` won all 26 [draft projection cases](../../../evidence/2026-12-28-glm11-gaps/README.md) in both orders. | `6cb1075d5:libr3d-bc/dense/dense_gdn_rows.cpp` |
 | `gemm_i8a8_tiled_bc`, `gemm_i8a8_multi_m16_bc` | INT8 | gfx1100 | The tiled row loses at 2,048 tokens on both layouts. Qwen4 kept its step time with upstream multi and local chained prefetch. | `60816c994:libr3d-bc/dense/i8a8_rows.cpp` |
 | `attn_prefill_h128_gqa16_i8_bc`, `attn_decode_h128_gqa16_i8_bc`, `attn_window_h128_gqa16_i8kv_bc` | INT8, head 128 | gfx1100 | Use upstream INT8 rows. Packed 16/8 stays. | `60816c994:libr3d-bc/attention/attn_h128_gqa16_rows.cpp` |
 | `attn_prefill_h128_gqa8w_i8_bc` | INT8, head 128 | gfx1100 | Use upstream window prefill. | `60816c994:libr3d-bc/attention/attn_h128_gqa8_rows.cpp` |

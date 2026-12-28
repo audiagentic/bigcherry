@@ -46,7 +46,7 @@ EXPECTED_ROWS = frozenset({
     "gate_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_read_bf16_bc", "hc_write_read_e4m3_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
-    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gemm_w2a8_nt_bc", "prefetch_bc",
+    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "prefetch_bc",
 })
 NO_TWIN = set()
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
