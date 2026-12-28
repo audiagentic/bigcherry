@@ -139,6 +139,10 @@ The push key is a deploy key with write access to `audiagentic/bigcherry-radianc
 `RADIANCE_FORK_SSH_KEY`. Only the publish job reads it, no pull request can start that job, and the key is written to a
 temporary file only for a pass that pushes. The job also needs the secret `FORBIDDEN_TERMS`.
 
+Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the secret,
+so everyone with write access to BigCherry can use the key. To narrow it, the owner can move the secret into an Actions
+environment limited to `main` and the job can name it with `environment:`.
+
 ### Default branch: by hand, once per upstream version
 
 The deploy key cannot change repository settings. After the first release on a new upstream version has published
