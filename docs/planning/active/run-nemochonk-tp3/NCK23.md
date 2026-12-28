@@ -409,31 +409,32 @@ it owns 214 or 84 of 512 experts; the used share was not measured.
 
 **Design: cap the NemoChonk routed pass at 2,048 rows.** `mc.rows = min(max_tok, 2048)` for the main routed block.
 Shipped chunks of 2,048 keep one pass and the same plan. From the shapes, not measured: about 0.7 GiB a card less at
-8,192 and 1.7 GiB at 16,384. Order: this first, then the spill only if a card is still short.
+8,192 and 1.7 GiB at 16,384. (Measured below and not taken.)
 
-**Built 28 December (rad0126 edit `moe-pass`).** Read in the composed source: each pass gathers
-its down rows into the chunk-sized latent at its own offset, the all-reduce is asked with the whole chunk, and the
-fused gather and norm runs at 64 tokens or fewer only, so more than one pass is safe. With more passes the route report
-samples the last pass alone, so a long prompt counts less in the expert heat.
+**Measured and not taken, 28 December** (rad0126 edit `moe-pass`, removed again). The cap is correct and saves the
+memory, but takes away the speed that is the only reason to use a larger chunk. Read in the composed source: each pass
+gathers its down rows into the chunk-sized latent at its own offset and the all-reduce is asked with the whole chunk;
+with more passes the route report samples the last pass alone.
 
-**Card run, 28 December** (quiet host, one start each, shipped split 214,214,84, new build):
+Quiet host for the capped runs, one start each, first prompt of each start left out:
 
-| Chunk and pass | 8,192 / 2,048 rows | 2,048 / 2,048 rows |
-|---|---:|---:|
-| Activation arena a card | 1.71 GiB (uncapped: 2.53) | 1.14 GiB (unchanged) |
-| Cache tokens | 2,590,624 (uncapped: 1,048,656) | 2,674,912 (unchanged) |
-| Experts resident | all | all |
-| 32K prompt, tok/s | 3,522 to 3,587 | 3,625 to 3,690 |
-| 120K prompt, tok/s | 3,557 to 3,574 | 3,652 to 3,665 |
-| Decode, one client, tok/s | 272 to 278 | 279 to 285 |
-| Decode, eight clients, tok/s | 825 to 901 | 836 to 912 |
+| Run (split 214,214,84 unless said) | Arena, dearest card | Cache tokens | 32K, tok/s | 120K, tok/s |
+|---|---:|---:|---:|---:|
+| 2,048, earlier build | 1.14 GiB | 2,674,912 | 3,657 to 3,727 | 3,627 to 3,672 |
+| 2,048, build with the cap | 1.14 GiB | 2,674,912 | 3,676 to 3,690 | 3,652 to 3,665 |
+| 8,192, no cap | 2.53 GiB | 1,048,656 | 3,766 to 3,799 | 3,823 to 3,893 |
+| 8,192, no cap, split 208,208,96 | 2.53 GiB | 2,349,616 | 3,710 to 3,810 | 3,786 to 3,954 |
+| 8,192, capped at 2,048 rows | 1.71 GiB | 2,590,624 | 3,585 to 3,587 | 3,557 to 3,574 |
 
-Known answers correct in every request; no fault lines. The arena falls 0.82 GiB a card, a little more than estimated.
-An 8,192 chunk now keeps the cache but reads no faster than 2,048, so the layout stays at 2,048. At 2,048 the cap is a
-no-op (`pass_rows` returns the chunk), and the arena and cache match the earlier build. This start is no longer a case
-for the placement spill: nothing is short at 8,192.
+The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB). Decode was about equal in all runs
+(one client 263 to 287 tok/s, eight 825 to 933). Known answers were correct in every request; no fault lines.
 
-**Design, not built: size the expert planes by what a card owns.** Not worth building after the pass cap.
+- Capped 8,192 reads 5 % (32K) and 8 % (120K) slower than 8,192 without the cap, and about 3 % slower than 2,048 with
+  a smaller cache. Nobody would choose it. No shipped layout uses more than 2,048.
+- **8,192 without the cap is the placement spill's case and its card test:** the hand split reads 1 to 5 % faster than
+  2,048, decodes the same and keeps 88 % of the cache. The spill makes that split automatic.
+
+**Design, not built: size the expert planes by what a card owns.** Not worth building.
 
 - The hard bound does not shrink. A token's 10 experts are distinct, and even the card with 84 of 512 experts can own
   all 10, so a pass can need `rows x 10` slots on any card. Repeated text routes many tokens to the same experts, so
@@ -441,10 +442,10 @@ for the placement spill: nothing is short at 8,192.
 - A smaller plane therefore needs an overflow path: count each card's routed slots after the sort and run the up,
   activation and down launches over ranges of experts that fit. The offsets are only on the device, so this adds a
   read-back or a kernel that walks the ranges.
-- The gain is small at 2,048 rows: `.egu` 160 MiB plus `.eff.q` 80 MiB. Sized at 1.5 times the mean share (214 of 512:
+- The gain is small for a 2,048-token chunk: `.egu` 160 MiB plus `.eff.q` 80 MiB. Sized at 1.5 times the mean share (214 of 512:
   63%; 84 of 512: 25%) that saves about 90 MiB on an XTX and 180 MiB on the R9700, computed, not measured.
 - Other graphs: `qwen4exp` (Flash-Next) already caps its pass at 2,048 rows and its layout runs one rank, which owns
-  every expert. Glimmer has no routed experts. Neither has the oversizing fixed here.
+  every expert. Glimmer has no routed experts. Neither has the whole-chunk expert pass.
 
 ## Change Log
 
