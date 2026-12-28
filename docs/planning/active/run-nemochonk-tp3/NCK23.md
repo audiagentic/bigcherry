@@ -403,7 +403,8 @@ Greedy completions of “The capital of France is”, and the same for Italy and
 and Tokyo on every start. The automatic and manual 8,192 runs returned identical text and top-five
 log probabilities at all 24 generated positions (three choice records, SHA-256
 `dda65796cf82bfba361bef39a67c84ced69ce681d8cb7a93f89f327179114db1`).
-These starts tested placement and correctness only. The throughput figures below belong to the earlier hand split.
+The next NemoChonk KL quality run must check the `expert split` log line and verify full residency.
+The host tests cover quality admission. These three starts used normal serving and tested placement and correctness only. The throughput figures below belong to the earlier hand split.
 
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
