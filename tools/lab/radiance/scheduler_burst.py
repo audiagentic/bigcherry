@@ -38,7 +38,8 @@ CASES = ("the_device_fakes_are_the_ones_linked",
          # RSC59, rad0142: the drafter window turns itself on only where it alone would keep it
          "a_drafter_window_is_optional_only_beside_linear_state")
 DEFAULT_FIXTURE = FIXTURE.with_name("scheduler_defaults.cpp")
-CONFIG_CASES = ("bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
+CONFIG_CASES = ("every_listed_option_parses_and_is_reported_as_given",
+                "bc_interleave_effective_default", "bc_interleave_effective_exceptions_and_precedence",
                 "prefill_interleave_takes_a_step_count_up_to_64",
                 "a_retired_flag_is_refused")
 # RSC59, rad0142: a stated false emits no flag and must still count as stated
@@ -214,6 +215,8 @@ def main() -> None:
     serving = root / "component/engines/radiance/components/serving"
     copy_snapshot(source, tree)
     copy_snapshot(component, serving)
+    for directory in ("layouts/radiance", "docs/design/serving-manifest-v2"):
+        copy_snapshot(args.component_repo.resolve(strict=True) / directory, root / "component" / directory)
     # RSC30: the cache methods are a component too (rad0082 requires -DBC_KV_CACHE_CMAKE), copied beside the serving one.
     kv_cache = root / "component/engines/radiance/components/kv-cache"
     copy_snapshot(args.component_repo.resolve(strict=True) / "engines/radiance/components/kv-cache", kv_cache)
@@ -256,8 +259,10 @@ def main() -> None:
     try:
         receipt["configure_s"] = run_logged(configure, root / "configure.log", env)
         receipt["build_s"] = run_logged(["cmake", "--build", str(build), "--target",
-                                         "rad_suite_sched", "rad_suite_core", "--parallel", str(args.jobs)],
+                                         "rad_suite_sched", "rad_suite_core", "bc_native_fleet_config_test", "--parallel", str(args.jobs)],
                                         root / "build.log", env)
+        receipt["fleet_config_s"] = run_logged(["ctest", "--test-dir", str(build), "-R", "^bc_native_fleet_config_test$",
+                                                "--no-tests=error", "--output-on-failure"], root / "fleet-config.log", env)
         receipt["test_s"] = run_logged(["ctest", "--test-dir", str(build), "-L", "^bc_host$",
                                         "--no-tests=error", "--output-on-failure",
                                         "--test-output-size-passed", "1048576",
