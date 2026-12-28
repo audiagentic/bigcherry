@@ -31,6 +31,7 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
 6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
 7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass.
+8. Save the newest conversations that fit in one write at stop. Planned after #3999.
 
 ## Detailed Solution & Technical Design
 
@@ -312,10 +313,10 @@ Require host restores on real returns beyond VRAM, at least the baseline reuse, 
 | Model | Baseline | Fixed overlap | RAM restore and swap | Decision |
 | --- | --- | --- | --- | --- |
 | Flash-Next | E1, 72 slots, 139 fill and 30 return waits | F2, 72 slots, zero waits, 36 correct, both reused 111,616 | D2 restored 191,340 with 158 slots before the fix. Combined check pending | Open |
-| 27B | Q27A overlap, 80 slots, 0 long hits | Q27B 260 slots, 3 long hits, 0 inside after pressure | Restores confirmed, recent retention failed, swap pending | Open |
-| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Pending | Pending | Open |
-| NemoChonk | Copy-all with resumable | Pending | Pending | Open |
-| Glimmer | Copy-all | Pending | Pending | Open |
+| 27B | Q27A overlap, 80 slots, 0 long hits | Q27C 260 slots, 3 long and 3 inside hits, zero waits | Reduced switch passed via disk, production exceeds folder | Open |
+| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Pending | Reduced switch passed in RAM | Open |
+| NemoChonk | Copy-all with resumable | Pending | Reduced switch passed in RAM | Open |
+| Glimmer | Copy-all | Pending | Reduced switch passed in RAM | Open |
 
 E1 used build 8be2365a, F2 used 21730c5b. Prefill issued 104,377 and 199,916 entries respectively. Flush issued 17,004 and zero. The 49.786 seconds recorded inside reclaims in E1 include time that the cards spent working. F2 shared the host with builds and establishes counter changes only. Steps 2–4 are unnecessary on this 36-request path.
 
@@ -354,6 +355,113 @@ set and intervening competitors the older, recent and copy-all methods
 reused 112,704, 102,400 and 105,728 tokens respectively. A lab-only split
 adjusted by displaced and refused keys returning reused 106,624 but did
 not recover any oversized loop. Keep the split out of the default.
+
+### Switch coverage and order check
+
+Q27C (28168368f, build 4a7b5769, cap 524,288) passed the order check.
+All 58 answers were correct with no waits. Long returns restored 115,008
+tokens at 250 ms mean first token. Files 22–24 restored 110,592 at 667 ms.
+They reread 801–933 tokens because the last interval snapshot was at
+36,864 and their tails were too short for an end snapshot. Files 12–14
+and 0–2 missed. Decode measured 373 and 881 tokens/s at one and eight
+clients. Median paired fill time rose 11 ms across 32 misses before a
+concurrent host test. The first fill took 21.0 s against 16.7 s, one sample.
+
+The final turnover fix (4e34d9ed5, build 2a08d857) passed the host suite
+and 58 serving tests. With a private 4 GiB KV tier, one conversation per
+model, the switches below restored the expected answer with zero waits.
+Glimmer resumed at a multiple of 2,048 and reread 1,748 tokens.
+27B first saved in RAM, moved to disk for the next start and loaded from
+disk. The current stop can write twice, first the host copies and then the
+complete file. A disk save took 12.0 plus 10.5 seconds.
+
+| Model | Reduced restore, tokens / ms | Shipped host KV + snapshots in GiB | Fits empty 32 GiB folder |
+| --- | --- | --- | --- |
+| 27B | 38,336 / 230 | 65.29 + 12.20 | No |
+| Qwen4 | 38,336 / 63 | 16.99 + 6.89 | Yes |
+| NemoChonk | 34,816 / 159 | 31.70 + 29.24 | No |
+| Glimmer | 32,768 / 767 | 51.87 + 10.38 | No |
+| Flash-Next | Pending | 12.00 + 7.91 | Yes |
+
+Capacity figures come from the shipped Gate E starts. The folder check
+also needs free host memory. These sizes do not predict the size under
+a different snapshot policy. With 370 resumable slots the full 27B trial
+needed 64.80 + 62.70 GiB. No full-size kept file was requested.
+
+### Save what fits (planned after #3999)
+
+**Problem.** A start keeps the cache over a swap only when the folder has room for the cache's full capacity plus every snapshot slot. The 27B needs about 77.5 GiB with the shipped snapshot store; `/dev/shm` commonly has 32 GiB. So it keeps nothing, even when the cache is nearly empty.
+A stop also writes the file twice: first the entries that already have a host copy, then everything. The time allowed for the second write comes from the first, which can be much smaller.
+
+**Rule.** Keep as much as fits, newest conversation first. Refuse only when not one resumable piece fits. Always log what was kept, what was left out and which limit applied.
+
+**Budget, read when the save starts, not at the model's start**
+
+    room   = free bytes in the folder
+    if folder is memory-backed: room = min(room, MemAvailable - host reserve)
+    budget = room - file header and tables
+    if the previous file of this config is what makes it short:
+        remove it first and add its size (log it; a save cut off after that leaves nothing)
+
+The engine takes these figures itself at the write, so no model constant and no new setting is needed. RAM first, then the overflow folder if configured, each with its own budget; choose the folder that keeps more tokens, RAM on a tie.
+
+**Selection, a pure function, tested without a card**
+
+    for conversation in rows, by the method's order (saved_before of its newest entry):
+        cuts = its snapshot positions, longest first     (models that resume at snapshots)
+             = its whole entries, longest first          (models without snapshots)
+        for cut in cuts:
+            cost = entries up to cut not yet chosen * entry bytes
+                 + snapshots chosen for this cut not yet chosen * snapshot bytes
+            if cost <= budget: take them; budget -= cost; break
+    order the chosen entries parents first
+
+- Shared beginnings are counted and written once.
+- With each cut take its own snapshot; add the conversation's older snapshots only after every conversation had its turn, newest first, while room is left. They serve branches, not the plain return.
+- A block without its parents, or a cut without its snapshot, is never written: it could not be used after a load.
+- Entries that exist only on the cards are copied to the host in this order, and only the chosen ones. Today's copy step already ranks them, but fills the whole host capacity.
+
+**One write**
+
+    on a managed stop:
+        stop admitting requests; let running ones finish within the drain limit
+        copy the chosen card-only entries; write; fsync; rename
+        remember the cache's change counter
+    at engine shutdown:
+        skip the save if the counter has not moved, else save again within the same budget
+
+The stop's grace is extended by progress of the running save (bytes written since the last look), not by the length of an earlier save. A save that makes no progress for the normal grace is cut off as today.
+
+**Start.** The check for capacity plus all snapshots goes away. A start refuses a kept cache only when the RAM cache is off, a card shares memory with the CPU, or there is no folder. Files of other models are still dropped, oldest first, when a start needs the memory.
+
+**Tests without a card**
+1. Budget larger than the cache: the file has the same content as today.
+2. Budget for part of it: newest conversations whole, next one cut at a snapshot, older ones absent; the file loads and every kept conversation resumes at its cut.
+3. A shared beginning is paid once. A conversation whose shortest cut does not fit is passed over and a smaller older one is taken.
+4. No room for any cut: no file, one log line with the figures.
+5. The previous file is removed only when it is needed for room.
+6. Counter unchanged: one write. A request finished after the first write: a second write that has it.
+7. Resumable and window snapshots (27B, Glimmer shapes) and a model without snapshots.
+8. A stalled write is cut off; a slow one that progresses is not.
+
+**On cards, one start pair**
+27B at production size, cache filled past 32 GiB, swap to Qwen4 and back: the three newest conversations return from RAM with right answers and 0 waits; record kept tokens of held tokens, save time, GiB/s and total stop time. Then the same with the disk folder, for the rate only.
+
+**Acceptance:** a returning recent conversation is restored after a swap on every production layout with the default folder, each stop writes once when nothing changed, and the serving README states the new rule in place of the capacity check and the double write.
+
+**Open point to measure, not to guess:** time. RAM wrote at about 2 GiB/s and disk at about 0.3 GiB/s, so 32 GiB is about 16 s and a 65 GiB disk file over 3 minutes. If the measured swap delay is too long on disk, limit the disk budget by time as well; the newest-first order already makes that safe.
+
+### 27B full-size confirmation
+
+The same 4e34d9ed5 build with the production context limit and private
+resumable calibration started with 931,504 device tokens, 1,386,592
+host tokens and a 232,864-token window. After 1,067,532 tokens of fill,
+three returns more than a million tokens back each restored 38,336
+tokens. Mean time to first token was 248 ms. All 31 answers were
+correct with zero blocking reclaims. The first fill took 18.29 s and
+the other 27 averaged 15.89 s. Decode reached 374 tokens/s at one client
+and 861 at eight. The latter is a single sample at a different capacity
+from the reduced comparison. This check did not request a kept file.
 
 ## Taken over on 28 December 2026: two items around the same cache
 
@@ -395,3 +503,5 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T09:16:27.158355+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T09:51:49.071273+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
 - 2026-12-28T10:35:18.453405+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:30:46.317740+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-28T11:35:31.923918+00:00 (updated-by): Updated: section:notes
