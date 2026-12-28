@@ -2,7 +2,7 @@
 id: RUM31
 order: 8
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-05T23:30:44.964996+00:00'
 breadth: ''
 skill: advanced
@@ -37,11 +37,57 @@ HISTORY: a host library and model were built 2026-12-03/04 and wired into servin
 
 ## Detailed Solution & Technical Design
 
+Design of 28 December 2026 (bigcherry-4), for review before code. It replaces the parked route-completeness design.
 
+### What main already does
+
+- **Dead helper.** `HelperWatch` holds a pidfd per helper, logs helper number and pid, and calls `raise_fault`. GPU waits trap on `helper_fault` or on a request status that is not zero; CPU waits return. No hang. A helper that stops itself raises the same flag.
+- **What the request says.** Every path ends in `Engine::fail_loop`, which fails all requests with `the engine stopped on an error and is not serving (<status>)`. The status is whatever the first secondary failure was. The recorded kill run (rad20-helper-kill-10271238) shows `out of memory` (idle), `device error` (decode, prefill) and `shape this kernel does not serve`. None names the helper. This is the gap.
+- **Wrong or missing expert.** The publish kernel masks a route locally and writes it into the owning helper's request in one pass, by one predicate (`route_role`, `r3_moe_owner_has`), and `route_count` is that pass's own counter. A helper refuses (status -EINVAL, the engine traps) a route that is out of range, not held or given twice. Route-mark traps on a weight that differs from the router's bit for bit, on a second route for a slot, and on a request of another ticket. `tp_exactly_once_test` runs the same predicate on the host and fails a mutant that loses a row. Results are positional: a helper returns no route list of its own.
+
+### Decision on completeness
+
+No runtime check. The parked design compares route records that the engine itself wrote with a second derivation by the engine; it says nothing about the helper's arithmetic, and no wrong or missing expert has ever been seen. Delete `tools/lab/radiance/route-completeness/` and mark `docs/design/f3-native-route-completeness.md` as dropped, with this reason. Not covered: an error in the publish kernel outside the shared predicate; a card exactly-once test would be the cheap answer if one is suspected.
+
+### Named reason
+
+1. The shared header gets one word, `fault_helper` (helper index + 1, 0: none; taken from the reserved words). Only helper-caused sites write it, first writer wins, and always before `helper_fault`: the watcher (exit), the helper before it raises or sets a failed request status, and the engine's two waits that know which helper failed them (registration, layer map). The engine's own `fault()` does not write it, so an engine error keeps today's reason.
+2. The plugin ABI gets `bc_moe_remote_fault_reason(gen, buf, len)`: false when no helper caused the fault, else `remote MoE helper <i> (pid <p>) failed`.
+3. `fail_loop` (the line rad0002 already patches) asks for it first. With a reason it passes that text, held in an Engine member so it outlives the generation, and `RAD_E_DEVICE` to `sched_.shutdown`, and logs it.
+
+Other requests are not spared: a helper's experts cannot be computed elsewhere at run time, so the engine stops as today, and every queued or running request fails with the same named reason. No failover.
+
+### Not in this change
+
+"Serving goes on after the recall of a loan fails with a device error": the engine treats a device fault as not recoverable in-process, and there is no fault injection on a real card. Kept as a note with the resume trigger; no work.
 
 ## Code Samples & Guidance
 
+```cpp
+// moe_remote_shm.h
+inline void blame_helper(Header* h, uint32_t helper) {
+    uint32_t none = 0;
+    __atomic_compare_exchange_n(&h->fault_helper, &none, helper + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+}
+// watcher: if (helper != UINT32_MAX) blame_helper(h_, helper); raise_fault(h_);
+// helper:  blame_helper(h, self); before raise_fault(h) or before publishing status != 0
 
+// moe_remote_hook.cpp
+bool fault_reason(const HookState& g, char* out, size_t n) {
+    const uint32_t who = g.hdr ? load(&g.hdr->fault_helper) : 0;
+    if (!who || who > g.hdr->helper_count) return false;
+    snprintf(out, n, "remote MoE helper %u (pid %d) failed", who - 1, load(&g.hdr->helper_pid[who - 1]));
+    return true;
+}
+
+// Engine::fail_loop, before sched_.shutdown
+char why[96];
+if (bc_remote_admission_.fault_reason(why, sizeof why)) {   // reads the header; safe after fault()
+    bc_fault_reason_ = why;                                  // std::string member
+    RAD_ERR("%s", why);
+    sched_.shutdown(bc_fault_reason_.c_str(), RAD_E_DEVICE);
+}
+```
 
 ## Files
 
@@ -49,8 +95,8 @@ HISTORY: a host library and model were built 2026-12-03/04 and wired into servin
 
 ## Validation
 
-- tools/lab/radiance/route-completeness/run.sh for the parked host behaviour.
-- Omission tests on the real path, a helper start of Flash-Next, and a same-session speed comparison.
+- Host: the watcher test kills a fake helper and reads the reason; a second fault does not replace the first; `fault()` alone gives no reason; helper-side refusal blames that helper. Component tests of moe-remote.
+- Card, one gpu lease, one model with helpers: kill one helper (by its pid) while idle, during decode and during prefill; each request error names that helper and its pid and the engine stops cleanly. No speed pairs: no code on a successful step changes.
 
 ## Effort & Risk
 
@@ -90,3 +136,5 @@ Both parts must end the request with a reason that names the helper, through the
 - 2026-12-28T03:24:13.799838+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.981029+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:47.895862+00:00 (updated-by): Updated: order=8, priority='P1'
+- 2026-12-28T12:19:11.602242+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
+- 2026-12-28T12:19:11.683287+00:00 (state-transition): State: pending → in_progress
