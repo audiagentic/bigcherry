@@ -41,14 +41,6 @@ evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.49 / 0.96 / 
 
 [[shadow]]
 library = "libr3d-bc"
-row = "kv_store_fp8_bc"
-upstream = "libgeneric_gfx11"
-slice = 3
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: no layout loads it; the 27B draft uses the generic row. Leaves with GLM11"
-
-[[shadow]]
-library = "libr3d-bc"
 row = "moe_gemm_bf16_bc"
 upstream = "libr3d"
 slice = 2
@@ -57,19 +49,11 @@ evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 1.38 / 2.92 / 
 
 [[shadow]]
 library = "libr3d-bc"
-row = "gate_had_quant_iq8r_bc"
-upstream = "libr3d"
-slice = 2
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: no layout loads it. Leaves with GLM11"
-
-[[shadow]]
-library = "libr3d-bc"
 row = "gated_had_quant_iq8r_bc"
 upstream = "libr3d"
 slice = 2
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.83 / 1.06 / 1.96 (min / median / max); ours faster at steps 32, 64, 128, 256, 512, 1024, 2048, 4096"
+evidence = "docs/evidence/2026-12-28-glm11-upstream: restoring the full gated IQ8R range recovered Glimmer solo decode from 133 to 141 tokens/s"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -81,27 +65,19 @@ evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.98 / 1.15 / 
 
 [[shadow]]
 library = "libr3d-bc"
-row = "gdn_conv_recurrent_update_had_k128_v128_bf16_bc"
-upstream = "libr3d"
-slice = 3
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: not timed alone. Leaves with GLM11 if the served Qwen4 comparison is no slower"
-
-[[shadow]]
-library = "libr3d-bc"
 row = "prefetch_bc"
 upstream = "libr3d"
 slice = 3
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: not timed alone. Leaves with GLM11 if the served Qwen4 comparison is no slower"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-28-glm11-upstream: restoring chained prefetch recovered Qwen4 single-client decode from 321 to 341 tokens/s"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "hc_read_bf16_bc"
 upstream = "libr3d"
 slice = 3
-status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.78 / 3.18 / 5.13 (min / median / max); ours faster at steps 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096"
+status = "kept-list-order"
+evidence = "docs/evidence/2026-12-28-glm11-upstream: register upstream libr3d's BF16 launcher before libgeneric_gfx11, as for E4M3"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -298,46 +274,6 @@ evidence = "docs/evidence/2026-12-28-ksr05-closing: lower KL and likelihood loss
 # Additional libr3d shadows in Radiance 2.12. Review INT8 GEMMs in KSR05 slice 2 and the remaining rows in slice 3.
 
 [[shadow]]
-library = "libr3d-bc"
-row = "attn_decode_h128_gqa16_i8_bc"
-upstream = "libr3d"
-slice = 3
-status = "kept-accuracy"
-evidence = "docs/evidence/2026-12-23-glm11-m0-int8: same speed as upstream's row; lower error without O_FOLDQ (2026-12-23-h128-i8-upstream)"
-
-[[shadow]]
-library = "libr3d-bc"
-row = "attn_prefill_h128_gqa16_i8_bc"
-upstream = "libr3d"
-slice = 3
-status = "kept-accuracy"
-evidence = "docs/evidence/2026-12-23-glm11-m0-int8: same speed as upstream's row; lower error without O_FOLDQ (2026-12-23-h128-i8-upstream)"
-
-[[shadow]]
-library = "libr3d-bc"
-row = "attn_window_h128_gqa16_i8kv_bc"
-upstream = "libr3d"
-slice = 3
-status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.81 / 0.99 / 1.09 (min / median / max); ours faster at steps 1, 2, 4, 9, 17, 34"
-
-[[shadow]]
-library = "libr3d-bc"
-row = "gate_quant_fp8_bc"
-upstream = "libr3d"
-slice = 3
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: level to 256 rows, upstream 8 % faster at 2,048 and 4,096. Leaves with GLM11"
-
-[[shadow]]
-library = "libr3d-bc"
-row = "gemm_i8a8_multi_m16_bc"
-upstream = "libr3d"
-slice = 2
-status = "to-upstream"
-evidence = "docs/evidence/2026-12-28-ksr05-closing: not timed alone. Leaves with GLM11 if the served Qwen4 comparison is no slower"
-
-[[shadow]]
 library = "libr4d-bc"
 row = "gemm_iq8r_nt_m16_bc"
 upstream = "libr4d"
@@ -351,7 +287,7 @@ row = "moe_gemm_mxfp4a8_bc"
 upstream = "libr3d"
 slice = 2
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: the down product at 8 to 32 rows, 2 to 4 times; upstream is never slower on the up product, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The down product was 2 to 4 times faster at 8 to 32 rows. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"
@@ -367,7 +303,7 @@ row = "relu2_clamped_quant_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster from 64 rows, 1.67 times at 4,096; upstream 0.4 us faster to 32 rows, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The local quantizer was faster from 64 rows and 1.67 times faster at 4,096. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"
@@ -383,7 +319,7 @@ row = "quant_act_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at 256, 512, 2,048 and 4,096 rows; upstream 0.4 us faster to 128, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The local quantizer was faster at 256, 512, 2,048 and 4,096 rows. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"

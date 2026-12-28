@@ -1,5 +1,5 @@
-"""RCS29 S09: behaviour of the built libr3d-bc.so, not source text: the geometry-legality callback (r4d_tune_valid_gemm) of the three rows that use it
-(answers pinned from libr3's in fixtures/libr4d_dense_gdn_tune_valid.json before libr3 left the tree), the prefetch workgroup-count hook and the gdn geometry hook.
+"""RCS29 S09: behaviour of the built libr3d-bc.so, not source text: the geometry-legality callback (r4d_tune_valid_gemm) of the W2A8 row
+(answers pinned from libr3's in fixtures/libr4d_dense_gdn_tune_valid.json before libr3 left the tree), the GDN geometry and the prefetch workgroup hook.
 
 Needs BC_LIBR3D_BC_SO (skipped without it; BC_REQUIRE_BUILT=1 turns the skip into a failure). libr3d-bc keeps its hooks local (version script), so they
 are reached by their offset in the symbol table from an exported anchor (rad_plugin_info)."""
@@ -19,7 +19,7 @@ SO = os.environ.get("BC_LIBR3D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
 TUNE_PINNED = FIXTURE.with_name("libr4d_dense_gdn_tune_valid.json")
-TUNE_ROWS = ("gemm_bf16_nt_m16", "gemm_w2a8_nt")
+TUNE_ROWS = ("gemm_w2a8_nt",)
 RAD_P_INT, RAD_P_STR = 1, 2
 
 
@@ -101,8 +101,8 @@ class BuiltHooks(unittest.TestCase):
         cls.new.rad_kernel_count.restype = ctypes.c_int
         cls.new.rad_kernel_at.restype = ctypes.POINTER(Row)
         cls.new.rad_kernel_at.argtypes = [ctypes.c_int]
-        cls.new_rows = {cls.new.rad_kernel_at(i)[0].name.decode(): cls.new.rad_kernel_at(i)[0] for i in range(cls.new.rad_kernel_count())}
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        cls.new_rows = {cls.new.rad_kernel_at(i)[0].name.decode(): cls.new.rad_kernel_at(i)[0] for i in range(cls.new.rad_kernel_count())}
 
     def test_tune_valid_callbacks_answer_as_pinned_across_the_boundaries(self):
         got = tune_answers(self.new_rows)

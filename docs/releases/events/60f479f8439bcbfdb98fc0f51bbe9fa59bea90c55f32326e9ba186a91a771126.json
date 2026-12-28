@@ -1,0 +1,20 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261228_024627_use-more-upstream-kernels-on-t_7752",
+  "files": [
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h",
+    "engines/radiance/reference/shadows.toml",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "docs/evidence/2026-12-28-glm11-upstream/README.md"
+  ],
+  "plan-item-ids": [
+    "GLM11",
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Delegate 15 RDNA3 registrations to upstream, use libr3d's HC callbacks, and restrict local dispatch to measured activation, gather and expert bands. Retain the independent gfx1201 IQR implementation.",
+  "timestamp-utc": "2026-12-28T02:46:27.775045Z",
+  "user-summary-candidate": "Use more upstream kernels on the Radeon RX 7900 XTX while retaining local implementations for workloads where they perform better."
+}

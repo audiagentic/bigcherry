@@ -96,108 +96,6 @@
    "capabilities": "0",
    "count_matches_array": true
   },
-  "gdn_conv_recurrent_update_had_k128_v128_bf16": {
-   "name": "gdn_conv_recurrent_update_had_k128_v128_bf16",
-   "op": "gdn_conv_recurrent_update_had",
-   "family": "gdn",
-   "computes": "gdn_conv_recurrent_update_k128_v128_bf16 with had_quant_act_i8g's pass in its epilogue: the workgroup's (token, head) row of `o`, one 128-wide group, rotated in one wave and quantised to int8, saving that quantiser's launch per layer",
-   "shape": "as gdn_conv_recurrent_update_k128_v128_bf16; int8 codes; group 128, or 256 (IQ8R: the second workgroup of a pair of value heads to arrive quantises both heads' rows under one scale)",
-   "dtypes": "as gdn_conv_recurrent_update_k128_v128_bf16, the codes had_quant_act_i8g's over `o`. Byte-identical to that row followed by had_quant_act_i8g (r4d_selftest's gdn conv fold)",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "head_k",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "head_v",
-     "RAD_C_EQ",
-     "128",
-     "0"
-    ],
-    [
-     "conv_width",
-     "RAD_C_EQ",
-     "4",
-     "0"
-    ],
-    [
-     "q_len",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "q_len",
-     "RAD_C_LE",
-     "8",
-     "0"
-    ]
-   ],
-   "n_constraints": "5",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gdn_conv_recurrent_update_had",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "0",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
-  "gemm_bf16_nt_m16": {
-   "name": "gemm_bf16_nt_m16",
-   "op": "gemm_nt",
-   "family": "gemm",
-   "computes": "skinny GEMM C[M,N] = A[M,K] @ W[N,K]^T, split-K reduced in LDS",
-   "shape": "M <= 16; K divisible by SK and K/SK by 256; N, K otherwise runtime",
-   "dtypes": "bf16 A / W / C, fp32 accumulate, deterministic reduction",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_GEMM_M16",
-   "constraints": [
-    [
-     "M",
-     "RAD_C_LE",
-     "16",
-     "0"
-    ],
-    [
-     "K",
-     "RAD_C_DIV",
-     "256",
-     "0"
-    ],
-    [
-     "dtype",
-     "RAD_C_IN",
-     "0",
-     "bf16"
-    ]
-   ],
-   "n_constraints": "3",
-   "tunables": "tGemmSkinny",
-   "n_tunables": "(int)(sizeof(tGemmSkinny) / sizeof((tGemmSkinny)[0]))",
-   "tune_valid": "r4d_tune_valid_gemm",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_gemm_bf16_m16",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_gemm_nt",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "gemm_w2a8_nt": {
    "name": "gemm_w2a8_nt",
    "op": "gemm_nt_q",
@@ -284,7 +182,6 @@
   }
  },
  "priority_values": {
-  "R4D_PRIO_GEMM_M16": 60,
   "R4D_PRIO_GEMM_SKINNY": 50,
   "R4D_PRIO_ONLY": 50
  },
@@ -706,8 +603,6 @@
  ],
  "chained": [
   "gdn_conv_recurrent_update_k128_v128_bf16",
-  "gdn_conv_recurrent_update_had_k128_v128_bf16",
-  "gemm_bf16_nt_m16",
   "gemm_w2a8_nt",
   "prefetch"
  ]

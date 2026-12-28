@@ -1,0 +1,169 @@
+row	local	step	upstream	replacement	local0	local1	upstream0	upstream1	local_scratch	upstream_scratch	geometry	operands	timing_stat0	timing_stat1	upstream_stat0	upstream_stat1
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	33.44	33.47	33.58	33.45	0	0	N=2048 K=256 group=128 dtype=i8a8h M=2048	9.02 MiB	0.9	0.9	0.8	1.0
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	44.53	44.85	44.32	44.31	0	0	N=3072 K=256 group=128 dtype=i8a8h M=2048	13.28 MiB	0.8	1.0	0.9	1.2
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	53.67	54.18	44.76	44.78	0	0	N=256 K=2048 group=128 dtype=i8a8h M=2048	5.63 MiB	0.5	0.9	0.9	0.6
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	71.68	71.94	75.99	75.8	0	0	N=512 K=2048 group=128 dtype=i8a8h M=2048	7.14 MiB	0.4	0.7	0.8	0.5
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	99.96	100.25	94.68	94.64	0	0	N=3072 K=640 group=128 dtype=i8a8h M=2048	15.19 MiB	0.9	0.7	1.0	0.9
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	127.43	127.77	113.29	113.32	0	0	N=768 K=3072 group=128 dtype=i8a8h M=2048	11.47 MiB	1.3	1.3	0.9	0.9
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	228.31	228.85	208.8	207.78	0	0	N=3072 K=1536 group=128 dtype=i8a8h M=2048	19.66 MiB	1.2	1.0	1.0	1.2
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	228.74	226.75	203.71	204.51	0	0	N=2048 K=2048 group=128 dtype=i8a8h M=2048	16.19 MiB	1.2	1.0	1.3	1.1
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	239.31	239.08	211.47	211.49	0	0	N=1536 K=3072 group=128 dtype=i8a8h M=2048	16.76 MiB	0.8	1.0	0.9	1.2
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	352.96	351.51	312.77	311.67	0	0	N=1024 K=6144 group=128 dtype=i8a8h M=2048	22.47 MiB	1.4	0.9	1.0	0.9
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	407.46	407.08	367.62	365.26	0	0	N=4096 K=2048 group=128 dtype=i8a8h M=2048	28.25 MiB	1.7	1.5	1.3	0.8
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	572.3	569.07	502.26	505.78	0	0	N=1024 K=10240 group=128 dtype=i8a8h M=2048	34.78 MiB	1.6	1.2	0.8	1.4
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	604.17	594.72	532.36	542.65	0	0	N=6144 K=2048 group=128 dtype=i8a8h M=2048	40.31 MiB	1.9	1.3	1.4	2.4
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	815.22	797.77	722.96	752.98	0	0	N=8192 K=2048 group=128 dtype=i8a8h M=2048	52.38 MiB	1.0	0.9	1.6	0.9
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	887.61	884.75	791.98	800.16	0	0	N=6144 K=3072 group=128 dtype=i8a8h M=2048	48.47 MiB	1.0	1.1	1.2	1.4
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	892.66	900.14	795.47	798.44	0	0	N=3072 K=6144 group=128 dtype=i8a8h M=2048	42.66 MiB	1.1	1.2	0.7	0.9
+15	gemm_i8a8_tiled_bc	2048	libr3d	gemm_nt_q_i8a8_halo_tiled	1117.87	1078.05	992.6	998.66	0	0	N=7680 K=3072 group=128 dtype=i8a8h M=2048	59.04 MiB	1.5	1.9	1.4	1.4
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	4.71	4.72	5.06	5.07	0	0	N=1 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	44.02 KiB	0.5	0.9	0.4	0.4
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	4.87	4.87	5.17	5.16	0	0	N=32 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	168.62 KiB	0.2	0.2	0.8	0.5
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	6.01	5.99	5.2	5.23	0	0	N=40 K=3072 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	300.78 KiB	0.5	0.8	0.3	0.4
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	7.26	7.32	6.1	6.1	0	0	N=256 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	1.04 MiB	0.5	0.1	0.3	0.2
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	7.68	7.71	5.36	5.37	0	0	N=36 K=5120 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	460.70 KiB	0.2	0.3	0.4	0.3
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	10.69	10.72	10.48	10.49	0	0	N=256 K=5120 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	2.60 MiB	0.1	0.5	0.2	0.2
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	11.4	11.41	7.81	7.84	0	0	N=512 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	2.05 MiB	0.3	0.1	0.4	0.5
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	12.49	12.46	10.44	10.45	0	0	N=640 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	2.55 MiB	0.4	0.2	0.1	0.2
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	12.94	12.98	11.7	11.7	0	0	N=256 K=6656 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	3.38 MiB	0.3	0.8	0.4	0.3
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	34.71	34.76	22.13	22.06	0	0	N=2048 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	8.08 MiB	0.5	0.6	0.9	0.8
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	35.89	35.9	31.68	31.86	0	0	N=1280 K=5120 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	12.62 MiB	0.4	0.1	0.3	0.8
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	42.98	45.72	29.49	29.49	0	0	N=3072 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	12.10 MiB	0.4	0.4	0.2	0.2
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	46.26	46.31	52.53	52.76	0	0	N=1664 K=6656 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	21.28 MiB	0.8	0.7	0.7	0.8
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	61.92	61.43	43.34	43.23	0	0	N=3072 K=3072 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	18.12 MiB	0.5	0.7	0.3	0.3
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	73.84	73.83	64.2	63.7	0	0	N=4096 K=4096 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	32.16 MiB	0.6	0.5	1.0	0.6
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	78.22	78.11	48.48	48.55	0	0	N=6144 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	24.16 MiB	0.8	0.6	0.6	0.4
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	83.75	82.64	55.53	55.54	0	0	N=2048 K=6144 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	24.16 MiB	0.6	0.7	0.6	0.5
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	102.84	103.56	65.14	65.15	0	0	N=2048 K=8192 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	32.20 MiB	0.8	0.8	0.5	0.4
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	105.87	106.4	100.02	99.81	0	0	N=4096 K=6144 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	48.20 MiB	0.9	0.9	0.7	0.9
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	112.59	111.9	90.76	91.0	0	0	N=6656 K=4096 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	52.21 MiB	0.8	0.9	1.0	0.9
+44	gemm_bf16_nt_m16_bc	10	libr3d	gemm_nt_bf16_m16_halo	168.05	170.05	85.8	85.05	0	0	N=12288 K=2048 dtype=bf16 M=10 wv=1 sk=0 mb=0 npw=1 nt=1	48.27 MiB	0.9	0.9	1.0	0.9
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	4.71	4.71	5.04	5.04	0	0	N=1 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	48.02 KiB	0.6	0.5	0.6	0.8
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	4.87	4.89	5.17	5.16	0	0	N=32 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	172.69 KiB	0.4	0.3	0.5	0.2
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	6.02	6.03	5.23	5.22	0	0	N=40 K=3072 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	306.86 KiB	0.2	0.2	0.4	0.5
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	7.26	7.26	6.11	6.09	0	0	N=256 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	1.05 MiB	0.2	0.2	0.2	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	7.75	7.74	5.4	5.39	0	0	N=36 K=5120 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	470.77 KiB	0.7	0.2	0.8	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	10.8	10.72	10.61	10.61	0	0	N=256 K=5120 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	2.61 MiB	0.3	0.4	0.2	0.3
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	11.37	11.38	7.79	7.82	0	0	N=512 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	2.05 MiB	0.3	0.3	0.4	0.2
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	12.47	12.54	10.56	10.56	0	0	N=640 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	2.56 MiB	0.3	0.3	0.4	0.0
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	13.03	13.05	11.8	11.78	0	0	N=256 K=6656 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	3.40 MiB	0.4	0.9	0.5	0.3
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	34.69	34.56	22.17	22.08	0	0	N=2048 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	8.09 MiB	0.2	0.4	0.9	0.6
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	35.94	36.01	31.94	31.91	0	0	N=1280 K=5120 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	12.63 MiB	0.2	0.4	0.3	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	43.08	46.11	29.69	29.52	0	0	N=3072 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	12.11 MiB	0.7	0.6	0.4	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	46.27	46.45	52.52	52.58	0	0	N=1664 K=6656 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	21.30 MiB	0.6	0.4	0.5	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	61.56	61.55	43.48	43.38	0	0	N=3072 K=3072 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	18.13 MiB	0.6	0.9	0.5	0.6
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	74.34	74.09	64.82	64.4	0	0	N=4096 K=4096 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	32.17 MiB	1.0	1.0	0.6	0.7
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	77.71	77.58	48.67	48.6	0	0	N=6144 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	24.17 MiB	0.8	0.8	0.6	0.4
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	83.61	82.29	56.03	56.35	0	0	N=2048 K=6144 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	24.17 MiB	0.6	0.3	0.5	0.5
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	103.1	103.73	65.55	65.78	0	0	N=2048 K=8192 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	32.21 MiB	0.6	0.8	0.2	1.0
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	106.02	105.88	100.43	101.07	0	0	N=4096 K=6144 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	48.21 MiB	0.9	1.0	0.8	0.7
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	112.19	112.38	91.69	91.77	0	0	N=6656 K=4096 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	52.23 MiB	1.0	0.8	1.0	1.0
+44	gemm_bf16_nt_m16_bc	11	libr3d	gemm_nt_bf16_m16_halo	168.54	171.58	85.66	85.21	0	0	N=12288 K=2048 dtype=bf16 M=11 wv=1 sk=0 mb=0 npw=1 nt=1	48.30 MiB	1.2	1.4	0.8	0.9
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	4.7	4.69	5.04	5.05	0	0	N=1 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	52.02 KiB	0.5	0.7	0.6	0.3
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	5.02	4.88	5.18	5.17	0	0	N=32 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	176.75 KiB	0.2	0.4	0.4	0.2
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	6.07	6.07	5.2	5.23	0	0	N=40 K=3072 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	312.94 KiB	0.6	0.1	0.1	0.4
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	7.26	7.25	6.07	6.08	0	0	N=256 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	1.05 MiB	0.2	0.2	0.4	0.4
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	7.85	7.85	5.41	5.41	0	0	N=36 K=5120 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	480.84 KiB	0.8	0.3	0.5	0.4
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	10.82	10.83	10.73	10.74	0	0	N=256 K=5120 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	2.62 MiB	0.3	0.3	0.5	0.2
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	11.41	11.37	7.8	7.8	0	0	N=512 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	2.06 MiB	0.3	0.2	0.6	0.4
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	12.55	12.47	10.71	10.69	0	0	N=640 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	2.56 MiB	0.5	0.4	0.4	0.2
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	13.39	13.66	11.88	11.85	0	0	N=256 K=6656 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	3.41 MiB	2.0	1.2	0.7	0.5
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	34.87	34.8	22.16	22.18	0	0	N=2048 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	8.09 MiB	0.6	0.4	0.7	0.6
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	36.02	36.07	32.15	32.08	0	0	N=1280 K=5120 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	12.65 MiB	0.2	0.4	0.4	0.3
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	43.2	46.09	29.75	29.6	0	0	N=3072 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	12.12 MiB	0.9	1.0	0.7	0.3
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	46.39	46.35	52.91	52.95	0	0	N=1664 K=6656 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	21.32 MiB	0.6	0.5	0.5	0.8
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	62.16	61.83	43.53	43.31	0	0	N=3072 K=3072 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	18.14 MiB	0.9	0.6	0.3	0.5
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	74.5	74.1	64.58	64.52	0	0	N=4096 K=4096 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	32.19 MiB	0.3	0.7	0.7	0.8
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	77.76	77.66	48.64	48.65	0	0	N=6144 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	24.19 MiB	1.0	0.9	0.6	0.9
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	83.93	82.76	56.32	56.63	0	0	N=2048 K=6144 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	24.19 MiB	0.6	0.5	0.5	0.3
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	103.6	103.76	66.86	66.59	0	0	N=2048 K=8192 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	32.23 MiB	0.5	0.6	0.9	1.0
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	106.35	106.66	102.0	101.76	0	0	N=4096 K=6144 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	48.23 MiB	0.8	1.1	0.8	1.0
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	111.75	112.23	92.66	91.67	0	0	N=6656 K=4096 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	52.25 MiB	0.8	0.9	1.2	0.9
+44	gemm_bf16_nt_m16_bc	12	libr3d	gemm_nt_bf16_m16_halo	167.95	166.46	85.16	86.18	0	0	N=12288 K=2048 dtype=bf16 M=12 wv=1 sk=0 mb=0 npw=1 nt=1	48.33 MiB	0.9	1.0	0.9	0.7
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	4.72	4.71	5.04	5.05	0	0	N=1 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	56.03 KiB	0.3	0.4	0.1	0.5
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	4.94	4.96	5.17	5.16	0	0	N=32 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	180.81 KiB	0.2	0.3	0.2	0.5
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	6.08	6.07	5.2	5.23	0	0	N=40 K=3072 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	319.02 KiB	0.2	0.1	0.2	0.2
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	7.25	7.24	6.05	6.08	0	0	N=256 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	1.06 MiB	0.1	0.3	0.4	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	7.99	7.91	5.39	5.43	0	0	N=36 K=5120 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	490.91 KiB	0.6	0.2	0.4	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	10.93	10.95	10.92	10.95	0	0	N=256 K=5120 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	2.63 MiB	0.3	0.3	0.4	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	11.35	11.33	7.81	7.81	0	0	N=512 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	2.06 MiB	0.4	0.2	0.5	0.5
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	12.47	12.49	10.81	10.8	0	0	N=640 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	2.57 MiB	0.2	0.4	0.2	0.1
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	13.88	13.85	11.99	11.99	0	0	N=256 K=6656 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	3.42 MiB	0.6	0.5	0.2	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	34.62	34.72	22.42	22.2	0	0	N=2048 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	8.10 MiB	0.7	0.5	0.8	1.0
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	36.03	36.24	32.59	32.54	0	0	N=1280 K=5120 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	12.66 MiB	0.4	0.3	0.4	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	43.34	45.98	29.82	29.72	0	0	N=3072 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	12.13 MiB	0.4	0.4	0.3	0.1
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	46.37	46.45	53.23	53.63	0	0	N=1664 K=6656 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	21.33 MiB	0.5	0.9	0.4	0.8
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	62.17	62.05	43.58	43.45	0	0	N=3072 K=3072 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	18.15 MiB	0.8	0.7	0.6	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	74.19	74.09	64.97	65.46	0	0	N=4096 K=4096 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	32.20 MiB	0.6	0.5	0.8	1.0
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	77.32	78.9	48.77	48.73	0	0	N=6144 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	24.20 MiB	0.7	1.0	0.9	0.6
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	83.83	82.43	56.69	57.2	0	0	N=2048 K=6144 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	24.20 MiB	0.8	0.2	0.6	0.4
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	103.34	103.56	66.72	67.68	0	0	N=2048 K=8192 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	32.25 MiB	0.7	0.6	0.6	0.6
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	106.76	106.49	101.75	102.26	0	0	N=4096 K=6144 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	48.25 MiB	0.9	0.8	0.9	0.8
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	111.09	112.5	93.66	93.79	0	0	N=6656 K=4096 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	52.27 MiB	0.6	0.8	0.9	0.8
+44	gemm_bf16_nt_m16_bc	13	libr3d	gemm_nt_bf16_m16_halo	169.45	169.31	85.74	85.17	0	0	N=12288 K=2048 dtype=bf16 M=13 wv=1 sk=0 mb=0 npw=1 nt=1	48.36 MiB	1.0	0.9	0.6	0.6
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	4.71	4.73	5.04	5.05	0	0	N=1 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	60.03 KiB	0.4	0.7	0.2	0.2
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	4.96	4.95	5.17	5.16	0	0	N=32 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	184.88 KiB	0.2	0.4	0.4	0.4
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	6.13	6.11	5.21	5.21	0	0	N=40 K=3072 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	325.09 KiB	0.4	0.4	0.4	0.6
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	7.27	7.25	6.17	6.13	0	0	N=256 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	1.06 MiB	0.6	0.3	0.5	0.2
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	8.07	8.04	5.42	5.43	0	0	N=36 K=5120 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	500.98 KiB	0.2	0.3	0.4	0.2
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	10.99	11.0	11.1	11.09	0	0	N=256 K=5120 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	2.64 MiB	0.5	0.4	0.3	0.3
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	11.34	11.35	7.8	7.8	0	0	N=512 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	2.07 MiB	0.2	0.2	0.5	0.4
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	12.47	12.5	10.9	10.9	0	0	N=640 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	2.57 MiB	0.2	0.2	0.3	0.3
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	14.14	14.21	12.12	12.07	0	0	N=256 K=6656 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	3.43 MiB	0.6	0.7	0.3	0.3
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	34.39	34.39	22.35	22.31	0	0	N=2048 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	8.11 MiB	0.4	0.4	0.8	0.6
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	36.04	36.02	32.95	32.94	0	0	N=1280 K=5120 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	12.67 MiB	0.2	0.5	0.2	0.3
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	42.98	45.83	29.95	29.8	0	0	N=3072 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	12.14 MiB	0.7	0.6	0.4	0.4
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	46.46	46.37	53.73	53.63	0	0	N=1664 K=6656 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	21.35 MiB	0.5	0.4	0.8	0.8
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	62.11	62.06	43.52	43.52	0	0	N=3072 K=3072 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	18.16 MiB	0.9	0.7	0.3	0.4
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	73.95	74.17	65.53	65.26	0	0	N=4096 K=4096 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	32.22 MiB	0.8	0.4	0.4	0.9
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	77.12	78.19	49.0	48.96	0	0	N=6144 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	24.22 MiB	0.5	0.9	0.5	0.8
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	83.93	82.39	57.05	57.1	0	0	N=2048 K=6144 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	24.22 MiB	0.6	0.6	0.4	0.6
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	103.4	103.62	68.85	69.5	0	0	N=2048 K=8192 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	32.27 MiB	0.6	0.6	0.9	0.8
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	106.55	106.63	103.18	102.91	0	0	N=4096 K=6144 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	48.27 MiB	0.6	1.0	0.6	0.5
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	111.37	111.65	94.99	94.55	0	0	N=6656 K=4096 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	52.29 MiB	0.8	0.9	1.0	0.8
+44	gemm_bf16_nt_m16_bc	14	libr3d	gemm_nt_bf16_m16_halo	169.53	168.08	85.99	85.83	0	0	N=12288 K=2048 dtype=bf16 M=14 wv=1 sk=0 mb=0 npw=1 nt=1	48.38 MiB	1.1	1.0	0.9	1.0
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	4.72	4.75	5.04	5.04	0	0	N=1 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	64.03 KiB	0.1	1.0	0.4	0.2
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	4.95	5.0	5.16	5.17	0	0	N=32 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	188.94 KiB	0.4	0.2	0.1	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	6.13	6.14	5.22	5.21	0	0	N=40 K=3072 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	331.17 KiB	0.5	0.3	0.1	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	7.23	7.21	6.3	6.28	0	0	N=256 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	1.07 MiB	0.2	0.3	0.1	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	8.07	8.13	5.43	5.44	0	0	N=36 K=5120 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	511.05 KiB	0.1	0.4	0.1	0.4
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	11.07	11.03	11.24	11.24	0	0	N=256 K=5120 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	2.65 MiB	0.5	0.2	0.2	0.2
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	11.32	11.3	7.81	7.79	0	0	N=512 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	2.07 MiB	0.3	0.5	0.3	0.2
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	12.46	12.44	11.02	11.01	0	0	N=640 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	2.58 MiB	0.2	0.3	0.4	0.4
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	14.21	14.22	12.26	12.25	0	0	N=256 K=6656 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	3.45 MiB	0.6	0.5	0.3	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	34.25	34.22	22.43	22.45	0	0	N=2048 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	8.12 MiB	0.9	0.2	0.8	0.8
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	36.07	36.18	33.45	33.41	0	0	N=1280 K=5120 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	12.68 MiB	0.2	0.4	0.6	0.5
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	43.03	45.41	29.96	29.84	0	0	N=3072 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	12.15 MiB	0.5	0.5	0.2	0.2
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	46.82	46.38	54.02	53.97	0	0	N=1664 K=6656 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	21.36 MiB	0.3	0.1	0.7	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	61.53	61.21	43.75	43.65	0	0	N=3072 K=3072 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	18.18 MiB	0.8	0.9	0.3	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	74.36	74.09	65.65	65.51	0	0	N=4096 K=4096 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	32.23 MiB	0.6	0.6	0.7	0.8
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	77.59	78.55	49.05	48.95	0	0	N=6144 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	24.23 MiB	0.8	0.7	0.6	0.3
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	83.41	82.55	57.62	57.74	0	0	N=2048 K=6144 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	24.23 MiB	0.6	0.8	0.6	0.7
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	103.74	104.01	71.33	71.04	0	0	N=2048 K=8192 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	32.29 MiB	0.6	0.5	0.5	0.8
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	106.72	106.73	104.35	104.36	0	0	N=4096 K=6144 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	48.29 MiB	0.8	0.9	0.5	0.9
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	111.19	111.26	96.4	95.16	0	0	N=6656 K=4096 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	52.31 MiB	0.7	1.0	0.9	0.8
+44	gemm_bf16_nt_m16_bc	15	libr3d	gemm_nt_bf16_m16_halo	167.75	167.84	86.35	86.17	0	0	N=12288 K=2048 dtype=bf16 M=15 wv=1 sk=0 mb=0 npw=1 nt=1	48.41 MiB	0.9	1.2	0.9	0.7
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	4.7	4.7	5.04	5.05	0	0	N=1 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	40.02 KiB	0.4	0.3	0.7	0.4
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	4.86	4.86	5.16	5.19	0	0	N=32 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	164.56 KiB	0.7	0.6	0.2	0.6
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	5.97	5.97	5.21	5.19	0	0	N=40 K=3072 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	294.70 KiB	0.4	0.3	0.5	0.3
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	7.24	7.25	6.1	6.1	0	0	N=256 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	1.04 MiB	0.3	0.3	0.3	0.8
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	7.64	7.64	5.38	5.36	0	0	N=36 K=5120 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	450.63 KiB	0.4	0.8	0.4	0.4
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	10.7	10.67	10.36	10.37	0	0	N=256 K=5120 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	2.59 MiB	0.3	0.4	0.1	0.1
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	11.38	11.41	7.82	7.8	0	0	N=512 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	2.04 MiB	0.3	0.4	0.4	0.2
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	12.57	12.55	10.35	10.35	0	0	N=640 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	2.55 MiB	0.5	0.4	0.1	0.3
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	12.88	12.92	11.65	11.66	0	0	N=256 K=6656 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	3.37 MiB	0.4	0.4	0.4	0.4
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	34.9	34.67	21.93	21.87	0	0	N=2048 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	8.07 MiB	0.9	0.4	0.9	0.8
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	35.85	35.85	31.52	31.51	0	0	N=1280 K=5120 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	12.61 MiB	0.4	0.2	0.3	0.6
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	42.84	45.99	29.44	29.41	0	0	N=3072 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	12.09 MiB	0.7	0.5	0.2	0.4
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	46.18	46.18	51.83	51.85	0	0	N=1664 K=6656 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	21.27 MiB	0.5	0.9	0.9	0.4
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	61.41	61.36	43.02	42.98	0	0	N=3072 K=3072 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	18.11 MiB	0.8	0.7	0.2	0.2
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	73.9	74.0	63.26	63.67	0	0	N=4096 K=4096 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	32.14 MiB	0.3	0.8	0.3	0.8
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	78.46	79.15	48.26	48.34	0	0	N=6144 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	24.14 MiB	0.8	1.0	0.3	0.8
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	83.56	82.49	55.02	55.05	0	0	N=2048 K=6144 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	24.14 MiB	0.6	0.5	0.4	0.7
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	103.26	103.74	64.96	65.13	0	0	N=2048 K=8192 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	32.18 MiB	0.4	0.9	0.6	0.6
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	106.41	105.91	97.62	96.89	0	0	N=4096 K=6144 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	48.18 MiB	0.9	0.8	0.9	1.0
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	112.74	112.94	89.85	90.76	0	0	N=6656 K=4096 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	52.18 MiB	1.0	0.7	1.1	0.9
+44	gemm_bf16_nt_m16_bc	9	libr3d	gemm_nt_bf16_m16_halo	166.31	164.82	85.38	85.36	0	0	N=12288 K=2048 dtype=bf16 M=9 wv=1 sk=0 mb=0 npw=1 nt=1	48.25 MiB	0.8	0.7	1.0	1.0
+71	bc_gemm_iqr_tiled	2048	libr3d	gemm_nt_q_iqr_tiled	146.75	146.07	88.22	88.57	1331200	0	N=256 K=5120 group=128 dtype=i8a8h M=2048	12.58 MiB	0.8	0.6	0.9	0.6
+71	bc_gemm_iqr_tiled	2048	libr3d	gemm_nt_q_iqr_tiled	7182.54	7198.87	7369.83	7353.58	133120000	0	N=5120 K=25600 group=128 dtype=i8a8h M=2048	198.52 MiB	1.2	0.8	0.5	1.1
+71	bc_gemm_iqr_tiled	4096	libr3d	gemm_nt_q_iqr_tiled	213.19	212.99	167.76	167.04	1331200	0	N=256 K=5120 group=128 dtype=i8a8h M=4096	23.89 MiB	0.9	0.9	0.9	1.1
+71	bc_gemm_iqr_tiled	4096	libr3d	gemm_nt_q_iqr_tiled	13733.4	13804.7	14754.57	14745.81	133120000	0	N=5120 K=25600 group=128 dtype=i8a8h M=4096	270.08 MiB	0.5	0.5	0.4	0.3

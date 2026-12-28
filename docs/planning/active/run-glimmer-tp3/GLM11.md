@@ -19,15 +19,49 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 
 ## Steps
 
-### What is left, in the owner's order: place 6 of 6 (28 December)
+### What is left (28 December)
 
-Never more than one branch at a time.
-1. Done: row 22, the 27B's prefill with the 16/8 cache (#3965), and row 23, its decode (#3961).
-2. The table of our XTX kernels against upstream's, unit by unit: coverage and time at the sizes the layouts use (codex-nck13). It decides which of ours stay, by the rule below.
+The item stays open until no unit includes a compatibility header (Acceptance Criteria, unchanged). One branch at a time.
+
+1. Done: rows 22 and 23, the 27B's prefill and decode with the 16/8 cache (#3965, #3961).
+2. Done with this change: upstream's RDNA3 kernels replace ours where they cover the shape and are no slower overall. It removes
+   units. It does not close the item.
    The same pull request takes the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
    [its closing page](../../../evidence/2026-12-28-ksr05-closing/README.md). One served comparison per changed layout covers them all.
-3. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
-4. The item closes when no unit includes one.
+3. **Rewrite the units that stay as native code for their card, one pull request each.** Order below: first what the 27B and
+   Flash-Next use.
+4. The item closes when the last header in `engines/radiance/shim` that imitates another card's instructions is deleted.
+
+| Order | Unit | Rows (numbers of the inventory below) and who uses them | Note |
+|---|---|---|---|
+| a | dead includes, one small pull request | The gfx1100 branch in `libr4d-bc/had_quant_act_fp8.hip` is unreachable on its sole target, gfx1201. Check the owned IQR source against the final 27B draft decision before removing any gfx1100 path. | Remove, do not rewrite. Built kernels identical, so no card run |
+| b | `i8a8` | 16: 27B and Glimmer. 14: Qwen4, NemoChonk | Matrix products of the decode step |
+| c | `moe` on the XTX | 33, 66: Flash-Next helpers. 2, 4, 19, 20, 31, 32: NemoChonk, Qwen4 | Keep the shared run maps that `moe_iqr` calls |
+| d | MoE unit of libr2d-bc (`r3_compat.h`) | Flash-Next's helper on the 6900 XT | See the RX 6900 XT section |
+| e | `attn_h128_gqa4` | 24: the 27B's draft | Upstream has the shape and is slower |
+| f | `s09_gemm_w2a8` | 45: 27B, Qwen4, NemoChonk, Glimmer | Compare upstream's W2A8 rows first; if they win, delete ours |
+| g | exchange units, ten wrappers | 27B, Glimmer, NemoChonk, Qwen4 | KSR13 is closed, so they belong here. Eight show no matrix or conversion call: test removing the includes first. All ranks change together |
+| h | `grouped_r4d_moe_mxfp4`, `grouped_r4d_gdp`, `grouped_r4d_router_sigmoid` | 0, 1, 5, 3: NemoChonk | |
+| i | `attn` (21, 53), `attn_h128_gqa8` (50), `moe_iqr` (18) | test layouts only | Judge deletion again before any rewrite |
+
+Keep `attn_window` for a separate native rewrite. Its object supplies both `bc_rad_attn_window_h128_gqa16_b16i8` and the scratch callback for the packed window row.
+
+Before b starts, check the order of b to f with launches per step times isolated kernel time, from the graphs and timings already
+saved. No new card run for that. Units of libr3d-exp are experimental: rewrite one only if it is promoted, otherwise delete it with its
+experiment.
+
+**Each unit is kept only if it is correct and no slower:**
+
+```text
+native form of the unit, wrapper and its includes removed in the same pull request
+output on every shape the layouts launch: byte-identical, or an error against the reference no larger than before
+time: total over those shapes, each counted as often as it is launched, no higher
+scratch, group memory, chain and row order: unchanged, or the change is explained
+one served A B B A of the layouts that use it, unless the device code is identical
+fails: the old unit stays on main, the attempt and its numbers go in the notes, next unit
+```
+
+A unit that fails keeps the item open. It is tried again in another form; the acceptance is not lowered for it.
 
 ### Which kernel stays on the XTX (owner, 28 December)
 
@@ -603,6 +637,21 @@ Use the 24-wave, 48-token tile with the XTX's 48 workgroup processors in both sp
 
 The five isolated cases took 24–55% less time in both orders. At the exact cached return shape (48 queries at 122,032 tokens) device time fell from 876/881 to 539/536 microseconds. No serving gain was demonstrated. Cold first tokens took 60.329 and 60.306 s. All three client return times rose (94.13/86.41/78.99 to 103.20/87.20/90.46 ms), with overlapping ranges and rounded engine times of 0.08/0.07/0.07 vs 0.07/0.07/0.07 s. Recheck every remaining caller before removing the old unit.
 
+### RDNA3 comparison on 2130.7.0 (28 December)
+
+The [unit inventory](../../../evidence/2026-12-28-glm11-upstream/coverage.md) and [timings in both orders](../../../evidence/2026-12-28-glm11-upstream/README.md) supersede the December 23 screen for the rows below. Keep the library order. The generic library is faster on three of the prompt operations that change if the two upstream libraries trade places.
+
+| Original libr3d-bc indices | Candidate |
+|---|---|
+| 15, 17, 27, 35–37, 43, 44, 46, 52, 58–60, 70, 71 | Use upstream. Check short Glimmer BF16 products, Qwen4 prefetch chaining and DFlash acceptance in the combined serving comparison. |
+| 47 | Register libr3d's own BF16 HC implementation before the generic one. |
+| 0, 2, 7, 9, 26, 38 | Keep sorted MXFP4, inverse gather through 256 rows, ReLU FP8 from 64, activation FP8 from 256, Hadamard INT8 from 129 and gated IQ8R from 17. |
+| 5, 14, 16, 21, 24, 40, 48–51, 53 | Keep. The deployed split rule and scratch matter for row 21. Rows 48–49 already use upstream code. |
+
+The 27B control agreed at all 8,240 scored positions, but disabled drafting. With drafting enabled the graph shows group-128 IQR only on the draft. The tiled product error rose on those inputs. Check the draft's acceptance and the verifier output in serving. Measure the combined changes once per affected production layout in A B B A order. Separate them only on a repeatable regression.
+
+**The table above describes the first candidate.** After the [paired serving checks](../../../evidence/2026-12-28-glm11-upstream/README.md), use upstream for 15, 17, 27, 35–37, 43, 44, 52, 58–60, 70 and 71. Keep the upstream HC implementation at 47 and the proposed limits on 2 and 26. Keep 0, 7, 9, 38 and 46 over their original ranges. Chained prefetch recovered Qwen4 solo step time (11.20 ms). Restoring the small gated IQ8R calls brought Glimmer back to 64 steps from 68. The 27B draft with both changes accepted 156 tokens over 95 steps on one client, against 155–159 over 97, with 752 extra cache tokens. At eight clients a single late request affected both versions. The final 64-row library gave NemoChonk 636/602 against 624/621 tokens/s at eight clients. The two orders disagree, so keep the original MoE rows as a group. GLM11 stays open for the native rewrites.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -629,3 +678,6 @@ The five isolated cases took 24–55% less time in both orders. At the exact cac
 - 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T23:08:43.839920+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T00:48:16.447267+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T02:45:31.850568+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T03:08:37.638415+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T04:23:05.056396+00:00 (updated-by): Updated: section:notes

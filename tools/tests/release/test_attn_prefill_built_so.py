@@ -26,7 +26,7 @@ TABLES = ["dense/i8a8_rows.cpp", "moe/moe_iqr_rows.cpp", "moe/moe_w4i8_rows.cpp"
 def source_null_pattern(path):
     """{row name: {callback field: is nullptr in the source table}} of one owned table."""
     out = {}
-    for name, d in lr.owned_rows(path).items():
+    for name, d in lr.owned_rows(path, "kOwnB16" if path.name == "attn_h128_gqa16_rows.cpp" else "kRows").items():
         out[name] = {f: d[f] in ("0", "nullptr", "NULL") for f in CALLBACKS if f in d}
     return out
 
@@ -72,8 +72,8 @@ class BuiltPlugin(unittest.TestCase):
         owned = set()
         for t in TABLES:
             owned |= set(source_null_pattern(BC / t))
-        # GLM09: the head-128 packed 16/8 rows, our own table beside the libr4d-mirrored one of attn_h128_gqa16_rows.cpp
-        owned |= {"attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa8_b16i8_bc", "attn_decode_h128_gqa8w_b16i8_bc", "attn_prefill_h128_gqa8_b16i8_bc", "attn_prefill_h128_gqa8w_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16w_b16i8_bc", "attn_decode_h128_gqa16w_b16i8_bc"}
+        # The GQA8 packed rows live in a second table.
+        owned |= set(lr.owned_rows(BC / "attention/attn_h128_gqa8_rows.cpp", "kOwnB16"))
         attn = {n for n in self.rows if n.startswith("attn_")}
         self.assertEqual(attn - owned, set(), "attention rows registered but not in an owned table")
         self.assertEqual(owned - set(self.rows), set())
@@ -115,7 +115,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_kv_store_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_kv_store_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "kv/kv_store_rows.cpp"))
-        self.assertEqual(len(names), 4)   # the fourth is GLM09's head-128 store, which answers as libr4d's head-256 one does
+        self.assertEqual(len(names), 3)   # the third is GLM09's head-128 store, which answers as libr4d's head-256 one does
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -137,7 +137,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_fused_quant_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_fused_quant_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "dense/fused_quant_rows.cpp"))
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 4)
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]
@@ -154,7 +154,7 @@ class BuiltPlugin(unittest.TestCase):
     def test_launch_answers_of_the_dense_gdn_rows_come_from_the_callbacks(self):
         fx = json.loads((FX_DIR / "libr4d_dense_gdn_rows.json").read_text(encoding="utf-8"))
         names = list(source_null_pattern(BC / "dense/dense_gdn_rows.cpp"))
-        self.assertEqual(len(names), 6)
+        self.assertEqual(set(names), {name + "_bc" for name in fx["rows"]})
         for name in names:
             i, _ = self.rows[name]
             base = name[: -len("_bc")]

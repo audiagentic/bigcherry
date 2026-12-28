@@ -1,0 +1,17 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261228_042409_keep-the-existing-xtx-prefetch_9257",
+  "files": [
+    "engines/radiance/components/libr3d-bc/dense/dense_gdn_rows.cpp",
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h",
+    "engines/radiance/reference/shadows.toml",
+    "docs/evidence/2026-12-28-glm11-upstream/serving.tsv"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "After paired serving tests, restore chained prefetch and the original ranges of rows 0, 7, 9 and 38. This reduces the net change to 14 registrations removed, leaving 64 on gfx1100.",
+  "timestamp-utc": "2026-12-28T04:24:09.109460Z",
+  "user-summary-candidate": "Keep the existing XTX prefetch and quantization paths where switching to upstream affected serving performance or gave mixed results."
+}

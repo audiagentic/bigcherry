@@ -3,7 +3,7 @@
 # The dropped rows: docs/design/radiance-libr3-row-disposition.md.
 
 [[group]]
-reason = "BigCherry's own rows serve these ops on gfx11, from owned sources (libr4d-bc kernels)"
+reason = "Upstream libr3d serves IQR GEMM on gfx11 (GLM11)"
 units = [
     "r4d_gemm_iqr", "r4d_gemm_iqr_p1", "r4d_gemm_iqr_p2", "r4d_gemm_iqr_p3",
 ]
@@ -104,4 +104,11 @@ reason = "GLM11 removed four unregistered attention geometries and their private
 units = [
     "r4d_attn_paged_h128_gqa2w", "r4d_attn_paged_h128_gqa3", "r4d_attn_paged_h128_gqa4w",
     "r4d_attn_paged_h256_gqa2", "r4d_gdn_chunk_scan_k128_v128_c64_bf16",
+]
+
+[[group]]
+reason = "GLM11: upstream gfx1100 rows serve BF16 GEMM, HC read and int8 attention"
+units = [
+    "r4d_gemm_bf16_nt_m16", "r4d_gemm_bf16_nt_m64", "r4d_hc_bf16",
+    "r4d_attn_paged_h128_gqa8w", "r4d_attn_paged_h128_gqa16",
 ]
