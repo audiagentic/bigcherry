@@ -15,14 +15,14 @@ work: M
 
 ## Description
 
-**Design review, 29 December 2026.** Live helper-to-helper moves stay off by default. RV9887 authorizes a card-free replay. Review that result before requesting a card window from the lead. No engine changes before both replay and screen results are reviewed. Earlier dates in Notes record previous decisions and experiments. The four inherited work areas below remain open.
+**29 December 2026.** Live helper-to-helper moves remain off. The [replay and cold prompt screen](../../../evidence/RUM57/README.md) passed review. Mixed static placement accelerated prose but missed the solo control. RV9888 records the corrected cost model and the follow-up. The four inherited work areas remain open.
 
 The immediate goal is to preserve the static start's speed while the policy watches. Move only when a persistent change in traffic can repay the full cost before it ends. Compare against the best safe static placement, including a learned start where it helps. No production layout or default change is proposed.
 
 ## Steps
 
-1. Review this design. The December separation experiment and the reason tally are complete. Preserve their results below. Do not repeat them as a prerequisite.
-2. Replay existing route counts without cards. Test whether a causal decision could beat a mixed learned start after costs. The first proposed card experiment remains the cold long-prompt comparison below, with live moves off. Stop for owner review if it disproves the headroom estimate.
+1. The design, replay and cold prompt screen have been reviewed. Keep the separation experiment and the reason tally below as historical evidence.
+2. Use the [ranking controls](../../../evidence/RUM57/README.md) and the independent one-client decision before choosing a starting map. Keep live moves off.
 3. Before enabling moves, reproduce and resolve the fifth-swap stop and output discrepancy. Prove the transaction and both prequeue lanes safe on the card-free harness first. Measure the cost of watching with zero moves.
 4. Validate the cost predictor and admission rule in observation only. Then test one idle placement plan, sustained shifts in both orders and the mixed soak. Each stage can stop independently. Second copies and engine-to-helper allocation remain separate later decisions.
 
@@ -52,7 +52,7 @@ In a separate held-out replay of the real fold and rank code, the fraction of ro
 
 The case to win is a server trained on one workload that then sees a different one. The old model put mixed learning at 124 ms of helper time per prose chunk against 122 ms with live moves. Decode is a regression guard only.
 
-After the replay review and a window from the lead, use four cold starts on installed 2130.9.0 with the two-lane production Flash-Next file, static and previously trained learned placement in both orders, about 27K tokens each of prose and code. Freeze the training snapshot, exclude test prompts from learning and defeat prefix reuse. Keep release, power, lanes, KV capacity, helper budgets and draft settings fixed. Report prompt time and decode separately. Record large-lane time and route counts per helper on those starts. Refit the old costs and replay again before deciding. If those observations are missing, leave the estimate unverified. Require prose improvement beyond repeat spread and no code regression. Repeat the eight-client agent and easy controls in the same campaign because learned placement previously read 1.7–2.4% lower. A confirmed regression blocks promotion. Even a win here supports learning between starts only. For live moves require a remaining bottleneck after an unseen shift within a session.
+The reviewed protocol specified four cold starts on installed 2130.9.0 with the two-lane production Flash-Next file, static and previously trained learned placement in both orders, about 27K tokens each of prose and code. Freeze the training snapshot, exclude test prompts from learning and defeat prefix reuse. Keep release, power, lanes, KV capacity, helper budgets and draft settings fixed. Report prompt time and decode separately. Record large-lane time and route counts per helper on those starts. Refit the old costs and replay again before deciding. If those observations are missing, leave the estimate unverified. Require prose improvement beyond repeat spread and no code regression. Repeat the eight-client agent and easy controls in the same campaign because learned placement previously read 1.7–2.4% lower. A confirmed regression blocks promotion. Even a win here supports learning between starts only. For live moves require a remaining bottleneck after an unseen shift within a session.
 
 ### Preserve the serving path
 
@@ -94,7 +94,11 @@ Learned placement remains off by default. Include the standard gate load and the
 
 The [replay and limits](../../../evidence/RUM57/README.md) were independently reproduced. Using the first complete B window to plan and later windows to score, the code-trained start saves a modeled 77.83 ms per prose chunk after 208 exchanges. The first 12 save 10.32 ms. The mixed start at 124.48 ms gains essentially nothing from moves. Old fits and mixed counts cannot establish payback. At four exchanges per second the full code-to-prose plan takes 52 seconds, longer than the recorded prose phase even without any requests. Do not credit gains before an idle opportunity.
 
-The approved screen is static, learned, learned, static with stock power and trace, route counting in both, no training start. Freeze the mixed A ranking. Use cold 27K prose and code plus eight-client agent and easy controls. Record actual ownership, capacities and large-lane costs. The predicted prose saving is about 114 ms per 610 ms chunk. Unless prose improves in both pairs by more than the difference between static starts, park moves and report to the owner without tuning. A win requires refitting and replay on actual maps. Repeat losses on code, agent or easy block learned placement.
+The approved screen used static, learned, learned, static with stock power and trace, route counting in both, no training start. Freeze the mixed A ranking. Use cold 27K prose and code plus eight-client agent and easy controls. Record actual ownership, capacities and large-lane costs. The predicted prose saving was about 114 ms per 610 ms chunk. Unless prose improves in both pairs by more than the difference between static starts, park moves and report to the owner without tuning. A win requires refitting and replay on actual maps. Repeat losses on code, agent or easy block learned placement.
+
+### Screen and correction after RV9888
+
+The mixed ranking cut prose prefill by 8.7% and 9.0% with counting on. The original fit froze `local_us` even though it includes helper wait. After seeing both results, we corrected the estimate on these helper-limited layers. Keep the static training remainder (local plus wait minus slowest helper) and vary the slowest helper with the candidate map. The predicted 53 ms prose difference per full chunk compares with 58 and 60 ms measured over the traced layers. The corrected replay leaves 50 ms gross from shipped placement and zero from mixed on this recording. No migration was measured. Neither the recording nor the controls test a new traffic distribution.
 
 ## Code Samples & Guidance
 
@@ -390,3 +394,5 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 - RV9887
 - 2026-12-28T22:03:30.768881+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
 - 2026-12-28T22:07:58.680491+00:00 (updated-by): Updated: section:detailed_solution
+- RV9888
+- 2026-12-28T22:45:09.757674+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution

@@ -29,6 +29,26 @@ def windows(root):
     return result
 
 
+def ranking(seed, training_counts):
+    """Recreate the 128-layer hot-first file used for both card comparisons."""
+    counts = np.zeros((128, 512), dtype=np.int64)
+    counts[:49] = training_counts
+    counts = counts.ravel()
+    order = seed.reshape(counts.shape).argsort(kind="stable")
+    # Seen experts sort by decreasing count. Unseen experts retain seed order.
+    key = np.where(counts > 0, counts.max() - counts, counts.max() + order.argsort())
+    movable = np.isin(np.arange(len(counts)) // 512, LAYERS)
+    learned_order = np.argsort(key, kind="stable")
+    order[movable[order]] = learned_order[movable[learned_order]]
+    # Preserve protected positions even at ties by assigning strictly increasing keys.
+    rank = np.empty(len(counts), dtype="<u4")
+    previous = -1
+    for expert, value in zip(order, np.sort(key), strict=True):
+        previous = max(previous + 1, int(value))
+        rank[expert] = previous
+    return rank
+
+
 def learned(original, counts):
     """Rank the recorded helper pool by past counts. Preserve all three capacities."""
     owners = original.copy().ravel()
@@ -47,8 +67,8 @@ def learned(original, counts):
     return owners.reshape(original.shape)
 
 
-def routes(counts):
-    rows = counts[LAYERS]
+def routes(counts, layers=LAYERS):
+    rows = counts[layers]
     if np.any(rows.sum(axis=1) == 0):
         raise ValueError("missing layer")
     return rows / rows.sum(axis=1, keepdims=True) * 20480
@@ -59,28 +79,32 @@ def layer_ms(owners, q):
     return max(a + b * r if r > .5 else 0 for (a, b), r in zip(FIT, totals)) / 1000
 
 
-def score(owners, q):
-    return sum(layer_ms(owners[layer], row) for layer, row in zip(LAYERS, q))
+def score(owners, q, layers=LAYERS):
+    return sum(layer_ms(owners[layer], row) for layer, row in zip(layers, q))
 
 
-def exchanges(original, q):
+def exchanges(original, q, layer_cost=None, layers=LAYERS):
     """Order improving same-layer exchanges without looking at the evaluation windows."""
     owners = original.copy()
 
     def best(i):
-        m, row = owners[LAYERS[i]], q[i]
+        m, row = owners[layers[i]], q[i]
         tail = np.flatnonzero(m == 2)
         if not len(tail):
             return 0, None
         hot = tail[row[tail].argmax()]
-        now = layer_ms(m, row)
+
+        def latency():
+            return layer_ms(m, row) if layer_cost is None else layer_cost(i, m, row)
+
+        now = latency()
         choice = (0, None)
         for h in (0, 1):
             ids = np.flatnonzero(m == h)
             if len(ids):
                 cold = ids[row[ids].argmin()]
                 m[hot], m[cold] = h, 2
-                gain = now - layer_ms(m, row)
+                gain = now - latency()
                 m[hot], m[cold] = 2, h
                 if gain > choice[0]:
                     choice = gain, (hot, cold)
@@ -92,7 +116,7 @@ def exchanges(original, q):
         gain, pair = choices[i]
         if gain <= 1e-4:  # match the review replay's numerical cutoff, not a noise test
             break
-        layer = LAYERS[i]
+        layer = layers[i]
         a, b = pair
         owners[layer, [a, b]] = owners[layer, [b, a]]
         yield layer, a, b
@@ -102,10 +126,15 @@ def exchanges(original, q):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recording", type=Path)
+    parser.add_argument("--rank", nargs=2, type=Path, metavar=("SEED", "OUTPUT"))
     args = parser.parse_args()
     windows_by_phase = windows(args.recording)
     own = np.load(args.recording / "own.npy").reshape(49, 512)
     training = {k: sum(v) for k, v in windows_by_phase.items() if k.endswith("_A")}
+    if args.rank:
+        seed, output = args.rank
+        with output.open("xb") as f:
+            ranking(np.fromfile(seed, "<u4"), sum(training.values())).tofile(f)
     starts = {"seed": own, "code": learned(own, training["code_A"]),
               "mixed": learned(own, sum(training.values()))}
     print("phase start windows static_ms swaps forecast_ms saved_at_4 saved_at_12 saved_at_40 saved_full min_full max_full hindsight_ms")
