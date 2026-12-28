@@ -1,30 +1,17 @@
-"""The built plugin's hc units stay apart, and the hc_read rows select as designed.
-
-1. Symbol isolation. libr3d-bc builds libr4d's r4d_hc_bf16 as units/hc_pristine.hip (behind hc_read_bf16_bc, every extern "C" entry renamed with the suffix _p)
-   and upstream's libr3d/r3dh_hc_read.hip as it is (behind the two E4M3 rows). From the objects' symbol tables: the pristine copy's external functions are
-   exactly the pinned unit's extern "C" list with _p; upstream's are its own r3d entries, none exported by the plugin; no strong symbol is defined by both;
-   a weak (COMDAT) symbol defined by both may only be a r4d_emit instantiation. No kernel symbol is external.
-2. Selection. A resolver over the plugin's own hc_read rows: hc_read_e4m3_bc takes every geometry its constraints (libr3d's) accept and no other."""
+"""Check upstream HC symbols and BF16 and E4M3 selection in the built plugin."""
 import ctypes
 import itertools
 import json
 import os
-import re
 import subprocess
 import unittest
 from pathlib import Path
 
-from tools.tests.release import libr4d_rows as lr
-from tools.tests.release.built_rows import Row, holds, load_rows
+from tools.tests.release.built_rows import Row, holds
 
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 REQUIRE = os.environ.get("BC_REQUIRE_BUILT") == "1"
 BC_BUILD = Path(os.environ["BC_LIBR3D_BC_BUILD"]) if os.environ.get("BC_LIBR3D_BC_BUILD") else (Path(SO).parents[2] if SO else None)
-HAVE_SRC = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").is_file()
-EXTERNS = ("r4d_hc_rcp_check", "r4d_rad_hc_cast_add", "r4d_rad_hc_cast_route", "r4d_rad_hc_cast_tgate_add", "r4d_rad_hc_token_gate_add",
-           "r4d_rad_hc_token_gate_eval", "r4d_rad_hc_token_gate_pid",
-           "r4d_hc_read_pin_decode", "r4d_hc_read_pin_prefill", "r4d_rad_hc_enter", "r4d_rad_hc_project", "r4d_rad_hc_project_mean", "r4d_rad_hc_read", "r4d_rad_hc_read_scratch",
-           "r4d_rad_hc_write", "r4d_rad_hc_write_read", "r4d_rad_mtp_enter", "r4d_rad_mtp_enter_scratch")
 
 
 def _need(cond, why):
@@ -51,13 +38,11 @@ class SymbolIsolation(unittest.TestCase):
     def setUpClass(cls):
         _need(BC_BUILD is not None, "BC_LIBR3D_BC_SO is not set")
         cls.upstream = next(iter((BC_BUILD / "CMakeFiles" / "libr3d-bc.dir").rglob("r3dh_hc_read.hip.o")), BC_BUILD / "r3dh_hc_read.hip.o")
-        cls.plain = BC_BUILD / "CMakeFiles" / "libr3d-bc.dir" / "units" / "hc_pristine.hip.o"
-        _need(cls.upstream.is_file() and cls.plain.is_file(), "the build tree's hc objects are not at hand (set BC_LIBR3D_BC_BUILD)")
-        cls.a, cls.b = nm_defined(cls.upstream), nm_defined(cls.plain)
+        _need(cls.upstream.is_file(), "the build tree's hc objects are not at hand (set BC_LIBR3D_BC_BUILD)")
+        cls.a = nm_defined(cls.upstream)
 
     def test_external_entry_points_are_each_units_own(self):
         strong = lambda d: {s for s, t in d.items() if t == "T"}
-        self.assertEqual(strong(self.b), {n + "_p" for n in EXTERNS})
         self.assertLessEqual({"r3d_rad_hc_read", "r3d_rad_hc_write_read", "r3d_rad_hc_read_scratch"}, strong(self.a))
         self.assertEqual([s for s in strong(self.a) if not s.startswith("r3d")], [])
 
@@ -65,24 +50,9 @@ class SymbolIsolation(unittest.TestCase):
         out = subprocess.run(["nm", "-D", "--defined-only", str(SO)], capture_output=True, text=True, check=True).stdout
         self.assertEqual([l for l in out.splitlines() if "r3d_rad_hc" in l or "hc_e4m3" in l], [])
 
-    def test_no_strong_symbol_is_defined_by_both(self):
-        both = [s for s in set(self.a) & set(self.b) if self.a[s] not in "WVwv" or self.b[s] not in "WVwv"]
-        self.assertEqual(both, [])
-
-    def test_a_weak_symbol_defined_by_both_is_only_a_kernel_independent_launcher_template(self):
-        shared = sorted(s for s in set(self.a) & set(self.b) if self.a[s] in "WVwv" and self.b[s] in "WVwv")
-        demangled = subprocess.run(["c++filt"], input="\n".join(shared), capture_output=True, text=True).stdout.splitlines()
-        stray = [d for d in demangled if not (d.startswith("int r4d_emit<") or d.startswith("DW.ref.") or d.startswith("typeinfo") or d.startswith("vtable"))]
-        self.assertEqual(stray, [], "a weak symbol both copies define would be coalesced at link time")
-
     def test_no_kernel_symbol_is_external(self):
-        for d in (self.a, self.b):
-            self.assertEqual([s for s in d if "kernel" in s and "hc_" in s and "r4d_emit" not in s], [])
+        self.assertEqual([s for s in self.a if "kernel" in s and "hc_" in s and "r4d_emit" not in s], [])
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand")
-    def test_the_pinned_unit_has_no_other_extern_c_entry(self):
-        text = (lr.SRC / "libr4d" / "r4d_hc_bf16.hip").read_text(encoding="utf-8")
-        self.assertEqual(sorted(set(re.findall(r'extern "C"\s+[A-Za-z0-9_ *]+?\b([A-Za-z0-9_]+)\(', text))), sorted(EXTERNS))
 
 
 class Resolver:

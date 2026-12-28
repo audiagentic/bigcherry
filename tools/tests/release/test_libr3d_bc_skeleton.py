@@ -37,7 +37,7 @@ class DeclarationTests(unittest.TestCase):
                          "libr4d/r4d_router_sigmoid.hip",
                           "libhalo/halo_fp8_layout.cpp",
                           "libr3d/r3d_shapes.cpp", "libr3d/r3d_attn_prefill_h256.hip", "libr3d/r3d_attn_decode_h256.hip",
-                          "libr4d/r4d_plugin.h", "libr4d/r4d_hc_bf16.hip", "libr4d/r4d_shapes.cpp",
+                          "libr4d/r4d_plugin.h", "libr4d/r4d_shapes.cpp",
                           "libr4d/r4d_fp8_layout.cpp", "libr4d/r4d_hsimd.cpp", "libr4d/r4d_hsimd_kernels.cpp",
                           *I8A8_UPSTREAM])
         self.assertFalse((COMP / "launcher.hip").exists())

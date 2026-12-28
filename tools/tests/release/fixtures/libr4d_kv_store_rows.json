@@ -1,44 +1,5 @@
 {
  "rows": {
-  "kv_store_fp8": {
-   "name": "kv_store_fp8",
-   "op": "kv_store",
-   "family": "attn",
-   "computes": "scatter k and v into a paged E4M3 cache (GLM-5.3's latent attention), one workgroup a token",
-   "shape": "cache exactly [n_blocks, kv_heads, block_size, 2*head_dim]; head_dim a multiple of 4; a negative or out-of-range slot stores nothing",
-   "dtypes": "bf16 k / v, fp8-e4m3 cache, i32 slot mapping, scalar k_scale / v_scale descales",
-   "domain": "RAD_DOMAIN_DEVICE",
-   "priority": "R4D_PRIO_ONLY",
-   "constraints": [
-    [
-     "block_size",
-     "RAD_C_GE",
-     "1",
-     "0"
-    ],
-    [
-     "kv_dtype",
-     "RAD_C_IN",
-     "0",
-     "fp8_e4m3"
-    ]
-   ],
-   "n_constraints": "2",
-   "tunables": "0",
-   "n_tunables": "0",
-   "tune_valid": "0",
-   "init": "0",
-   "fini": "0",
-   "launch": "r4d_rad_kv_store_fp8",
-   "scratch": "0",
-   "layout": "0",
-   "relayout": "0",
-   "opd_shape": "r4d_shape_kv_store",
-   "unrelayout": "0",
-   "replaces": "0",
-   "capabilities": "0",
-   "count_matches_array": true
-  },
   "kv_store_page16_b16i8": {
    "name": "kv_store_page16_b16i8",
    "op": "kv_store",

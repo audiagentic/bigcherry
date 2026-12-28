@@ -1,4 +1,4 @@
-"""RCS29 S10: libr4d's fused gate / norm quantiser rows (gate_quant_fp8, gated_quant_fp8, gate_had_quant_*, gated_had_quant_*, rmsnorm_had_quant_iq8r) are served by libr3d-bc from
+"""RCS29 S10: libr4d's fused gate / norm quantiser rows (gated_quant_fp8, gate_had_quant_i8g, gated_had_quant_*, rmsnorm_had_quant_iq8r) are served by libr3d-bc from
 libr4d's unit r4d_fused_quant.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_fused_quant_rows.json, extracted from the pinned
@@ -24,7 +24,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_fused_quant_rows.json"
-ROWS = ["gate_had_quant_i8g", "gate_had_quant_iq8r", "gate_quant_fp8", "gated_had_quant_i8g", "gated_had_quant_iq8r", "gated_quant_fp8", "rmsnorm_had_quant_iq8r"]
+ROWS = ["gate_had_quant_i8g", "gated_had_quant_iq8r", "gated_quant_fp8", "rmsnorm_had_quant_iq8r"]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -43,29 +43,36 @@ class FusedQuantRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "dense/fused_quant_rows.cpp"
 
+    def rows_as_registered(self):
+        rows = json.loads(json.dumps(self.fx["rows"]))
+        r = rows["gated_had_quant_iq8r"]
+        r["constraints"].insert(0, ["M", "RAD_C_GE", "17", "0"])
+        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
+        return rows
+
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 7)
-        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
+        self.assertEqual(len(owned), len(ROWS))
+        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"gate_quant_fp8", "quant"', '"gate_quant_fp8_x", "quant"'),
-            "family": ('"gate_quant_fp8", "quant"', '"gate_quant_fp8", "gemm"'),
-            "priority": ("R4D_PRIO_ONLY, k_gate_quant_fp8", "R4D_PRIO_ATTN_DECODE, k_gate_quant_fp8"),
+            "operation name": ('"gated_quant_fp8", "quant"', '"gate_quant_fp8_x", "quant"'),
+            "family": ('"gated_quant_fp8", "quant"', '"gated_quant_fp8", "gemm"'),
+            "priority": ("R4D_PRIO_ONLY, k_gated_quant_fp8", "R4D_PRIO_ATTN_DECODE, k_gated_quant_fp8"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint count": ('RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_i8g', 'RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_i8g'),
-            "constraint value": ('RAD_CDIV("n", 4), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had', 'RAD_CDIV("n", 8), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had'),
-            "constraint group width": ('RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_quant_fp8', 'RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_quant_fp8'),
+            "constraint count": ('RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_iq8r', 'RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_iq8r'),
+            "constraint value": ('RAD_CDIV("n", 4), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_rmsnorm_had', 'RAD_CDIV("n", 8), RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_rmsnorm_had'),
+            "constraint group width": ('RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_quant_fp8', 'RAD_CEQ("group", R4D_I8_GROUP), RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_quant_fp8'),
             "constraint kind": ('RAD_CDIV("n", 4)', 'RAD_CEQ("n", 4)'),
-            "constraint dtype": ('RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gate_had_quant_iq8r', 'RAD_CIN("dtype", "f16"),\n};\n\nconst RadConstraint k_gate_had_quant_iq8r'),
-            "declared count": ("(int)(sizeof(k_gate_quant_fp8) / sizeof(k_gate_quant_fp8[0]))", "1"),
+            "constraint dtype": ('RAD_CIN("dtype", "bf16"),\n};\n\nconst RadConstraint k_gated_had_quant_iq8r', 'RAD_CIN("dtype", "f16"),\n};\n\nconst RadConstraint k_gated_had_quant_iq8r'),
+            "declared count": ("(int)(sizeof(k_gated_quant_fp8) / sizeof(k_gated_quant_fp8[0]))", "1"),
             "string inner whitespace": ("bf16 in, int8 out with an f32 scale per (row, 256 columns) and an optional bf16 out", "bf16 in, int8 out with an f32  scale per (row, 256 columns) and an optional bf16 out"),
-            "launch callback": ("r4d_rad_gate_quant_fp8, nullptr,", "r4d_rad_gated_quant_fp8, nullptr,"),
-            "scratch callback": ("r4d_rad_gate_quant_fp8, nullptr,", "r4d_rad_gate_quant_fp8, r4d_rad_gate_quant_fp8,"),
+            "launch callback": ("r4d_rad_gated_quant_fp8, nullptr,", "r4d_rad_gate_quant_fp8, nullptr,"),
+            "scratch callback": ("r4d_rad_gated_quant_fp8, nullptr,", "r4d_rad_gated_quant_fp8, r4d_rad_gate_quant_fp8,"),
             "operand shape": ("r4d_shape_gated_quant_fp8, nullptr, r4d_fuse_gated_quant_fp8", "r4d_shape_gate_quant_fp8, nullptr, r4d_fuse_gated_quant_fp8"),
-            "fusion hook": ("nullptr, r4d_fuse_gate_quant_fp8, 0}", "nullptr, r4d_fuse_gated_quant_fp8, 0}"),
+            "fusion hook": ("nullptr, r4d_fuse_gated_quant_fp8, 0}", "nullptr, r4d_fuse_gate_quant_fp8, 0}"),
             "fusion hook dropped": ("nullptr, r4d_fuse_gated_quant_fp8, 0}", "nullptr, nullptr, 0}"),
             "capabilities": ("r4d_shape_rmsnorm_had_quant_i8g, nullptr, nullptr, 0}", "r4d_shape_rmsnorm_had_quant_i8g, nullptr, nullptr, 1}"),
         }
@@ -75,7 +82,7 @@ class FusedQuantRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}

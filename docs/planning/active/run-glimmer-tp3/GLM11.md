@@ -573,6 +573,19 @@ Use the 24-wave, 48-token tile with the XTX's 48 workgroup processors in both sp
 
 The five isolated cases took 24–55% less time in both orders. At the exact cached return shape (48 queries at 122,032 tokens) device time fell from 876/881 to 539/536 microseconds. No serving gain was demonstrated. Cold first tokens took 60.329 and 60.306 s. All three client return times rose (94.13/86.41/78.99 to 103.20/87.20/90.46 ms), with overlapping ranges and rounded engine times of 0.08/0.07/0.07 vs 0.07/0.07/0.07 s. Recheck every remaining caller before removing the old unit.
 
+### RDNA3 comparison on 2130.7.0 (28 December)
+
+The [unit inventory](../../../evidence/2026-12-28-glm11-upstream/coverage.md) and [timings in both orders](../../../evidence/2026-12-28-glm11-upstream/README.md) supersede the December 23 screen for the rows below. Keep the library order. The generic library is faster on three of the prompt operations that change if the two upstream libraries trade places.
+
+| Original libr3d-bc indices | Candidate |
+|---|---|
+| 15, 17, 27, 35–37, 43, 44, 46, 52, 58–60, 70, 71 | Use upstream. Check short Glimmer BF16 products, Qwen4 prefetch chaining and DFlash acceptance in the combined serving comparison. |
+| 47 | Register libr3d's own BF16 HC implementation before the generic one. |
+| 0, 2, 7, 9, 26, 38 | Keep sorted MXFP4, inverse gather through 256 rows, ReLU FP8 from 64, activation FP8 from 256, Hadamard INT8 from 129 and gated IQ8R from 17. |
+| 5, 14, 16, 21, 24, 40, 48–51, 53 | Keep. The deployed split rule and scratch matter for row 21. Rows 48–49 already use upstream code. |
+
+The 27B control agreed at all 8,240 scored positions, but disabled drafting. With drafting enabled the graph shows group-128 IQR only on the draft. The tiled product error rose on those inputs. Check the draft's acceptance and the verifier output in serving. Measure the combined changes once per affected production layout in A B B A order. Separate them only on a repeatable regression.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -599,3 +612,4 @@ The five isolated cases took 24–55% less time in both orders. At the exact cac
 - 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T23:08:43.839920+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T00:48:16.447267+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T02:45:31.850568+00:00 (updated-by): Updated: section:notes

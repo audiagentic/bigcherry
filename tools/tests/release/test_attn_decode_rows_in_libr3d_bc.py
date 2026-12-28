@@ -73,7 +73,7 @@ class DecodeRows(unittest.TestCase):
         self.assertEqual(parent.count("include(attention/units.cmake)"), 1)
         family = (BC / "attention/units.cmake").read_text(encoding="utf-8")
         for name in ("attn_decode_rows", "attn_prefill_rows", "attn_h128_gqa8_rows",
-                     "attn_h128_gqa16_rows", "packed_rows", "attn_h128_i8_prefill", "attn_h128_i8_decode"):
+                     "attn_h128_gqa16_rows", "packed_rows", "attn_h128_i8_decode"):
             self.assertEqual(parent.count('"${' + name + '}"'), 1, name)
             self.assertEqual(family.count("set(" + name + " "), 1, name)
 
@@ -135,7 +135,7 @@ class DecodeRows(unittest.TestCase):
         self.assertEqual(cm.count("attn_decode_rows.cpp"), 1)
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_h256_gqa6.hip"), 1)
         geos = re.search(r"foreach\(geo ([^)]*)\)", cm).group(1).split()
-        self.assertEqual(sorted(geos), ["h128_gqa4", "h128_gqa8w"])
+        self.assertEqual(sorted(geos), ["h128_gqa4"])
         self.assertEqual(cm.count("r4d-src/r4d_attn_paged_${geo}.hip"), 1)  # one template: each geometry unit is compiled exactly once, from libr4d's text
         self.assertEqual(cm.count("${attn_geo_wrappers}"), 1)
         for g in geos:

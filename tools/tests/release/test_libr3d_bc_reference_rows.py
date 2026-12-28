@@ -29,28 +29,24 @@ EXPECTED_ROWS = frozenset({
     "kv_store_b16i8_bc", "qk_norm_rope_gate_kv_store_b16i8_bc",
     # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128
     "qkv_norm_rope_kv_store_h128_b16i8_bc",
-    # The owned IQR GEMM rows of gfx1100, from libr4d-bc's sources (one card a library).
-    "bc_gemm_iqr_nt_m64", "bc_gemm_iqr_tiled",
     "gdp_gate_norm_had_quant_i8g_bc", "gdp_update_bc",
     "moe_gather_inv_bc", "moe_gemm_mxfp4a8_bc", "moe_mxfp4_relu2_fp8_bc", "moe_scatter_inv_bc",
     "quant_act_fp8_g32_bc", "relu2_clamped_had_quant_i8g_bc", "relu2_clamped_quant_fp8_g32_bc",
     "router_sigmoid_gemm_topk_scatter_top10_bc", "wres_read_had_quant_i8g_dual_bc", "wres_read_had_quant_i8g_bc",
     "wres_read_bc", "wres_write_bc",
-    "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "kv_store_page16_h128_b16i8_bc", "attn_decode_h128_gqa8_b16i8_bc", "attn_decode_h128_gqa8w_b16i8_bc", "attn_prefill_h128_gqa8_b16i8_bc", "attn_prefill_h128_gqa8w_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16w_b16i8_bc", "attn_decode_h128_gqa16w_b16i8_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc", "gemm_i8a8_tiled_bc",
-    "gemm_iq8r_nt_m16_bc", "gemm_i8a8_multi_m16_bc",
+    "had_quant_act_fp8_bc", "hc_read_e4m3_bc", "kv_store_page16_h128_b16i8_bc", "attn_decode_h128_gqa8_b16i8_bc", "attn_decode_h128_gqa8w_b16i8_bc", "attn_prefill_h128_gqa8_b16i8_bc", "attn_prefill_h128_gqa8w_b16i8_bc", "attn_window_h128_gqa16_b16i8kv_bc", "attn_prefill_h128_gqa16w_b16i8_bc", "attn_decode_h128_gqa16w_b16i8_bc", "attn_prefill_h128_gqa16_b16i8_bc", "attn_decode_h128_gqa16_b16i8_bc", "gemm_i8a8_nt_m16_bc",
+    "gemm_iq8r_nt_m16_bc",
     "moe_gemm_i8a8_bc", "moe_gemm_iqr_bc", "moe_gemm_w4a8i8_bc", "moe_gemm_w4a8_bc", "moe_gemm_w4a8_gemv_bc", "gated_had_quant_fp8_bc",
     "attn_prefill_h256_gqa6_bf16kv_bc",
     "attn_prefill_h256_gqa6_b16i8_bc", "attn_decode_h256_gqa6_b16i8_bc", "attn_decode_h128_gqa4_fp8kv_bc",
     "attn_prefill_h128_gqa8_i8_bc", "attn_decode_h128_gqa8_i8_bc",
-    "attn_prefill_h128_gqa8w_i8_bc", "attn_qrow_h128_gqa8_i8_bc",
-    "attn_prefill_h128_gqa16_i8_bc", "attn_decode_h128_gqa16_i8_bc",
-    "attn_window_h128_gqa16_i8kv_bc",
+    "attn_qrow_h128_gqa8_i8_bc",
     "quant_act_i8g_bc", "had_quant_act_i8g_bc",
-    "kv_store_fp8_bc", "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
-    "gate_had_quant_i8g_bc", "gate_had_quant_iq8r_bc", "gate_quant_fp8_bc", "gated_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
+    "kv_store_page16_b16i8_bc", "qk_norm_rope_gate_kv_store_page16_b16i8_bc",
+    "gate_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_read_bf16_bc", "hc_write_read_e4m3_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
-    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gdn_conv_recurrent_update_had_k128_v128_bf16_bc", "gemm_bf16_nt_m16_bc", "gemm_w2a8_nt_bc", "prefetch_bc",
+    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gemm_w2a8_nt_bc",
 })
 NO_TWIN = set()
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
@@ -157,6 +153,23 @@ class PinnedRows(unittest.TestCase):
     def test_the_plugin_registers_exactly_the_expected_rows(self):
         self.assertEqual(sorted(set(self.rows) - EXPECTED_ROWS), [], "registered but not in EXPECTED_ROWS")
         self.assertEqual(sorted(EXPECTED_ROWS - set(self.rows)), [], "in EXPECTED_ROWS but not registered")
+
+    def test_measured_dispatch_boundaries(self):
+        from tools.tests.release.built_rows import holds
+
+        for name, last, local_below in (
+            ("moe_gather_inv_bc", 256, True),
+            ("had_quant_act_i8g_bc", 128, False),
+            ("gated_had_quant_iq8r_bc", 16, False),
+            ("relu2_clamped_quant_fp8_g32_bc", 63, False),
+            ("quant_act_fp8_g32_bc", 255, False),
+        ):
+            with self.subTest(name=name):
+                bounds = [c for c in self.rows[name]["constraints"] if c[0] == "M"]
+                self.assertEqual([all(holds(c, {"M": m}) for c in bounds) for m in (last, last + 1)],
+                                 [local_below, not local_below])
+        for name, order in (("moe_gemm_mxfp4a8_bc", "sorted"), ("moe_mxfp4_relu2_fp8_bc", "token")):
+            self.assertEqual([c[3] for c in self.rows[name]["constraints"] if c[0] == "a_order"], [order])
 
     def test_the_helpers_w4_selection_takes_the_gemv_row(self):
         lib = _load(SO)

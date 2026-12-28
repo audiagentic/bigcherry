@@ -13,7 +13,7 @@ from bigcherry.core.component_coupling import component_build_text
 COMPS = paths.REPO_ROOT / "engines" / "radiance" / "components"
 BC = COMPS / "libr3d-bc"
 RULES = ("r4d_gemm_i8a8.hip.rw", "r4d_gemm_8a8_prefill.h.rw")
-ROWS = ('gemm_i8a8_nt_m16_bc', 'gemm_i8a8_tiled_bc', 'gemm_iq8r_nt_m16_bc', 'gemm_i8a8_multi_m16_bc')
+ROWS = ('gemm_i8a8_nt_m16_bc', 'gemm_iq8r_nt_m16_bc')
 
 
 def blocks(path):

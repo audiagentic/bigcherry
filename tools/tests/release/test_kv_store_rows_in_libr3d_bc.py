@@ -1,4 +1,4 @@
-"""RCS29 S08e part 3: libr4d's KV-store rows kv_store_fp8, kv_store_page16_b16i8 and qk_norm_rope_gate_kv_store_page16_b16i8 are served by libr3d-bc from libr4d's
+"""RCS29 S08e part 3: libr4d's KV-store rows kv_store_page16_b16i8 and qk_norm_rope_gate_kv_store_page16_b16i8 are served by libr3d-bc from libr4d's
 units r4d_model_bf16 and r4d_qk_norm_rope_gate.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_kv_store_rows.json, extracted from the pinned
@@ -24,7 +24,7 @@ except ImportError:  # run as a script (--refresh)
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_kv_store_rows.json"
-ROWS = ["kv_store_fp8", "kv_store_page16_b16i8", "qk_norm_rope_gate_kv_store_page16_b16i8"]
+ROWS = ["kv_store_page16_b16i8", "qk_norm_rope_gate_kv_store_page16_b16i8"]
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -45,7 +45,7 @@ class KvStoreRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 4)
+        self.assertEqual(len(owned), 3)
         owned.pop("kv_store_page16_h128_b16i8_bc")   # GLM09: our own head-128 row, libr4d has none
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
@@ -54,16 +54,16 @@ class KvStoreRows(unittest.TestCase):
         mutations = {
             "operation name": ('"kv_store", "attn"', '"kv_store_x", "attn"'),
             "family": ('"kv_store", "attn"', '"kv_store", "gemm"'),
-            "priority": ("R4D_PRIO_ONLY, k_kv_store_fp8", "R4D_PRIO_ATTN_DECODE, k_kv_store_fp8"),
+            "priority": ("R4D_PRIO_ONLY, k_kv_store_page16_b16i8", "R4D_PRIO_ATTN_DECODE, k_kv_store_page16_b16i8"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
             "constraint count": ('RAD_CEQ("block_size", 16), RAD_CIN("kv_dtype", "bf16_i8"),\n};\n\nconst RadConstraint k_qk', 'RAD_CIN("kv_dtype", "bf16_i8"),\n};\n\nconst RadConstraint k_qk'),
             "constraint value": ('RAD_CEQ("head_dim", 256)', 'RAD_CEQ("head_dim", 128)'),
-            "constraint kind": ('RAD_CGE("block_size", 1)', 'RAD_CEQ("block_size", 1)'),
+            "constraint kind": ('RAD_CEQ("block_size", 16)', 'RAD_CGE("block_size", 16)'),
             "constraint dtype": ('RAD_CIN("q_dtype", "bf16")', 'RAD_CIN("q_dtype", "f16")'),
-            "declared count": ("(int)(sizeof(k_kv_store_fp8) / sizeof(k_kv_store_fp8[0]))", "1"),
+            "declared count": ("(int)(sizeof(k_kv_store_page16_b16i8) / sizeof(k_kv_store_page16_b16i8[0]))", "1"),
             "string inner whitespace": ("Resident packed KV store", "Resident  packed KV store"),
-            "launch callback": ("r4d_rad_kv_store_fp8, nullptr,", "r4d_rad_kv_store_b16i8, nullptr,"),
-            "scratch callback": ("r4d_rad_kv_store_fp8, nullptr,", "r4d_rad_kv_store_fp8, r4d_rad_kv_store_fp8,"),
+            "launch callback": ("r4d_rad_kv_store_b16i8, nullptr,", "r4d_rad_kv_store_fp8, nullptr,"),
+            "scratch callback": ("r4d_rad_kv_store_b16i8, nullptr,", "r4d_rad_kv_store_b16i8, r4d_rad_kv_store_b16i8,"),
             "operand shape": ("r4d_shape_kv_store, nullptr, nullptr, 0},\n    {\"kv_store_page16", "r4d_shape_qk_norm_rope_gate_kv_store, nullptr, nullptr, 0},\n    {\"kv_store_page16"),
             "fusion hook": ("nullptr, r4d_fuse_qk_norm_rope_gate_kv_store, 0}", "nullptr, nullptr, 0}"),
             "capabilities": ("r4d_shape_qk_norm_rope_gate_kv_store, nullptr, r4d_fuse_qk_norm_rope_gate_kv_store, 0}", "r4d_shape_qk_norm_rope_gate_kv_store, nullptr, r4d_fuse_qk_norm_rope_gate_kv_store, 1}"),

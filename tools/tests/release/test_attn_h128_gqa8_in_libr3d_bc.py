@@ -25,7 +25,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_h128_gqa8_rows.json"
 KINDS = "bf16kv i8 i4r i6r".split()
-ROWS = ['attn_prefill_h128_gqa8_i8', 'attn_decode_h128_gqa8_i8', 'attn_prefill_h128_gqa8w_i8',
+ROWS = ['attn_prefill_h128_gqa8_i8', 'attn_decode_h128_gqa8_i8',
         'attn_qrow_h128_gqa8_i8']
 QROW = [n for n in ROWS if 'qrow' in n]
 ROW_MAP = {n + "_bc": n for n in ROWS}
@@ -70,9 +70,6 @@ class Gqa8Rows(unittest.TestCase):
         rows = json.loads(json.dumps(self.fx["rows"]))
         for name in ("attn_decode_h128_gqa8_i8",):
             lr.reserve_gqa8_verify_rows(rows[name])
-        w = rows["attn_prefill_h128_gqa8w_i8"]   # starts above the decode sizes, which libr3d's decode row serves
-        w["constraints"].insert(0, ["q_len", "RAD_C_GE", "9", "0"])
-        w["n_constraints"] = str(int(w["n_constraints"]) + 1)
         for n in QROW:
             r = rows[n]
             self.assertEqual(r["op"], "attn_paged_qrow")
@@ -172,10 +169,10 @@ class Gqa8Rows(unittest.TestCase):
 
     def test_unit_is_built_unchanged_with_libr4ds_fusion_hooks(self):
         cm = component_build_text(BC)
-        # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-16 and gqa-8 wrappers alone define
+        # the one rewrite of the shared body changes only what BC_G8_NATIVE_LAUNCH guards (GLM11), which the h128 gqa-8 wrapper alone defines
         self.assertEqual(sorted(p.name for p in (BC / "native").glob("*gqa8*")), ["r4d_attn_paged_gqa8.hip.rw"])
-        self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 2)
-        for wrapper in ("attn_h128_gqa8_wrapper", "attn_h128_gqa16_wrapper"):
+        self.assertEqual(cm.count("#define BC_G8_NATIVE_LAUNCH"), 1)
+        for wrapper in ("attn_h128_gqa8_wrapper",):
             self.assertIn('#define BC_G8_NATIVE_LAUNCH 1', cm.split("GENERATE OUTPUT ${" + wrapper + "}")[1].split("\n")[0])
         self.assertEqual(cm.count("${r4d}/r4d_fuse.cpp"), 1)
         sharing = (ENGINE / "patches" / "unit-sharing.toml").read_text(encoding="utf-8")
