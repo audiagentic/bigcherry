@@ -433,6 +433,20 @@ Json load_layouts(const Options& options) {
     return out;
 }
 
+// The small-lane classes of the helper settings the manifest emits for these values (helper_profile.yaml's list or the
+// stated one, else the single small_rows lane): what the worker opens.
+static r3::worker_footprint::SmallClasses helper_lane_classes(const Json& values) {
+    std::vector<uint32_t> small_lanes;
+    for (const auto& v : helper_common_settings(values).at("lanes").at("small_lanes")) small_lanes.push_back(v.get<uint32_t>());
+    return r3::worker_footprint::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()),
+                                               uint32_t(value_at(values, "handoff.max_rows").get<uint64_t>()));
+}
+
+std::string helper_lane_list(const Json& values) {
+    const auto classes = helper_lane_classes(values);
+    return helper_memory::lane_list(classes.rows.data(), classes.count);
+}
+
 namespace {
 
 LayoutRecipe recipe_for(const std::string& name, const Options& options) {
@@ -1094,13 +1108,9 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         // The lanes the helpers will prepare: the helper_common section the manifest emits for these values (its small-lane
         // classes and power save, helper_profile.yaml with the resolved rows) and the hand-off rows -- the settings the worker
         // reads (v1 helper settings) and sizes its lanes with through the same worker_footprint.h functions.
-        const Json common = helper_common_settings(values);
-        std::vector<uint32_t> small_lanes;
-        for (const auto& v : common.at("lanes").at("small_lanes")) small_lanes.push_back(v.get<uint32_t>());
-        const bool power_save = common.at("runtime").at("power_save").get<bool>();
+        const bool power_save = helper_common_settings(values).at("runtime").at("power_save").get<bool>();
         const uint32_t max_rows = uint32_t(value_at(values, "handoff.max_rows").get<uint64_t>());
-        const fp::SmallClasses classes =
-            fp::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()), max_rows);
+        const fp::SmallClasses classes = helper_lane_classes(values);
         Json derived_budgets = value_at(values, "memory.helper_budgets_mib");
         std::string tail_note;
         Json inputs = Json::array({"layout.name", "facts.gpus", "engine.model", "handoff.max_rows", "handoff.small_rows",
@@ -1140,7 +1150,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             // Last, the card itself: what its measuring helper found free for the arena (the plugin's scratch and the
             // runtime can exceed reserve-mib).
             const std::string record = helper_memory::key(name, i, selected[i].at("arch").get<std::string>(),
-                                                          helper_memory::lane_list(values));
+                                                          helper_lane_list(values));
             const uint64_t capped = helper_memory::capped_mib(derived_budgets[i].get<uint64_t>(),
                                                               helper_memory::recorded_room(options.helper_memory, record));
             if (capped != derived_budgets[i].get<uint64_t>()) {

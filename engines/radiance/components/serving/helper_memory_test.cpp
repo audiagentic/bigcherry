@@ -33,9 +33,8 @@ int main() {
 
     // The room measured with one lane list is not used for another.
     assert(!hm::recorded_room(file, hm::key("layout", 1, "gfx1030", "4,32")));
-    assert(hm::lane_list({{"handoff", {{"small_rows", 4}}}}) == "4");
-    assert(hm::lane_list({{"handoff", {{"small_rows", 4}, {"small_lanes", nlohmann::json::array()}}}}) == "4");
-    assert(hm::lane_list({{"handoff", {{"small_rows", 4}, {"small_lanes", {4, 32}}}}}) == "4,32");
+    const uint32_t rows[] = {4, 32};
+    assert(hm::lane_list(rows, 1) == "4" && hm::lane_list(rows, 2) == "4,32");
 
     const fs::path log = root / "helper.log";
     std::ofstream(log) << "starting\nr3_moe_worker: card memory: 123 bytes free for the expert arena\nready\n";

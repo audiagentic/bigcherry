@@ -16,13 +16,10 @@
 
 namespace bc::serving::helper_memory {
 
-// The lane sizes a resolved layout asks for, as "4,32": the room measured with one list is not another's.
-inline std::string lane_list(const nlohmann::json& values) {
-    const auto& handoff = values.at("handoff");
-    const auto stated = handoff.find("small_lanes");
-    if (stated == handoff.end() || stated->empty()) return std::to_string(handoff.at("small_rows").get<uint64_t>());
+// The small lanes a helper opens, as "4,32": the room measured with one list is not another's.
+inline std::string lane_list(const uint32_t* rows, uint32_t count) {
     std::string list;
-    for (const auto& rows : *stated) list += (list.empty() ? "" : ",") + std::to_string(rows.get<uint64_t>());
+    for (uint32_t i = 0; i < count; ++i) list += (i ? "," : "") + std::to_string(rows[i]);
     return list;
 }
 

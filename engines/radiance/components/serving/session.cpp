@@ -4777,7 +4777,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                     helper_memory::store(in.options.helper_memory,
                                          helper_memory::key(round_values.at("layout").at("name").get<std::string>(), i,
                                                             processes.at(i).at("arch").get<std::string>(),
-                                                            helper_memory::lane_list(round_values)),
+                                                            helper_lane_list(round_values)),
                                          *room);
         };
         try {
