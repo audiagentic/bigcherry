@@ -61,9 +61,10 @@ int main() {
     assert(select({true, UINT64_MAX-1, 2}, off, UINT64_MAX, 1, UINT64_MAX)==Tier::ram);
     assert(select({true, 0, 10}, {true, 8, 0}, 30, 20, 0)==Tier::none);
 
-    assert(select(off,{true,15,0},20,20,8)==Tier::none);
-    assert(select(off,{true,7,8},20,20,8)==Tier::none);
-    assert(select(off,{true,UINT64_MAX,0},20,20,UINT64_MAX)==Tier::none);
+    assert(select(off,{true,8,0},20,20,8)==Tier::disk);     // fits once
+    assert(select(off,{true,7,0},20,20,8)==Tier::none);
+    assert(select(off,{true,7,1},20,20,8)==Tier::disk);     // the loaded file is gone before the next save
+    assert(select(off,{true,UINT64_MAX,0},20,20,UINT64_MAX)==Tier::disk);
     assert(select(off,{true,UINT64_MAX,UINT64_MAX},20,20,UINT64_MAX)==Tier::disk);
     umask(0077);
     char path[] = "./test.XXXXXX";

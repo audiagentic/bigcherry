@@ -2296,8 +2296,20 @@ class Owner {
             }
             keep_file_ = keep::place(s_.keep_cache_file, s_.keep_cache_disk_file, free,
                                      bytes ? static_cast<uint64_t>(*demand) : 0, bytes);
-            if (keep_file_.empty())
-                std::cerr << "bc-serve: cache disabled or insufficient room for a safe save\n";
+            if (keep_file_.empty()) {
+                const auto room = [](const fs::path& file) -> std::string {
+                    std::error_code failed;
+                    if (file.empty()) return "off";
+                    const auto space = fs::space(file.parent_path(), failed);
+                    return failed ? "unknown" : std::to_string(space.available >> 20) + " MiB";
+                };
+                std::cerr << "bc-serve: conversations of this run are not kept: "
+                          << (!host.kv_mib ? std::string("the RAM cache is off")
+                                           : "a save can take " + std::to_string(bytes >> 20) + " MiB; RAM folder free " +
+                                                 room(s_.keep_cache_file) + ", disk folder free " +
+                                                 room(s_.keep_cache_disk_file))
+                          << "\n";
+            }
             return;
         }
         const auto size = fs::file_size(s_.keep_cache_file, error);

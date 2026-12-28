@@ -20,9 +20,9 @@ Tier select(Space ram, Space disk, uint64_t available, uint64_t demand, uint64_t
     const uint64_t spare = available - demand;
     if (ram.enabled && refuse_save(save, ram.own, available, demand, ram.free).empty() &&
         disk.own <= std::min(spare, ram.free)) return Tier::ram;
-    // Leave one file's worth of room after the move and again after the next save.
-    if (disk.enabled && ram.own <= disk.free / 2 && disk.free >= save &&
-        Space{true, disk.free - save, disk.own}.fits(save)) return Tier::disk;
+    // The next save must fit once (a loaded file is gone by then). A file moved out of RAM keeps one file's worth free.
+    // `save` is the cache's capacity, far above what a file usually holds.
+    if (disk.enabled && ram.own <= disk.free / 2 && disk.fits(save)) return Tier::disk;
     return Tier::none;
 }
 
