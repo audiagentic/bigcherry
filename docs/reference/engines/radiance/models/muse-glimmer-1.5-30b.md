@@ -30,6 +30,10 @@ an INT8 cache ([GLM15](../../../../planning/completed/run-glimmer-tp3/GLM15.md))
 A cold prompt of 33,000 tokens took 12.7 to 13.6 s to the first token. Three cards are slower than two from four clients
 on and hold half as much cache again.
 
+After 2130.7.0 (not in a release yet) the R9700's sliding-window layers decode and verify on the matrix cores: on one
+stream a 300-token counting reply went from 338 to 346 tok/s, and eight at once from 413 to 423 tok/s in aggregate
+([measurements](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md)).
+
 ## Configurations
 
 | Config | Cards | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
