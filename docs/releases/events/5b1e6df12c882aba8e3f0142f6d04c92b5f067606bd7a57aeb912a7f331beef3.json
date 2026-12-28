@@ -1,0 +1,16 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261228_044804_an-outage-of-the-source-host-n_1191",
+  "files": [
+    ".github/workflows/radiance-fork-preview.yml",
+    "tools/tests/release/test_fork_preview_source.py",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The fork preview job warns and passes when the source host is unreachable (5xx, 429, DNS, connection, stall); other clone failures still fail it.",
+  "timestamp-utc": "2026-12-28T04:48:04.906082Z",
+  "user-summary-candidate": "An outage of the source host no longer blocks unrelated pull requests."
+}
