@@ -765,6 +765,7 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr,
                     "r3_moe_worker: epoch participant %u exiting phase=%u transaction=%llu fault=%u\n",
                     helper_index,failed.state,(unsigned long long)failed.transaction_id,code);
+                /* The cause stays "engine" (RUM31): either side may have failed the placement transaction. */
                 raise_fault(h); request_stop(); break;
             }
             if (forced && epoch_cycle.proposal_controller())

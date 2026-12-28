@@ -2787,22 +2787,35 @@ class Owner {
         return c.role + " (pid " + std::to_string(c.pid) + ", " + how + ", log " + c.log.string() + ")";
     }
 
-    // The helper the mailbox's helper_fault names (RUM31), -1 for none or when it cannot be read.
-    int faulted_helper() const {
+    // What the mailbox says about a stopped engine (RUM31): the helper helper_fault names (-1: none) and a refused
+    // request. Nothing when it cannot be read. The helpers live until the teardown, and so does the segment.
+    struct Mailbox {
+        int named = -1;
+        std::optional<Refused> refused;
+    };
+    Mailbox read_mailbox() const {
         namespace shm = r3::moe_shm;
-        if (handoff_shm_.empty()) return -1;
+        Mailbox said;
+        if (handoff_shm_.empty()) return said;
         const int fd = ::shm_open(handoff_shm_.c_str(), O_RDONLY | O_CLOEXEC, 0);
-        if (fd < 0) return -1;
+        if (fd < 0) return said;
         struct stat info{};
-        void* map = ::fstat(fd, &info) == 0 && info.st_size >= off_t(sizeof(shm::Header))
-                        ? ::mmap(nullptr, sizeof(shm::Header), PROT_READ, MAP_SHARED, fd, 0)
-                        : MAP_FAILED;
+        const size_t bytes = ::fstat(fd, &info) == 0 && info.st_size >= off_t(sizeof(shm::Header)) ? size_t(info.st_size) : 0;
+        void* map = bytes ? ::mmap(nullptr, bytes, PROT_READ, MAP_SHARED, fd, 0) : MAP_FAILED;
         ::close(fd);
-        if (map == MAP_FAILED) return -1;
-        const auto* h = static_cast<const shm::Header*>(map);
-        const uint32_t cause = h->magic == shm::kMagic ? __atomic_load_n(&h->helper_fault, __ATOMIC_ACQUIRE) : 0;
-        ::munmap(map, sizeof(shm::Header));
-        return cause >= shm::fault_by_helper(0) ? int(cause - shm::fault_by_helper(0)) : -1;
+        if (map == MAP_FAILED) return said;
+        auto* h = static_cast<shm::Header*>(map);
+        if (h->magic == shm::kMagic && h->version == shm::kVersion) {
+            const uint32_t cause = __atomic_load_n(&h->helper_fault, __ATOMIC_ACQUIRE);
+            if (cause >= shm::fault_by_helper(0)) said.named = int(cause - shm::fault_by_helper(0));
+            bool whole = h->slot_count && h->rank_count;
+            for (const auto& region : h->regions)
+                whole = whole && region.offset <= bytes && region.bytes <= bytes - region.offset;
+            if (shm::RefusedRequest refused{}; whole && shm::refused_request(map, &refused))
+                said.refused = Refused{refused.helper, refused.status};
+        }
+        ::munmap(map, bytes);
+        return said;
     }
 
     // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
@@ -2824,9 +2837,14 @@ class Owner {
         if (exits.empty()) return std::nullopt;
         for (const auto until = Clock::now() + 1s; exits.size() < children_.size() && Clock::now() < until; collect())
             std::this_thread::sleep_for(10ms);
-        const size_t at = exit_cause(exits, faulted_helper());
+        const Mailbox said = read_mailbox();
+        const Refused* refused = said.refused ? &*said.refused : nullptr;
+        const size_t at = exit_cause(exits, said.named);
+        const std::string cause = cause_text(exits, said.named, refused);
+        if (refused && blamed_helper(exits, said.named) == exits.size())
+            std::cerr << "bc-serve: " << cause << '\n';
         // An event without a state of its own: the session is still "running" until the teardown says otherwise.
-        record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", exit_text(exits[at])}});
+        record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", cause}});
         save();
         return lines[at];
     }

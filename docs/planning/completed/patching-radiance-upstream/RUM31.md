@@ -57,9 +57,14 @@ plain `bc-serve serve` sees a closed connection while the log names the helper.
 
 ### Named reason
 
-1. The shared header gets one word, `fault_helper` (helper index + 1, 0: none; taken from the reserved words). Only helper-caused sites write it, first writer wins, and always before `helper_fault`: the watcher (exit), the helper before it raises or sets a failed request status, and the engine's two waits that know which helper failed them (registration, layer map). The engine's own `fault()` does not write it, so an engine error keeps today's reason.
-2. The plugin ABI gets `bc_moe_remote_fault_reason(gen, buf, len)`: false when no helper caused the fault, else `remote MoE helper <i> (pid <p>) failed`.
-3. `fail_loop` (the line rad0002 already patches) asks for it first. With a reason it passes that text, held in an Engine member so it outlives the generation, and `RAD_E_DEVICE` to `sched_.shutdown`, and logs it.
+1. `helper_fault` itself records who raised it first: 0 none, 1 the engine, 2 + i helper i, set by compare-and-swap. Every
+   reader still tests zero or not zero, and the header keeps its layout.
+2. The plugin ABI has `bc_moe_remote_fault_reason(gen, buf, len)`: the failed helper, else a helper with a refused request
+   slot, else nothing.
+3. `fail_loop` asks `BcMoeRemoteAdmission::stop_reason`, which gives the scheduler that text and a device error.
+4. For a kill or refusal during a step the `bc-serve` owner picks the cause (a helper ended by a signal, the one
+   `helper_fault` names, one with a non-zero exit, a refused request slot, the engine), records it as `child_gone`, and
+   the front appends it to the client's error.
 
 Other requests are not spared: a helper's experts cannot be computed elsewhere at run time, so the engine stops as today, and every queued or running request fails with the same named reason. No failover.
 
@@ -71,27 +76,10 @@ Other requests are not spared: a helper's experts cannot be computed elsewhere a
 
 ```cpp
 // moe_remote_shm.h
-inline void blame_helper(Header* h, uint32_t helper) {
+inline void raise_fault(Header* h, uint32_t cause = kFaultEngine) {   // first cause wins
     uint32_t none = 0;
-    __atomic_compare_exchange_n(&h->fault_helper, &none, helper + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
-}
-// watcher: if (helper != UINT32_MAX) blame_helper(h_, helper); raise_fault(h_);
-// helper:  blame_helper(h, self); before raise_fault(h) or before publishing status != 0
-
-// moe_remote_hook.cpp
-bool fault_reason(const HookState& g, char* out, size_t n) {
-    const uint32_t who = g.hdr ? load(&g.hdr->fault_helper) : 0;
-    if (!who || who > g.hdr->helper_count) return false;
-    snprintf(out, n, "remote MoE helper %u (pid %d) failed", who - 1, load(&g.hdr->helper_pid[who - 1]));
-    return true;
-}
-
-// Engine::fail_loop, before sched_.shutdown
-char why[96];
-if (bc_remote_admission_.fault_reason(why, sizeof why)) {   // reads the header; safe after fault()
-    bc_fault_reason_ = why;                                  // std::string member
-    RAD_ERR("%s", why);
-    sched_.shutdown(bc_fault_reason_.c_str(), RAD_E_DEVICE);
+    __atomic_compare_exchange_n(&h->helper_fault, &none, cause, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    notify(h);
 }
 ```
 
