@@ -411,10 +411,27 @@ it owns 214 or 84 of 512 experts; the used share was not measured.
 Shipped chunks of 2,048 keep one pass and the same plan. From the shapes, not measured: about 0.7 GiB a card less at
 8,192 and 1.7 GiB at 16,384. Order: this first, then the spill only if a card is still short.
 
-**Built 28 December (rad0126 edit `moe-pass`), not yet run on a card.** Read in the composed source: each pass gathers
+**Built 28 December (rad0126 edit `moe-pass`).** Read in the composed source: each pass gathers
 its down rows into the chunk-sized latent at its own offset, the all-reduce is asked with the whole chunk, and the
 fused gather and norm runs at 64 tokens or fewer only, so more than one pass is safe. With more passes the route report
 samples the last pass alone, so a long prompt counts less in the expert heat.
+
+**Card run, 28 December** (quiet host, one start each, shipped split 214,214,84, new build):
+
+| Chunk and pass | 8,192 / 2,048 rows | 2,048 / 2,048 rows |
+|---|---:|---:|
+| Activation arena a card | 1.71 GiB (uncapped: 2.53) | 1.14 GiB (unchanged) |
+| Cache tokens | 2,590,624 (uncapped: 1,048,656) | 2,674,912 (unchanged) |
+| Experts resident | all | all |
+| 32K prompt, tok/s | 3,522 to 3,587 | 3,625 to 3,690 |
+| 120K prompt, tok/s | 3,557 to 3,574 | 3,652 to 3,665 |
+| Decode, one client, tok/s | 272 to 278 | 279 to 285 |
+| Decode, eight clients, tok/s | 825 to 901 | 836 to 912 |
+
+Known answers correct in every request; no fault lines. The arena falls 0.82 GiB a card, a little more than estimated.
+An 8,192 chunk now keeps the cache but reads no faster than 2,048, so the layout stays at 2,048. At 2,048 the cap is a
+no-op (`pass_rows` returns the chunk), and the arena and cache match the earlier build. This start is no longer a case
+for the placement spill: nothing is short at 8,192.
 
 **Design, not built: size the expert planes by what a card owns.** Not worth building after the pass cap.
 
