@@ -1409,7 +1409,7 @@ class PinBumpProductionLintTests(unittest.TestCase):
                 completed_phases=["preflight", "declare", "pull", "drift", "audit"],
                 next_phase="patch-lint",
             )
-            problem = "source radiance (production): rad0004_moe_remote_diagnostics kind diagnostic not allowed"
+            problem = "source radiance (production): rad0000_example kind diagnostic not allowed"
             with (
                 patch.object(pin_bump, "acquire_maintenance_lock", return_value=nullcontext()),
                 patch.object(pin_bump, "_adopt_selection_change", return_value=False),
