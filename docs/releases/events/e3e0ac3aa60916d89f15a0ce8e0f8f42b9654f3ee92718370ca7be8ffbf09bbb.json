@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_174124_an-installed-release-can-now-s_6506",
+  "files": [
+    "engines/radiance/components/serving/release_install.cpp",
+    "engines/radiance/components/serving/release_install_test.cpp",
+    "docs/reference/build/RELEASES.md"
+  ],
+  "plan-item-ids": [
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-release verify and the bc-serve start check take the release root lock through a read-only descriptor when read-write is refused (EACCES, EROFS); install and rollback still require it writable; a missing or unreadable lock file still refuses.",
+  "timestamp-utc": "2026-12-28T17:41:24.573386Z",
+  "user-summary-candidate": "An installed release can now start from a read-only location or another user's install."
+}
