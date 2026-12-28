@@ -1,0 +1,17 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261228_041700_four-production-layouts-now-le_9170",
+  "files": [
+    "layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml",
+    "layouts/radiance/production/nemochonk-tp3-xtx.yaml",
+    "layouts/radiance/production/qwen27b-tp3-long-q8.yaml",
+    "layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml"
+  ],
+  "plan-item-ids": [
+    "KSR05"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Four production layouts drop server.kernels and set min-release 2130.7.0; the 2130.7.0 row tables choose the same kernels per card and op for the composed list. flashnext-4gpu keeps its list.",
+  "timestamp-utc": "2026-12-28T04:17:00.920670Z",
+  "user-summary-candidate": "Four production layouts now let bc-serve compose the kernel list (needs Radiance 2130.7.0); the kernels chosen are unchanged."
+}

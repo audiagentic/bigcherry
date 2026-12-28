@@ -3,7 +3,6 @@ server:
   host: 127.0.0.1
   port: 36080
   # The same kernel order as the IQ4R pair: libr4d-bc, the IQR overlay, stays first.
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
@@ -29,6 +28,7 @@ models:
     expert-split: "128,128"
 x-bigcherry:
   schema: 1
+  min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
   description: "Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. A helper card makes it slower; draft depth 4 does not plan"
   ranks:
     - {arch: "gfx1100", count: 2}
