@@ -6,6 +6,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from bigcherry.release.engine_fork_build import render
 
@@ -107,6 +108,32 @@ fi
         ):
             render(self.engine, self.parts)
 
+    def test_default_targets_and_narrowing(self):
+        self.assertEqual(self.invoke().returncode, 0)
+        self.assertIn("-DCARDS=gfx1201", (self.root / "args").read_text().splitlines())
+        self.engine["fork"] = {"targets": ["gfx1201", "gfx11-generic", "gfx10-3-generic"]}
+        self.assertEqual(self.invoke().returncode, 0)
+        self.assertIn(
+            "-DCARDS=gfx1201;gfx11-generic;gfx10-3-generic", (self.root / "args").read_text().splitlines()
+        )
+        self.engine["fork"] = {"targets": ["gfx1201'; true '"]}
+        with self.assertRaisesRegex(ValueError, "invalid GPU targets"):
+            render(self.engine, self.parts)
+
+    def test_engine_built_library_is_kept(self):
+        self.engine["fork"] = {"engine-builds": ["first"]}
+        built = self.out / "runroot/kernels/x.so"
+        cmake = self.sdk / "bin/cmake"
+        cmake.write_text(cmake.read_text().replace(
+            '*) mkdir -p "$2/bin"; ', '*) if [[ -n ${ENGINE_KERNEL:-} ]]; then mkdir -p "$2/runroot/kernels";'
+            ' echo engine > "$2/runroot/kernels/x.so"; fi; mkdir -p "$2/bin"; '))
+        with patch.dict(os.environ, {"ENGINE_KERNEL": "1"}):
+            self.assertEqual(self.invoke().returncode, 0)
+        self.assertEqual(built.read_text(), "engine\n")
+        # a rerun for cards the engine builds nothing for stages the component's, not the earlier run's file
+        self.assertEqual(self.invoke().returncode, 0)
+        self.assertEqual(built.read_text(), "")
+
     def test_missing_output_and_unknown_argument(self):
         self.assertEqual(self.invoke("--bogus").returncode, 2)
         self.parts["first"]["outputs"] = ["kernels/absent.so"]
@@ -126,9 +153,13 @@ fi
             self.assertIn(
                 f"-D{key}={platform['options'][key]}", script.replace(")", " ").split()
             )
-        self.assertIn("targets=" + ";".join(platform["targets"]), script.splitlines())
+        # the fork builds our release's targets and every other family
+        self.assertLessEqual(set(platform["targets"]), set(engine["fork"]["targets"]))
+        self.assertIn(f"targets='{';'.join(engine['fork']['targets'])}'", script.splitlines())
         subprocess.run(["bash", "-n"], input=script, text=True, check=True)
         production = [part for part in parts.values() if not part.get("experimental")]
+        for part in production:
+            self.assertLessEqual(set(part["targets"]), set(engine["fork"]["targets"]))
         # one configure for the engine, one for each component that has a tree of its own
         own_tree = [part for part in production if not part.get("build", {}).get("engine-targets")]
         self.assertEqual(script.count("cmake -S "), 1 + len(own_tree))
@@ -142,7 +173,6 @@ fi
 class ForkCheck(unittest.TestCase):
     def test_device_comparison_and_missing_artifacts(self):
         import json
-        from unittest.mock import patch
 
         from lab.radiance import fork_build_check as check
 
