@@ -43,7 +43,8 @@ void Scheduler::trace_open() {
             " window=" + (cfg_.overlap_size.empty() ? std::string("auto") : cfg_.overlap_size),
         std::string("state=") + (geo_.window_ckpt ? "window" : has_linear_state_ ? "linear" : "paged") + " " +
             kv("interval", geo_.checkpoint_interval) + " " + kv("quantum", geo_.quantum) +
-            " resume=" + (geo_.exact ? "exact" : "nearest") + " " + kv("snapshot_slots", cfg_.checkpoint_slots),
+            " resume=" + (geo_.exact ? "exact" : "nearest") + " " + kv("snapshot_slots", cfg_.checkpoint_slots) + " " +
+            kv("snapshot_bytes", kv_->checkpoint_bytes()),
     };
     std::string error;
     trace_ = bc::kv_trace::Recorder::open(o, &error);
