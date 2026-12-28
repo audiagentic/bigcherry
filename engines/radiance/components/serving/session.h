@@ -289,6 +289,9 @@ struct Session {
     // `serve --lab-experiment`: the owner checks the forced schedule at stop, and a stop before serving is a failure.
     bool lab_run = false;
     std::filesystem::path run_dir;
+    // RSC38: the file this config's RAM cache is kept in over a swap (`serve --keep-cache-dir`), in a folder shared by
+    // the models of one front; empty keeps nothing.
+    std::filesystem::path keep_cache_file;
     // Production owners publish the admitted manifest's native feature snapshot.
     // Fake-engine lifecycle tests explicitly opt in with a v2-shaped fixture.
     bool publish_feature_states = false;

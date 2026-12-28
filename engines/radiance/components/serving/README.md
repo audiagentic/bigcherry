@@ -503,8 +503,19 @@ bc-serve front --configs layouts/radiance/production --work-root WORK_DIR --mode
   --run-dir RUN_DIR --api-key-env FRONT_KEY --idle-stop 30m
 ```
 
-A swap stops the engine, so the conversations in its cache are lost: the next
-request of a conversation reads its whole prompt again.
+A swap stops the engine. Its RAM cache of conversations is kept over the stop
+(`--keep-cache ram`, the default) and loaded at the model's next start, so a
+returning conversation need not read its whole prompt again. The front passes
+each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
+The files are host memory: the oldest ones, and last the starting model's own,
+are dropped when a start needs the room, each with a log line. The cache in card
+memory is not kept. Nothing is kept for a model without a RAM cache, for a
+config with resumable checkpoints (`nemochonk-tp3-xtx`: the save could outlast
+the stop grace), or when the folder or host cannot hold the file beside the
+start. A file that does not match the engine is removed. `--keep-cache off`
+drops conversations at a swap and removes what was kept. The files stay when the
+front exits: delete the folder to free the memory. `bc-serve serve` alone does
+the same with `--keep-cache-dir DIR`; without it nothing changes.
 
 Without a key the front accepts only a loopback bind. Use a TLS terminator
 for network access. The child must bind 127.0.0.1 on a different port.

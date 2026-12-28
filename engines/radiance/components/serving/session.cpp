@@ -1,6 +1,7 @@
 #include "session.h"
 #include "effective.h"
 #include "effective_features.h"
+#include "keep_cache.h"
 #include "learned_placement.h"
 #include "power_transaction.h"
 
@@ -1571,6 +1572,12 @@ class Owner {
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
                 if (event("running")) remember_start();
+                // The engine takes the file when it loads it. One still here did not match and must not come back.
+                if (!keep_file_.empty()) {
+                    std::error_code error;
+                    if (fs::remove(keep_file_, error))
+                        std::cerr << "bc-serve: the kept cache did not match this engine and was removed\n";
+                }
                 start_calibration_watch();
                 while (service(timing_.poll)) {
                     poll_calibration_watch();
@@ -1795,6 +1802,10 @@ class Owner {
     // The quality engine verifies the parent's retained sealed admission after exec.
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
+    std::vector<keep::Kept> kept_;                      // RSC38: the folder's files, oldest first, this config's last
+    bool kept_read_ = false, keeping_ = false;
+    fs::path keep_file_;                                // what this serving start hands the engine; empty = nothing
+    std::shared_ptr<PinnedManifest> kept_admission_;    // held until the engine child is gone
     Json record_;
     Json effective_;
     fs::path history_path_;
@@ -2211,6 +2222,53 @@ class Owner {
         stop_clients_.clear();
     }
 
+    // RSC38. The kept files of the folder, read once; a folder that cannot be trusted turns keeping off for this run.
+    std::vector<keep::Kept>& kept_files() {
+        if (!kept_read_ && !s_.keep_cache_file.empty()) {
+            try {
+                kept_ = keep::open_folder(s_.keep_cache_file.parent_path(), s_.keep_cache_file);
+                keeping_ = true;
+            } catch (const std::exception& error) {
+                std::cerr << "bc-serve: conversations are not kept: " << error.what() << "\n";
+            }
+            kept_read_ = true;
+        }
+        return kept_;
+    }
+    // The only way a kept file leaves for lack of memory (the disk option turns it into a move).
+    void drop_kept(const keep::Kept& file) {
+        std::error_code error;
+        if (!fs::remove(file.path, error) || error)
+            throw PlanFailed("cannot drop the kept cache " + file.path.string() + ": " + error.message());
+        std::cerr << "bc-serve: kept cache " << file.path.filename().string() << " (" << file.bytes
+                  << " bytes) dropped: this start needs the memory\n";
+    }
+    // Before the serving engine: hand it this config's file only when the next stop can write it and this start can
+    // hold it beside itself; otherwise remove it, so that no older conversation comes back later.
+    void choose_keep_file(const v2::HostResources& host, uint64_t slot_bytes, uint64_t free, std::optional<int64_t> demand) {
+        keep_file_.clear();
+        if (!keeping_) return;
+        std::error_code error;
+        const auto size = fs::file_size(s_.keep_cache_file, error);
+        const uint64_t own = error ? 0 : size;
+        std::string why;
+        if (!host.kv_mib) why = "the RAM cache is off";
+        else if (!demand) why = "what this start needs is not known";
+        else {
+            const uint64_t bytes = static_cast<uint64_t>(host.kv_mib) * (1024 * 1024) +
+                                   slot_bytes * static_cast<uint64_t>(host.checkpoint_slots.value_or(0));
+            const auto folder = fs::space(s_.keep_cache_file.parent_path(), error);
+            why = error ? "the folder's free space is not known"
+                        : keep::refuse_save(bytes, own, free, static_cast<uint64_t>(*demand), folder.available);
+        }
+        if (why.empty()) {
+            keep_file_ = s_.keep_cache_file;
+            return;
+        }
+        fs::remove(s_.keep_cache_file, error);
+        std::cerr << "bc-serve: conversations of this run are not kept: " << why << "\n";
+    }
+
     void recheck_native_host_room(uint64_t helper_resident_mib) {
         if (!plan_.native_launch || !plan_.pinned_manifest)
             throw PlanFailed("native serving pre-exec requires admitted launch inputs and a sealed manifest");
@@ -2224,16 +2282,30 @@ class Owner {
             throw PlanFailed("native serving pre-exec requires a measured native plan");
         plan_.native_launch->root.require_matches(native->identity.resolution_root);
         const auto& sys_root = plan_.native_launch->sys_root;
-        const auto live = measure_session_live_room(admitted, detect(sys_root), sys_root);
-        if (!live)
-            throw PlanFailed(v2::render_human("native serving pre-exec room", live.error()));
-        auto inputs = *spec.plan.resource_inputs;
-        inputs.mem_available_bytes = live.value().mem_available_bytes;
-        inputs.cgroup_headroom_bytes = live.value().cgroup_headroom_bytes;
-        inputs.pin_available_bytes = live.value().pin_available_bytes;
-        if (const auto refusal = v2::require_measured_host_room(
-                spec.resources.host, spec.processes.engine.scheduler.tp,
-                spec.plan.engine_memory->expected.checkpoints.slot_bytes, inputs, helper_resident_mib)) {
+        const auto tp = spec.processes.engine.scheduler.tp;
+        const auto slot_bytes = spec.plan.engine_memory->expected.checkpoints.slot_bytes;
+        for (;;) {
+            const auto live = measure_session_live_room(admitted, detect(sys_root), sys_root);
+            if (!live)
+                throw PlanFailed(v2::render_human("native serving pre-exec room", live.error()));
+            auto inputs = *spec.plan.resource_inputs;
+            inputs.mem_available_bytes = live.value().mem_available_bytes;
+            inputs.cgroup_headroom_bytes = live.value().cgroup_headroom_bytes;
+            inputs.pin_available_bytes = live.value().pin_available_bytes;
+            const auto refusal = v2::require_measured_host_room(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib);
+            if (!refusal) {
+                kept_files();
+                choose_keep_file(spec.resources.host, slot_bytes,
+                                 static_cast<uint64_t>(std::min(inputs.mem_available_bytes, inputs.cgroup_headroom_bytes)),
+                                 v2::measured_host_demand(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib));
+                return;
+            }
+            // RSC38: kept conversations give way before a start is refused, oldest first and this config's own last.
+            if (refusal->code == v2::ConfigErrorCode::admission_refused && !kept_files().empty()) {
+                drop_kept(kept_.front());
+                kept_.erase(kept_.begin());
+                continue;
+            }
             const std::string why = v2::render_human("native serving pre-exec room", *refusal);
             if (refusal->code == v2::ConfigErrorCode::admission_refused) room_refusal_ = why;   // not bad facts
             throw PlanFailed(why);
@@ -2466,6 +2538,14 @@ class Owner {
         native_launch->root.require_matches(native->identity.resolution_root);
         note_engine_cards(manifest.value().spec.processes.engine.device.gpus);
         EngineInputs inputs{plan_.config, plan_.admission};
+        if (!quality && !keep_file_.empty()) {
+            auto admission = engine_admission_from_manifest(manifest.value(), false);
+            if (!admission) throw PlanFailed(v2::render_human("native engine admission", admission.error()));
+            admission.value().prefix_cache_save = keep_file_.string();
+            kept_admission_ = std::make_shared<PinnedManifest>(engine_admission_to_json(admission.value()).dump());
+            inputs.admission = kept_admission_;
+            argv = engine_argv(argv.front(), inputs);
+        }
         if (quality) {
             // A KL run: the same engine and YAML, its own admission naming the run's files.
             EngineAdmission::Quality run;
