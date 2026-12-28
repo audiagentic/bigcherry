@@ -321,6 +321,17 @@ Today `kv-cache-priority experts-first` and rad0126's `NCK06_RESIDENT` rule are 
 cannot hold its stated share of experts, the cache falls to one full session on every card. Measured at 8,192-token
 chunks: each XTX is 312 MiB short and the R9700 is left with 8.3 GiB free.
 
+**Owner direction (28 December).** "That falling short fallback seems like a poor choice ... even falling back to a
+whole session could be problematic." The design must:
+
+1. **Degrade gradually:** move or spill only what does not fit, and give the rest to the cache.
+2. **Assume no full-session floor:** say what happens when even one session does not fit.
+3. **Log which condition applied and why**, including every case where a rule does not run.
+4. **Derive from capability,** not from a model name or a rank count; prefer the general planner.
+
+rad0126's `NCK06_RESIDENT` meets none of these: it runs only for `mistrallarge5` on exactly three ranks, its early
+returns are silent, and it forces the cache target up to one session (`max(target, T)`).
+
 The ownership split is used when the model graph is declared (`RadBuildCtx::expert_split`), before the arena is
 known. So the planner plans with the stated split, derives a fitting one, and plans once more:
 
@@ -328,30 +339,38 @@ known. So the planner plans with the stated split, derives a fitting one, and pl
 plan(split = stated)
 u_i    = expert bytes per owned expert (one expert in every routed layer), rank i
 fit_i  = floor_even((room_i - statics_i - kv_min_i - reserves_i) / u_i)   # kv_min_i: the rank's per-sequence state
-if every split_i <= fit_i:  done                                        # today's plan, byte for byte
-if sum(fit_i) < n_expert:   done                                        # cannot fit anywhere: today's behaviour
+if every split_i <= fit_i:  done                                          # today's plan, byte for byte
 new_i  = min(split_i, fit_i)
 give the remainder, two at a time, to the rank with the most spare (fit_i - new_i), ties by rank index
+if a remainder is left (no rank has spare): it stays with its owner as non-resident experts, and only those move
 plan(split = new)
-accept only if every rank is then resident and the cache holds more tokens than before; else keep the first plan
-log: "expert split 214,214,84 -> 208,208,96: ranks 0 and 1 short 312 MiB beside their arena"
+cache  = every rank's room left after its resident experts                # not all or nothing, no session floor
 ```
 
+- **A session that does not fit.** With no stated context length, use the tokens that fit and warn with requested and
+  given. With a stated `max-model-len` that cannot be held, refuse and name the shortfall by card, in MiB and tokens.
+  Refuse the same way when not even one prompt chunk fits.
 - A change of ownership, not a second copy: each expert still has one owner, so the all-reduce sums do not change.
   Which card computes an expert changes, and gfx1201 and gfx1100 round differently: compare top log
-  probabilities, not bytes.
-- The split in use goes into the stored plan and the start log, so a replay loads the same experts.
-- Manifest field `expert-split-fit: fixed | spill`, default `fixed`. With `fixed`, a fall-back gives one warning
-  that names the short card, the cache tokens lost and the split that would fit. `spill` moves only when asked.
+  probabilities, not bytes. The split in use goes into the stored plan and the start log, so a replay loads it.
+- Manifest field `expert-split-fit: spill | fixed`, default `spill`. `fixed` keeps the stated ownership and leaves
+  the short card's surplus experts non-resident; it does not shrink the cache to one session.
+- **Log, one line per start:** the rule that applied (fits as stated, moved, spilled, short context, refused) or the
+  condition that kept it out (unified memory, no routed experts, stated cache or pool sizes, fleet claim, weights on
+  disk, copyless residents, KV streams), with the numbers. Example: "expert split 214,214,84 -> 208,208,96: ranks 0
+  and 1 short 312 MiB beside their arena".
+- **Where:** beside `vram_experts_first` in `mem/vram_budget.h`, for any routed model with experts owned by rank
+  and any rank count; rad0126's resident block is removed once this covers it.
 
-Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code. If that is not better than
-the shipped layout, build only the warning. If the spill is built: beside `vram_experts_first`, not in rad0126;
-reuse `vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots;
-run the kernel refusal check on the new split; order the cards by the stated split; leave out helper cards, stated
-cache or pool sizes and fleet claims; check whether a tuning key holds the local expert count; key the stored plan on
-the stated split and mode and keep the split in use.
-- Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
-  sum kept), and a recording-builder test that the second plan is made once.
+Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code (done, below). Reuse
+`vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots; run the
+kernel refusal check on the new split; order the cards by the stated split; leave out helper cards; check whether a
+tuning key holds the local expert count; key the stored plan on the stated split and mode. The review proposed
+`fixed` as the default with a warning only; the owner direction above replaces that.
+
+Card-free tests: the split function (fits: unchanged; one card short: moved; no spare anywhere: only the surplus
+non-resident; less than a session: tokens reported; stated length not held: refused; even counts; sum kept; two, three
+and four ranks), one log line for each condition, and a recording-builder test that the second plan is made once.
 
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
