@@ -2,10 +2,10 @@
 
 BigCherry's patches and components are the source of BC Radiance. The fork is a **generated publication** of each
 release: upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build.
-Nobody edits it, and once the publisher runs, nobody publishes it by hand.
+Nobody edits it, and nobody publishes it by hand.
 
-**Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation and
-one-pass Git reconciliation and a standalone build. Asset transfer and the service are separate steps.
+**Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation,
+one-pass Git reconciliation, a standalone build and the CI job that publishes to GitHub. Asset transfer is off.
 The [pin bump](PIN_BUMP.md) still uses upstream Radiance.
 
 ## Standalone build
@@ -13,20 +13,29 @@ The [pin bump](PIN_BUMP.md) still uses upstream Radiance.
 From a new generated fork checkout, run `bigcherry/build.sh --rocm "$ROCM_PATH" --out ../build`.
 Use the release build image for the matching compiler, SDK and FFmpeg headers. Set
 `CC=gcc-14`, `CXX=g++-14` and optionally `CMAKE_BUILD_PARALLEL_LEVEL`. Use a fresh
-output directory per release. The default upstream target is gfx1201. The
-`--targets` option overrides it. Each component retains its declared devices.
+output directory per release.
+
+The default GPU targets are `[fork] targets` in `engines/radiance/engine.toml`: gfx1201 and gfx12-generic (RDNA4),
+gfx11-generic and gfx1100 (RDNA3), gfx1150, gfx1151 and gfx1152 (RDNA3.5), gfx10-3-generic and gfx1030 (RDNA2), and
+gfx906 and gfx908. `--targets` takes a shorter semicolon list and compiles much faster. Each BigCherry component builds
+for the cards in its own `component.toml`, whatever the list says. `libr3d` and `libr2d` are upstream libraries that a
+component builds for one card; when the engine build made the library for more cards, that file is kept (`[fork]
+engine-builds`). Name gfx1100 or gfx1030 in a narrowed list if the list names another card of the same family.
+
+BigCherry's release bundle holds less: its engine is built for gfx1201 only, with the components' gfx1100 and gfx1030
+libraries. It lacks gfx12-generic, gfx11-generic, gfx115x, gfx10-3-generic, gfx906 and gfx908, and BigCherry tests
+none of those.
 
 The engine lives in `../build/bin`. Set `RADIANCE_HOME` to the absolute path of
 `../build/radiance_home`, which includes the worker, libraries and serving tools.
 Supply local layouts and heat files. Run integration tests in BigCherry.
 
-The **Radiance fork build** workflow checks that the published source still builds. It is a manual check
-of about 100 minutes and not part of a release. Dispatch it with the `bc-radiance-X.Y.Z` tag when
-`bigcherry/build.sh`, the generator or the upstream tag has changed. It requires a publication with a bundle checksum.
-The compiler sees only the fork and a fresh output directory. The comparison
-step checks programs and libraries against the release archive and compares
-device code with `kernel_code_compare.py`. Successful checks are cached by the SHA-256 checksums
-of the bundle and generated build script. Earlier tags remain immutable.
+The **Radiance fork build** workflow checks that the source still builds. It is a manual check and not part of a
+release. It builds the default targets in one job per GPU family, so each fits a hosted runner. Dispatch it with a
+`bc-radiance-X.Y.Z` tag to check a published release: the gfx1201 job also compares programs and libraries with the
+release archive and device code with `kernel_code_compare.py`, and caches success by the SHA-256 checksums of the
+bundle and build script. Dispatch it with an empty tag to build the tree that the dispatched commit would publish, before
+any release. Run it when `bigcherry/build.sh`, the generator or the upstream tag has changed.
 
 ## Source reconciliation
 
@@ -69,6 +78,13 @@ The fork holds `bigcherry/docs/BIGCHERRY_FEATURES.md`, linked from `bigcherry/RE
 the release, with its relative links turned into links to BigCherry at that tag. A release without the page has none. It
 is scanned for private text like every file the generator writes.
 
+## The branch's front page
+
+A `bc/` branch's `README.md` is upstream's README with a BigCherry section above it: that the branch is not upstream,
+the BigCherry version, what is added, how to build, and links to `bigcherry/README.md` and the feature page. It is the
+one file outside `bigcherry/` that the publisher writes, and it checks that upstream's text below is unchanged. `main`
+and the upstream tags hold no commit of ours.
+
 ## Early warning
 
 Two checks say that publication would fail or has not happened. Neither holds a key of the fork or writes to it.
@@ -88,9 +104,9 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 |---|---|---|
 | upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0 | `upstream` (fetch only) |
 | `bigcherry-radiance` on GitHub | published copy, with the binaries of every release | `origin` |
-| `bigcherry-radiance` on Codeberg | published copy, so BigCherry appears in Radiance's fork list; links to the binaries | `codeberg` |
+| `bigcherry-radiance` on Codeberg | deferred (owner, 27 December): not written. Meant as a published copy that links to the binaries | `codeberg` |
 
-Both hosts hold the same commits.
+The publisher writes GitHub only.
 
 | Branch, tag or page | Content |
 |---|---|
@@ -105,17 +121,29 @@ Both hosts hold the same commits.
 
 ## How it is published
 
-A service in the development container, `radiance-fork`, runs a pass every 10 minutes. Each pass compares both hosts with
-BigCherry's releases and publishes what is missing, oldest first: code and tags to both, files to GitHub. A release is
-taken up when its runtime bundle is attached, or after 24 hours without one. A failed or missed pass needs no repeat by
-hand; the next one completes it.
+The workflow **Radiance fork publish** (`.github/workflows/radiance-fork-publish.yml`) runs the publisher from the
+default branch of BigCherry:
 
-The publisher never forces a push and never overwrites a commit or tag it did not expect. When something needs a
-decision, the issue "Radiance fork is behind" in BigCherry says what and why, and the team gets one message. A CI
-workflow without keys watches both public hosts as well, so a stopped service is noticed.
+| Started by | When |
+|---|---|
+| the end of **Radiance release bundle** | a new release has its bundle |
+| a daily schedule | catches a release without a bundle (published as code after 24 hours) and a failed pass |
+| hand (`workflow_dispatch`) | `dry-run`, on by default, reports what a pass would push and pushes nothing |
 
-The service can be stopped and started in the dashboard. `bigcherry --engine radiance engine-fork status` prints what each
-host holds.
+Each pass compares the public fork with BigCherry's releases and publishes what is missing, oldest first. It publishes
+code and tags only: `BC_FORK_FILES` is not set and no Codeberg host is configured. A failed pass needs no repeat by
+hand; the next one completes it. The publisher never forces a push and never overwrites a commit or tag it did not
+expect. **Radiance fork watch** reports when the fork is behind.
+
+The push key is a deploy key with write access to `audiagentic/bigcherry-radiance`, stored as the Actions secret
+`RADIANCE_FORK_SSH_KEY`. Only the publish job reads it, no pull request can start that job, and the key is written to a
+temporary file only for a pass that pushes. The job also needs the secret `FORBIDDEN_TERMS`.
+
+### Default branch: by hand, once per upstream version
+
+The deploy key cannot change repository settings. After the first release on a new upstream version has published
+`bc/<new tag>`, the owner sets it as the default branch of the GitHub fork (Settings → General → Default branch, or
+`gh repo edit audiagentic/bigcherry-radiance --default-branch bc/<new tag>`).
 
 ## Binaries
 
@@ -135,41 +163,14 @@ exist today.
 
 ## Setup by the owner
 
-GitHub is published first and needs only items 2 and 3, without the key. Codeberg starts when item 1 is done.
+GitHub needs the two Actions secrets above, which are set. In the fork: Actions off, and force-push and deletion blocked
+for `main`, `bc/*`, `v*` and `bc-radiance-*`; the fork only receives.
 
-Needed once:
-
-| # | What | Why |
-|---|---|---|
-| 1 | Put a Codeberg deploy key with write access into the host's secrets folder, beside the GitHub token, and mount it read-only as `/run/secrets/codeberg_deploy_key` (owner: the service's user, mode 0600). Prefer a new key; then remove the old one from Codeberg and from the container's home folder | today's key lies in the home folder. It survives a rebuild there, but every agent process can read it |
-| 2 | Recreate the development container with that mount and the service switched on | the container cannot do this itself |
-| 3 | On both hosts: Actions off, and force-push and deletion blocked for `main`, `bc/*`, `v*` and `bc-radiance-*` | the fork only receives; mistakes cannot rewrite it |
-
-Optional:
-
-| What | Gain |
-|---|---|
-| A Codeberg access token limited to this repository, with write access | release pages on Codeberg, with the files of the newest three releases |
-| A GitHub token limited to the fork, for this service only | the present token can write to more than the fork |
-
-Agents do not move, copy or create keys. Keys are never printed, or written to a remote address, a Git config or a log.
-SSH must verify Codeberg's host key; the fingerprint is published at `docs.codeberg.org/security/ssh-fingerprint/`. Never
-turn that check off. If a key is revoked, that host stops moving, the issue names it, and the other host is not affected.
+Codeberg is deferred (owner, 27 December): upstream moves its hosting soon. Publishing there needs a key, its pinned
+host key and release pages, which become a plan item of their own. Agents do not move, copy or create keys. Keys are
+never printed or written to a remote address, a Git config or a log.
 
 ## Changes
 
 A change to BC Radiance is a patch or component change in BigCherry. It reaches the fork with the next release. A new
 upstream release reaches BC Radiance through a BigCherry pin bump, never by a merge in the fork.
-
-## Until the publisher runs
-
-Only `main` and upstream tags, from a full clone with the remotes above:
-
-1. Check that the clone is clean, then `git fetch upstream --tags`.
-2. `git merge --ff-only <tag>` on `main`. If that fails, `main` holds a commit upstream does not have: stop and find out why.
-3. `git push origin main <tag>`, then `git push codeberg main <tag>`.
-4. Compare `git ls-remote origin` and `git ls-remote codeberg`: `main` and the tag must show the same ids.
-
-GitHub uses the existing GitHub CLI login. Codeberg uses SSH with the deploy key; where `ssh` does not read the user's own
-config, a `core.sshCommand` set in that clone only points to it. Never force-push, delete remote branches or tags, or commit
-to the fork.

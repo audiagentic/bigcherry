@@ -45,6 +45,11 @@ def oid(root, *args):
     return git(root, *args).decode().strip()
 
 
+def oid_of(repo, data):
+    """Store a blob and return its id."""
+    return git(repo, "hash-object", "-w", "--stdin", data=data).decode().strip()
+
+
 def commit(repo, tree, parents, date, message):
     env = os.environ.copy()
     for role in ("AUTHOR", "COMMITTER"):
@@ -232,7 +237,35 @@ def patch_file_lists(repo, upstream, patched):
     return "\n\n".join(sections)
 
 
-def product_tree(repo, root, release, patched, fork, generated):
+def front_page(tag, upstream_tag, release, built_for, has_features):
+    """The section put above upstream's README.md on a bc/ branch, so the branch's first page says what it is."""
+    features = (
+        f"[What each feature does and how to turn it on]({'bigcherry/docs/BIGCHERRY_FEATURES.md'}).\n"
+        if has_features
+        else ""
+    )
+    return f"""# BigCherry's build of Radiance
+
+**This branch is not upstream Radiance.** It is BC Radiance {tag.rsplit('-', 1)[1]}: Radiance {upstream_tag} with
+BigCherry's patches applied to the engine and BigCherry's own parts in [`bigcherry/`](bigcherry/README.md): kernel
+libraries, the `bc-serve` and `bc-release` tools, helper cards for MoE experts, and the KV cache and scheduling code.
+{features}
+Build from the root of this clone (needs the ROCm SDK; default GPU targets `{built_for}`, `--targets` narrows them):
+
+```sh
+bigcherry/build.sh --rocm "$ROCM_PATH" --out ../build
+```
+
+[Details of this branch](bigcherry/README.md) and the
+[BigCherry source of this release](https://github.com/audiagentic/bigcherry/tree/{release}).
+What follows is upstream's own README.
+
+---
+
+"""
+
+
+def product_tree(repo, root, release, patched, fork, generated, front=""):
     prefix = fork["prefix"]
     git(repo, "read-tree", patched)
     if git(repo, "ls-tree", patched, "--", prefix):
@@ -259,11 +292,7 @@ def product_tree(repo, root, release, patched, fork, generated):
     git(repo, "unpack-objects", "-q", data=pack)
     git(repo, "update-index", "-z", "--index-info", data=b"".join(rows))
     for name, text in generated.items():
-        blob = (
-            git(repo, "hash-object", "-w", "--stdin", data=text.encode())
-            .decode()
-            .strip()
-        )
+        blob = oid_of(repo, text.encode())
         git(
             repo,
             "update-index",
@@ -273,7 +302,13 @@ def product_tree(repo, root, release, patched, fork, generated):
             blob,
             f"{prefix}/{name}",
         )
+    if front:
+        upstream_page = git(repo, "show", f"{patched}:README.md")
+        blob = oid_of(repo, front.encode() + upstream_page)
+        git(repo, "update-index", "--cacheinfo", "100644", blob, "README.md")
     tree = oid(repo, "write-tree")
+    if front and git(repo, "show", f"{tree}:README.md") != front.encode() + upstream_page:
+        raise PublicationError("front page differs from what was generated")
     # Compare modes and blob IDs after filtering, including symlink targets.
     actual = {}
     for entry in git(repo, "ls-tree", "-rz", f"{tree}:{prefix}").split(b"\0")[:-1]:
@@ -284,7 +319,8 @@ def product_tree(repo, root, release, patched, fork, generated):
             continue
         if expected.get(name) != actual.get(name) or name.decode() in generated:
             raise PublicationError(f"own file mismatch: {name!r}")
-    git(repo, "diff", "--exit-code", patched, tree, "--", ".", f":(exclude){prefix}/")
+    outside = [".", f":(exclude){prefix}/", *([":(exclude)README.md"] if front else [])]
+    git(repo, "diff", "--exit-code", patched, tree, "--", *outside)
     check_diff(root, repo, patched, tree)
     return tree
 
@@ -442,9 +478,10 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
         if skipped:
             info["skipped"] = list(skipped)
         page = public_page(root, release, context.engine, tag)
+        built_for = engine_fork_build.targets(declaration)
         features = "[What each feature does and how to turn it on](docs/BIGCHERRY_FEATURES.md)\n\n" if page else ""
         generated = {
-            "README.md": f"""# {title}
+            "README.md": f"""# BigCherry's build of Radiance: {title}
 
 BigCherry generates this branch from Radiance {upstream_tag} and the
 [BigCherry release source](https://github.com/audiagentic/bigcherry/tree/{release}).
@@ -461,9 +498,12 @@ export RADIANCE_HOME="$(realpath ../build/radiance_home)"
 ```
 
 The engine is in ../build/bin and bc-serve is in $RADIANCE_HOME/bin.
-Use CMAKE_BUILD_PARALLEL_LEVEL to limit parallel compilation. The optional
---targets argument sets the upstream GPU targets. Each component builds
-for the devices specified in its own declaration.
+Use CMAKE_BUILD_PARALLEL_LEVEL to limit parallel compilation. The build covers
+these GPU targets: `{built_for}`. `--targets` takes a shorter semicolon
+list and compiles much faster. Each BigCherry kernel library builds for the
+cards in its own declaration, whatever the list says. BigCherry's own release
+bundle and its tests cover gfx1201, gfx1100 and gfx1030; the other targets are
+upstream's kernels, compiled here and not tested by BigCherry.
 
 {features}[Source at this tag]({url})
 
@@ -481,7 +521,8 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
         }
         if page:
             generated["docs/BIGCHERRY_FEATURES.md"] = page
-        tree = product_tree(repo, root, release, patched, fork, generated)
+        front = front_page(tag, upstream_tag, release, built_for, bool(page))
+        tree = product_tree(repo, root, release, patched, fork, generated, front)
         head, annotated = release_objects(
             root,
             repo,

@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import yaml
+
 from bigcherry.release.engine_fork_build import render
 
 
@@ -168,6 +170,29 @@ fi
                 self.assertIn(output, script)
         self.assertNotIn(str(root), script)
         self.assertNotIn("configs/", script)
+
+
+class ForkBuildWorkflow(unittest.TestCase):
+    def test_matrix_legs_together_are_the_default_targets(self):
+        root = Path(__file__).resolve().parents[3]
+        engine = tomllib.loads((root / "engines/radiance/engine.toml").read_text())
+        workflow = yaml.safe_load((root / ".github/workflows/radiance-fork-build.yml").read_text())
+        legs = workflow["jobs"]["verify"]["strategy"]["matrix"]["targets"]
+        built = [name for leg in legs for name in leg.split(";")]
+        self.assertEqual(sorted(built), sorted(engine["fork"]["targets"]))
+        self.assertIn(";".join(tomllib.loads((root / "engines/radiance/recipes.toml").read_text())
+                               ["platform"]["linux-radiance"]["targets"]), legs)
+
+    def test_publish_workflow_keeps_the_key_from_pull_requests(self):
+        root = Path(__file__).resolve().parents[3]
+        text = (root / ".github/workflows/radiance-fork-publish.yml").read_text()
+        triggers = yaml.safe_load(text)[True]  # YAML reads "on" as true
+        self.assertEqual(sorted(triggers), ["schedule", "workflow_dispatch", "workflow_run"])
+        self.assertTrue(triggers["workflow_dispatch"]["inputs"]["dry-run"]["default"])
+        users = [path.name for path in (root / ".github/workflows").glob("*.yml")
+                 if "RADIANCE_FORK_SSH_KEY" in path.read_text()]
+        self.assertEqual(users, ["radiance-fork-publish.yml"])
+        self.assertNotIn("BC_FORK_FILES:", text)
 
 
 class ForkCheck(unittest.TestCase):
