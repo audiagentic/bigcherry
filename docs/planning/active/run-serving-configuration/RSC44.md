@@ -301,6 +301,22 @@ on_start: load the matching file before admitting requests
 
 Test a slow write, a save that never begins, insufficient room with and without overflow and loading the file again. Check one real swap and report save time separately from request latency. For the five production layouts use private copies, freeze the request sequence per layout, compare three untouched returns per distance including the gap between the methods' capacities and after host eviction. Record actual card and host capacity, overlap, snapshot slots, pinned room, fill and return waits separately, reuse, first-token time, five decode samples and final eight-client performance.
 
+### Five-layout qualification before changing the default
+
+Use overlap on every candidate, with resumable snapshots where needed. Keep copy-all selectable. The default changes only after all five pass. In private comparison copies cap context and the shared card pool at 524,288 tokens with host KV requested at 1.5 times that pool. Flash-Next retains its existing 12 GiB host tier. Record effective capacity, snapshot floor and slot count, with each result. The baseline uses the current method. Never change a production layout to run a comparison.
+
+Require host restores on real returns beyond VRAM, at least the baseline reuse, correct answers, zero blocking reclaims on fills and returns, no repeatable loss on decode, and a snapshot-backed return after switching models. Verify startup memory and compare five one-client decodes and an eight-client burst. A miss beyond total capacity is a control. An unmet check remains open.
+
+| Model | Baseline | Fixed overlap | RAM restore and swap | Decision |
+| --- | --- | --- | --- | --- |
+| Flash-Next | E1, 72 slots, 139 fill and 30 return waits | F2, 72 slots, zero waits, 36 correct, both reused 111,616 | D2 restored 191,340 with 158 slots before the fix. Combined check pending | Open |
+| 27B | Overlap | Pending | Pending | Open |
+| Qwen4 | Copy-all | Pending | Pending | Open |
+| NemoChonk | Copy-all with resumable | Pending | Pending | Open |
+| Glimmer | Copy-all | Pending | Pending | Open |
+
+E1 used build 8be2365a, F2 used 21730c5b. Prefill issued 104,377 and 199,916 entries respectively. Flush issued 17,004 and zero. The 49.786 seconds recorded inside reclaims in E1 include time that the cards spent working. F2 shared the host with builds and establishes counter changes only. Steps 2–4 are unnecessary on this 36-request path.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -338,3 +354,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T08:49:22.351985+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:49:52.704781+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:52:37.386588+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T09:16:27.158355+00:00 (updated-by): Updated: section:notes
