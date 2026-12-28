@@ -162,6 +162,25 @@ B2 then A2 finished 24/24 rounds each with the same settings and budgets. Across
 
 The eight-client gains repeated at 12.7% and 16.5%. At four clients both pairs improved, with some gains inside the seed range. Solo throughput moved by less than 0.2%. At eight clients the two stock runs matched on 12/16 greedy streams and the two short runs on 11/16, against 1/16 across settings in each pair. At four clients each within-setting comparison matched on 3/8. Both solo streams matched throughout. The eight-client differences across settings need an output distribution check before any rollout.
 
+### Flash-Next with the coupling provider · 29 December 2026
+
+Adding only `spechub` before `libref` in both private kernel lists resolved the refusal. Stock then load completed 24/24 rounds each on the same build, with 104 complete streams per start. The engine confirmed coupled MTP with four rounds available and completed traversal verification on device. The adaptive rule started at one draft and applied the load rule from five sequences with a minimum of two.
+
+**Exclude this pair from performance decisions.** Both requested 524,288 KV tokens and kept eight slots, 72 checkpoints and a 12,034 MiB host pool. The engine allocated 131,072 versus 131,075 four-token blocks (524,288 versus 524,300 tokens). Both reported 5,655 resident engine experts and helper counts of 9,723, 9,723 and 1,583. Matching counts alone cannot establish the same placement. These are raw sampled medians in stock / load order.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step |
+|---|---|---:|---:|---:|
+| 4 | Pattern | 180.6 / 199.9 | 49.67 / 48.65 | 5.39 / 6.28 |
+| 4 | Creative | 169.5 / 197.0 | 50.46 / 49.28 | 4.95 / 6.35 |
+| 1 | Pattern | 124.4 / 132.8 | 19.53 / 18.82 | 1.53 / 1.67 |
+| 1 | Creative | 112.1 / 136.9 | 19.44 / 18.85 | 1.26 / 1.71 |
+| 8 | Pattern | 265.2 / 297.8 | 65.86 / 68.26 | 10.44 / 13.55 |
+| 8 | Creative | 247.5 / 288.9 | 64.71 / 69.52 | 9.36 / 13.52 |
+
+The final engine log counted 2,381 drafting steps, 3.150 rounds/step and 3.023 drafts/row. Depths two, three and four accounted for 32.4%, 32.9% and 34.7% of rows. Zero lawless rows. The host waited 4,488 times, averaging 23.93 ms, with two waits ending blocked. Online calibration counted 703 four-sequence and 647 eight-sequence steps. Over all eight rounds at each load, proposals divided by first positions reached gave 2.66, 2.66 and 3.28 at one, four and eight clients, versus 3.00 throughout on stock. These are per-row counts. The logs did not split serial rounds/step by concurrency, so a fixed cut to three at eight is unproven.
+
+Greedy hashes matched 2/2 solo, 0/8 at four and 0/16 at eight. Coupling changes seeded draws. Keep stock. A further comparison needs matched physical cache capacity and placement, per-step depth tracing, repeated controls and an output distribution test.
+
 ## Code Samples & Guidance
 
 ```
@@ -253,3 +272,4 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T16:51:57.259174+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-28T17:04:39.122531+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T17:11:22.876067+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:24:54.086790+00:00 (updated-by): Updated: section:detailed_solution
