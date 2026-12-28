@@ -29,8 +29,16 @@ Startup timing: each helper logs one `r3_moe_worker: bootstrap_stage_timing {jso
 ## A failed helper (RUM31)
 
 `Header::helper_fault` records who raised it first: 1 the engine, 2 + i helper i; the engine's waits test only for zero.
-When a helper exits, stops on its own error or refuses a request, every queued or running request fails with
-`remote MoE helper <i> (pid <p>) failed` (or `refused a request (status <s>)`) as its reason and the engine stops.
+When the engine reaches its own failure path (a helper lost while idle, at registration or between steps, or a refused
+request), every queued or running request fails with `remote MoE helper <i> (pid <p>) failed` (or `refused a request
+(status <s>)`) and the engine stops.
+
+A helper lost during a step is different: the engine's GPU wait traps, the queue stops and the process exits at once, so
+no request can be answered from inside. `bc-serve` then names the cause: the session record gets a `child_gone` event as
+soon as the exits are seen, and `bc-serve front` adds it to the client's error
+(`managed connection closed: helper 1 was killed (signal 9)`; no PID or log path). A client of a plain `bc-serve serve`
+sees a closed connection, and the owner log names the helper.
+
 There is no failover: a helper's experts cannot be computed elsewhere at run time.
 
 ## Expert read ahead at start (RSC63)

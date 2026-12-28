@@ -31,6 +31,8 @@
 #include "v2/s8_rules.h"
 #include "experts.h"
 #include "serving_codec.h"
+#include "serving_fault.h"
+#include "moe_remote_shm.h"
 #include "v2/strict_json.h"
 #include "start_rates.h"
 
@@ -1609,7 +1611,7 @@ class Owner {
                     if (s_.runtime_watch)
                         require_callback(s_.runtime_watch.invoke("session.runtime_watch"),
                                          "live heat/policy guard");
-                    if (const auto gone = exited_child()) {
+                    if (const auto gone = served_child_gone()) {
                         failures.push_back(*gone + " exited while serving");
                         code = 1;
                         throw Failed{};
@@ -2779,6 +2781,57 @@ class Owner {
         return {};
     }
 
+    static std::string child_line(const Child& c, int st) {
+        const std::string how = WIFEXITED(st)     ? "exit " + std::to_string(WEXITSTATUS(st))
+                                : WIFSIGNALED(st) ? "signal " + std::to_string(WTERMSIG(st))
+                                                  : "gone";
+        return c.role + " (pid " + std::to_string(c.pid) + ", " + how + ", log " + c.log.string() + ")";
+    }
+
+    // The helper the mailbox's helper_fault names (RUM31), -1 for none or when it cannot be read.
+    int faulted_helper() const {
+        namespace shm = r3::moe_shm;
+        if (handoff_shm_.empty()) return -1;
+        const int fd = ::shm_open(handoff_shm_.c_str(), O_RDONLY | O_CLOEXEC, 0);
+        if (fd < 0) return -1;
+        struct stat info{};
+        void* map = ::fstat(fd, &info) == 0 && info.st_size >= off_t(sizeof(shm::Header))
+                        ? ::mmap(nullptr, sizeof(shm::Header), PROT_READ, MAP_SHARED, fd, 0)
+                        : MAP_FAILED;
+        ::close(fd);
+        if (map == MAP_FAILED) return -1;
+        const auto* h = static_cast<const shm::Header*>(map);
+        const uint32_t cause = h->magic == shm::kMagic ? __atomic_load_n(&h->helper_fault, __ATOMIC_ACQUIRE) : 0;
+        ::munmap(map, sizeof(shm::Header));
+        return cause >= shm::fault_by_helper(0) ? int(cause - shm::fault_by_helper(0)) : -1;
+    }
+
+    // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
+    // front reads it from the record as soon as the engine's connection drops, so it is written before the teardown.
+    std::optional<std::string> served_child_gone() {
+        std::vector<ChildExit> exits;
+        std::vector<std::string> lines;
+        std::vector<pid_t> seen;
+        const auto collect = [&] {
+            for (const auto& c : children_) {
+                int st = 0;
+                if (std::find(seen.begin(), seen.end(), c.pid) != seen.end() || running(c.pid, &st)) continue;
+                seen.push_back(c.pid);
+                exits.push_back({c.role, st});
+                lines.push_back(child_line(c, st));
+            }
+        };
+        collect();
+        if (exits.empty()) return std::nullopt;
+        for (const auto until = Clock::now() + 1s; exits.size() < children_.size() && Clock::now() < until; collect())
+            std::this_thread::sleep_for(10ms);
+        const size_t at = exit_cause(exits, faulted_helper());
+        // An event without a state of its own: the session is still "running" until the teardown says otherwise.
+        record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", exit_text(exits[at])}});
+        save();
+        return lines[at];
+    }
+
     std::optional<std::string> exited_child() {
         for (const auto& c : children_) {
             int st = 0;
@@ -2787,10 +2840,7 @@ class Owner {
                     engine_refused_room_ = true;
                 if (c.role == "engine" && WIFEXITED(st) && WEXITSTATUS(st) == kEngineConfigRefusalExit)
                     engine_config_refused_ = true;
-                std::string how = WIFEXITED(st)     ? "exit " + std::to_string(WEXITSTATUS(st))
-                                  : WIFSIGNALED(st) ? "signal " + std::to_string(WTERMSIG(st))
-                                                    : "gone";
-                return c.role + " (pid " + std::to_string(c.pid) + ", " + how + ", log " + c.log.string() + ")";
+                return child_line(c, st);
             }
         }
         return std::nullopt;

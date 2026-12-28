@@ -45,7 +45,7 @@
 #include <vector>
 
 extern "C" uint64_t r3_moe_hook_for_owner(uint64_t, long long, int, int) { return 0; }
-extern "C" int r3_moe_mailbox_device(uint64_t, int, int, R3MoeMailboxDevice**) { return -1; }
+extern "C" int r3_moe_mailbox_device(uint64_t, int, int, const R3MoeMailboxLaunch*, R3MoeMailboxDevice**) { return -1; }
 
 namespace {
 

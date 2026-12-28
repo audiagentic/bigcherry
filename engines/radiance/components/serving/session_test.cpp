@@ -1099,6 +1099,33 @@ void engine_never_healthy() {
     assert(gone(c.engine_pid()));
 }
 
+std::string gone_cause(const Json& record) {
+    for (const auto& e : record.at("events"))
+        if (e.at("kind") == "child_gone") return e.at("cause").get<std::string>();
+    return {};
+}
+
+// RUM31: which child is blamed. The statuses are waitpid's: an exit code in the high byte, a signal in the low one.
+void serving_fault_cause() {
+    const auto exit_with = [](int code) { return code << 8; };
+    const auto of = [](const std::vector<ss::ChildExit>& exits, int named) {
+        return ss::exit_text(exits[ss::exit_cause(exits, named)]);
+    };
+    // A follower exits 0 first, helper 1 was killed, the engine ends by its queue fault.
+    assert(of({{"helper0", exit_with(0)}, {"helper1", SIGKILL}, {"engine", exit_with(70)}}, -1) ==
+           "helper 1 was killed (signal 9)");
+    // An engine fault first, the helpers follow: no helper is named.
+    assert(of({{"engine", exit_with(70)}, {"helper0", exit_with(0)}, {"helper1", exit_with(0)}}, -1) ==
+           "the engine exited (exit 70)");
+    assert(of({{"helper0", exit_with(0)}, {"engine", exit_with(70)}}, -1) == "the engine exited (exit 70)");
+    // The helper the mailbox names, when nothing was killed.
+    assert(of({{"helper0", exit_with(0)}, {"helper1", exit_with(0)}, {"engine", exit_with(70)}}, 1) ==
+           "helper 1 exited (exit 0)");
+    assert(of({{"helper0", exit_with(0)}, {"helper1", exit_with(2)}, {"engine", exit_with(70)}}, -1) ==
+           "helper 1 exited (exit 2)");
+    assert(of({{"engine", SIGSEGV}}, -1) == "the engine was killed (signal 11)");
+}
+
 void engine_dies_while_serving() {
     Case c("dies");
     c.behaviour["die_after_ms"] = 600;
@@ -1108,6 +1135,7 @@ void engine_dies_while_serving() {
     const Json r = c.record();
     assert(r.at("state") == "failed" && any_error_contains(r, "exited while serving") &&
            any_error_contains(r, "exit 7"));
+    assert(gone_cause(r) == "the engine exited (exit 7)");
 }
 
 void engine_ignores_sigint() {
@@ -1650,6 +1678,7 @@ void helpers_order_and_killed() {
     assert(exit_code(owner) == 1);
     const Json stopped = c.record();
     assert(stopped.at("state") == "failed" && any_error_contains(stopped, "helper0"));
+    assert(gone_cause(stopped) == "helper 0 was killed (signal 9)");
     for (const auto& p : stopped.at("processes"))
         assert(gone(p.at("pid")));
 }
@@ -3548,7 +3577,7 @@ int test_main(int argc, char** argv) {
          recorder_normal_stop_and_concurrent_validation, recorder_partial_and_missing_provider,
          recorder_early_exit_no_fake_totals, recorder_timeout_and_write_failure,
          recorder_owner_death_stays_incomplete,
-         native_config_inspector_invalid_report_refused, min_release_refused_before_the_inspector, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
+         native_config_inspector_invalid_report_refused, min_release_refused_before_the_inspector, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, serving_fault_cause, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
     };
     size_t first = 0, last = groups.size();
     if (!group.empty()) {

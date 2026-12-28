@@ -49,6 +49,13 @@ Design of 28 December 2026 (bigcherry-4), for review before code. It replaces th
 
 No runtime check. The parked design compares route records that the engine itself wrote with a second derivation by the engine; it says nothing about the helper's arithmetic, and no wrong or missing expert has ever been seen. Delete `tools/lab/radiance/route-completeness/` and mark `docs/design/f3-native-route-completeness.md` as dropped, with this reason. Not covered: an error in the publish kernel outside the shared predicate; a card exactly-once test would be the cheap answer if one is suspected.
 
+### Correction after the card run, 29 December
+
+"Every path ends in `Engine::fail_loop`" is wrong for a helper lost during a step: the trapped wait stops the queue and
+`aql.cpp` `on_queue_error` calls `fatal()` (exit 70). The named reason below covers idle and host-side failures. For a
+kill during a step the owner records the cause (`child_gone`) and the front appends it to the client's error; a client of
+plain `bc-serve serve` sees a closed connection while the log names the helper.
+
 ### Named reason
 
 1. The shared header gets one word, `fault_helper` (helper index + 1, 0: none; taken from the reserved words). Only helper-caused sites write it, first writer wins, and always before `helper_fault`: the watcher (exit), the helper before it raises or sets a failed request status, and the engine's two waits that know which helper failed them (registration, layer map). The engine's own `fault()` does not write it, so an engine error keeps today's reason.
