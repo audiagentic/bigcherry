@@ -305,6 +305,11 @@ every code word returned. A chunk is capped by the checkpoint interval, so both 
 The 32K figures leave out each start's first prompt. 8,192 reads 2 to 6 % faster and holds 39 % of the cache.
 The layout stays. tephra's faster prompt reading is not explained by its batch size on our engine.
 
+Why the cache shrinks: the activation arena grows from 1.14 to 2.53 and 4.79 GiB a card, so the XTX cards no longer
+hold all their experts. rad0126's resident rule gives the R9700 the large cache only when every card holds all of
+its experts; otherwise the common split applies, one full session, and the R9700 is left with 8.3 GiB free. An
+expert split that moves some experts to the R9700 may keep the cache at 8,192. Not tried.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
