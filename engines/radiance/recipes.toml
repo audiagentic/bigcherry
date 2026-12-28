@@ -64,6 +64,7 @@ patches = [
   "rad0144_rsc53_experts_first",
   "rad0146_rsc63_table_direct",
   "rad0142_draft_window_default",
+  "rad0149_eng22_rank_choices",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.

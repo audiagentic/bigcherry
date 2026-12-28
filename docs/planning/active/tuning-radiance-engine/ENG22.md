@@ -89,6 +89,35 @@ The short DFlash2 block and chained decoder family are shared. The faulting spec
 
 The 2130.6.0, 2130.7.0 and 2130.8.0 engine logs also confirm short blocks and chaining enabled, with no GPU memory fault reported in the checked 27B runs. These are successful load checks, not per-launch traces or proof that every workload is safe. No new 27B start or production layout edit.
 
+### Rank agreement before speculative advancement
+
+The R9700 guarded window attention on stock Glimmer observed 39 invalid page checks. The first was table index 25, value −1, for a 402-token span with 16 tokens per page. The shipped 27B short-block setting had zero hits in 51,072 guarded launches. The counter advanced on replay and was sampled twice after the final response. Absence of a page fault does not establish agreement.
+
+A private host probe compared live StepSlots on every rank after ADV_ACCEPT and ADV_BTAKE. On stock Glimmer rank 2 first disagreed with rank 0 on proposal 2 at equal context 241. Later, the same sequence accepted three drafts on rank 0 and two on rank 2, leaving contexts 322 and 321. Uncoupled token verification also diverged. The host uses rank 0 to commit and size the next table, while ADV_TRUNK uses the local context. A larger local context can therefore outgrow that table. Instrument the first such overrun to distinguish this explanation from any independent staging defect.
+
+The existing exchange precedes local token selection. The selected IDs do not exist yet at that exchange. Use the existing cross-device stream event and pinned copy primitives immediately before the advance consumers. Keep IDs as int32. No peer mapping, numerical reduction or model-specific condition.
+
+The stock sample diverged on three of 41 requests and did not recover before those requests ended. The uncoupled token check also diverged on 38 of 5,596 comparisons, with up to two sequences at once. In the greedy run the only disagreement spanned steps 108–117. Rank 2 was ahead at 387 versus 386 tokens. The first guard report followed this interval, with 417 tokens used and only 416 covered. The asynchronous report has no exact step stamp. This is consistent with a local context running ahead of the table even without random draws.
+
+| Upstream call | Input from rank zero | Consumer |
+|---|---|---|
+| 714, 718, 1203 | All sampled rows in tok_buf before any draft pass | ACCEPT then HIST |
+| 813 when rd > 0 | First proposal at each row's declared pitch | ROUND |
+| 902 | First proposal for each live drafting row | TAKE |
+| 1301 | Active width of each pitched proposal and optional tree parents | BTAKE |
+
+    if only one rank or no active rows: use the existing advance
+    on ACCEPT poll previous acceptance frames, each rank has its own completion
+    reserve the next frame in the acceptance or proposal ring
+    on wrap retire all readers before reusing any event or memory
+    rank zero copies int32 IDs and optional parents into pinned storage, records ready
+    other streams wait for ready and consume the same proposal rectangle
+    for ACCEPT also replace local picks so the history pass sees them
+    advance on each stream, snapshot accepted slots and record completion
+    on a completed acceptance frame fail on unequal context, count, head or token
+
+TRUNK, BLOCK and CTXTREE need no exchange. The diagnostic page guard remains private. Production kernels and layouts stay unchanged. Test empty advances, divergent picks and proposals, pitched tree parents and repeated wrap on the host. Require zero disagreements and zero invalid pages over 30 sampled rounds each on Glimmer and 27B. Check ten greedy Glimmer rounds and five adaptive NemoChonk rounds. Compare decode cost at one and eight clients. NemoChonk uses the mistrallarge5 plugin and its three serial passes exercise ROUND and TAKE across both architectures.
+
 ## Code Samples & Guidance
 
 ```
@@ -174,3 +203,6 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - RV9879
 - RV9880
 - RV9883
+- 2026-12-28T15:40:49.671641+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T15:51:17.230943+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T15:54:27.164196+00:00 (updated-by): Updated: section:detailed_solution
