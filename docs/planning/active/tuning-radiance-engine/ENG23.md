@@ -1,6 +1,6 @@
 ---
 id: ENG23
-order: 12
+order: 6
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-27T01:31:25.428734+00:00'
@@ -175,3 +175,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-28T05:58:32.896758+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.219626+00:00 (updated-by): Updated: order=12
 - 2026-12-28T19:43:17.052764+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T23:40:35.909151+00:00 (updated-by): Updated: order=6

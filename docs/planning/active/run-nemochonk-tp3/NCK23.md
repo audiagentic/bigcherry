@@ -1,13 +1,13 @@
 ---
 id: NCK23
-order: 2
+order: 11
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P0
+priority: P2
 work: L
 ---
 
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. Open, but nobody works on it now.
+**Queued, 29 December 2026.** The placement spill is done (#3998). What is left is decode speed, starting with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. The next NemoChonk start also shows the `expert split` line.
 
 Since 28 December 2026 this item also holds, at the end of the notes: scoring and selection in long prompts.
 
@@ -486,3 +486,4 @@ The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB)
 - 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:46.744534+00:00 (updated-by): Updated: order=2, priority='P0', section:notes
+- 2026-12-28T23:40:36.434495+00:00 (updated-by): Updated: order=11, priority='P2'

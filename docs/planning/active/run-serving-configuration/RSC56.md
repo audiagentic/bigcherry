@@ -1,6 +1,6 @@
 ---
 id: RSC56
-order: 13
+order: 10
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-24T11:33:50.499528+00:00'
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Active again.** Set aside on 27 December 2026 as speed work; the owner's order of 28 December ([#4001](https://github.com/audiagentic/bigcherry/pull/4001)) queues the open plans again, speed work after the rest (as relayed by the lead, 29 December).
+**Queued, 29 December 2026.** Two helper lanes are in production (#4024), `small-lanes: auto` is available (#4028) and the lane budget is fixed (#4030). Still open: two pieces of a prompt at once (P5), the expert order for the slowest helper (P2, P7; the RUM57 ranking already took most of it on flashnext-4gpu), the XTX kernels (P6) and the RAM cache return on this layout.
 
 Since 28 December 2026 this item also holds, at the end of the notes: clients sharing the helpers, prompt pieces and overlap, smaller results, where results are combined, spare engine memory, the precision planner and three-bit experts.
 
@@ -916,3 +916,4 @@ memory counts it. Unstated stays one lane, so no layout changes. A derived defau
 - 2026-12-28T05:58:31.907491+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.333231+00:00 (updated-by): Updated: order=13
 - 2026-12-28T18:21:15.696722+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+- 2026-12-28T23:40:36.309075+00:00 (updated-by): Updated: order=10
