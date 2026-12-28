@@ -744,7 +744,11 @@ int main(int argc, char** argv) {
     const auto progress = m.value("progress", std::string());
     if (!progress.empty()) {
         const auto path = m.at("kept_path").get<std::string>();
-        if (m.value("save_never", false)) {
+        if (m.value("save_failed", false)) {
+            // A final write can run out of space even after the budget check.
+            std::ofstream(path) << "prior";
+            std::ofstream(progress, std::ios::app) << "1\nfailed kept=0 held=8 bytes=0 budget=12 limit=folder\n";
+        } else if (m.value("save_never", false)) {
             std::ofstream(path) << "prior";
             std::ofstream(path + ".tmp") << "partial";
             std::this_thread::sleep_for(std::chrono::seconds(5));

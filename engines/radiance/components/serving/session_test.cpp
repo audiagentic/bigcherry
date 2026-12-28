@@ -672,10 +672,10 @@ void serve_command_keeps_the_cache() {
 
 // Both phases take longer than the one-second grace. Each batch or write makes progress.
 void kept_cache_shutdown() {
-    const auto run = [](const std::string& name, bool disk, bool stall) {
+    const auto run = [](const std::string& name, bool disk, bool stall, bool failed = false) {
         Case c(name);
         c.extra_decisions = {{"memory.host_kv_mib", 64}};
-        c.behaviour = {{"save_ms", 1500}, {"stop_ms", 1800}, {"save_never", stall}};
+        c.behaviour = {{"save_ms", 1500}, {"stop_ms", 1800}, {"save_never", stall}, {"save_failed", failed}};
         const fs::path file = c.run / "kept" / "mine.kv";
         if (disk) c.session.keep_cache_disk_file = file;
         else c.session.keep_cache_file = file;
@@ -687,15 +687,17 @@ void kept_cache_shutdown() {
         assert(exit_code(owner) == 0);
         const Json record = c.record();
         assert(!ss::saving_cache(record));
-        assert(reply->at("cache_save").get<std::string>().starts_with(stall ? "failed" : "saved"));
+        assert(reply->at("cache_save").get<std::string>().starts_with(stall || failed ? "failed" : "saved"));
+        if (failed) assert(reply->at("cache_save") == "failed kept=0 held=8 bytes=0 budget=12 limit=folder");
         int count = 0;
         for (const auto& e : record.at("events"))
-            if (e.at("kind") == (stall ? "cache_save_failed" : "cache_saved")) ++count;
+            if (e.at("kind") == (stall || failed ? "cache_save_failed" : "cache_saved")) ++count;
         assert(count == 1);
-        assert(text(file) == (stall ? "prior" : "saved"));
+        assert(text(file) == (stall || failed ? "prior" : "saved"));
         return file;
     };
     run("save-slow", true, false);
+    run("ram-no-space", false, false, true);
     run("ram-stalled", false, true);
     const auto kept = run("ram-resume", false, false);
 

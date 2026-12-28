@@ -491,29 +491,29 @@ each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
 The files are host memory: the oldest ones, and last the starting model's own,
 are dropped when a start needs the room, each with a log line. A start is sized
 as if they were free memory, so they never make the next model's cache smaller.
-The cache in card memory is not kept. Nothing is kept for a model without a RAM
-cache, for a card that shares memory with the CPU, or
-when the folder or host cannot hold the file beside the start. A cache larger
-than the free room of `/dev/shm` is therefore not kept by default (a
-container's is often 32 GiB, less than a 27B model's cache): set
-`--keep-cache-overflow disk` or `--keep-cache disk`, which write under
-`WORK_DIR/cache/kept/`. The room asked for is the cache's capacity plus its
-snapshots, not what it holds now (the 27B's automatic cache is about 65 GiB),
-and a refusal logs both figures. A managed RAM file with resumable checkpoints is saved before stop,
-just like a disk file. This can delay a model swap by the time needed to write the
-cache and snapshots. The server logs the save duration. The separate explicit
-`prefix-cache-save` option remains unavailable with resumable checkpoints.
-A disk file can take longer to write than the stop grace (measured here: 0.18
-to 0.35 GiB/s), so a requested stop saves it first, through the engine's
-`POST /admin/prefix-cache/save`, while the engine still runs. The engine's stop
-then gets that save's time on top of its grace, for the shutdown save that adds
-the newest conversations still in card memory; if that one is cut off, the first
-file stays. Such a stop writes the file twice, and `bc-serve stop` waits for it.
-Two limits. The folder can need twice the cache during the second write, and a
-start checks room for one; if it fills, the first file stays. The save request
-sends no API key, like the owner's other requests to the engine, so an engine
-that asks for one refuses it and has the stop grace only. A full folder refuses the newer file and leaves the
-older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
+At shutdown the engine measures free space in each folder. In a memory-backed
+folder it also protects the host memory reserve. It selects the longest
+resumable prefix that fits for each conversation, starting with the most
+recent. Shared blocks count once. When a snapshot is required, its bytes
+must fit too. Smaller conversations can still fit after a larger one is
+skipped. The engine copies the selected blocks that exist only on the cards
+and writes one file after the scheduler stops.
+
+With overflow enabled, the engine chooses the folder that holds more tokens.
+RAM wins ties. A 32 GiB folder can therefore keep part of a 65 GiB cache.
+If removing an existing file is needed to keep more tokens, the engine logs
+that removal. An interrupted replacement can then leave no saved file.
+Nothing is kept when the RAM cache is off or a card shares memory with the CPU.
+The explicit `prefix-cache-save` option remains unavailable with resumable checkpoints.
+
+The stop grace restarts while copies complete or the temporary file grows.
+A stalled save can time out. Check `bc-serve stop` and the session's
+`cache_save` result for saved, empty or failed status. A completed report
+includes kept and held tokens, bytes, the limiting budget, and copy and
+write times in milliseconds. A failure to keep conversations can occur even
+when the engine stops successfully.
+
+A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
 the same with `--keep-cache-dir DIR`.

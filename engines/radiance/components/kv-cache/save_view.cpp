@@ -3,6 +3,7 @@
 #include "rad_core.h"
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <fcntl.h>
 #include <linux/magic.h>
 #include <sys/stat.h>
@@ -98,17 +99,16 @@ int SaveFile::write(rad::PrefixCache::FileStats* stats) {
 void SaveFile::report(int rc, int64_t bytes, uint64_t start, uint64_t copied) const {
     const uint64_t now = rad::rad_mono_ns();
     const char* result = rc == RAD_OK ? "saved" : !held ? "empty" : "failed";
-    char line[384];
-    snprintf(line, sizeof line,
-        "%s kept=%llu held=%llu bytes=%lld budget=%llu limit=%s copy_ms=%llu write_ms=%llu",
-        result, rc == RAD_OK ? (unsigned long long)view.ents.size()*view.block_size : 0,
-        (unsigned long long)held, (long long)bytes, (unsigned long long)budget, limit,
-        (unsigned long long)((copied-start)/1000000), (unsigned long long)((now-copied)/1000000));
-    RAD_INFO("prefix cache: %s", line);
+    std::ostringstream text;
+    text << result << " kept=" << (rc == RAD_OK ? view.ents.size() * view.block_size : 0)
+         << " held=" << held << " bytes=" << bytes << " budget=" << budget << " limit=" << limit
+         << " copy_ms=" << (copied - start) / 1000000 << " write_ms=" << (now - copied) / 1000000;
+    const auto line = text.str();
+    RAD_INFO("prefix cache: %s", line.c_str());
     if (progress.empty()) return;
     const int fd = progress_fd(progress);
     if (fd >= 0) {
-        dprintf(fd, "%s\n", line);
+        dprintf(fd, "%s\n", line.c_str());
         close(fd);
     }
 }

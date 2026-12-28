@@ -96,7 +96,7 @@ void usage() {
            "  serve CONFIG --run-dir DIR [--configs DIR] [--model-root DIR]\n"
            "         [--engine-binary PATH] [--allow-power-apply]\n"
            "         [--keep-cache-dir DIR]   keep the RAM cache in DIR over a stop and load it at the next start\n"
-           "                     resumable checkpoints save before stop; older files give way for memory\n"
+           "                     save the newest resumable prefixes that fit at shutdown\n"
            "         [--keep-cache-disk-dir DIR]   use disk alone or for overflow with --keep-cache-dir\n"
            "         [--lab-experiment FILE]  lab run, foreground serve only: apply FILE's forced placement schedule (as\n"
            "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
