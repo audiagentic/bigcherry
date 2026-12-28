@@ -32,7 +32,7 @@ def test_rollover_prompts_do_not_count_twice(monkeypatch):
         return {"id": body["seed"]}
     monkeypatch.setattr(law, "post", fake)
     monkeypatch.setattr(law, "greedy_trace", lambda c: [[c["id"], [[c["id"], 0]]]])
-    monkeypatch.setattr(law, "measured", lambda url, model, n, run: dict(rows=run()))
+    monkeypatch.setattr(law, "measured", lambda url, model, n, run, **kwargs: dict(rows=run()))
     rows = list(law.greedy("url", "model"))
     assert all(len(group["rows"]) == group["load"] for group in rows)
     summary = compare.greedy_summary([rows] * 3)
@@ -47,7 +47,7 @@ def test_samples_keep_early_stop_and_reject_overlap(monkeypatch):
         assert endpoint == "completions" and body["max_tokens"] == 24
         return dict(token_ids=[body["seed"]], finish_reason="stop")
     monkeypatch.setattr(law, "post", fake)
-    monkeypatch.setattr(law, "measured", lambda url, model, n, run: dict(rows=run()))
+    monkeypatch.setattr(law, "measured", lambda url, model, n, run, **kwargs: dict(rows=run()))
     rows = list(law.sample("url", "model", 1, 0, 2))
     data = compare.samples(rows, 1, 2)
     assert data.shape == (4, 2, 9)
@@ -62,8 +62,47 @@ def test_permutations_detect_joint_change_with_equal_marginals():
     a = np.repeat([[0]*9, [1]*9], 30, axis=0)
     b = a.copy()
     b[:, 1::2] = 1 - b[:, 1::2]
-    d = compare.distances(np.vstack([a, b]), 1000, np.random.default_rng(10))
+    d = compare.distances(compare.encode(np.vstack([a, b]), 1), 1000, np.random.default_rng(10))
     assert d[0].tolist() == [0]*8 + [1]*8
     assert d[1:, 8:].max() < 1
     assert compare.entropy(a[:, 1]) == 1
     assert compare.holm(np.array([.03, .001, .04])).tolist() == pytest.approx([.06, .003, .06])
+
+
+def test_margin_tracks_reference_pair_and_stops_at_flip():
+    ref = [[1, [[1, -.1], [2, -.3]]]] * 3
+    trace = [[1, [[1, -.2], [3, -.5]]], [2, [[2, -.1], [1, -.4]]], ref[0]]
+    gaps, missing, count = compare.margins(ref, trace)
+    assert gaps == pytest.approx({1: .5})
+    assert (missing, count) == (1, 2)
+
+
+def test_tail_bins_pool_across_arms_and_separate_pairs():
+    pool = np.tile(np.arange(9), (30, 1))
+    pool[:11, 2] = 50
+    encoded = compare.encode(pool, 20)
+    assert np.all(encoded[:, 1] == -1)
+    assert np.all(encoded[:, 9:11] == -1)
+    assert np.all(encoded[:, 0] >= 0)
+    assert np.all(compare.encode(pool, 1) >= 0)
+
+
+def test_stock_power_uses_count_changes_and_paired_resplits():
+    rng = np.random.default_rng(81)
+    controls = [rng.integers(0, 2, size=(4, 1000, 16)) for _ in range(2)]
+    result = compare.power(controls, [.06] * 64, .03, repeats=40)
+    assert result["targets"] == 64
+    assert result["single_median"][0] < result["single_median"][2]
+    assert result["widespread"][2] == 1
+
+
+def test_replication_has_disjoint_seeds(monkeypatch):
+    def fake(url, endpoint, body):
+        assert body["prompt"] == law.OPENINGS[0]
+        return dict(token_ids=[1] * 24, finish_reason="length")
+    monkeypatch.setattr(law, "post", fake)
+    monkeypatch.setattr(law, "measured", lambda url, model, n, run: dict(rows=run()))
+    arm, = law.sample("url", "glimmer", 2, 0, 200, replicate=True)
+    assert [r["seed"] for r in arm["rows"]] == list(range(28001, 32001))
+    with pytest.raises(ValueError):
+        list(law.sample("url", "glimmer", 1, 0, 200, replicate=True))

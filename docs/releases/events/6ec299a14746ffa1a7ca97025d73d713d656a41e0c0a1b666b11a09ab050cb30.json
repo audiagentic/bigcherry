@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_183223_added-a-glimmer-test-configura_7203",
+  "files": [
+    "layouts/radiance/index.toml",
+    "layouts/radiance/test/README.md",
+    "layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8-short2.yaml",
+    "docs/evidence/ENG22-law/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a test-only Glimmer layout with three drafts from two decoding sequences, gated on the multi-rank fix. Record the no-draft reference, distribution screen, fresh-seed replication and Flash-Next reverse comparison.",
+  "timestamp-utc": "2026-12-28T18:32:23.110890Z",
+  "user-summary-candidate": "Added a Glimmer test configuration for shorter drafting under concurrent load. Production defaults are unchanged."
+}

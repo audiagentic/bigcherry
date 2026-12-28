@@ -58,26 +58,26 @@ def greedy_trace(choice):
     return trace
 
 
-def measured(url, model, n, run):
+def measured(url, model, n, run, *, reference=False):
     before = snapshot(url)
     if before["model"] != model or before["max_num_seqs"] < WIDTH:
         raise ValueError("unexpected model or slot budget")
     start = metrics(url)["draft_tokens_total"]
     rows = run()
     stats = counters(before, snapshot(url), n)
-    if not stats["positions"] or not stats["positions"][0]["reached"]:
+    if not reference and (not stats["positions"] or not stats["positions"][0]["reached"]):
         raise ValueError("no draft observed")
     proposed = metrics(url)["draft_tokens_total"] - start
-    if proposed <= 0 or not proposed.is_integer():
+    if not proposed.is_integer() or (proposed != 0 if reference else proposed <= 0):
         raise ValueError("invalid proposal count")
     stats["proposed"] = int(proposed)
     return dict(stats=stats, rows=rows)
 
 
-def greedy(url, model):
+def greedy(url, model, *, reference=False):
     prompts = [f"Task 0-8-{i}. " + PROMPTS["pattern" if i < 4 else "creative"]
                for i in range(WIDTH)]
-    for load in LOADS:
+    for load in ((1,) if reference else LOADS):
         barrier = threading.Barrier(load, timeout=30)
 
         def submit(i):
@@ -91,17 +91,19 @@ def greedy(url, model):
             for start in range(0, WIDTH, load):
                 indices = [(start + j) % WIDTH for j in range(load)]
                 yield dict(load=load, **measured(
-                    url, model, load, lambda: list(pool.map(submit, indices))))
+                    url, model, load, lambda: list(pool.map(submit, indices)), reference=reference))
 
 
-def sample(url, model, arm, start, count):
+def sample(url, model, arm, start, count, *, replicate=False):
     if arm not in range(3) or start < 0 or count <= 0 or start + count > 1000:
         raise ValueError("invalid sample window")
+    if replicate and (model != "glimmer" or arm not in (0, 2) or start or count != 200):
+        raise ValueError("replication uses fixed Glimmer stock and short samples")
     barrier = threading.Barrier(WIDTH, timeout=30)
 
     def submit(index):
-        prompt = index % len(OPENINGS)
-        seed = 1 + arm * 4000 + index
+        prompt = 0 if replicate else index % len(OPENINGS)
+        seed = (20001 if replicate else 1) + arm * 4000 + index
         if index < first + WIDTH:
             barrier.wait()
         choice = post(url, "completions", dict(
@@ -111,17 +113,17 @@ def sample(url, model, arm, start, count):
         return dict(prompt=prompt, seed=seed, ids=ids, finish=choice["finish_reason"])
 
     first = start * len(OPENINGS)
-    n = count * len(OPENINGS)
+    n = 4000 if replicate else count * len(OPENINGS)
     if n < WIDTH:
         raise ValueError("too few samples to fill all slots")
     with ThreadPoolExecutor(WIDTH) as pool:
-        yield dict(start=start, count=count, **measured(
+        yield dict(start=start, count=4000 if replicate else count, **measured(
             url, model, n, lambda: list(pool.map(submit, range(first, first + n)))))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["greedy", "sample"])
+    parser.add_argument("mode", choices=["greedy", "sample", "reference", "replicate"])
     parser.add_argument("--model", required=True)
     parser.add_argument("--url", required=True)
     parser.add_argument("--output", required=True, type=Path)
@@ -129,8 +131,8 @@ def main():
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--count", type=int, default=200)
     args = parser.parse_args()
-    runs = (greedy(args.url, args.model) if args.mode == "greedy" else
-            sample(args.url, args.model, args.arm, args.start, args.count))
+    runs = (greedy(args.url, args.model, reference=args.mode == "reference") if args.mode in ("greedy", "reference") else
+            sample(args.url, args.model, args.arm, args.start, args.count, replicate=args.mode == "replicate"))
     with args.output.open("x") as out:
         for row in runs:
             print(json.dumps(dict(model=args.model, arm=args.arm, **row), allow_nan=False),

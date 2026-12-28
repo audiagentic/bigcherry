@@ -123,3 +123,33 @@ observed rejection threshold, not a guarantee of statistical power. Compare
 the candidate's mean TV to the stock repeat permutation 95th percentile,
 including the stock repeat itself as a calibration check. A nonsignificant
 result alone cannot establish equality.
+
+For the additional greedy reference, privately remove drafting-specific
+settings and set the draft count to zero. Capture with `reference` in place
+of `greedy` and arm index 0. Give the comparison `--reference FILE`. Compare
+the reference top-two log probability margin at the shared prefix through
+the first flip, where either absolute margin is below one. Report missing
+alternatives. Average means equally across loads above one and pool positions
+over those loads for each prompt's 95th percentile. Average prompts and stock
+replicates equally. Also restrict to comparable positions shared by both arms
+for each control. The paired bootstrap uses 10,000 prompt resamples.
+
+For the second sample table use `--minimum 20` to merge outcomes observed
+fewer than 20 times in the pooled sample of a cell. Before looking at the
+candidate, use `--controls-only` with only the two stock arms. Power estimates
+use 200 random splits of stock replies. For each cell shift 2%, 5% or 10%
+of one arm into the second most common outcome with at least 20 observations,
+or the most common if only one qualifies. Leave cells without a target unchanged.
+Report the median cell's rejection frequency at the first Holm cutoff and
+the fraction of splits exceeding the stock mean TV envelope when shifting
+all eligible cells. These simulations hold the observed critical values
+fixed. They measure sensitivity to the specified changes in histograms.
+
+The Glimmer replication was defined after the first sample rejected the
+sixth token of the first prompt. Capture `replicate` on stock (index 0)
+and short (index 2). This mode uses 4,000 fresh seeds per arm, 20001–24000
+and 28001–32000. Give both files to `eng22_compare.py replicate`. The two
+outputs in order are raw TV of position six and absolute difference in the
+combined share of token IDs 24 and 26. Use 100,000 label permutations and
+flag either p-value below 0.01. Keep the replication separate from the
+original test.
