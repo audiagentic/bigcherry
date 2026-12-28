@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-Glimmer is first. Test whether switching from seven to three drafts when two or more sequences decode saves enough verification time to offset fewer accepted drafts. Use the existing engine controls before considering extensions.
+The Glimmer short-block trial stopped on a GPU fault. Keep production at seven drafts. Use existing engine controls before considering extensions.
 
 Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) is part of it since 28 December.
 
@@ -24,7 +24,7 @@ Owner 2026-12-23: use the best drafting method for each model; use upstream feat
 1. Research (codex-nck13, no cards): per drafter type (DFlash2 block, serial MTP head) the current best methods: variable and per-sequence depth, confidence or acceptance gating, trees, load-aware depth, overlapped drafting and verify, lookup hybrids, drafter placement. Read how other engines do it. Notes go in the team scratch folder outside the repository; this item records only our own description of each method, with no reference to another project or its code.
 2. Map (codex-nck13): for each method and each model: upstream option that does it / upstream does part of it / missing. Read the engine source to confirm which drafter types each option acts on; prove it from a start log or counters.
 3. Collect the baseline only for the layout under test, paired with its proposed change. Use 4, 1 and 8 clients, predictable and miss-heavy prompts and several seeds. Record ms/step, accepted drafts/step and tokens/s. Separate draft and verify time where available.
-4. Start with Glimmer, then Flash-Next, the 27B and Qwen4. Screen each candidate from stock counters before starting a second arm. NemoChonk is decided.
+4. Hold Glimmer short blocks pending diagnosis. The remaining candidates are Flash-Next, the 27B and Qwen4. Screen each candidate from stock counters before starting a second arm. NemoChonk is decided.
 5. For each gap with a measured or computed gain: design and pseudocode here, lead ok, then a patch or component change, one method a PR.
 6. Ship config changes per model; record the chosen method and why in the config comment.
 
@@ -36,7 +36,7 @@ These are the five current layouts on Radiance 2.13. Prior measurements guide th
 
 | Layout and status | Shipped | Evidence and remaining question |
 |---|---|---|
-| glimmer15-tp3-iq8r-bf16i8 · Test first | DFlash2, 7, hybrid off, block verification | On two XTXs, 15 vs 7 gave 235 vs 193 tokens/s alone and 161 vs 310 at four. On three cards test only `draft-short-from: 2`. The short block in `arch/museglimmer/museglimmer.cpp` gives three drafts plus the input row. If eight clients gain and four lose, try switching from five clients. Consider 15 alone with short blocks under load later. The idle card assumed by GLM13 below now serves the model. |
+| glimmer15-tp3-iq8r-bf16i8 · Hold | DFlash2, 7, hybrid off, block verification | The three-card short block failed under load. See the 29 December result below. The idle card assumed by GLM13 now serves the model. |
 | flashnext-4gpu · Test | Serial MTP, 3 | [November measurements](../../../evidence/2026-11-20-eng05-mtp-depth/README.md) found no gain from the adaptive window at ceiling 4 and a loss at 5. Fixed 4 beat 3 by 4.5% alone and 9.5% at 256K, tied at six and did no better at eight. Test whether the load controller with ceiling 4 keeps four alone and cuts to three under load. Its default load threshold is five sequences. Check actual rounds at four and eight. |
 | qwen27b-tp3-long-q8 · Test only on a signal | DFlash2, 7 alone and 3 from two, hybrid off | [December measurements](../../../evidence/2026-12-09-eng18-drafting/README.md) at eight clients gave 393 tokens/s with seven fixed, 396 with adaptive window and depth zero, and 626 with the short block. The acceptance gate at 2.0 gave 65 alone and 330 at eight. Leave it out. Only the window on top of the shipped 7/3 remains open. |
 | qwen4-tp2-xtx-iq8r · Test only on a signal | DFlash2, 3, hybrid off | Four drafts did not fit. The adaptive window can reduce verification while still paying for three proposals. Checkpointing the draft window restores state independently. |
@@ -55,6 +55,39 @@ For adaptive windows use the share of `draft_metrics.verify_depth_counts` below 
 One decision rule for every model: the number of drafts a sequence carries is what maximises accepted tokens per millisecond at the current load. Its inputs are measured at run time (step cost by row count, per-position acceptance of that sequence); no hand-picked thresholds, so prefer upstream modes that learn their costs, and where a threshold option exists (draft-min-accept) derive it from the measured costs or treat that as the enhancement to patch.
 
 Default stays as shipped until a screen passes. Failure behaviour: an option the drafter does not support must refuse or log, never silently do nothing; where it is silent, report it in step 2. Changes go through managed patches or our components.
+
+### 29 December 2026 · Glimmer short block stopped
+
+Release 2130.8.0, three cards, layouts at 98ed74fc7. The ENG22 harness ran stock A1 and then B1 under separate quiet leases. Both had 2,428,464 KV tokens and stock power. The only YAML difference was `draft-short-from: 2`. The engine confirmed four rows with three drafts from two decoding sequences.
+
+At eight clients the sampled stock counters gave median three-draft break-even times of 39.95 ms for pattern and 41.49 ms for creative. Four clients at seven drafts also occupy 32 rows. Using their 36.01 and 36.35 ms as proxies suggested gains of 11% and 14%, above the respective 9% and 8% across-seed ranges. That justified B1. Equal row counts need not cost the same at different concurrency.
+
+| Clients | Pattern A1 / B1 | Creative A1 / B1 |
+|---|---|---|
+| 4 | 333.6 / 354.0 | 321.7 / 340.9 |
+| 1 | 146.6 / 146.3 | 144.3 / 144.3 |
+| 8 | 435.2 / failed | 400.9 / unrun |
+
+These are median aggregate tokens/s for sampled seeds 7, 41 and 101 at temperature 0.8, 256 tokens per request. A1 completed 24/24 rounds. B1 completed 17, including the eight-client greedy pattern round. The first sampled pattern round at eight clients (seed 7) ended with a truncated stream. Device 2 reported a fatal page-not-present fault in `r4dchain_attn_decode<8,16,128,16,16,0,3429939,1,4>`, 8,192 bytes below argument +8. The packet reports num_seqs=8, q_len=8 and a cu_q pointer. The longest sequence has eight rows, while a pure short step has at most four. This suggests a mixed batch near the long/short transition.
+
+A candidate explanation is an invalid block table entry. A layer block occupies 16 × 392 = 6,272 bytes. Index −1 at the first layer would start in the faulting page. The comment above block_begin in core/sched/scheduler.cpp describes rejected long-block rows whose slots become −1 after rollback. KV stores drop negative slots. The packed decoder reads the block table without a negative-index check. A negative store slot alone does not establish a negative table entry for a readable row. Check both full and windowed tables in a scheduler test before another trial.
+
+The greedy comparison is **A1 against B1 only**, matching prompt and stream. Both single-client hashes matched. At four clients all 4/4 hashes differed for each prompt class. At eight clients 7/8 differed for pattern. Each arm ran each greedy input once. Neither arm has a within-arm repeat, so these differences do not establish wrong output or stock nondeterminism. The device fault alone stops the trial. Stop here. No reverse pair or speed claim. Require a diagnosis, clean completion and output checks before reconsidering this setting.
+
+### Exposure of the production 27B
+
+The short DFlash2 block and chained decoder family are shared. The faulting specialization is specific to Glimmer’s R9700 windowed attention. See `libr4d-bc/attn_h128_gqa16_b16.inc` (BC_G16W) and the template parameters in `rad0056_b16i8_kv/bc_b16_decode_impl.h`. It has head dimension 128, GQA 16, page 16 and WIN=1. The 27B main decoder uses head dimension 256, GQA 6, page 16 and WIN=0 through `b16_page16_launch` in `rad0056_b16i8_kv/patch.py`. Its chain entry is in `bc_kv_rows.h`. The 27B shares the scheduler path and the unguarded table read. Different geometry does not rule out the same issue. In a later layer a negative index could land inside the pool and read another layer’s data without a fault. The 37 loads do not test for silent reads. No wrong 27B output has been established. Keep production unchanged.
+
+[Gate E records](../../../evidence/2026-11-24-gate-e-runs/README.md) matched to the tested layout YAML at each release tag after #2522 gave 37 passing load records across 36 distinct releases. Each had eight-request throughput, zero reported load failures and `draft-short-from: 2` in the tagged layout. 2110.3.0 appears twice.
+
+| Layout | Releases with matching records |
+|---|---|
+| qwen27b-tp3-q8 | 2110.0.0, 2110.2.0, 2110.3.0, 2110.9.0, 2110.11.0, 2110.13.0 |
+| qwen27b-tp3-q8 | 2120.0.0, 2120.1.0, 2120.2.2, 2120.2.4, 2120.2.5, 2120.2.6, 2120.3.0, 2120.3.1, 2120.4.0, 2120.5.0, 2120.6.0, 2120.6.2, 2120.6.4, 2120.8.0, 2120.8.3, 2120.9.1, 2120.10.0 |
+| qwen27b-tp3-q8 | 2121.0.0, 2121.0.1, 2121.1.0, 2121.1.1, 2121.2.0, 2121.3.0 |
+| qwen27b-tp3-long-q8 | 2130.1.0, 2130.3.0, 2130.4.0, 2130.5.0, 2130.6.0, 2130.7.0, 2130.8.0 |
+
+The 2130.6.0, 2130.7.0 and 2130.8.0 engine logs also confirm short blocks and chaining enabled, with no GPU memory fault reported in the checked 27B runs. These are successful load checks, not per-launch traces or proof that every workload is safe. No new 27B start or production layout edit.
 
 ## Code Samples & Guidance
 
@@ -132,8 +165,12 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T11:53:47.969682+00:00 (updated-by): Updated: order=9
 - 2026-12-28T12:59:09.217894+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:notes
 - 2026-12-28T13:03:15.723026+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
+- 2026-12-28T14:10:39.950408+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution
+- 2026-12-28T14:12:24.952231+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T14:14:43.462509+00:00 (updated-by): Updated: section:detailed_solution
 
 ## Reviews
 
 - RV9879
 - RV9880
+- RV9883
