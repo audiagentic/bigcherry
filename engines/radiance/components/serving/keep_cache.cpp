@@ -25,7 +25,12 @@ std::vector<Kept> open_folder(const fs::path& dir, const fs::path& own) {
     for (const auto& entry : fs::directory_iterator(dir)) {
         const fs::path& path = entry.path();
         struct stat file{};
-        if (::lstat(path.c_str(), &file) != 0 || !S_ISREG(file.st_mode) || file.st_uid != ::geteuid()) continue;
+        // A hard link would take the chmod and the drop to a file outside the folder.
+        const bool ours = ::lstat(path.c_str(), &file) == 0 && S_ISREG(file.st_mode) && file.st_uid == ::geteuid() &&
+                          file.st_nlink == 1;
+        // The engine is handed `own` by name: anything else under that name ends the keeping.
+        if (!ours && path.filename() == own.filename()) return refuse(own.filename().string() + " is not our file");
+        if (!ours) continue;
         if (path.extension() == ".tmp") {
             ::unlink(path.c_str());
         } else if (path.extension() == ".kv") {
@@ -56,9 +61,11 @@ void make_room(std::vector<Kept>& kept, uint64_t demand, const std::function<uin
 }
 
 std::string refuse_save(uint64_t bytes, uint64_t own, uint64_t free, uint64_t demand, uint64_t folder_free) {
-    if (folder_free + own < bytes)
-        return "the folder has room for " + std::to_string(folder_free + own) + " of " + std::to_string(bytes) + " bytes";
-    if (free + own < demand || free + own - demand < bytes)
+    // By subtraction: a sum of two free-space figures may not fit 64 bits.
+    const uint64_t grow = bytes > own ? bytes - own : 0;
+    if (folder_free < grow)
+        return "the folder cannot grow by " + std::to_string(grow) + " bytes";
+    if (free < demand || free - demand < grow)
         return "host memory beside this start does not hold " + std::to_string(bytes) + " bytes";
     return {};
 }

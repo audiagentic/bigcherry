@@ -1,6 +1,7 @@
 #include "keep_cache.h"
 
 #include <cassert>
+#include <cstdint>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -65,6 +66,16 @@ int main() {
     assert(refuse_save(7, 0, 27, 20, 7).empty());
     assert(refuse_save(8, 0, 100, 20, 7).find("folder") != std::string::npos);
 
+    assert(!refuse_save(8, 0, UINT64_MAX, 20, 100).size() && !refuse_save(8, 8, UINT64_MAX, 20, UINT64_MAX).size());
+
+    // A hard link is left alone, mode included; anything else under the own name ends the keeping.
+    std::ofstream(root / "outside") << "x";
+    ::chmod((root / "outside").c_str(), 0644);
+    fs::create_hard_link(root / "outside", dir / "twice.kv");
+    assert(open_folder(dir, dir / "own.kv").size() == 3);
+    assert(::stat((root / "outside").c_str(), &st) == 0 && (st.st_mode & 0777) == 0644);
+    assert(fs::exists(dir / "twice.kv"));
+
     const auto refused = [&](const fs::path& folder) {
         try {
             open_folder(folder, folder / "own.kv");
@@ -81,6 +92,10 @@ int main() {
     ::chmod(dir.c_str(), 0700);
     std::ofstream(root / "plain") << "x";
     assert(refused(root / "plain"));
+
+    fs::remove(dir / "own.kv");
+    fs::create_symlink(root / "outside", dir / "own.kv");
+    assert(refused(dir));
 
     fs::remove_all(root);
     std::cout << "keep_cache_test: ok\n";

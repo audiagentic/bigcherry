@@ -18,8 +18,9 @@ struct Kept {
 };
 
 /* Creates the folder (0700), removes leftover .tmp files and returns the kept files (*.kv, mode 0600), oldest first and
- * `own` last. Throws std::runtime_error for a folder that is a link, not a folder, another user's or writable by others;
- * then nothing in it is touched. A link or another user's file inside is left out and left alone. */
+ * `own` last. Throws std::runtime_error for a folder that is a link, not a folder, another user's or writable by others,
+ * or one holding something else under `own`'s name; a symbolic or hard link and another user's file are left out
+ * and left alone. */
 std::vector<Kept> open_folder(const std::filesystem::path& dir, const std::filesystem::path& own);
 
 uint64_t total(const std::vector<Kept>& kept);
