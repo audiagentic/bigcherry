@@ -6,7 +6,7 @@
  * up room until the rest of the host is its capacity less the overlap.
  *
  * That rest is the permanent part. While it has room an entry leaving VRAM stays. When it is full the entry replaces
- * the least reused removable end. Equal reuse favours the conversation used most recently. A
+ * the lowest ranked removable end. Equal reuse favours the conversation used most recently. A
  * conversation leaves its end first, so one that does not fit gives up its end and keeps its start. */
 #include "cache_method.h"
 

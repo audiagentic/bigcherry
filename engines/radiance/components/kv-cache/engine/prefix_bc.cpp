@@ -758,8 +758,8 @@ int64_t PrefixCache::discard(const BlockHash& k, int64_t* resident) {
 
 /* An exclusive method's host has a permanent part, its capacity less the overlap the method keeps in step with VRAM.
  * An entry leaving VRAM takes a place there freely while there is one; after that the method says whether it replaces
- * the least valuable host-only leaf, and the loser is removed: an entry others follow stays all the same, and the end that left
- * VRAM last goes for it. */
+ * the least valuable eligible leaf. A parent must stay while it has children, even if a cancelled
+ * restore stamped one of its children later. In that case the eligible leaf gives up its place. */
 bool PrefixCache::admit(const BlockHash& k, Entry& e, int64_t* freed) {
     if (!tiers_->exclusive()) return true;
     const int64_t cap = tiers_->host_capacity(), permanent = cap - std::min(cap, overlap_target());
@@ -779,6 +779,7 @@ bool PrefixCache::admit(const BlockHash& k, Entry& e, int64_t* freed) {
             tiers_->note_host_drop();
             (void)discard(old, nullptr);
         } else if (!held_.count(k)) {
+            advance_host_clock();  // refused departures also age the protected rows
             (void)discard(k, freed);
             return false;
         }

@@ -1292,6 +1292,24 @@ void overlap_method() {
         CHECK(counts(1, 2));
         invariants(x);
     }
+    g_case = "refused arrivals age a RAM tier full of returns";
+    {
+        Overlap x(12, 2);
+        x.publish(0, 10);
+        x.adopt(0, 10);
+        leave_vram(x);
+        CHECK(kept(x, Cache::keys(0, 10)) == 10);
+        for (int i = 1; i <= 60; ++i) {
+            x.publish(i, 4);
+            leave_vram(x);
+            if (i >= 4) {
+                CHECK(kept(x, Cache::keys(i, 4)) == 4);
+                CHECK(kept(x, Cache::keys(0, 10)) == 0);
+            }
+            CHECK(x.tiers.host_only_entries() <= 10);
+            invariants(x);
+        }
+    }
     g_case = "a removed key gains one when another request brings it back, none when the one that had it does";
     for (const int64_t mine : { 0, 1, 2 }) {           /* entries the publishing request had before */
         Overlap x(4, 2);

@@ -132,7 +132,7 @@ private:
     struct HostLeaves;
     int64_t overlap_target();
     bool front_short();
-    /* The least valuable host-only leaf and that nothing waiting or restoring holds. */
+    /* The least valuable host-only leaf that nothing waiting or restoring holds. */
     bool oldest_host_leaf(BlockHash* key) const;
 
     /* An exclusive method's host-only entries by return protection, last use and reverse depth: those without a child, where the search above
@@ -159,7 +159,7 @@ private:
     uint32_t reuse_of(const Entry& e) const;
     void set_reuse(Entry& e, uint32_t count);
     bc::kv_cache::EntryValue value_of(const Entry& e) const { return { e.used_ns, e.depth, uint32_t(e.returned_until > (uint64_t)admitted_) }; }
-    int64_t admitted_ = 0;                                 /* entries that took a place in the permanent part */
+    int64_t admitted_ = 0;                                 /* departures from VRAM, including refused entries */
     /* The reuse counts of keys removed for room, with the epoch each was read in, as many as the host holds (the
      * oldest goes first): a key published again counts, aged for the time it was gone. */
     struct Ghost {

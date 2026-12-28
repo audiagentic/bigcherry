@@ -88,7 +88,7 @@ request forced a reclaim wait, so this checks reporting only.
 ### When overlap fills RAM
 
 Keep prefixes that a request has used again ahead of one-off prefixes for
-one host capacity of admissions. Within each group the most recent use
+one host capacity of VRAM departures. Within each group the most recent use
 wins. Remove the deepest eligible end first on an exact tie so that shared
 starts remain available. A restored parent can be older than its children,
 so admitting that parent always costs an eligible end when RAM is full.

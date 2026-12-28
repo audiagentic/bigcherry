@@ -13,7 +13,7 @@
         int64_t depth = 0;              /* block index in its chain */
         uint64_t gen = 0;               /* which publication of this key; a removed and republished key differs */
         bool dropped = false;           /* in orphans_ */
-        uint64_t returned_until = 0;    /* host admissions, refreshed only by a return */
+        uint64_t returned_until = 0;    /* VRAM departures, refreshed only by a return */
         uint64_t host_used_ns = 0;      /* saved key: a restore stamps used_ns before lru_push */
         uint64_t host_left = 0;         /* its key in host_leaves_ or host_inner_; 0: in neither */
         uint64_t clear_epoch = 0;       /* no protected descendants in this reclaim epoch */

@@ -116,11 +116,15 @@ constant time, so a tick scans nothing.
 
 **Copies.** From the cursor forward, at most the tick's batch, while the host has a free slot. With no slot free and the
 overlap short, one host-only entry gives up its place, as long as the permanent part keeps its size. The one that goes is
-the host-only leaf that left VRAM longest ago. A restore's own demand removes nothing here.
+the lowest ranked eligible host-only leaf. A restore's own demand removes nothing here.
 
-The cache keeps the host-only entries in two ordered sets by when they left, those without a child and those with one,
-and moves an entry between them as its first child comes and its last goes. The victim, here and in admission, is the
-first of the leaves with no job out and no protection, however many older entries have children.
+The cache indexes host-only leaves separately from parents. When a first child
+arrives or a last child leaves, the node moves between the two indexes.
+A recent return ranks above a one-off. Within either group, the least recently
+used entry goes first, with deeper entries first at equal times. The cache
+skips held entries and those with work in flight. A separate expiration index
+moves both leaves and parents back to ordinary priority after one host capacity
+of VRAM departures.
 
 **Leaving VRAM.** A clean front entry is demoted at once. At the first entry without a copy, a request that may lose
 nothing stops, the engine lands copies for the demand (the bounded flush) and asks again; a request that may lose an
@@ -154,21 +158,42 @@ starts runs to its end. `/sessions` counts the entries sent to be copied by that
 (`moved.issued_entries`; under *decode* and *unknown* these are the copies the front needed), and the ticks whose
 plan was capped (`moved.paced`: ticks, not entries or bytes saved).
 
-**Admission.** While the permanent part has room, an entry leaving VRAM stays. When it is full, the entry replaces the
-earliest-left host-only leaf only if its reuse count is strictly greater; on a tie the older one stays. The one leaving
-is then removed if nothing follows it. If something does, it stays, because what follows is of no use without it, and the
-host-only leaf that left VRAM last goes instead, passing over leaves reused more than the entry. A conversation leaves
-its end first, so one that does not fit keeps as much of its start as fits. (Until 2026-12-23 the entry was removed with
-all that followed it, which left a remainder: 11 entries into room for 10 kept none.) An entry leaving VRAM that a
-waiting request holds stays whatever its count.
+**Admission.** While the permanent part has room, an entry leaving VRAM stays.
+After that, a new leaf must beat the lowest ranked eligible leaf to replace it.
+A parent with children must stay to preserve the prefix. It takes the eligible
+leaf's place even when a cancelled restore stamped a child later. Entries held by
+waiting requests stay protected. Refused departures advance the clock too,
+so a tier full of returns cannot keep out every newcomer forever.
 
 **Reuse count.** One per cache record. A request counts an entry once, when its admission adopts it and can no longer
 give the hit back; a lookup, a refused admission and publishing an indexed entry count nothing. A removed key published
 again gains one. Neither counts for what the request itself published before a preemption
 (`Request::cache_counted`). Every key
 removed for room, an entry's descendants with it, is remembered with its count and the time, the latest as many as the
-host holds (that room is taken at start); its return counts too. Counts halve once for every host-capacity of
-admissions, applied when read, and a removed key's count ages the same while it is gone.
+host holds (that room is taken at start); its return counts too. Counts halve once for every host capacity of
+VRAM departures. Removed keys age on the same clock. Ranking uses whether a
+return is still protected, so multiple returns do not buy multiple turnovers.
+
+**Rotation limit.** The host carousel used 1,024 device entries, 1,536 host
+entries and a 256-entry window. The scheduler held a quarter of device entries
+in reserve. A pure rotation fit 32 conversations of 64 entries. The last two
+of four cycles gave the following fully reused returns.
+
+| Conversations | Previous overlap | Recent-first overlap | Copy-all |
+| --- | ---: | ---: | ---: |
+| 26 | 52/52 | 52/52 | 0/52 |
+| 32 | 64/64 | 64/64 | 2/64 |
+| 35 | 53/70 | 0/70 | 6/70 |
+| 40 | 53/80 | 0/80 | 0/80 |
+| 48 | 20/96 | 0/96 | 0/96 |
+
+Above capacity, the next conversation can be precisely the one just evicted.
+Copy-all can still serve partial prefixes because it refuses a copy that would
+cost a more valuable prefix. With 40 conversations of 80 entries and an
+intervening competitor after each visit it reused 53,472 tokens but only six
+whole returns out of 120. In a separate 40-conversation hot-set workload
+with competitors, recent-first overlap reused 102,400 tokens, previous overlap
+112,704 and copy-all 105,728. These are synthetic host results.
 
 **Expiry** walks the host-only entries in the order they left VRAM and stops at the first one used since the cutoff, so
 an older entry behind it expires a little late.
