@@ -129,7 +129,7 @@ token-share or raw TV p below 0.01 would stop the candidate. We used
 
 Both runs recorded zero unspeculated rows and 7.000 / 3.001 proposals per
 reached first position. Neither signal reproduced at the specified threshold.
-This qualifies the [test layout](../../../layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8-short2.yaml)
+This qualifies the test layout (since promoted to the [production layout](../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml))
 for further evaluation. The original rejection remains recorded. Neither
 the cause of that rejection nor equality of distributions is established.
 
@@ -255,7 +255,7 @@ count per start). Both single-client greedy replies had identical hashes
 across all four starts.
 
 A was the production file from #4024 with three drafts and lanes of 4
-and 32 rows. B was the [test configuration](../../../layouts/radiance/test/flashnext-4gpu-load.yaml)
+and 32 rows. B was the test configuration (since promoted to the [production layout](../../../layouts/radiance/production/flashnext-4gpu.yaml))
 with `spechub`, four drafts, traversal verification, adaptive depth and
 load control. Its first lane fits the five rows a single sequence can
 verify. Both arms inherited the production default power profile
