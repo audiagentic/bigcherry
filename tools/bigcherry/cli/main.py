@@ -777,6 +777,8 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--title", required=True)
     generate.add_argument("--upstream", help="full local Radiance clone")
     generate.add_argument("--receipt", help="runtime asset receipt JSON")
+    generate.add_argument("--packaging", action="store_true",
+                          help="also edit upstream's packaging files for BigCherry's image (engines/radiance/fork)")
     generate.set_defaults(func=engine_fork.run)
     from ..release import engine_fork_sync
     for action in ("status", "reconcile"):

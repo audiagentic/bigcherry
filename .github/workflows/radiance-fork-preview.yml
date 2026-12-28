@@ -47,5 +47,6 @@ jobs:
           # a local tag that is never pushed, on the commit that is checked out (in a pull request: the merge commit)
           git tag bc-radiance-0.0.0 HEAD
           python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/preview.git" \
-            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "preview"
+            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "preview" \
+            --packaging   # check C of the packaging edits; reconcile does not publish them
           python3 -m bigcherry.release.engine_fork_watch preview "$RUNNER_TEMP/preview.git" bc-radiance-0.0.0
