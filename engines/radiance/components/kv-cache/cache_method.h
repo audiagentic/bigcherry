@@ -24,6 +24,21 @@
 
 namespace bc::kv_cache {
 
+// One copy can still be pending at the next poll. Cover two prompt steps,
+// rounding up to a staging batch so the clean front can recover as well.
+// Never copy beyond the admitted prompt for this extra work.
+inline int64_t prefill_copy_limit(int64_t beside, int64_t capacity, int64_t entry_tokens,
+                                  int64_t step_tokens, int64_t remaining) {
+    if (beside <= 0 || beside >= capacity || entry_tokens <= 0 || step_tokens <= 0 || remaining <= 0)
+        return beside;
+    const auto entries = [entry_tokens](__int128 n) { return 1 + (n - 1) / entry_tokens; };
+    const auto batches = 1 + (entries(2 * (__int128)step_tokens) - 1) / beside;
+    auto target = batches * beside;
+    if (target > entries(remaining)) target = entries(remaining);
+    if (target > capacity) target = capacity;
+    return target > beside ? (int64_t)target : beside;
+}
+
 /* An entry's worth: when it was last used, its block's index in its conversation, and (where the cache says it,
  * admits) how many requests have come back to it lately. */
 struct EntryValue {

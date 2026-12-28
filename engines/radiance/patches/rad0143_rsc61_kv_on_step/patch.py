@@ -128,8 +128,12 @@ PUMP = FilePatch(path="core/engine_kv.cpp", language="none", description="a copy
 TICK = FilePatch(path="core/engine.cpp", language="none", description="only the copy beside a step is small", edits=(
     edit("tick",
          "                    lead.prefix.plan_writeback(P.max_copy, &P.copy,\n",
-         "                    lead.prefix.plan_writeback(P.max_beside, &P.copy,\n",
-         "plan_writeback(P.max_beside"),
+         """                    int64_t limit = P.max_beside;
+                    if (limit < P.max_copy && next == NextStep::Prefill && lead.tiers.method().name() == "overlap")
+                        limit = sched_.prefill_copy_limit_held(limit, P.max_copy, lead.prefix.block_size());
+                    lead.prefix.plan_writeback(limit, &P.copy,
+""",
+         "sched_.prefill_copy_limit_held("),
 ))
 
 TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the tier transfer on the step's stream", edits=(

@@ -145,6 +145,9 @@ public:
         binding_ = std::make_unique<PCBinding<PrefixCache>>(&pc_);
         binding_->flush_fn = [this]() { return flush(); };
     }
+    // Skip alternate issue opportunities to model a copy still pending at the next poll.
+    void alternate(bool ahead) { alternate_ = true; ahead_ = ahead; }
+    int64_t front() { return pc_.clean_front(); }
     bool ok() const { return ok_; }
     int64_t pool_blocks() { return kv_.total_blocks(G); }
 
@@ -191,7 +194,7 @@ public:
                     if (got <= 0) break;
                 }
                 if (st != RAD_OK || upto >= len) break;
-                step();
+                step(false, len - upto);
                 upto = std::min<int64_t>(len, upto + cfg_.max_tok);
             }
             done = st == RAD_OK && pc_.insert(id, t, {}, { kv_.block_table(id, G) }, (int64_t)t.size(), {}, -1,
@@ -300,7 +303,7 @@ private:
         pc_.settle();
     }
     /* What the engine does around a step: copies planned and landed, the capacity pass, the reserve trim. */
-    void step(bool decode_only = false) {
+    void step(bool decode_only = false, int64_t remaining = 0) {
         const int64_t leave = pc_.stats().drops + pc_.stats().evictions, copied = tiers_.stats().to_host;
         r_.tick_leave.push_back(leave - last_leave_);
         r_.tick_copy.push_back(copied - last_copy_);
@@ -308,7 +311,13 @@ private:
         last_copy_ = copied;
         std::vector<TierJob> v;
         const auto t0 = std::chrono::steady_clock::now();
-        if (pc_.writeback_waiting()) pc_.plan_writeback(max_copy_, &v, g_pace && decode_only);
+        int64_t limit = max_copy_;
+        if (alternate_) {
+            if (remaining && ++polls_ % 2 == 0) limit = 0;
+            else limit = ahead_ ? bc::kv_cache::prefill_copy_limit(max_copy_/4, max_copy_, kBlock, cfg_.max_tok, remaining)
+                                : max_copy_/4;
+        }
+        if (limit && pc_.writeback_waiting()) pc_.plan_writeback(limit, &v, g_pace && decode_only);
         r_.plan_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
         for (const TierJob& j : v) tiers_.report(j, true);
         if (tiers_.starved()) {
@@ -334,6 +343,8 @@ private:
     int sample_;
     int concurrent_;
     bool chunked_;
+    bool alternate_ = false, ahead_ = false;
+    int polls_ = 0;
     int64_t last_leave_ = 0, last_copy_ = 0;
     std::vector<uint64_t> live_;
     int64_t reqs_ = 0;
@@ -603,6 +614,30 @@ void production(int scale, int* bad, int only_host, double only_ws, const char* 
 
 int main(int argc, char** argv) {
     int bad = 0;
+    if (argc == 2 && std::strcmp(argv[1], "lookahead") == 0) {
+        using bc::kv_cache::prefill_copy_limit;
+        if (prefill_copy_limit(294,1176,4,2048,0) != 294 ||
+            prefill_copy_limit(294,1176,4,2048,1201) != 301 ||
+            prefill_copy_limit(294,1176,4,2048,32768) != 1176 ||
+            prefill_copy_limit(294,700,4,2048,32768) != 700) return 1;
+        for (bool ahead : {false,true}) {
+            // Preserve entry counts and staging capacity. The host fake has no recurrent snapshots.
+            Carousel c("overlap", 131072, 226082, 28, 9500, 512*kBlock, 1176, {}, 28, 1, true);
+            if (!c.ok()) return 1;
+            c.alternate(ahead);
+            for (int i = 0; i < 28; ++i) {
+                c.run({true, i, 9500, 0}, false);
+                std::printf("ahead=%d fill=%d clean=%lld waits=%lld\n", ahead, i+1, (long long)c.front(), (long long)c.result().waits);
+            }
+            for (int i : {0,4,8,12,16,20,24,27}) c.run({true,i,9500,9500},true);
+            c.check();
+            const auto r = c.result();
+            std::printf("ahead=%d reused=%lld waits=%lld broken=%lld failed=%lld\n", ahead, (long long)r.reused,
+                        (long long)r.waits, (long long)r.broken, (long long)r.failed);
+            if (r.broken || r.failed) return 1;
+        }
+        return 0;
+    }
     if (argc > 1 && std::strcmp(argv[1], "production") == 0) {
         g_reply_ticks = argc > 6 ? std::max(0, std::atoi(argv[6])) : 0;
         g_seed = argc > 7 ? (uint64_t)std::atoll(argv[7]) : 0;
