@@ -79,3 +79,77 @@ the build under test. A successful launch alone proves no controller acted.
   seeded draws and requires a distribution check. Require improvement beyond
   control repeat range and no loss at any load. Keep existing settings if
   inconclusive. No configuration in this screen ships automatically.
+
+## ENG22 output checks
+
+Use three separate managed starts under the same lease rules. Use arm indices
+0 and 1 for two stock runs and 2 for the candidate. Add `spechub` before
+`libref` to the explicit kernel list in both private Flash-Next layouts.
+For Glimmer use the production kernel list. Keep this probe separate from the
+timing workload. Run from the checkout with `PYTHONPATH=tools`. For example,
+on each Glimmer start with the URL, arm index and new output directory set, run
+
+```bash
+python3 tools/lab/radiance/eng22_law.py greedy --url "$URL" --model glimmer --arm "$INDEX" --output "$OUT/trace.jsonl"
+python3 tools/lab/radiance/eng22_law.py sample --url "$URL" --model glimmer --arm "$INDEX" --output "$OUT/pilot.jsonl"
+```
+
+Run the sampled probe alone for Flash-Next with `--model flashnext`. The
+200-seed pilot can stop a trial. Require at least one bit of empirical entropy
+at a majority of positions per prompt. After reviewing the pilot collect the
+remaining independent seed window with `--start 200 --count 800` and a new file.
+A raw completion asks for 24 tokens so that the first nine are away from the
+length limit. Eight workers refill slots without waiting for a whole batch.
+A stop before position nine pads the remainder with an end symbol.
+
+Run `python3 tools/lab/radiance/eng22_compare.py greedy` with all three trace
+files. Each of eight fixed prompts runs once at each load. Cyclic padding
+fills partial batches and is excluded from analysis. Inspect both gaps at
+the first unequal token and the median, 95th, 99th percentile and maximum
+absolute difference of shared-token log probabilities. An alternative outside
+the top five is unresolved. Compare with stock across loads and stock repeats.
+Check the unspeculated row counts and proposal counts before interpreting.
+
+Run the same command with `sample` and the three pilot files, then with
+`sample --seeds 1000` and all six sample files. NumPy is required. Each
+comparison shuffles entire replies within prompt 10,000 times. For each
+prompt, the first eight cells are token positions 2 through 9 and the next
+eight are adjacent pairs from 1–2 to 8–9. Each cell reports empirical total
+variation (TV), its upper-tail permutation p-value and the Holm adjustment
+across 64 cells. The first Holm cutoff at family level 0.05 corresponds to
+the smallest grid distance strictly above the eighth largest null distance.
+A critical TV above one means this test cannot resolve that cell. This is an
+observed rejection threshold, not a guarantee of statistical power. Compare
+the candidate's mean TV to the stock repeat permutation 95th percentile,
+including the stock repeat itself as a calibration check. A nonsignificant
+result alone cannot establish equality.
+
+For the additional greedy reference, privately remove drafting-specific
+settings and set the draft count to zero. Capture with `reference` in place
+of `greedy` and arm index 0. Give the comparison `--reference FILE`. Compare
+the reference top-two log probability margin at the shared prefix through
+the first flip, where either absolute margin is below one. Report missing
+alternatives. Average means equally across loads above one and pool positions
+over those loads for each prompt's 95th percentile. Average prompts and stock
+replicates equally. Also restrict to comparable positions shared by both arms
+for each control. The paired bootstrap uses 10,000 prompt resamples.
+
+For the second sample table use `--minimum 20` to merge outcomes observed
+fewer than 20 times in the pooled sample of a cell. Before looking at the
+candidate, use `--controls-only` with only the two stock arms. Power estimates
+use 200 random splits of stock replies. For each cell shift 2%, 5% or 10%
+of one arm into the second most common outcome with at least 20 observations,
+or the most common if only one qualifies. Leave cells without a target unchanged.
+Report the median cell's rejection frequency at the first Holm cutoff and
+the fraction of splits exceeding the stock mean TV envelope when shifting
+all eligible cells. These simulations hold the observed critical values
+fixed. They measure sensitivity to the specified changes in histograms.
+
+The Glimmer replication was defined after the first sample rejected the
+sixth token of the first prompt. Capture `replicate` on stock (index 0)
+and short (index 2). This mode uses 4,000 fresh seeds per arm, 20001–24000
+and 28001–32000. Give both files to `eng22_compare.py replicate`. The two
+outputs in order are raw TV of position six and absolute difference in the
+combined share of token IDs 24 and 26. Use 100,000 label permutations and
+flag either p-value below 0.01. Keep the replication separate from the
+original test.
