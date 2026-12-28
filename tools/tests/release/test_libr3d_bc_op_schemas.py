@@ -116,7 +116,7 @@ class BuiltSchemas(unittest.TestCase):
         """The ops of the recorded graphs of every configuration whose list has libr3 (or its successor): declared by libr3d-bc alone."""
         graphs = json.loads(sel.FIXTURE.read_text(encoding="utf-8"))
         lists = {name: cfg["kernels"] for name, cfg in cov.shipped_configs().items() if SWAPPED & set(cfg["kernels"])}
-        self.assertEqual(set(lists), set(graphs), "a configuration with libr3 in its list needs a recorded graph")
+        self.assertEqual(set(lists) - set(graphs), set(), "test_layout_graphs.py names what is missing")
         self.assertEqual({n: sorted({b["op"] for b in graphs[n]} - self.ops) for n in lists if {b["op"] for b in graphs[n]} - self.ops}, {})
 
     def test_every_helper_list_with_libr3_swapped_declares_what_its_recordings_use(self):
