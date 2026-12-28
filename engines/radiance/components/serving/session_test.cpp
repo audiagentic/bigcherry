@@ -607,15 +607,21 @@ void kept_ram_cache() {
 // fields, so only this one sees what the command line does with them before the config has been read.
 void serve_command_keeps_the_cache() {
     Case c("kept-command");
+    c.behaviour["keep_dump"] = (c.run / "kept-path").string();
     c.prepare();   // writes the site file and the fake host for this port
     const auto native = bc::test::native_session_inputs(g_host, c.run / "cli", c.port, c.behaviour);
-    for (const auto& [key, value] : native.inputs.native_admission->runtime_overrides) ::setenv(key.c_str(), value.c_str(), 1);
+    auto overrides = native.inputs.native_admission->runtime_overrides;
+    Json settings = Json::parse(overrides.at("TEST_NATIVE_INSPECT_SETTINGS"));
+    settings["speculative_tokens"] = 1;   // the command also guards draft replay, which the fake engine does not do
+    overrides["TEST_NATIVE_INSPECT_SETTINGS"] = settings.dump();
+    for (const auto& [key, value] : overrides) ::setenv(key.c_str(), value.c_str(), 1);
     const fs::path dir = c.run / "kept";
     std::vector<std::string> words = {BC_SERVE_EXE, "serve", "qwen27b-tp3-long-q8", "--run-dir", c.run.string(),
         "--configs", BC_CONFIGS_DIR, "--native-config", native.yaml.string(), "--site", native.inputs.options.site.string(),
         "--sys-root", g_host.string(),
-        "--model-root", (g_host / "model-root").string(), "--engine-binary", BC_FAKE_ENGINE,
-        "--set", "service.max_context=8192", "--set", "memory.host_pool_mib=1024", "--keep-cache-dir", dir.string()};
+        "--model-root", native.yaml.parent_path().string(), "--engine-binary", BC_FAKE_ENGINE,
+        "--set", "service.max_context=8192", "--set", "memory.host_pool_mib=1024", "--set", "memory.host_kv_mib=64",
+        "--keep-cache-dir", dir.string()};
     std::vector<char*> argv;
     for (auto& w : words) argv.push_back(w.data());
     argv.push_back(nullptr);
@@ -629,7 +635,8 @@ void serve_command_keeps_the_cache() {
     c.wait_state({"running"});
     assert(ss::control(c.run, "stop", 10s)->value("ok", false));
     assert(exit_code(pid) == 0);
-    for (const auto& [key, value] : native.inputs.native_admission->runtime_overrides) ::unsetenv(key.c_str());
+    for (const auto& [key, value] : overrides) ::unsetenv(key.c_str());
+    assert(text(c.run / "kept-path") == (dir / "qwen27b-tp3-long-q8.kv").string());
 }
 
 void serve_status_stop() {
