@@ -2,7 +2,7 @@
 id: PWR17
 order: 0
 plan: run-power-efficiency
-state: pending
+state: superseded
 created-at: '2026-11-29T23:21:22.263816+00:00'
 breadth: ''
 skill: ''
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Resume with the next measurement of energy per token. Open, but nobody works on it now.
+**Merged into [PWR03](../../active/run-power-efficiency/PWR03.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Split from PWR15 (closure audit 2026-11-30, finding a) so PWR15 can close on its transaction safety work without hiding this gap. Not needed for the next engine bump. The portable probe (tools/bigcherry/hardware/power_probe.py) already reports CPU power observations and typed statuses (supported, unsupported, unreadable, not_permitted); the native owner does not. An ordinary bc-serve start records general host and GPU facts (session.cpp) and power receipts carry device addresses (power_records.cpp), but neither records CPU power observations or a source and status per power field, and the native probe (power_linux.cpp) mostly turns a missing or unreadable optional control into an empty value or a start failure.
 
@@ -62,3 +62,4 @@ Every ordinary start records device address, source and status per power field a
 - 2026-12-19T07:42:11.262342+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:20.034621+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:14.795099+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.089001+00:00 (state-transition): State: pending → superseded

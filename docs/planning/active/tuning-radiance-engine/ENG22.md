@@ -17,7 +17,9 @@ work: L
 
 **Later.** Set aside on 25 December 2026. Waits for the first screen: the adaptive window on the 27B against its present setting at 1, 4 and 8 clients. Open, but nobody works on it now.
 
-Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) stays its own item.
+Since 28 December 2026 this item also holds, at the end of the notes: drafting the next step during verification.
+
+Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) is part of it since 28 December.
 
 Today (shipped configs): 27B DFlash2 7 drafts, 3 from two sessions (draft-short-from 2). Qwen4 TP2 DFlash2 fixed 3. Glimmer DFlash2 fixed 7 (15 is 235 vs 193 tok/s alone, 161 vs 310 at four). Flash-Next serial MTP head fixed 3. Qwen4 R9700 sets draft-window adaptive on a DFlash2 container, though upstream help describes that mode for a draft head or prompt lookup: whether it does anything there is unchecked. NemoChonk not reviewed.
 
@@ -92,6 +94,14 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 
 2026-12-25, parked. Steps 1 and 2 are done and the scripts exist (#3721). One remaining step: the first screen, the adaptive window on the 27B against its present setting at 1, 4 and 8 clients; bigcherry-4. No gain on the 27B closes the item with today's settings as the choice for each model. Glimmer's shorter drafts are measured in GLM15.
 
+## Taken over on 28 December 2026: drafting the next step during verification ([GLM13](../../completed/run-glimmer-tp3/GLM13.md))
+
+- **Idea:** on two-card Glimmer the idle R9700 drafts the next block while the XTX cards still verify this one.
+- **Known:** with perfect overlap the gain is 12.6, 13.1 and 12.9 % at one, four and eight clients. All seven drafts are accepted in 50 to 53 % of the blocks, and one of the three most common lengths fits in 79 to 83 %. The drafter needs five inner states of the model for each accepted token, and those do not exist before verification ends. So nothing can be built today.
+- **Left:** traces that keep the order of draft, correction and accepted tokens, then an exact replay. Guessed state is never written to the cache, and a stale draft is dropped on cancel, slot reuse or a change of width.
+- **Gates:** the same output distribution, no loss of acceptance that eats the gain, one and eight clients not slower.
+- **Resume:** this item's screens record such traces for Glimmer, or upstream hands over the states early. This does not hold up the closing of the rest: if only this part is left, close with the bound as the answer and note it for the next upstream bump.
+
 ## Change Log
 
 - 2026-12-22T14:37:54.132438+00:00 (created-by): Created by bigcherry-1
@@ -100,3 +110,4 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 - 2026-12-25T10:19:12.358950+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.395492+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:12.914026+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.585013+00:00 (updated-by): Updated: section:notes

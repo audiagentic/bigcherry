@@ -418,12 +418,12 @@ InspectedConfig inspect_config_snapshot(const std::filesystem::path& engine, con
 
 // A build-tree start's runtime home, derived from its engine: <build>/bin/radiance gives <build>/radiance_home, which must
 // hold this very bc-serve (<home>/bin/bc-serve), so a start never mixes builds. Refused when the home is missing or this
-// executable is not the one in it. The runtime home is a machine fact: never authored, never a --set of a managed start.
+// executable is not the one in it. The runtime home is a machine fact.
 std::filesystem::path derive_build_runtime_home(const std::filesystem::path& self,
                                                 const std::filesystem::path& engine_binary);
 
 // Sets options.inspected for the named config: `yaml` when given, else NAME.yaml of the config sources. The runtime home
-// is `--set engine.radiance_home=...` or the home of this executable's build or installed prefix; the engine is
+// is the home of this executable's build or installed prefix; the engine is
 // `engine_binary` or <home>/../bin/radiance. A config with no YAML is refused.
 void attach_inspected_config(Options& options, const std::string& name, const std::filesystem::path& yaml,
                              const std::filesystem::path& self, const std::filesystem::path& engine_binary,
@@ -453,7 +453,7 @@ struct PowerRequest {
 
 struct EnginePlanInputs {
     PowerRequest power;
-    Options options;            // the resolver's inputs: site, profile, configs, layouts, model root, --set
+    Options options;            // the resolver's inputs: layout, model root and session decisions
     std::filesystem::path self; // this bc-serve (writes the manifests)
     std::filesystem::path stored_manifest; // explicit immutable replay input (never a writer output)
     std::string named_config;              // explicitly selected new RSC12 config; enables static-key reuse

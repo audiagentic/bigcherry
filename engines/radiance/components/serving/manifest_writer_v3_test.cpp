@@ -172,9 +172,9 @@ int main(int argc, char** argv) {
         })json");
         sv::Options options;
         options.model_root = temporary.path;
-        options.sets = {"memory.host_pool_mib=9216",
-                        "engine.model=" + Json(model.string()).dump(),
-                        "engine.radiance_home=" + Json(runtime_home.string()).dump()};
+        options.decisions = {{"memory.host_pool_mib", 9216},
+                        {"engine.model", model.string()},
+                        {"engine.radiance_home", runtime_home.string()}};
         sv::fixture::use(options, "flashnext-r9700");
         sv::ManifestInputs inputs;
         inputs.resolved = sv::resolve(options, facts);

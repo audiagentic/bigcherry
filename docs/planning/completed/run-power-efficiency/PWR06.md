@@ -2,7 +2,7 @@
 id: PWR06
 order: 0
 plan: run-power-efficiency
-state: pending
+state: completed
 created-at: '2026-11-02T01:49:10.007322+00:00'
 breadth: ''
 skill: intermediate
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 27 November 2026. Waits for a measured idle cost that justifies driver or firmware work, and the owner's permission to change the host. Open, but nobody works on it now.
+**Finished, 28 December 2026.** The kernel patch fixed it; see the end of the notes.
 
 Measured 2026-11-02 (flashnext-4gpu, run r9700-idle): the R9700 (gfx1201, GC 12.0.1) idles at 15.0 W with no GPU process and 19.0 W with 3% phantom GPU activity whenever the radiance engine process exists (loaded idle, after a request, 65 s later), dropping back to 15.0 W when it exits. The helper XTX/6900 XT stay at 4-7 W (RAD20's park workaround). This matches the upstream R9700 HIP idle-activity issue (ROCm #5706/#6298) fixed in MES firmware 0x8b; this host runs MES 0x81 (Ubuntu linux-firmware 20240318 ubuntu2.27, gc_12_0_1_* files dated 2026-04-16). The 15 W unloaded floor is the board: graphics rail power-gated (VDDGFX 29 mV), memory clock at minimum, PCIe L1.1/L1.2 already enabled on the root-port-to-switch link; forcing FCLK to its minimum saves ~1 W. RAD20's earlier MES trial was GC 11.0.0 (XTX) and did not fix the XTX wait-packet poll; this is a different card and firmware.
 
@@ -64,6 +64,8 @@ Owner-run (root). Evidence: $BC_WORK_ROOT/runs/r9700-idle/result.txt; GPT R9700 
 2026-11-25: measured GFX12 GFXOFF gain 20.6->15 W is historical, not board deep idle proof. Current read-only snapshot active D0 with runtime_usage=0 on four cards, cause unknown. Keep R9700 GFXOFF/firmware/BACO causal investigation here, cross-reference BHK01 protected kernel recovery, latency and long-running gates; all-device platform idle separate. No force ASPM, firmware or kernel changes without maintenance approval. Owner disabled ASPM after suspected issues. Native diagnostics remain advisory.
 
 2026-11-27 consolidation (deferred): Re-enter if measured loaded-idle duty cycle and energy justify driver/firmware work with approved rollback and model residency proof. Preserve negative trials and installed kernel prerequisites. All earlier results remain historical; see power-session-closeout inventory.
+
+**Finished, 28 December 2026.** The goal is met by the kernel patch, which the host runs: with a model loaded and idle the R9700 takes 15.1 W and reports 0 % busy, as without a process (19 to 20.6 W and 3 % on the stock kernel; three repeats of 60 s, 11 November). The firmware trial was not needed. The latency check of a sleeping queue and the question why the cards never leave the full power state are kept in [PWR03](../../active/run-power-efficiency/PWR03.md).
 
 ## Update 2026-11-10 (owner brief: R9700 idle power next investigation)
 
@@ -138,3 +140,5 @@ Live shell launcher hook: `tools/lab/radiance/launch-flashnext-best.sh` captures
 - 2026-11-26T23:16:41.996852+00:00 (updated-by): Updated: section:notes
 - 2026-11-26T23:19:20.229871+00:00 (state-transition): State: in_progress → deferred
 - 2026-12-28T03:24:18.719189+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:51.082493+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T05:59:18.133098+00:00 (state-transition): State: pending → completed

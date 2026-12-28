@@ -9,7 +9,7 @@ Start with the [Radiance runbook](../../../docs/reference/engines/radiance/RUNBO
 PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 ```
 
-`lab-build.sh` provides `rad_build LOG` to sourced lab scripts. It reuses builds only for matching recorded engine/config trees and ROCm SDK, requiring both the engine and helper binaries. For development serving from this build, use native `bc-serve serve CONFIG --configs DIR --engine-binary BUILD/bin/radiance --site SITE --model-root ROOT --run-dir RUN`.
+`lab-build.sh` provides `rad_build LOG` to sourced lab scripts. It reuses builds only for matching recorded engine/config trees and ROCm SDK, requiring both the engine and helper binaries. For development serving from this build, use native `bc-serve serve CONFIG --configs DIR --engine-binary BUILD/bin/radiance --model-root ROOT --run-dir RUN`.
 
 ## Gate E: a release's install, start, canary and stop
 
@@ -80,10 +80,10 @@ The retired shell launch path is not an entrypoint. Hold the exclusive GPU lease
 
 ```sh
 BUILD=/absolute/completed/build
-"$BUILD/radiance_home/bin/bc-serve" serve qwen27b \
+"$BUILD/radiance_home/bin/bc-serve" serve qwen27b-tp3-long-q8 \
   --configs layouts/radiance/production \
   --engine-binary "$BUILD/bin/radiance" \
-  --site /absolute/SITE.toml --model-root /absolute/MODELS \
+  --model-root /absolute/MODELS \
   --run-dir /absolute/RUN
 ```
 

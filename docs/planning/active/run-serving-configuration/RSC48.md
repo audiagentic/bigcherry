@@ -11,11 +11,13 @@ work: L
 priority: P2
 ---
 
-# A smaller score table, for more room at the maximum session length
+# Sparse attention with less memory: a smaller score table, and 8-bit block keys
 
 ## Description
 
 **Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. The notes say how to pick up the parked branch. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: 8-bit block keys.
 
 Owner, 2026-12-23 (second decision): every layout serves 8 sessions, each up to the model's maximum, extended length included, over one shared cache. The cache need not hold more than one full session. A session is never shortened to keep experts on the cards. This replaces the earlier rule of the same day, "experts before context".
 
@@ -204,6 +206,14 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
+## Taken over on 28 December 2026: 8-bit block keys ([ENG07](../../completed/tuning-radiance-engine/ENG07.md))
+
+Same attention code, same aim: more room on the cards. It does not hold up the score table.
+
+- **Left:** [the design](../../../evidence/2026-11-20-eng07-qsa-design/README.md) is done: signed 8-bit keys with one 16-bit scale for each 32 values. First the share of selected blocks that change against 16-bit keys, at 48K, 100K and 248K, before any serving run. Then KL no worse than 0.00269, 18 of 18 needles at 48K and 100K, decode and first token level on `flashnext-4gpu`, and capacity from the engine log. It ships as an opt-in row or is rejected with the numbers.
+- **Known:** 192 MiB become about 102 to 108 MiB for one session of 262,144 tokens, a few percent of the cache. It does not close the 5.47 GB that eight sessions lack. The danger is a wrong block chosen, not a noisy value, so KL alone is not enough. Also check return of a rejected draft, restore, and shared prefixes.
+- **Resume:** Flash-Next meets a real capacity limit.
+
 ## Dependencies
 
 - None for A. The configs with 8 sessions and full length are bigcherry-4's change under RSC47.
@@ -219,3 +229,4 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 - 2026-12-25T18:52:41.405856+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T12:20:52.746079+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.244421+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.800632+00:00 (updated-by): Updated: section:title, section:notes

@@ -11,11 +11,13 @@ priority: P2
 work: M
 ---
 
-# Helper route completeness: prove every helper returned exactly the experts it was asked for
+# Helper faults: a wrong or missing expert is caught, and a dead helper is named
 
 ## Description
 
 **Later.** Set aside on 15 December 2026. Resume when a wrong output is traced to a helper, or when the helper path is next changed. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: a helper that dies while expert loans are live.
 
 WHAT: before the engine uses helper results, check that each helper returned exactly the experts it was asked for, with the right weights. The expected set per helper is derived from the router output before local masking or fused injection, independently of what is published to the helper.
 
@@ -71,6 +73,14 @@ Related: RUM26. The route cells of the Qwen4 lab probe (routes.cpp) were removed
 
 2026-12-15 review. Unchanged in intent, waits on RUM26's final path; no slice before then. Parked, not dropped: not known to have gone wrong in serving, so there is no measurable gain to name. If wrong output is ever traced to a helper, this comes forward.
 
+## Taken over on 28 December 2026: a helper that dies while expert loans are live ([RSC43](../../completed/run-serving-configuration/RSC43.md))
+
+Both parts must end the request with a reason that names the helper, through the same path into the engine.
+
+- **Left:** the helper's fault is the reason of the request and is logged with helper number and process id, not as out of memory, a device error or an unsupported shape. Tested before a request is admitted, while it runs and at the stop, with every case of `rad20-helper-kill.sh` or its successor. Other requests are unharmed. On a real engine, serving goes on after the recall of a loan fails with a device error; RSC20 showed this only for the scheduler with a stand-in cache.
+- **Gates:** the reason arrives through a supported plugin seam; no slowdown in pairs on the same day.
+- **Resume:** a helper dies while loans are live and the message is wrong or another request suffers, or the loans are changed next.
+
 ## Change Log
 
 - 2026-12-05T23:30:44.964996+00:00 (created-by): Created by agent
@@ -78,3 +88,4 @@ Related: RUM26. The route cells of the Qwen4 lab probe (routes.cpp) were removed
 - 2026-12-15T12:46:31.240098+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T08:41:47.640962+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.799838+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.981029+00:00 (updated-by): Updated: section:title, section:notes

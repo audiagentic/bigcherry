@@ -2,7 +2,7 @@
 id: RAD41
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-01T11:26:14.112101+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Waits for a trace that shows the bytes of the results as a limit for prompts. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 The engine's link carries every helper's result rows (a 2048-row step: ~10.5 MB a head plane, ~4.6 MB the tail's), and that read is ~4 ms of a ~9 ms MoE layer on the R9700's Gen4 x4 link. Formats tried 2026-11-01: f32 partials (2x bytes, -14% at 8 sessions, KLD inside the noise band), fp16 with a power-of-two row exponent (bf16 bytes, 1,884 vs 2,064 tok/s, neutral), bf16 (current). Candidates to shrink bytes: helpers write only the rows they touched plus a compact index (the tail touches a minority of rows), fp8 E4M3 with a per-row or per-128 scale, a per-row-scaled int8. Decide with an offline harness on real captures, not a full KLD per variant.
 
@@ -78,3 +78,4 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - 2026-12-19T07:41:50.088058+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:08.879046+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:16.538072+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.618000+00:00 (state-transition): State: pending → superseded

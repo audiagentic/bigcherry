@@ -73,13 +73,14 @@ def main() -> int:
                 lines = [l for l in r.stdout.splitlines() if l.startswith(("active file", "re-ranked"))]
                 if r.returncode == 3:
                     # RSC12 typed configuration: no inherited Bash --heat flag.
-                    heat_setting = shlex.quote("handoff.heat=" + json.dumps(a.out))
+                    heat_setting = json.dumps(os.path.abspath(a.out))
                     config = shlex.quote(a.config)
                     run_dir = shlex.quote(a.run_dir)
-                    print(f"{stamp} RE-RANK ADVISED: {'; '.join(lines)}\n  restart with: "
+                    print(f"{stamp} RE-RANK ADVISED: {'; '.join(lines)}\n  in a private layout copy set "
+                          f"x-bigcherry.handoff.heat to {heat_setting} and heat-form to hot-first, then restart:\n  "
                           f"bc-serve stop --run-dir {run_dir} && "
-                          f"bc-serve serve {config} --run-dir {run_dir} --set {heat_setting}\n"
-                          "  reuse the original --configs/--site/--model-root/--engine-binary and power intent",
+                          f"bc-serve serve {config} --run-dir {run_dir} --configs PRIVATE_LAYOUT_DIR\n"
+                          "  reuse the original --model-root/--engine-binary and power intent",
                           flush=True)
                     advised = True
                 elif r.returncode == 0:

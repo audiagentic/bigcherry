@@ -2,7 +2,7 @@
 id: RHP13
 order: 40
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-01T22:51:59.877467+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for live expert moves to pay ([RUM57](../patching-radiance-upstream/RUM57.md) decides), then for RHP09 and RHP11. Open, but nobody works on it now.
+**Merged into [RUM57](../../active/patching-radiance-upstream/RUM57.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Owner direction 2026-11-01: heat-map allocation must drive placement in all scenarios through one allocator. Today the radiance engine's heat engine (core/place/heat.*, planner.cpp, mover.*, core/engine.cpp tiering_dispatch) moves experts live between its host pool and its own VRAM (one serving run: 2,720 promotions, 215 demotions, ~2,500 slots lent from the KV cache), while the helpers own almost every expert (24,571 of 24,576) statically and the engine skips them (R3_MOE_WORKER_SKIP_OWNED). Stage 4 extends the stage 1-3 placement authority to engine-executable experts and host-backed residency, so experts can move helper->engine and engine->helper live.
 
@@ -113,3 +113,4 @@ Helper-first: deferred ownership refactor remains after RUM19 static model relea
 - 2026-12-02T05:08:12.873486+00:00 (updated-by): Updated: section:notes
 - 2026-12-02T06:02:04.292413+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T03:24:15.534888+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.304016+00:00 (state-transition): State: pending → superseded

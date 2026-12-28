@@ -9,7 +9,7 @@
 | [VTP36](../../active/run-dense-27b-virtual-tp/VTP36.md) | **Parked** (25 December): Three-card 27B on Radiance 2.12: baseline, waits between the cards, split of work per card |
 | [VTP37](../../completed/run-dense-27b-virtual-tp/VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
 | [VTP57](../../completed/run-dense-27b-virtual-tp/VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |
-| [VTP38](../../active/run-dense-27b-virtual-tp/VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
+| [VTP38](VTP38.md) | Production physical TP3 host transport and optional ordered reduction |
 | [VTP40](../../completed/run-dense-27b-virtual-tp/VTP40.md) | Measured speculative-window decisions under load |
 | [VTP60](../../completed/run-dense-27b-virtual-tp/VTP60.md) | Native scheduler fast gates and measured phase correlation |
 | VTP60 | Native scheduler and uncovered production concurrency cells (absorbs VTP63); no repeat of accepted VTP59 |

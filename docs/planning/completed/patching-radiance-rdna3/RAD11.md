@@ -2,7 +2,7 @@
 id: RAD11
 order: 11
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-18T14:43:51.861513+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for a memory limit that the present expert formats cannot meet. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Assess whether packing only routed experts at approximately three bits rather than the current Radiance four-bit representation improves effective GPU residency and avoids enough host transfer to outweigh unpack/compute cost while meeting quality gates on gfx1100/gfx1201. GGUF IQ3 and Strata formats are not drop-in Radiance formats. Historical container sizes and KLD figures are dated and must be re-established for the exact current source/ABI and model. This item is feasibility only; converter/native kernel implementation requires a separate follow-on decision.
 
@@ -74,3 +74,4 @@ References: Paiton W3A8 (all-resident on 2 x 32 GiB, quality claims given for th
 - 2026-11-30T03:27:25.968966+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:32:17.550982+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:17.382062+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.015581+00:00 (state-transition): State: pending → superseded

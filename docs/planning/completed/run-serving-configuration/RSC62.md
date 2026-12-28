@@ -2,7 +2,7 @@
 id: RSC62
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-25T09:35:30.595773+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 25 December 2026. Waits for a recording of about 15 minutes on Flash-Next that decides whether it is built. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Taken out of RSC58 (sections 4, 6, 7 and 8), where the design and its risks are written.
 
@@ -88,3 +88,4 @@ flashnext-4gpu could lend up to about 8.7 GiB of cache while it is little used a
 - 2026-12-25T10:19:11.939502+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.248576+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.262124+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.803494+00:00 (state-transition): State: pending → superseded

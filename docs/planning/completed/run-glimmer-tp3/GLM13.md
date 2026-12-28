@@ -2,7 +2,7 @@
 id: GLM13
 order: 0
 plan: run-glimmer-tp3
-state: pending
+state: superseded
 created-at: '2026-12-22T19:09:55.761780+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Stopped on 25 December 2026. Waits for upstream to give the drafter its input before verification ends; the gain is bounded at about 13 % at four sessions. Open, but nobody works on it now.
+**Merged into [ENG22](../../active/tuning-radiance-engine/ENG22.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Evaluate overlap for Glimmer TP2 with the R9700 idle. Four clients are primary. Retain ordinary synchronous DFlash2 by default. This item authorizes only an offline bound. Further work requires review. FMTP01–04 showed that promoted guesses can lose acceptance even when a guessed length matches.
 
@@ -89,3 +89,4 @@ Reopen when ENG22 records such traces for Glimmer, or when upstream adds early f
 - 2026-12-25T10:19:12.468685+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.160908+00:00 (state-transition): State: pending → deprecated
 - 2026-12-28T03:23:38.902236+00:00 (state-transition): State: deprecated → pending
+- 2026-12-28T05:59:20.330819+00:00 (state-transition): State: pending → superseded

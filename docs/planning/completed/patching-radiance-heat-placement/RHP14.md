@@ -2,7 +2,7 @@
 id: RHP14
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-11-02T01:49:18.074244+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for a trace that shows a large, repeatable wait for the helper hand-off. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Each prefill or decode step crosses 48 MoE layers, each with a publish -> helper compute -> result round trip that the engine waits on before the next layer; on small steps (decode, short prompts) the fixed per-layer latency is a large share (6-stream decode: ~0.3-0.6 ms exposed helper wait per layer). Overlapping the next layer's non-MoE work, or pipelining two micro-batches so one's helper wait hides under the other's compute, would cut it. Parked until stage 1-3 placement shows what remains; recorded so the idea is not lost.
 
@@ -72,3 +72,4 @@ Interacts with the v23 placement epochs (one epoch per step) and the CPU combine
 - 2026-11-30T00:44:04.933137+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T00:48:16.014645+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.965184+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.533368+00:00 (state-transition): State: pending → superseded
