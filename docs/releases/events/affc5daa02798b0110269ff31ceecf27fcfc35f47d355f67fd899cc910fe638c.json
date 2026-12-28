@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_170042_lab-test-only-no-behaviour-ch_9028",
+  "files": [
+    "tools/lab/radiance/hl02-host-attributes/twoshot_push.hip",
+    "tools/lab/radiance/hl02-host-attributes/analyse_twoshot.py",
+    "tools/lab/radiance/hl02-host-attributes/README.md"
+  ],
+  "plan-item-ids": [
+    "HL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "HL02 T1 lab tester: the exact two-shot's byte pattern in blocks and pieces, GPU pull against a CPU push into one card, with verified results and bounded waits; analyser and README. Not run on cards.",
+  "timestamp-utc": "2026-12-28T17:00:42.592833Z",
+  "user-summary-candidate": "Lab test only; no behaviour change."
+}

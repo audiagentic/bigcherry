@@ -131,3 +131,27 @@ python3 tools/lab/radiance/hl02-host-attributes/analyse_threeway.py OUTDIR/sessi
 
 `--push-one` and `--push-pair` take HIP ordinals of the run's observed topology, not engine constants.
 Evidence: `docs/evidence/2026-11-14-hl02-gate-b/README.md`.
+
+## T1: the two-shot's byte pattern, pull against push (`twoshot_push.hip`)
+
+The first test of the design of 29 December 2026 in HL02; it can stop the item. One kernel a card sums BF16 partials
+in two phases, in blocks and pieces, so that a phase 2 piece exists only after its phase 1 piece has been summed.
+Arms: pull at the layout's shares, push into one card at the same shares, and pull at other shares. Every result word
+is verified on the card, with data that changes each iteration. Every GPU wait ends after 100 ms. Not run on cards yet.
+
+Before the run: take `--shares` from the engine log of the current release, and find the card for `--push` with
+`run_matrix.py` (the card whose reads slow the others). `--plan` prints the bytes per card without touching a device.
+
+```sh
+hipcc -O2 -mavx2 --offload-arch=gfx1100 --offload-arch=gfx1201 \
+  tools/lab/radiance/hl02-host-attributes/twoshot_push.hip -o "$BIN" -lpthread -lhsa-runtime64
+# three sessions, the second reversed, under an exclusive lease on the measured cards
+"$BIN" --shares 64,64,0 --alt 32,96,0 --alt 0,128,0 --push 0 > OUTDIR/session1.jsonl
+"$BIN" --shares 64,64,0 --alt 32,96,0 --alt 0,128,0 --push 0 --reverse > OUTDIR/session2.jsonl
+"$BIN" --shares 64,64,0 --alt 32,96,0 --alt 0,128,0 --push 0 > OUTDIR/session3.jsonl
+python3 tools/lab/radiance/hl02-host-attributes/analyse_twoshot.py OUTDIR/session{1,2,3}.jsonl
+# the two-card pair (use C): --shares 64,64 under a lease on those two cards
+```
+
+`--ready host` puts the ready words in host memory instead of the slot: use it only to tell a late ready word from
+late data, not for a result.
