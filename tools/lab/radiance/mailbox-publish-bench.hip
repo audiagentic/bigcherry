@@ -16,7 +16,13 @@
  * from an atomicAdd and is not defined), the staged activation bytes, published words, sequence counters and the stamp's count;
  * rmask word for word for route_mark.
  *
- * Usage: r3_mailbox_publish_bench [--limit-s N] [--iters N] [--helpers N]
+ * --complete 1 runs only the completeness check (RUM31): after the real publish kernel, every top-k slot of every token is
+ * either left in the ids for this rank's own GEMMs, or masked and, on the layer's consumer rank, present in exactly one owning
+ * helper's request with the router's weight; the other rank masks the same slots and publishes nothing. Two ranks, no / all /
+ * split helper ownership. Two broken cases must fail: the other rank's output judged as the consumer's (masked, never
+ * published), and a request with its last route cut off.
+ *
+ * Usage: r3_mailbox_publish_bench [--limit-s N] [--iters N] [--helpers N] [--complete 1]
  * No helper reads the segment, so the bench compares what was written, not the order in which another processor sees it.
  * Bounded: no kernel waits on anything the bench has not already set; a wall limit is checked between batches. *
  * Build: hipcc -std=c++17 -O2 --offload-arch=<gfx> -I engines/radiance/components/moe-remote -I <radiance>/abi -I <radiance> mailbox-publish-bench.hip -o mailbox-publish-bench
@@ -329,6 +335,8 @@ constexpr uint32_t kEpoch = 3, kCapacity = 8;
 
 struct Rig {
     uint32_t helpers = 3;
+    uint32_t ranks = 1, max_rows = kMaxRows_;
+    int owned = 2;   /* 0 no expert is a helper's, 1 every expert is, 2 helper k owns e % (helpers + 1) == k */
     void* map = nullptr; size_t bytes = 0; std::string name;
     uint8_t* dev = nullptr; Header* h = nullptr;
     uint32_t slot_count = 0;
@@ -343,9 +351,14 @@ struct Rig {
     uint32_t* rmask = nullptr;
     uint32_t* heat = nullptr;
 
+    int owner_of(uint32_t e) const {
+        if (owned == 0) return -1;
+        if (owned == 1) return (int)(e % helpers);
+        return e % (helpers + 1) < helpers ? (int)(e % (helpers + 1)) : -1;
+    }
     void open() {
-        const LayoutShape shape{kHidden_, kTopK_, kExperts_, kMaxRows_, 128u, kExpertWidth_};
-        const Topology topo{helpers, 1u};
+        const LayoutShape shape{kHidden_, kTopK_, kExperts_, max_rows, 128u, kExpertWidth_};
+        const Topology topo{helpers, ranks};
         Layout l{};
         if (layout_for(shape, kLayers_, topo, &l) != Refusal::None) { std::fprintf(stderr, "layout refused\n"); std::exit(2); }
         bytes = (size_t)l.bytes;
@@ -371,7 +384,7 @@ struct Rig {
         std::vector<uint8_t> own(stride * helpers + 64, 0);
         for (uint32_t k = 0; k < helpers; ++k)
             for (uint32_t e = 0; e < h->expert_count; ++e)
-                if (e % (helpers + 1) == k) { const uint64_t bit = (uint64_t)kLayer * h->expert_count + e; own[k * stride + (bit >> 3)] |= (uint8_t)(1u << (bit & 7u)); }
+                if (owner_of(e) == (int)k) { const uint64_t bit = (uint64_t)kLayer * h->expert_count + e; own[k * stride + (bit >> 3)] |= (uint8_t)(1u << (bit & 7u)); }
         CK(hipMalloc(&owner0, own.size())); CK(hipMalloc(&owner1, own.size()));
         CK(hipMemcpy(owner0, own.data(), own.size(), hipMemcpyHostToDevice));
         CK(hipMemcpy(owner1, own.data(), own.size(), hipMemcpyHostToDevice));
@@ -382,9 +395,9 @@ struct Rig {
         CK(hipMalloc(&stamps, sizeof(ConsumptionStamp) * kCapacity));
         CK(hipMalloc(&published, sizeof(uint32_t) * (slot_count + 1 + 64 + 8)));
         CK(hipMalloc(&sequence, sizeof(uint32_t) * 64));
-        const size_t n = (size_t)kMaxRows_ * kTopK_;
+        const size_t n = (size_t)max_rows * kTopK_;
         CK(hipMalloc(&ids, n * 4)); CK(hipMalloc(&ids_ref, n * 4)); CK(hipMalloc(&ew, n * 4));
-        CK(hipMalloc(&aq, (size_t)kMaxRows_ * kHidden_)); CK(hipMalloc(&as, (size_t)kMaxRows_ * (kHidden_ / 128) * 4));
+        CK(hipMalloc(&aq, (size_t)max_rows * kHidden_)); CK(hipMalloc(&as, (size_t)max_rows * (kHidden_ / 128) * 4));
         CK(hipMalloc(&rmask, n * 4));
         CK(hipMalloc(&heat, (size_t)kLayers_ * kExperts_ * 4));
     }
@@ -428,14 +441,96 @@ struct Snap {
     std::vector<uint32_t> heat;
 };
 
+/* The slots of one publish that are neither kept nor published exactly once (0: complete). `cut`: routes dropped from the
+ * end of each request before judging, for the broken case. */
+unsigned incomplete(Rig& r, hipStream_t st, uint32_t rows, uint32_t rank, bool as_consumer, uint32_t cut) {
+    const uint32_t n = rows * kTopK_;
+    std::vector<int32_t> was(n), now(n); std::vector<float> ew(n); std::vector<uint32_t> seq(64);
+    CK(hipMemcpy(was.data(), r.ids_ref, n * 4, hipMemcpyDeviceToHost));
+    CK(hipMemcpy(ew.data(), r.ew, n * 4, hipMemcpyDeviceToHost));
+    const size_t lds = 2u * sizeof(uint32_t) * r.helpers;
+    hipLaunchKernelGGL(mailbox_publish_kernel, dim3(1), dim3(256), lds, st, r.dev, (const uint8_t*)r.owner0,
+                       (const uint8_t*)r.owner1, (const R3MoeOwnerBinding*)r.binding, (const StepTicket*)r.ticket, r.stamps,
+                       kCapacity, r.sequence, r.published, rank, r.helpers, r.ids, (const void*)r.ew, 1u, (uint32_t*)nullptr,
+                       (const uint8_t*)r.aq, (const uint8_t*)r.aq, kLayer, rows, kHidden_, kTopK_, 0, kExperts_, r.max_rows,
+                       0u, r.ranks, (const uint8_t*)r.aq, (const float*)r.as, (const uint16_t*)nullptr, 0u, 0u, 0u);
+    CK(hipStreamSynchronize(st));
+    CK(hipMemcpy(now.data(), r.ids, n * 4, hipMemcpyDeviceToHost));
+    CK(hipMemcpy(seq.data(), r.sequence, 64 * 4, hipMemcpyDeviceToHost));
+    std::vector<unsigned> published(n, 0), wrong(n, 0);
+    unsigned stray = 0;
+    uint32_t cls = kSmallClasses;
+    for (uint32_t k = 0; k < r.h->small_class_count && k < kSmallClasses; ++k)
+        if (rows <= r.h->small_class_rows[k]) { cls = k; break; }
+    for (uint32_t k = 0; k < r.helpers; ++k) {
+        const uint32_t lane = lane_of(slot_of(k, rank, r.ranks), cls, r.slot_count);
+        if (!seq[lane]) continue;
+        const Request* q = lane_request(r.map, lane, seq[lane]);
+        const Route* route = reinterpret_cast<const Route*>(static_cast<uint8_t*>(r.map) + q->route_offset);
+        for (uint32_t j = 0; j + cut < q->route_count; ++j) {
+            const Route x = route[j];
+            if ((uint32_t)x.token >= rows || x.slot >= kTopK_) { ++stray; continue; }
+            const uint32_t flat = (uint32_t)x.token * kTopK_ + x.slot;
+            ++published[flat];
+            const float weight = x.weight;
+            if ((int)k != r.owner_of((uint32_t)was[flat]) || (int32_t)x.expert != was[flat] || std::memcmp(&weight, &ew[flat], 4))
+                ++wrong[flat];
+        }
+    }
+    unsigned bad = stray;
+    for (uint32_t i = 0; i < n; ++i) {
+        const bool theirs = r.owner_of((uint32_t)was[i]) >= 0;
+        const bool ok = !wrong[i] && now[i] == (theirs ? -1 : was[i]) && published[i] == (theirs && as_consumer ? 1u : 0u);
+        bad += !ok;
+    }
+    return bad;
+}
+
+int completeness(uint32_t helpers, hipStream_t st, int limit_s) {
+    const auto t0 = std::chrono::steady_clock::now();
+    unsigned cases = 0, bad = 0, missed = 0;
+    for (int owned = 0; owned < 3; ++owned) {
+        Rig r; r.helpers = helpers; r.ranks = 2; r.max_rows = 512; r.owned = owned;
+        r.open();
+        for (uint32_t rows : {1u, 2u, 4u, 8u, 16u, 64u, 256u, 512u})
+            for (uint32_t seed = 0; seed < 4; ++seed) {
+                if (std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > limit_s) {
+                    std::fprintf(stderr, "wall limit in the completeness check\n"); r.close(); return 3;
+                }
+                for (uint32_t rank = 0; rank < 2; ++rank) {   /* the layer's consumer is rank 0 */
+                    r.reset(rows, seed);
+                    const unsigned b = incomplete(r, st, rows, rank, rank == consumer_of(kLayer, 2u), 0);
+                    ++cases; bad += b != 0;
+                    if (b) std::printf("INCOMPLETE owned %d rows %u seed %u rank %u: %u slots\n", owned, rows, seed, rank, b);
+                }
+                bool any = false;   /* a step with no helper slot has nothing a broken case could lose */
+                {
+                    std::vector<int32_t> was(rows * kTopK_);
+                    CK(hipMemcpy(was.data(), r.ids_ref, was.size() * 4, hipMemcpyDeviceToHost));
+                    for (int32_t e : was) any |= r.owner_of((uint32_t)e) >= 0;
+                }
+                if (any) {   /* the broken cases: each must be caught */
+                    r.reset(rows, seed);
+                    missed += incomplete(r, st, rows, 1u, true, 0) == 0;
+                    r.reset(rows, seed);
+                    missed += incomplete(r, st, rows, 0u, true, 1) == 0;
+                }
+            }
+        r.close();
+    }
+    std::printf("completeness: %u cases, %u incomplete, %u broken cases not caught (helpers %u)\n", cases, bad, missed, helpers);
+    return bad || missed ? 1 : 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
-    int limit_s = 300, iters = 300;
+    int limit_s = 300, iters = 300, complete = 0;
     Rig r;
     for (int i = 1; i + 1 < argc; i += 2) {
         const std::string a = argv[i]; const int v = std::atoi(argv[i + 1]);
         if (a == "--limit-s") limit_s = v; else if (a == "--iters") iters = v; else if (a == "--helpers") r.helpers = (uint32_t)v;
+        else if (a == "--complete") complete = v;
         else if (a == "--hidden") kHidden_ = (uint32_t)v; else if (a == "--top-k") kTopK_ = (uint32_t)v;
         else if (a == "--experts") kExperts_ = (uint32_t)v; else if (a == "--expert-width") kExpertWidth_ = (uint32_t)v;
         else { std::fprintf(stderr, "unknown arg %s\n", a.c_str()); return 2; }
@@ -444,6 +539,10 @@ int main(int argc, char** argv) {
     if (r.helpers < 1 || r.helpers > 4) { std::fprintf(stderr, "helpers 1..4\n"); return 2; }
     const auto t0 = std::chrono::steady_clock::now();
     auto over = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > limit_s; };
+    if (complete) {
+        hipStream_t cs; CK(hipStreamCreate(&cs));
+        return completeness(r.helpers, cs, limit_s);
+    }
     r.open();
     hipStream_t st; CK(hipStreamCreate(&st));
     hipEvent_t e0, e1; CK(hipEventCreate(&e0)); CK(hipEventCreate(&e1));

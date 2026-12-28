@@ -26,6 +26,13 @@ The helper receives its whole configuration as typed `HelperSettings` (`serving/
 
 Startup timing: each helper logs one `r3_moe_worker: bootstrap_stage_timing {json}` line when its bootstrap ends, before the `ready shm` line (`worker_bootstrap_timing.h`). Stages `map_wait` (waiting for the engine's layer map), `read` (buffered source-plane pread), `relayout` (CPU W4 relayout), `h2d` (synchronous per-plane copy), `table` (pointer tables), `layer_load` (the whole per-layer load, containing the four before it) and `seal`, each as `[bytes, calls, total_ns, max_ns]`, in `totals` and per layer. The engine logs one `libr3: layer_map_wait {json}` line (calls, total_ns, max_ns, per layer) with its first rank attach after the seal: its wait for helpers to consume the maps it publishes while declaring layers. Both are startup-only; nothing is timed on the decode path.
 
+## A failed helper (RUM31)
+
+`Header::helper_fault` records who raised it first: 1 the engine, 2 + i helper i; the engine's waits test only for zero.
+When a helper exits, stops on its own error or refuses a request, every queued or running request fails with
+`remote MoE helper <i> (pid <p>) failed` (or `refused a request (status <s>)`) as its reason and the engine stops.
+There is no failover: a helper's experts cannot be computed elsewhere at run time.
+
 ## Expert read ahead at start (RSC63)
 
 While one expert layer uploads, `expert_reader.h` reads the next one: the planes of the experts the runtime map keeps,

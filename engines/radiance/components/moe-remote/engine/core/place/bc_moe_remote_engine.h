@@ -43,6 +43,7 @@ public:
     BcMoeRemoteGeneration* generation() const { return gen_; }
     /* The fault stop (an error, or a drain that missed its deadline): interrupts every blocked wait. */
     void fault() { bc_moe_remote_fault(gen_); }
+    bool fault_reason(char* out, size_t n) const { return bc_moe_remote_fault_reason(gen_, out, n) > 0; }
     /* True once every bound ticket proved terminal (wait_finished succeeded): a clean stop, which never interrupts. */
     bool clean() const { return clean_; }
     int wait_finished(int64_t timeout_ms) {

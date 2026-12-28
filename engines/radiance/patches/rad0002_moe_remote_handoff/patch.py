@@ -254,7 +254,7 @@ PATCHES = (
             Edit(
                 id="bc-remote-engine-ticket-state",
                 anchor=r"^    std::atomic<const RadBatch\*>  step_batch_\{nullptr\};$",
-                text="\n    BcMoeRemoteAdmission bc_remote_admission_;",
+                text="\n    BcMoeRemoteAdmission bc_remote_admission_;\n    std::string bc_fault_text_;   /* RUM31: the failed helper, named; the scheduler keeps the pointer */",
                 guard=r"BcMoeRemoteAdmission bc_remote_admission_;",
                 expect_matches=1,
                 rationale="Extension owns state, published through the existing rank barrier.",
@@ -388,10 +388,28 @@ PATCHES = (
             Edit(
                 id="bc-remote-fault-interrupt",
                 anchor=r"^int Engine::fail_loop\(int st\) \{$",
-                text="\n    bc_remote_admission_.fault();",
+                text="""
+    bc_remote_admission_.fault();
+    /* RUM31: a helper's failure is the reason of the requests it takes down, not the secondary error it caused. */
+    char bc_why[96];
+    if (bc_fault_text_.empty() && bc_remote_admission_.fault_reason(bc_why, sizeof bc_why)) {
+        bc_fault_text_ = bc_why;
+        RAD_ERR("%s", bc_why);
+    }
+    if (!bc_fault_text_.empty()) st = RAD_E_DEVICE;""",
                 guard=r"^int Engine::fail_loop\(int st\) \{\n    bc_remote_admission_\.fault\(\);$",
                 expect_matches=1,
                 rationale="The fault stop interrupts the admission and completion waiters immediately.",
+            ),
+            Edit(
+                id="bc-remote-fault-reason",
+                anchor=r'^    sched_\.shutdown\("the engine stopped on an error and is not serving", st < 0 \? st : RAD_E_STATE\);$',
+                mode="replace",
+                text=('    sched_.shutdown(bc_fault_text_.empty() ? "the engine stopped on an error and is not serving"\n'
+                      '                                          : bc_fault_text_.c_str(), st < 0 ? st : RAD_E_STATE);'),
+                guard=r"bc_fault_text_\.c_str\(\)",
+                expect_matches=1,
+                rationale="The requests' error names the failed helper instead of the generic engine stop (RUM31).",
             ),
             Edit(
                 id="bc-remote-finish-issued-ahead",
