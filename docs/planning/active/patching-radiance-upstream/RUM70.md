@@ -11,11 +11,11 @@ work: M
 priority: P1
 ---
 
-# Publish every BC Radiance release, code and binaries, to the fork on GitHub and Codeberg without manual steps
+# Publish every BC Radiance release, code and binaries, to the fork on GitHub without manual steps
 
 ## Description
 
-Owner request, 2026-12-23, made stricter on 2026-12-24: every BC Radiance release appears in the public fork `bigcherry-radiance` on GitHub and on Codeberg by itself. Nobody starts it, repeats it or finishes it. Both hosts stay at the upstream release we are on, with the code of our version and a way to its binaries.
+Owner request, 2026-12-23, made stricter on 2026-12-24: every BC Radiance release appears in the public fork `bigcherry-radiance` on GitHub by itself. Nobody starts it, repeats it or finishes it. The fork stays at the upstream release we are on, with the code of our version and a way to its binaries.
 
 BigCherry's patches and components remain the only source of BC Radiance. The fork is generated from them, so that people can read it, clone it, build it and compare it with upstream.
 
@@ -27,7 +27,7 @@ BigCherry's patches and components remain the only source of BC Radiance. The fo
 | tags `bc-radiance-<version>` | each BC release, same name as in BigCherry | never |
 | GitHub release for each such tag, from the first release without layouts | notes, and a copy of BigCherry's runtime bundle, checksum and receipt | never |
 
-Codeberg gets the same commits and tags. Its README and tag texts link to the files on GitHub, because no key for Codeberg's release pages exists (step 9 adds them if the owner creates one). Nothing is ever forced. Binaries are never in Git.
+Nothing is ever forced. Binaries are never in Git.
 
 The code is the full product source (owner, 2026-12-23): the patched engine, our kernel libraries, the helper worker, `bc-serve` and `bc-release`, scheduling, cache and recorder components, shipped configs and data, and one script that builds all of it without BigCherry.
 
@@ -35,7 +35,7 @@ The publisher runs as a CI job in `audiagentic/bigcherry` (owner, 28 December; i
 
 ## Steps
 
-**Codeberg is deferred** (owner, 2026-12-27): upstream moves its hosting soon, so steps 8 and 9 are no longer part of this item. GitHub goes on (steps 6 and 7). Where this item says "both hosts", only GitHub counts.
+**Codeberg is out of scope** (owner, 2026-12-28): upstream moves its hosting soon. Revisit when upstream has moved hosts; that would be a new item. The publisher's code still accepts a second host, and the mirror workflow (`radiance-mirror-sync.yml`), which fetches upstream, stays as it is.
 
 Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no card.
 
@@ -46,7 +46,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [x] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
 7. [ ] **CI publish job** (owner, 28 December, in place of the container service). `radiance-fork-publish.yml` runs after the release bundle workflow, daily and by hand (dry run by default), with the deploy key in the secret `RADIANCE_FORK_SSH_KEY`. The same change gives each `bc/` branch a BigCherry section above upstream's README and makes `build.sh` build every GPU family by default. Closes after a dry run in CI and two releases published untouched.
-8. and 9. Left this item, 27 December: Codeberg. It becomes an item of its own when upstream's new host is known.
+8. and 9. Dropped: they were Codeberg.
 
 | Step | Depends on | Who |
 |---|---|---|
@@ -116,22 +116,19 @@ pass():
     tool checkout = origin/main of BigCherry             # own folder, never the primary checkout
     wanted = published bc-radiance releases whose commit has [fork] in engine.toml, oldest first,
              ready(r) = bundle attached or older than 24 h
-    fetch upstream, GitHub, Codeberg into the publisher's own clone
+    fetch upstream and GitHub into the publisher's own clone
     for r in wanted: publish_code(r); publish_files(r)
     report()
 
 publish_code(r):
-    found = {host: commit of tag r}                       # peeled and unpeeled ids
-    both hosts and different            -> refuse(r), stop
-    one host has it                     -> take it from there, never generate again
-    none                                -> generate(r) on the head of bc/<tag of r>
-        a check A to D fails            -> note it, go on with the next release, which names r as skipped
-    for host in GitHub, Codeberg, if tag r is missing there:
+    the fork has tag r                    -> take it from there, never generate again
+    else                                  -> generate(r) on the head of bc/<tag of r>
+        a check A to D fails              -> note it, go on with the next release, which names r as skipped
+    if tag r is missing in the fork:
         refuse if a v* tag there differs from upstream's
         refuse if main or bc/<tag> there is not an ancestor of what we push
-        git push --atomic host  v<tag>  main  bc/<tag>  bc-radiance-<version>      # no +, no --force
+        git push --atomic  v<tag>  main  bc/<tag>  bc-radiance-<version>      # no +, no --force
         read back all four ids and compare
-        an error: note it, go on with the other host
 
 publish_files(r):                                         # GitHub; copies, never builds
     no bundle in BigCherry's release          -> no page yet, the next pass looks again
@@ -150,16 +147,7 @@ If one release fails a check, for example because of a private path in a compone
 
 ### Binaries
 
-| | GitHub | Codeberg |
-|---|---|---|
-| Limit for one file | under 2 GiB | 512 MB reported by the server (checked 2026-12-24) |
-| Total | no stated limit for release files | 1.5 GiB for releases, packages and attachments; Git storage 750 MiB |
-| One bundle, 284,401,674 bytes (271 MiB) | fits | would fit; five fill the quota |
-| Now | every release without layouts gets BigCherry's own three files | link and SHA-256 in the README of the branch and in the tag text |
-
-BigCherry removes old bundles by its own rule. The links therefore point to the fork's GitHub release, which keeps them. The address follows from the tag, so it can be written before the page exists. If a release is published without a bundle, the text says so and links to the page.
-
-With a Codeberg token (step 9): the newest three releases carry the files there, about 0.8 of 1.5 GiB. Older ones carry a link entry, which Codeberg's release API supports. A refused upload (413 or quota) becomes a link too. Upload and check the new file first, then turn the fourth into a link.
+GitHub release files, under 2 GiB each; a bundle is 271 MiB. Every release without layouts gets BigCherry's own three files. BigCherry removes old bundles by its own rule; the fork's GitHub release keeps them. The address follows from the tag, so it can be written before the page exists.
 
 ### Settings
 
@@ -240,15 +228,15 @@ Two independent watchers, so that a publisher that never ran is noticed too.
 | The publish job | a refused release, a failed check, an unreachable host | the run fails, and the watch below opens the issue |
 | The daily watch workflow, without keys | releases published more than 24 hours ago and not in the fork | opens or updates the issue |
 
-The issue text says which host lacks what since when, the reason, and whether anyone has to act. It closes itself.
+The issue text says what the fork lacks since when, the reason, and whether anyone has to act. It closes itself.
 
 | Case | Result | Who acts |
 |---|---|---|
 | A host, the network or the container is down | the next pass catches up | nobody |
 | No bundle, or its build failed | code after 24 hours, files when they exist | nobody for the fork |
 | A check fails for a release | skipped, the next release carries the code | the fault is fixed in BigCherry as usual |
-| Someone pushed to the fork by hand, or a tag differs | that host is left alone, nothing overwritten | a person decides |
-| A key is revoked | that host falls behind, the other stays current | the owner renews it |
+| Someone pushed to the fork by hand, or a tag differs | the fork is left alone, nothing overwritten | a person decides |
+| A key is revoked | the fork falls behind | the owner renews it |
 
 ## Code Samples & Guidance
 
@@ -350,12 +338,12 @@ Medium to large: six small PRs. The build code already applies the patches and n
 
 ## Acceptance Criteria
 
-Each criterion is judged on GitHub alone. The item closes with steps 6 and 7.
+The item closes with steps 6 and 7.
 
-- Three consecutive BC releases reach both hosts with no command typed by anyone. In a test setup, one of them is made while a host is unreachable.
-- Both hosts show the same ids for `main`, `bc/<tag>` and every release tag.
+- Three consecutive BC releases reach the fork with no command typed by anyone. In a test setup, one of them is made while the host is unreachable.
+- A second pass changes nothing: `main`, `bc/<tag>` and every release tag keep their ids.
 - `main` is the pinned upstream release with no commit of ours. After the next pin bump it has moved and the new `bc/` branch exists, again without a command.
-- From the first release without layouts, each GitHub release of the fork has bundle, checksum and receipt with the same SHA-256 as BigCherry's, and no build ran for the fork. The README of the branch on Codeberg leads to them.
+- From the first release without layouts, each GitHub release of the fork has bundle, checksum and receipt with the same SHA-256 as BigCherry's, and no build ran for the fork.
 - A clean clone builds the engine, all our libraries, the helper worker and `bc-serve` with one command, and the kernel code is that of the release.
 - A release the publisher has not taken for a day makes the watch open its issue, which closes by itself after the next good pass.
 - A pass with nothing to do makes no write call.
@@ -385,3 +373,4 @@ Each criterion is judged on GitHub alone. The item closes with steps 6 and 7.
 - 2026-12-24T02:33:32.616850+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T06:45:43.006604+00:00 (updated-by): Updated: section:steps, section:code_samples, section:acceptance_criteria, section:notes
 - 2026-12-24T10:49:05.281817+00:00 (updated-by): Updated: section:notes
+- 2026-12-28, owner: Codeberg dropped from this item; revisit when upstream has moved hosts. Text above that records 2026-12-23 and 24 checks of Codeberg is history.
