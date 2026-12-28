@@ -49,8 +49,8 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 - [x] **2. One list of libraries for each card type** in `archs.yaml` (28 December). `bc-serve` composes it for a config that states no
   `server.kernels`; `bigcherry.analysis.kernel_lists` (in the Radiance CI build) holds it against every layout's stated list: 21 of 33
   choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
-- [ ] **2b. Remove `server.kernels` from the layouts that compare equal.** Waits for a release that composes the list (`min-release`, RSC52):
-  a host with an older release reads the layouts of main and would take upstream's default list.
+- [x] **2b. Remove `server.kernels` from the layouts that compare equal.** Done for the test layouts (#3967). The four production layouts
+  that compare equal keep their stated list. It names the same libraries, so nothing runs differently; removing it is the owner's choice.
 - [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
 - [x] **5. From KSR06**
@@ -162,7 +162,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 1 | [KSR08](../../completed/tuning-kernel-specialisation/KSR08.md) | Done. The settings type moved in #3937 | S |
 | 2 | [RSC63](../../completed/run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
 | 3 | [RSC59](../../completed/run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
-| 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
+| 4 | [RSC52](../../completed/run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
 | 5 | [RSC64](../../completed/run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
 | 6 | [RSC55](../../completed/run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
 | 7 | [RUM75](../../completed/patching-radiance-upstream/RUM75.md) | Done (#3964) | S |
