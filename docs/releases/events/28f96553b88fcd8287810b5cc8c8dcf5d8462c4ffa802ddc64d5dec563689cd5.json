@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_063735_host-ci-checks-the-cli-option_5537",
+  "files": [
+    "docs/reference/tooling/TOOL_DISPOSITION.md",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "engines/radiance/patches/rad0070_managed_native_entry/patch.py",
+    "engines/radiance/patches/rad0120_glm03_kvfirst/patch.py",
+    "engines/radiance/patches/rad0130_context_defaults/patch.py",
+    "tools/lab/radiance/scheduler_burst.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Repair config samples for TP ownership and KV token limits, exercise packed layouts through the native inspector, and run both checks in host scheduler CI.",
+  "timestamp-utc": "2026-12-28T06:37:35.977483Z",
+  "user-summary-candidate": "Host CI checks the CLI option inventory and declared layout differences without loading a model."
+}

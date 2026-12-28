@@ -145,6 +145,10 @@ _LIMIT = """        /* RSC42: the served length, from what the least rank's KV p
 """
 
 PATCHES = (
+    FilePatch(path="tests/config_test.cpp", language="none", description="Inventory value for the token ceiling", edits=(
+        _edit("context-test-token-limit", r'^        \{ "--max-num-seqs", \{ "4" \} \},$',
+              '\n        { "--kv-cache-tokens", { "8192" } },', guard=r'\{ "--kv-cache-tokens",'),
+    )),
     FilePatch(
         path="core/rad_core.h",
         language="none",

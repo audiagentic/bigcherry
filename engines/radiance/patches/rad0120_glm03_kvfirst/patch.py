@@ -52,8 +52,8 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="GLM03 h
 CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="GLM03 option inventory", edits=(
     _edit(
         "glm03-config-test",
-        " } }, /* BC_VTP14_N2_CONFIG_TEST */",
-        ", \"" + EXAMPLE + "\" } }, /* BC_VTP14_N2_CONFIG_TEST BC_GLM03_CONFIG_TEST */",
+        '"kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */',
+        f'"{EXAMPLE}" }} }}, /* BC_VTP14_N2_CONFIG_TEST BC_GLM03_CONFIG_TEST */',
         guard="BC_GLM03_CONFIG_TEST",
         max_span=2,
     ),
