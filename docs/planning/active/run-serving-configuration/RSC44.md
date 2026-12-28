@@ -229,6 +229,41 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 
 2026-12-27: the replay harness and its tables, with an unfinished keep-recent method, are in [cache replay](../../../evidence/2026-12-22-cache-replay/README.md).
 
+### Flash-Next prompt writeback, 28 December 2026
+
+One private start per method, same four-card layout, 28 distinct prompts then eight exact returns. Both got 36/36 correct. Neither restored from RAM. The three recent hits came from the card. This comparison cannot decide RAM restore performance.
+
+| Method | Reused of 1,371,951 tokens | Fresh or reread | Reclaim calls | Waiting requests | Total wait | Mean first token |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| copy-all | 111,616 | 1,260,335 | 1 | 1 | 1.418 s | 9.703 s |
+| overlap | 111,616 | 1,260,335 | 168 | 6 | 47.385 s | 9.760 s |
+
+The six requests that waited with overlap spent a median 8.286 s in flushes, p95 and maximum 8.866 s. The sum is 13.49% of aggregate first-token time versus 0.41% for copy-all. This is scheduler time blocked on an event behind outstanding device work. It cannot be added to first-token time. No spread estimate from one pair.
+
+**Cause.** Copies start early. Before pressure, 14–15 background batches of 294 entries land per prompt. Each 2,048-token step can consume 512 four-token entries. On the shared compute stream rad0143 caps writeback at one 16 MiB staging batch and a tick can miss an issue while a previous copy is pending. Once the clean front runs out, room making synchronizes the queued copy, then covers the shortfall. Request 26 issued 3,052 flush entries, exactly 14 × (512 − 294). Across requests 24–29, 54,996 entries landed in 208 batches with zero host drops. A full host and one-victim batches cannot explain this case. Copy-all flushed 74,088 entries in 1.418 s. Even charging that rate for all 54,996 entries gives about 1.05 s. This is a scale estimate, not a device timer.
+
+**Trial.** In the existing tier tick under the scheduler lock, use only admitted prefill remaining after prefix reuse. Widen only the overlap method on the step stream during a known prefill without concurrent decoders. Express outstanding tokens as entries, cap at two step budgets to cover the issue tick and one missed poll, and never exceed the existing four-batch staging limit. Leave the host retention window, flush demand, transfer queue, restore protection, copy-all, idle, mixed and decode paths unchanged. No extra waits, allocations or settings.
+
+```
+limit = max_beside
+if prefill_only and overlap and max_beside < max_copy:
+    remaining = sum of admitted uncomputed prompt tokens, saturating at 2 * max_tok
+    limit = max(limit, min(max_copy, ceil(remaining / entry_tokens)))
+plan_writeback(limit) on the normal asynchronous path
+```
+
+Test short tails, mixed steps, skipped polls, clipping and unchanged decode in the host fixture. Replay the Flash-Next geometry in the carousel, reporting reuse, waits and batch sizes. Compare original and trial overlap in one card pair on the same 36 requests, tracking issued flush entries and waits as well as first-token time. Reject lost reuse, wrong answers or a repeatable slowdown. Treat a full-tier victim change separately if a trace demonstrates it.
+
+**Paired first tokens, overlap minus copy-all.** One start each, identical request order.
+
+| Requests | Overlap reclaim time per request | First token difference |
+| --- | ---: | ---: |
+| 24–29 | 5.76–8.87 s | +255 to +426 ms, mean +367 ms |
+| Other 30 | 0 | median +28 ms |
+| 23 alone, where copy-all waited | 0 | −736 ms |
+
+The trial must bring 24–29 back to the other requests’ spread. Count eligible ticks and total prompt ticks. Take the existing next_step_held result and exclude any running decoder. Mixed steps keep one batch. With a copy every other tick, 1,024 entries only replace two steps of 512. Test rounding that budget up to whole staging batches (1,176 here), capped by admitted work remaining and staging capacity, and verify the clean front grows. First repeat the two schedules with private resumable calibration. At request 28 only the newest 13 conversations retained snapshots out of 28. A method comparison needs actual restores.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -262,3 +297,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T05:58:32.693681+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T06:20:42.121631+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T06:24:01.935127+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-28T08:21:17.051371+00:00 (updated-by): Updated: section:notes

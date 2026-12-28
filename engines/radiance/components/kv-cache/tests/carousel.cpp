@@ -314,8 +314,8 @@ private:
         int64_t limit = max_copy_;
         if (alternate_) {
             if (remaining && ++polls_ % 2 == 0) limit = 0;
-            else limit = ahead_ ? bc::kv_cache::prefill_copy_limit(max_copy_/4, max_copy_, kBlock, cfg_.max_tok, remaining)
-                                : max_copy_/4;
+            else limit = ahead_ ? bc::kv_cache::prefill_copy_limit(max_copy_ / 4, max_copy_, kBlock, cfg_.max_tok, remaining)
+                                : max_copy_ / 4;
         }
         if (limit && pc_.writeback_waiting()) pc_.plan_writeback(limit, &v, g_pace && decode_only);
         r_.plan_us.push_back(std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t0).count());
@@ -616,25 +616,31 @@ int main(int argc, char** argv) {
     int bad = 0;
     if (argc == 2 && std::strcmp(argv[1], "lookahead") == 0) {
         using bc::kv_cache::prefill_copy_limit;
-        if (prefill_copy_limit(294,1176,4,2048,0) != 294 ||
-            prefill_copy_limit(294,1176,4,2048,1201) != 301 ||
-            prefill_copy_limit(294,1176,4,2048,32768) != 1176 ||
-            prefill_copy_limit(294,700,4,2048,32768) != 700) return 1;
-        for (bool ahead : {false,true}) {
+        if (prefill_copy_limit(294, 1176, 4, 2048, 0) != 294 ||
+            prefill_copy_limit(294, 1176, 4, 2048, 1201) != 301 ||
+            prefill_copy_limit(294, 1176, 4, 2048, 32768) != 1176 ||
+            prefill_copy_limit(294, 700, 4, 2048, 32768) != 700) return 1;
+        Result baseline;
+        for (bool ahead : {false, true}) {
             // Preserve entry counts and staging capacity. The host fake has no recurrent snapshots.
-            Carousel c("overlap", 131072, 226082, 28, 9500, 512*kBlock, 1176, {}, 28, 1, true);
+            Carousel c("overlap", 131072, 226082, 28, 9500, 512 * kBlock, 1176, {}, 28, 1, true);
             if (!c.ok()) return 1;
             c.alternate(ahead);
+            int64_t first = 0;
             for (int i = 0; i < 28; ++i) {
                 c.run({true, i, 9500, 0}, false);
-                std::printf("ahead=%d fill=%d clean=%lld waits=%lld\n", ahead, i+1, (long long)c.front(), (long long)c.result().waits);
+                if (i == 0) first = c.front();
+                if (ahead && i == 9 && c.front() <= first) return 1;
+                std::printf("ahead=%d fill=%d clean=%lld waits=%lld\n", ahead, i + 1, (long long)c.front(), (long long)c.result().waits);
             }
-            for (int i : {0,4,8,12,16,20,24,27}) c.run({true,i,9500,9500},true);
+            for (int i : {0, 4, 8, 12, 16, 20, 24, 27}) c.run({true, i, 9500, 9500}, true);
             c.check();
             const auto r = c.result();
             std::printf("ahead=%d reused=%lld waits=%lld broken=%lld failed=%lld\n", ahead, (long long)r.reused,
                         (long long)r.waits, (long long)r.broken, (long long)r.failed);
-            if (r.broken || r.failed) return 1;
+            if (r.broken || r.failed || r.returns != 8) return 1;
+            if (!ahead) baseline = r;
+            else if (r.waits >= baseline.waits || r.reused != baseline.reused) return 1;
         }
         return 0;
     }
