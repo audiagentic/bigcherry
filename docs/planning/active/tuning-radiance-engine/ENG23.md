@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
+**Active again.** Set aside on 27 December 2026, open again by the owner's order of 28 December. Next step: T1 of the design of 29 December (engine-card gap trace).
 
 Since 28 December 2026 this item also holds, at the end of the notes: pauses during long prompts.
 
@@ -51,6 +51,56 @@ What has to be shown before it runs on cards:
 **Expected.** Recorded runs with eight 100K prompts issued 20 to 31 % of steps ahead, against 45 to 67 % with decode only. If the host needs 0.5 to 1.5 ms of a 35 to 60 ms step, these steps gain 1 to 4 %. That host time is an assumption until step 2.
 
 **Step 2 in detail.** Load: eight clients that keep decoding, then two 32K prompts in turn while they decode, then one cold 32K prompt alone. For each phase report plan + begin + build + pre + commit, the number of steps issued ahead and not, and the number of steps with a queue. The parts are means over 128 steps of mixed kinds, so keep each phase long enough to fill several lines. The host time of steps that were already issued ahead is not a gap and is not counted.
+
+### Design, 29 December 2026 (reviewed by bigcherry-3; card-free so far)
+
+#### What main already does (2.13.0, 2130.x)
+
+- A step's kernels are launched or replayed into the queue before the card reaches them, one stream a rank; the next step is issued early when `Scheduler::step_next_locked` allows.
+- **A, the drain after a step:** unchanged and parked (27 December: the checkpoint import cannot be shown safe without it; bound 0.6 % of prompt time).
+- **B, no step ahead while a request waits:** unchanged.
+- **Pauses (RUM68):** not built.
+- **Engine experts:** the helpers' rows are published before the engine's own grouped GEMM, so the two already run side by side; the merge then waits.
+
+#### Order of work
+
+1. **T1, the engine-card gap trace.** No build: `RADIANCE_AQL_STAMP=N` writes every dispatch of one recorded pass in N on card 0. The engine's `scripts/stampgaps.py` gives wall, busy and idle; `tools/lab/radiance/stamp_gap_kinds.py` splits the gaps. Profile stock, fixed prompts, decode only, 1 and 8 clients, on `flashnext-4gpu` and `qwen4-tp2-xtx-iq8r`. The 15 December raw file was not found.
+2. A separate start at log level debug for the step parts (plan, begin, build, pre, commit; D, o, c): stamping costs up to 4 % at eight streams. Load as in "Step 2 in detail".
+3. Queue-ahead or a second stream, only as far as T1 allows.
+4. RUM68, only if o is below a quarter of D on a shipped layout.
+5. B, only if 2 shows the gap in the steps it changes.
+
+#### Queue-ahead and a second stream for engine experts
+
+The 15 December trace (Flash-Next, one stream) shows 2.8 ms idle of 23.7 (12 %), mostly barriers between ordered dispatches, which a fuller queue cannot remove.
+
+| Gap in the trace | What it is | Belongs to |
+|---|---|---|
+| between plays (a host operation lies between) | the queue may have run dry | queue-ahead; the only kind the stop line applies to |
+| inside a play, before an ordered dispatch | a barrier | chained launches; reported only |
+| inside a play, not ordered | named case by case | as named |
+| the wait kernel (busy time, not a gap) | helpers not done | ENG21 |
+| outside the passes | host work between steps; not in the trace | step parts, B |
+
+A second stream needs engine-card work that does not depend on the pending merge. Within a step none is known: the merge feeds the hyper-connection write, which feeds the next layer, and the local GEMM already runs before the wait (1.8 of 23.7 ms). So it is expected to win nothing and is built only if T1 names such work. The helpers' "queue a wait ahead" has its counterpart already: the whole step is in the queue.
+
+**Stop line:** between-play gaps below 2 % of the step at both client counts closes queue-ahead and the second stream, with the table as the result. Above it, name the dispatches they precede and design that one change.
+
+Checks: a pass counts only if it has as many lines as its tape has records; pass wall plus the time outside the passes (step parts) agrees with the step time in the log within 2 %. Only card 0 of a process is stamped. No step time of a stamped run is quoted as speed.
+
+#### B, pseudocode (only the case agreed on 27 December)
+
+```
+step_next_locked():
+    if waiting_ not empty:
+        if today's full-batch decode test passes: continue          # unchanged
+        else if not (decode plan, second or later decode step,
+                     the governor's own state says it holds the waiting prompt,
+                     nothing else is waiting to enter): return none
+    ... existing checks
+```
+
+Every other reason for a full step can change what the step does, so it keeps today's rule. Test: for every reason a request can wait, the batches match those of the step built after the commit.
 
 ## Code Samples & Guidance
 
@@ -120,3 +170,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-28T03:19:25.444228+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.896758+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.219626+00:00 (updated-by): Updated: order=12
+- 2026-12-28T19:43:17.052764+00:00 (updated-by): Updated: section:detailed_solution

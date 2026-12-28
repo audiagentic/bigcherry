@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_192619_the-flash-next-test-variants-k_5640",
+  "files": [
+    "layouts/radiance/test/flashnext-4gpu-bf16i8.yaml",
+    "layouts/radiance/test/flashnext-4gpu-no-tail.yaml",
+    "layouts/radiance/test/flashnext-2xtx-rdna2-tail-combine.yaml",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Follow-up to the two hand-off lanes on flashnext-4gpu: its three test variants state the same lanes, small-lanes is classed under the pre-queue feature, the serving test's small_rows cases use a layout without lanes, and the generated pages are refreshed.",
+  "timestamp-utc": "2026-12-28T19:26:19.438692Z",
+  "user-summary-candidate": "The Flash-Next test variants keep the same two hand-off lanes as production."
+}

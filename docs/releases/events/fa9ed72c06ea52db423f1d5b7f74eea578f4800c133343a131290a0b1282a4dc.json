@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_194317_planning-and-a-lab-script-only_2792",
+  "files": [
+    "tools/lab/radiance/stamp_gap_kinds.py",
+    "tools/tests/lab/test_stamp_gap_kinds.py",
+    "docs/planning/active/tuning-radiance-engine/ENG23.md"
+  ],
+  "plan-item-ids": [
+    "ENG23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG23: design and pseudocode in the item; lab script that splits the idle gaps of AQL-stamped passes into between-play, barrier and other, with tests.",
+  "timestamp-utc": "2026-12-28T19:43:17.120159Z",
+  "user-summary-candidate": "Planning and a lab script only; no behaviour change."
+}
