@@ -607,16 +607,10 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     session.run_dir = run_dir;
     if ((!keep_cache_dir.empty() || !keep_cache_disk_dir.empty()) && !lab_serve) {
         const std::string name = config_name.empty() ? native_config.stem().string() : fs::path(config_name).filename().string();
-        if (bc::serving::calibrated_resumable_checkpoints(
-                bc::serving::resolve(opts, bc::serving::detect(opts.sys_root)), opts.calibration_cache))
-            std::cerr << "bc-serve: conversations of this config are not kept: its resumable checkpoints are too much to "
-                         "save within the stop grace\n";
-        else {
-            if (!keep_cache_dir.empty())
-                session.keep_cache_file = fs::absolute(keep_cache_dir) / (name + ".kv");
-            if (!keep_cache_disk_dir.empty())
-                session.keep_cache_disk_file = fs::absolute(keep_cache_disk_dir) / (name + ".kv");
-        }
+        if (!keep_cache_dir.empty())
+            session.keep_cache_file = fs::absolute(keep_cache_dir) / (name + ".kv");
+        if (!keep_cache_disk_dir.empty())
+            session.keep_cache_disk_file = fs::absolute(keep_cache_disk_dir) / (name + ".kv");
     }
     session.card_sys_root = opts.sys_root;
     session.quality = std::move(quality);

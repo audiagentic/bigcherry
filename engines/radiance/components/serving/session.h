@@ -160,6 +160,7 @@ struct EngineStart {
     nlohmann::json plan_reuse = nlohmann::json::object();
     nlohmann::json phase_ms = nlohmann::json::object();
     std::uint64_t native_helper_resident_mib = 0; // measured by the owner, outside the engine's P1 record
+    bool resumable_checkpoints = false;           // calibrated so: its RAM cache is not saved over a stop (RSC38)
     // A forced placement schedule (`quality` or `serve --lab-experiment`): the placement transactions the helper
     // must have committed when scoring ends or serving stops (steps x repeat); 0 for every other start.
     std::uint64_t forced_transactions = 0;

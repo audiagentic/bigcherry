@@ -2275,11 +2275,15 @@ class Owner {
         keep_file_.clear();
         if (!keeping_) return;
         std::error_code error;
-        // There the file option changes the engine's memory plan: the RAM cache becomes a copy of its own.
-        if (shared_memory) {
+        // Shared memory: the file option changes the engine's memory plan (the RAM cache becomes a copy of its own).
+        // Resumable checkpoints: the save can outlast the stop grace.
+        if (shared_memory || plan_.resumable_checkpoints) {
             fs::remove(s_.keep_cache_file, error);
             fs::remove(s_.keep_cache_disk_file, error);
-            std::cerr << "bc-serve: conversations are not kept: a card shares memory with the CPU\n";
+            std::cerr << "bc-serve: conversations of this config are not kept: "
+                      << (shared_memory ? "a card shares memory with the CPU"
+                                        : "its resumable checkpoints are too much to save within the stop grace")
+                      << "\n";
             return;
         }
         if (!s_.keep_cache_disk_file.empty()) {
@@ -5002,6 +5006,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         out.helpers = helper_starts({processes, after_facts}, frozen_runtime_home, helper_binary,
                                     final_snapshot.parsed, false);
         out.native_helper_resident_mib = measured_helpers_mib;
+        out.resumable_checkpoints = calibrated_resumable_checkpoints(r, in.options.calibration_cache);
         out.handoff_shm = handoff;
         out.summary["plan_measurement_attempt"] = attempt_id;
         if (!engine_first_unplannable.empty()) out.summary["engine_first_unplannable"] = engine_first_unplannable;
@@ -5378,6 +5383,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     out.native_launch = std::move(native_launch);
     out.native_launch->root.require_matches(native_snapshot->resolution_root());
     out.native_helper_resident_mib = native_helper_resident_mib;
+    out.resumable_checkpoints = calibrated_resumable_checkpoints(resolved, in.options.calibration_cache);
     if (fs::canonical(home) != native_runtime_home ||
         engine_identity(engine, native_runtime_home) != build_at_admission)
         throw PlanFailed("replay: engine or runtime build changed during admission");
