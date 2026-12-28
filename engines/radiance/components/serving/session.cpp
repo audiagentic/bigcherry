@@ -2719,6 +2719,10 @@ class Owner {
         const auto typed = engine_admission_from_manifest(manifest.value(), false);
         if (!typed) throw PlanFailed(v2::render_human("native engine admission", typed.error()));
         for (const auto& [name, value] : typed.value().env) engine_env[name] = value;
+        if (s_.dispatch_stamps && !quality) {
+            engine_env["RADIANCE_AQL_STAMP"] = std::to_string(s_.dispatch_stamps);
+            engine_env["RADIANCE_AQL_STAMP_OUT"] = (s_.run_dir / "dispatch-stamps.csv").string();
+        }
         plan_.engine_launched_at = std::chrono::system_clock::now();
         return spawn(
             argv, engine_env, log,

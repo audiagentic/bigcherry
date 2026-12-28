@@ -127,11 +127,11 @@ def reference_summary(arms, references):
     return out
 
 
-def samples(records, arm, n):
+def samples(records, arm, n, *, offset=0):
     data = {}
     for record in records:
         for row in record["rows"]:
-            key = row["seed"] - 1 - 4000 * arm
+            key = row["seed"] - offset - 1 - 4000 * arm
             if not 0 <= key < n * len(OPENINGS) or key % len(OPENINGS) != row["prompt"] or key in data:
                 raise ValueError("unmatched prompt or duplicate seed")
             ids = row["ids"]
@@ -203,9 +203,12 @@ def power(controls, threshold, upper, repeats=200):
                 single=single.tolist(), widespread=(tv.mean(axis=0) > upper + 1e-12).mean(axis=1).tolist())
 
 
-def distances(pool, draws, rng):
+def distances(pool, draws, rng, *, first_size=None):
     """TV for 8 token and 8 adjacent-pair histograms, shuffling whole replies."""
-    n = len(pool) // 2
+    n = len(pool) // 2 if first_size is None else first_size
+    m = len(pool) - n
+    if min(n, m) < 1:
+        raise ValueError("empty permutation group")
     result = np.empty((draws + 1, pool.shape[1]))
     columns = []
     for cell in pool.T:
@@ -213,13 +216,13 @@ def distances(pool, draws, rng):
         columns.append((codes, counts))
     for start in range(0, draws + 1, 100):
         size = min(100, draws + 1 - start)
-        take = rng.permuted(np.broadcast_to(np.arange(2*n), (size, 2*n)), axis=1)[:, :n]
+        take = rng.permuted(np.broadcast_to(np.arange(n+m), (size, n+m)), axis=1)[:, :n]
         if start == 0:
             take[0] = np.arange(n)
         for j, (codes, counts) in enumerate(columns):
             index = codes[take] + len(counts) * np.arange(size)[:, None]
             hist = np.bincount(index.ravel(), minlength=size * len(counts)).reshape(size, -1)
-            result[start:start+size, j] = np.abs(2 * hist - counts).sum(axis=1) / (2 * n)
+            result[start:start+size, j] = np.abs((n+m) * hist - n * counts).sum(axis=1) / (2*n*m)
     return result
 
 
@@ -266,9 +269,54 @@ def replicate_summary(arms):
     return dict(counts=focus.reshape(2, -1).sum(axis=1).tolist(), tv=tv[0].tolist(), p=p.tolist())
 
 
+def permutation_p(stat):
+    """Compare to the observed row, allowing for floating-point sums of TVs."""
+    return (1 + (stat[1:] >= stat[0] - 1e-12).sum(axis=0)) / len(stat)
+
+
+def flash_summary(arms):
+    """Independent Flash-Next sample, with the stock gate evaluated first."""
+    n, draws = 1000, 10000
+    if any(len(a) != 1 or a[0]["model"] != "flashnext" or a[0]["stats"]["rows_unspec"]
+           for a in arms):
+        raise ValueError("need one fully speculative Flash-Next start per arm")
+    arrays = [samples(records, arm, n, offset=40000) for arm, records in enumerate(arms)]
+    rng = np.random.default_rng(2212)
+    control = np.hstack([distances(encode(np.vstack([x, y]), 20), draws, rng)
+                         for x, y in zip(*arrays[:2])]).mean(axis=1)
+    result = dict(stock_mean=float(control[0]), stock_p=float(permutation_p(control)))
+    if result["stock_p"] < .01:
+        return dict(result, decision="stock drift")
+    # The first n observations are load. The other 2n are pooled stock.
+    tables = []
+    focus = None
+    for i, (a, b, load) in enumerate(zip(*arrays)):
+        pool = np.vstack([load, a, b])
+        x = np.hstack([encode(pool, 1), encode(pool, 20)])
+        if i == 3:
+            ids = pool[:, 5]
+            x = np.column_stack([x, np.where(np.isin(ids, [279, 264, 13, 11]), ids, END)])
+        d = distances(x, draws, rng, first_size=n)
+        tables.append(d[:, :32])
+        if i == 3:
+            focus = d[:, -1]
+    joined = np.hstack([np.hstack([t[:, j:j+16] for t in tables]) for j in (0, 16)])
+    p = permutation_p(joined)
+    adjusted = holm(p)
+    means = joined.reshape(draws+1, 2, 64).mean(axis=2)
+    mean_p = permutation_p(means)
+    focus_p = float(permutation_p(focus))
+    rejected = np.flatnonzero(adjusted <= .05)
+    fail = len(rejected) or min(mean_p) < .01 or focus_p < .01
+    return dict(result, mean=means[0].tolist(), mean_p=mean_p.tolist(),
+                focus_tv=float(focus[0]), focus_p=focus_p, tv=joined[0].tolist(),
+                p=p.tolist(), holm=adjusted.tolist(), rejected=rejected.tolist(),
+                decision="reject" if fail else "pass")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["greedy", "sample", "replicate"])
+    parser.add_argument("mode", choices=["greedy", "sample", "replicate", "flash"])
     parser.add_argument("files", type=Path, nargs="+")
     parser.add_argument("--seeds", type=int, choices=[200, 1000], default=200)
     parser.add_argument("--minimum", type=int, choices=[1, 20], default=1)
@@ -286,7 +334,9 @@ def main():
             arms[row["arm"]].append(row)
     if len(models) != 1:
         raise ValueError("expected one model")
-    if args.mode == "replicate":
+    if args.mode == "flash":
+        out = flash_summary(arms)
+    elif args.mode == "replicate":
         if arms[1]:
             raise ValueError("unexpected middle arm")
         out = replicate_summary(arms)
@@ -295,7 +345,7 @@ def main():
         if args.mode != "sample" or arms[2]:
             raise ValueError("expected stock samples only")
         arms = arms[:2]
-    if args.mode != "replicate":
+    if args.mode not in ("replicate", "flash"):
         out = (greedy_summary(arms) if args.mode == "greedy"
                else sample_summary(arms, args.seeds, args.minimum))
     if args.reference:

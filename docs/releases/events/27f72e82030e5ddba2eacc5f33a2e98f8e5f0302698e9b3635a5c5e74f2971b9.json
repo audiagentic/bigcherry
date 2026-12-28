@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_191542_added-an-independent-check-for_3245",
+  "files": [
+    "tools/lab/radiance/eng22_law.py",
+    "tools/lab/radiance/eng22_compare.py",
+    "tools/lab/radiance/eng22-arms.md",
+    "tools/tests/lab/test_eng22_law.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Capture independent Flash-Next samples and gate the pooled stock comparison on repeatability. Permute unequal group sizes and adjust 128 token and adjacent-pair tests together.",
+  "timestamp-utc": "2026-12-28T19:15:42.420604Z",
+  "user-summary-candidate": "Added an independent check for sampled Flash-Next responses under load."
+}

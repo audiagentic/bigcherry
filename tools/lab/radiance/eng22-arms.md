@@ -153,3 +153,14 @@ outputs in order are raw TV of position six and absolute difference in the
 combined share of token IDs 24 and 26. Use 100,000 label permutations and
 flag either p-value below 0.01. Keep the replication separate from the
 original test.
+
+For the independent Flash-Next check use capture mode `flash` with
+`--model flashnext --count 1000` and fresh starts in index order 0, 2, 1.
+The seed ranges are 40001–44000, 48001–52000 and 44001–48000 in that order.
+Run `eng22_compare.py flash` with the three new files only. The grouped
+stock mean TV must have permutation p at least 0.01. Otherwise the
+comparison stops without judging load. Compare 1,000 load replies to
+2,000 pooled stock replies per prompt using 10,000 permutations. Reject
+on any Holm rejection at 0.05 over all 128 cells, either mean TV p below
+0.01 or p below 0.01 for the fourth prompt at position six using fixed
+bins for IDs 279, 264, 13, 11 and all other outcomes.

@@ -62,6 +62,10 @@ What has to be shown before it runs on cards:
 - **Pauses (RUM68):** not built.
 - **Engine experts:** the helpers' rows are published before the engine's own grouped GEMM, so the two already run side by side; the merge then waits.
 
+#### T1 result so far, 29 December 2026 (Qwen4 only)
+
+`qwen4-tp2-xtx-iq8r`, lab build of main, profile stock, 1 and 8 clients, one pass in 32: every recorded pass is one play on one queue, so **no between-play gap: queue-ahead and a second stream would win nothing inside a pass** (the 2 % line is met at 0 %). What is idle is barriers before ordered dispatches: in the model pass 0.6 % of its wall at one client (956 records) and 9 % at eight (1,057 records, mostly the hyper-connection and expert kernels), which belongs to chaining. A tape writes three lines fewer than its records. Time between passes is not measured here (the step parts run is open). Flash-Next is not traced: a fresh plan of the current layout was refused twice by 1 MiB on the first helper.
+
 #### Order of work
 
 1. **T1, the engine-card gap trace.** No build: `RADIANCE_AQL_STAMP=N` writes every dispatch of one recorded pass in N on card 0. The engine's `scripts/stampgaps.py` gives wall, busy and idle; `tools/lab/radiance/stamp_gap_kinds.py` splits the gaps. Profile stock, fixed prompts, decode only, 1 and 8 clients, on `flashnext-4gpu` and `qwen4-tp2-xtx-iq8r`. The 15 December raw file was not found.

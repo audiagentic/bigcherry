@@ -73,7 +73,8 @@ copies and save drains are excluded. Copy-all has no overlap window.
 | `x-bigcherry.handoff.prequeue` | Queue helper work ahead | `auto`, `off` | `auto` | a measured reason |
 | `x-bigcherry.handoff.live-moves` | Move experts between cards while serving | `on`, `off` | `off` | a measured reason |
 | `x-bigcherry.handoff.learned-placement` | Place experts from earlier runs' records | see the schema | `off` | a measured reason |
-| `x-bigcherry.handoff.histogram`, `x-bigcherry.handoff.placement`, `x-bigcherry.handoff.small-rows`, `x-bigcherry.handoff.small-lanes`, `x-bigcherry.handoff.max-rows`, `x-bigcherry.handoff.moe-down-tile`, `x-bigcherry.handoff.skip-owned`, `x-bigcherry.handoff.shm` | Helper hand-off details | see the schema | bc-serve's values | rarely |
+| `x-bigcherry.handoff.small-lanes` | Sizes, in rows, of the helper's small hand-off lanes | `auto`, or up to four rising numbers | one lane of `small-rows` | `auto` for several clients at once: it adds a lane of `small-rows` x `max-num-seqs` rows, at most 32, where the helper pre-queues; the start log says what it chose |
+| `x-bigcherry.handoff.histogram`, `x-bigcherry.handoff.placement`, `x-bigcherry.handoff.small-rows`, `x-bigcherry.handoff.max-rows`, `x-bigcherry.handoff.moe-down-tile`, `x-bigcherry.handoff.skip-owned`, `x-bigcherry.handoff.shm` | Helper hand-off details | see the schema | bc-serve's values | rarely |
 
 ## Drafting
 
@@ -88,6 +89,8 @@ other cards as expert helpers. NemoChonk uses three serial draft passes on the m
 |---|---|---|---|---|
 | `num-speculative-tokens` | Draft window, 0 off | integer | refused (the engine alone takes the drafter's own) | always |
 | `draft-window` | Fixed or adaptive depth | `fixed`, `adaptive` | `fixed` | acceptance varies between requests |
+| `draft-depth` | Let draft confidence decide where to stop a chain | `fixed`, `adaptive` | `fixed` | `adaptive` enables coupled drafting |
+| `draft-depth-load` | Account for the cost of extra verification rows under load | `on`, `off` | `off` | multiple sessions with `draft-depth: adaptive` |
 | `draft-verify` | How a coupled chain is verified | `token`, `block`, `traversal` | `token` | more accepted drafts per step |
 | `draft-coupling` | Couple the target's draw to the draft | `on`, `off` | `off` | sampled requests; `block` verification switches it on |
 | `draft-hybrid` | Use a prompt-lookup match instead of the draft head | `on`, `off` | `on` | `off` keeps the head on repeated text |

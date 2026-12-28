@@ -51,6 +51,13 @@ state = "new"
 checked = ""
 evidence = ""
 
+[test.flashnext-4gpu-load]
+question = "Does load-aware drafting up to four tokens improve throughput while preserving sampled output?"
+plan = "ENG22"
+state = "starts"
+checked = "2130.9.0"
+evidence = "docs/evidence/ENG22-law/README.md"
+
 [test.flashnext-4gpu-no-tail]
 question = "Lab: flashnext-4gpu without the RX 6900 XT tail helper, to time what the tail contributes"
 plan = "RSC50"

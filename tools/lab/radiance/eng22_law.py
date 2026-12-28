@@ -94,16 +94,18 @@ def greedy(url, model, *, reference=False):
                     url, model, load, lambda: list(pool.map(submit, indices)), reference=reference))
 
 
-def sample(url, model, arm, start, count, *, replicate=False):
+def sample(url, model, arm, start, count, *, replicate=False, fresh=False):
     if arm not in range(3) or start < 0 or count <= 0 or start + count > 1000:
         raise ValueError("invalid sample window")
     if replicate and (model != "glimmer" or arm not in (0, 2) or start or count != 200):
         raise ValueError("replication uses fixed Glimmer stock and short samples")
+    if fresh and (replicate or model != "flashnext" or start or count != 1000):
+        raise ValueError("fresh Flash-Next requires 1000 seeds per prompt")
     barrier = threading.Barrier(WIDTH, timeout=30)
 
     def submit(index):
         prompt = 0 if replicate else index % len(OPENINGS)
-        seed = (20001 if replicate else 1) + arm * 4000 + index
+        seed = (40001 if fresh else 20001 if replicate else 1) + arm * 4000 + index
         if index < first + WIDTH:
             barrier.wait()
         choice = post(url, "completions", dict(
@@ -123,7 +125,7 @@ def sample(url, model, arm, start, count, *, replicate=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["greedy", "sample", "reference", "replicate"])
+    parser.add_argument("mode", choices=["greedy", "sample", "reference", "replicate", "flash"])
     parser.add_argument("--model", required=True)
     parser.add_argument("--url", required=True)
     parser.add_argument("--output", required=True, type=Path)
@@ -132,7 +134,8 @@ def main():
     parser.add_argument("--count", type=int, default=200)
     args = parser.parse_args()
     runs = (greedy(args.url, args.model, reference=args.mode == "reference") if args.mode in ("greedy", "reference") else
-            sample(args.url, args.model, args.arm, args.start, args.count, replicate=args.mode == "replicate"))
+            sample(args.url, args.model, args.arm, args.start, args.count,
+                   replicate=args.mode == "replicate", fresh=args.mode == "flash"))
     with args.output.open("x") as out:
         for row in runs:
             print(json.dumps(dict(model=args.model, arm=args.arm, **row), allow_nan=False),
