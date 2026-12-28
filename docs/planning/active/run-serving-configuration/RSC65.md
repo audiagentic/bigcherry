@@ -70,7 +70,7 @@ The cause is identified with a fix, or the owner closes the item.
 
 ## Notes
 
-
+2026-12-28: log review. One rank did not reach the step barrier; the stall report lists only the waiting thread and threads inside driver calls, so the log cannot name that rank or what it waited on. An aborted tp 1 development run has the same stack shape, so the signature is not specific to NemoChonk or to three cards. Cause still unknown. Added experiment `stall-ranks` (rad0148): a stall report now lists every rank thread with its stack and each card's busy figure; card-free test in util_test. Not in the release set until validated.
 
 ## Change Log
 
@@ -78,3 +78,4 @@ The cause is identified with a fix, or the owner closes the item.
 - 2026-12-28T00:26:05.975648+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.797272+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:47.634318+00:00 (updated-by): Updated: order=5, priority='P1'
+- 2026-12-28T12:27:37.923424+00:00 (updated-by): Updated: section:notes
