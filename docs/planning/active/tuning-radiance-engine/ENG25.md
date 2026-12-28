@@ -1,6 +1,6 @@
 ---
 id: ENG25
-order: 0
+order: 5
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-28T23:38:51.519256+00:00'
@@ -21,10 +21,9 @@ Planning and offline counts only. No engine, layout or default change. These are
 
 ## Steps
 
-1. Inventory calibration and replay recorded counts. Initial results below. Keep the current TP splits.
-2. Collect missing full-budget helper timings and validate a speed-based order and tail estimate offline. Check the admission and replay contract before a serving trial.
-3. Record current per-model decode counts, beginning with Qwen4. Compare profile-only placement and a bounded pin trial against normal tiering with the split frozen.
-4. Only investigate a new TP boundary if matched traces show persistent exposed rank time beyond repeat noise. Take each candidate through independent review and a separate measurement window.
+1. Inventory calibration and replay recorded counts per layer. Keep the current Qwen4 and NemoChonk splits for the reasons below.
+2. Bound tail savings offline on RUM57 L1 and L2. Only if worthwhile request a window for one sweep of the existing share setting. Consider stored timings and derived order last.
+3. Inspect residency from logs for all five layouts without a new start. Test decode profiles and bounded pinning only on verified spills that delay normal steps, under separate review and authorization.
 
 ## Detailed Solution & Technical Design
 
@@ -37,6 +36,10 @@ Checked the production work root and the seed on 29 December. The active `live-p
 ### Helper order and tail capacity
 
 The native reader currently requires a head or tail placement on each group. Keep helpers opt-in. Omitting the helper list must continue to mean engine-only. Keep architecture, count, device eligibility, explicit group order, tiers, shares and stated budgets binding. Allow an explicitly requested helper set with placement unspecified to ask for measured ordering. Never infer new devices. For partial declarations preserve all stated positions and refuse contradictions. Missing or stale evidence must leave existing layouts on their current path. If a new implicit order cannot be resolved safely, request explicit placement before launch.
+
+Only Flash-Next currently requests helpers and it specifies their order. Its old 25% setting came from one lane, the old ranking and stock power. With the new ranking the 6900 XT's prose share fell from 5.64% to 3.06%. First use RUM57 L1 and L2 offline. Count how often the tail completes last by layer and row band. Bound the saving by its lead over the next finisher on those layers. For increases as well as decreases, reconstruct each owner map, reassign the displaced routes and recompute the maximum including the engine. Report excluded layers, fit error and the repeat spread. Do not count an inclusive engine wait twice.
+
+Only if the estimated net saving clears repeat spread and fit error, propose one counterbalanced sweep of the existing tail fraction around the current value with order, ranking, power and lanes fixed. Stop if held-out gains disappear. Stored service times and automatic order for future layouts follow that decision.
 
 For each eligible physical card measure service by kernel, format, width band and lane using the same routed rows and representative active-expert counts. Rotate order and repeat with the intended power, prequeue, combine, links and peers. Separate prompt, mixed and decode. Include transfer and waits once when scoring exposed cost. The current small-class service summaries give means. Verify the producer before relying on the large-lane fit mentioned in `tail_budget.h`. Pair actual completed requests with routes and timing, as in the [RUM57 traces](../../../evidence/RUM57/README.md). Do not read counters from a reused mailbox slot.
 
@@ -62,13 +65,31 @@ For each routed trunk layer sum selections in the current half-open expert range
 
 **NemoChonk.** [NCK22 test H](../../../evidence/2026-12-23-nck22-heat/README.md) already estimated only 1.98% and 2.42% less slowest-rank work at four and sixteen rows. Cold prefill gained 1.81% but greedy solo lost 2.35%. Use the original global `radiance-expert-stats/1` recording `heat.json` (`df5b81f8bf83`, 20 prompts, zero dropped or unmapped) before permutation. Sum the 28 active trunk layers below 72, excluding the draft layer. Current decode route shares of 41.97/41.85/16.18% are near the expert shares of 41.80/41.80/16.41%. On RSC53's separate code, languages, long and prose `routes.bin` recordings, re-bin the ten IDs per row by the same boundaries. Rank 0 ranges from 39.97% to 42.67%, rank 1 from 41.00% to 43.04% and rank 2 from 15.92% to 16.99%. The recordings used the older split. They do not capture how new placement changes generated text.
 
-**Decision.** No persistent count imbalance here warrants reordering. The smaller R9700 range is deliberate. Equal counts need not give equal service. Collect matched per-step routes and rank-ready timestamps, local projection time, paging, link waits, dense work, attention and collective arrival separately. Evaluate the maximum per step, not the maximum of averages. If one rank repeatedly delays the barrier beyond stock repeat spread, test the nearest legal contiguous boundary changes offline first. Respect `rad_expert_split` granularity, full coverage, physical rank order, memory and the attention split. Only propose a layout experiment if held-out traffic predicts a net gain after those costs. Leave any noncontiguous permutation to separate review.
+**The barrier is per layer.** Divide each rank's share of selections by its share of expert IDs. Take the largest ratio and compare pooling first with taking that maximum separately at each active layer and then averaging. This assumes equal route cost per unit of range and ignores within-layer timing.
+
+| Traffic | Pooled | Mean of layer maxima |
+|---|---:|---:|
+| Qwen4 code | 1.039 | 1.060 |
+| Qwen4 documents | 1.029 | 1.047 |
+| Qwen4 chat | 1.011 | 1.076 |
+| Qwen4 words | 1.003 | 1.131 |
+| NemoChonk prefill | 1.018 | 1.164 |
+| NemoChonk decode | 1.004 | 1.090 |
+
+**Decision.** Keep both splits. One contiguous boundary serves every layer. The Qwen4 rank 0 shares across layers correlate only 0.35 between code and documents, 0.05 between code and chat and −0.08 between code and words. The review's per-layer ordering trained on one workload and scored on another usually saves 1–2 percentage points on this proxy, ranging from a 1.3 point loss to a 3.8 point gain. NemoChonk already has test H's small estimated benefit and solo regression. No TP redesign or split trial for either model. Reconsider only with new evidence of a persistent rank delaying the layer barrier after accounting for paging, attention and collective waits.
 
 ### Decode-hot placement per model
 
 `expert_tiered` already adjusts residency by heat. `--expert-profile` reads decode counts before plugin declaration. It can change initial residency even when the requested TP split stays fixed. `--expert-pin-top` protects a fraction of routed units by share, subject to ties, forced placement and available VRAM. Check actual pinned and nonresident counts. Do not interpret this fraction as a fraction of traffic.
 
-Start with Qwen4 IQ8R TP2. For every other MoE layout inspect actual per-rank expert residency at the serving KV limit and under load. Include NemoChonk and any other layout with experts in host RAM, including helper layouts where the engine spills. Separate reserved shadow slots, mapped weights and host n-grams from demand misses. Skip a pin trial where all active experts stay resident.
+First check existing production-size logs for all five layouts. Read the budget line, then verify actual per-rank placement, prefetch activity and blocked transfers on normal steps. A prefetch ring allocates space even if idle. Close fully resident cases at the observed size. Require both nonresident experts and exposed paging cost before a trial.
+
+- Qwen4 IQ8R TP2, 27 December RSC55-5b run A, 1,035,824 cache tokens. The whole plane was resident. No host expert warning or active prefetch, only a 12 MiB ring. Closed at that size. Older partial residency predates the change to load experts first.
+- Glimmer and Qwen27B are dense. The recorded ENG22 starts report zero expert bytes. Exclude both.
+- Flash-Next NC1 reports full budget coverage, yet the runtime reports 77.34 MiB of host weights and intermittent prefetch wakeups. The owner map assigns 21,026 units to helpers. The remaining engine plan budgets 14,426,562,560 bytes for 5,690 movable units with 5,690 slab slots, of which 32 are shadow slots. That leaves 5,658 ordinary slots. The gap of 32 units at up to 2,535,424 bytes each explains the host amount within alignment. These are engine weights displaced by shadow capacity. Wakeups alone show no critical-path cost. No pin trial on this evidence.
+- NemoChonk has a reduced expert budget in the ENG22 cost run, but the final allocation differs. Check the per-rank placement and normal-step waits at the next otherwise required production-size start. No dedicated start for this check.
+
+For Qwen4 if it spills at another size, and for every other MoE with confirmed exposed paging, run the following per-model test after review.
 
 Use an isolated recording start with `--expert-stats` on the exact model. Verify that the native owner binds the stats and profile settings and the actual profile digest before use. Save the global ID map, per-layer decode selections, dropped and unmapped counts and coverage across ranks. Validate against routed tokens times top-k per layer. Reject missing ranks, double counts and incompatible model, trunk, format or expert orders. Neither old Qwen4 histogram above is a decode profile. Keep training prompts separate from evaluation.
 
@@ -107,7 +128,7 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 
 1. The calibration inventory distinguishes stored evidence, fallback fractions and missing measurements. Existing explicit orders and budgets retain authority, and derived choices can be reproduced or safely refused.
 2. Each TP assessment records the source, split, coverage, phase and workload limits. A changed split requires a repeatable critical-path gain beyond noise with capacity and quality preserved. Document a hold when unsupported.
-3. Qwen4 and every confirmed spilling MoE have a per-model profile result or documented blocker. Report profile-only and pinning effects separately. Leave losing or inconclusive settings off.
+3. Record all five residency decisions. Close fully resident cases at their observed size. Only models with confirmed paging delays need a profile result or documented blocker. Separate pinning gains from profile gains. Leave inconclusive settings off.
 4. Record evidence and decisions in the plan. Any successful candidate goes to a test layout for review. Only the owner promotes production changes.
 
 ## Notes
@@ -118,3 +139,8 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 
 - 2026-12-28T23:38:51.519256+00:00 (created-by): Created by agent
 - 2026-12-28T23:40:36.924110+00:00 (updated-by): Updated: section:detailed_solution
+
+## Reviews
+
+- RV9889
+- 2026-12-28T23:44:39.892692+00:00 (updated-by): Updated: order=5, section:steps, section:detailed_solution, section:acceptance_criteria
