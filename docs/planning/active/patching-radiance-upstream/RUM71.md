@@ -15,9 +15,21 @@ work: M
 
 ## Description
 
-**Later.** Set aside on 25 December 2026 after the [first pass](../../../evidence/2026-12-23-radiance-fork-assessment/README.md). Resume with the branch heads that pass marked as not yet read, before the next upstream bump or when kernel work needs ideas. Open, but nobody works on it now.
+**Standing item** (owner, 28 December 2026). It does not close: bigcherry-2 keeps reading the public forks of Radiance for kernels and other
+changes we can use. The [first pass](../../../evidence/2026-12-23-radiance-fork-assessment/README.md) is the starting register.
 
-Complete the incomplete 2026-12-23 discovery pass. Read-only audit; independent of RUM70 (BC owns source, fork is generated publication).
+Each round:
+
+1. Read the branch heads that are new since the last round, then those still marked as not read. Enter commit, licence, files, what it would
+   replace and whether it was read, so that nothing is read twice.
+2. Look first for what [GLM11](../run-glimmer-tp3/GLM11.md) keeps on compatibility headers: a faster RDNA3 or RDNA2 kernel there, or one
+   upstream lacks. Read upstream's own new RDNA3 and RDNA2 kernels at each version bump for the same reason.
+3. A claimed gain is not a result. Propose the smallest comparison on our cards. Fork code is read before it is built or run.
+4. Report only new candidates. A candidate that passes gets its own step in the item that owns the area; a kernel for GLM11 brings that item back.
+
+First result: Glimmer's windowed decode in 16/8, taken from a fork and merged (#3980, below).
+
+Read-only audit. Independent of RUM70 (BigCherry owns its source; the fork is a generated publication).
 
 ## Steps
 
@@ -58,6 +70,8 @@ Source refs for every finding; distinguish measured and claimed gains. No GPU/bu
 
 ## Notes
 
+2026-12-28: standing item by the owner's decision, done by bigcherry-2. It stays open; the acceptance criteria describe each round.
+
 ## Change Log
 
 - 2026-12-23T05:32:47.284361+00:00 (created-by): Created by gpt
@@ -80,3 +94,4 @@ Keep it only if, against `attn_window_h128_gqa16_b16i8kv_bc` at one KV head a ra
 measured point is slower, and a served Glimmer step is correct and no slower.
 
 Result, 28 December: all three held ([measurements](../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md)).
+- 2026-12-28T07:01:51.947568+00:00 (updated-by): Updated: section:notes

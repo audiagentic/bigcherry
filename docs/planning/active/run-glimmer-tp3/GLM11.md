@@ -15,21 +15,61 @@ work: L
 
 ## Description
 
+**Later.** The owner decided on 28 December 2026: the kernels that are faster stay as they are, on the compatibility headers, and none is
+rewritten for the RX 7900 XTX. The item stays open and its acceptance criteria are unchanged, but nobody works on it now. Look at it again when
+upstream's RDNA3 kernels improve, or when a fork offers a faster kernel or one upstream lacks. [RUM71](../patching-radiance-upstream/RUM71.md) keeps looking for those. No new unit goes
+through a compatibility header in the meantime.
+
 Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
 
 ## Steps
 
-### What is left (28 December)
+### Why each unit stays (28 December)
+
+Rows are numbered as in the inventory below. "Upstream takes n times as long" is device time on one RX 7900 XTX with Radiance
+2130.7.0, summed over the recorded shapes or over one step at each size ([measurements](../../../evidence/2026-12-28-glm11-upstream/README.md)).
+Figures of 23 December are from 2.12.1 ([that run](../../../evidence/2026-12-23-glm11-m0/README.md)).
+
+| Unit | Row | Used by | Reason |
+|---|---|---|---|
+| `i8a8` | 14 | Qwen4, NemoChonk | Faster: upstream takes 1.4 to 1.5 times as long |
+| `i8a8` | 16 | 27B, Glimmer | Faster: upstream takes 1.3 to 1.4 times as long |
+| `moe` | 19 | Qwen4 | Faster: 1.3 to 9 times on 23 December |
+| `moe` | 32 | BF16 experts | Faster: 1.4 to 19 times on 23 December |
+| `moe` | 33 | Flash-Next helpers, Qwen4 | Faster: 1.44 times in the median on 23 December, slower at 2,048 rows of one shape |
+| `moe` | 66 | Flash-Next helpers | No upstream version for the stored format `w4nl64a8h` |
+| `moe` | 2 | NemoChonk | Faster up to 256 rows, and limited to them |
+| `moe` | 4 | NemoChonk | **Level** on 23 December (0.93 to 1.20 times). Not measured on 2.13 |
+| `moe` | 20, 31 | W4 experts with INT8 activation, Qwen4 router | **Not compared yet.** Upstream has a version for at least part of the shapes |
+| `attn_h128_gqa4` | 24 | the 27B's draft | Faster: upstream takes about 39 times as long at 1, 2 and 4 rows |
+| `s09_gemm_w2a8` | 45 | 27B, Qwen4, NemoChonk, Glimmer | **Not compared yet.** Upstream advertises the shapes |
+| `grouped_r4d_moe_mxfp4` | 0 | NemoChonk | Down product 2 to 4 times as fast at 8 to 32 rows on 23 December. Kept with rows 7 and 9; the served comparison was mixed |
+| `grouped_r4d_moe_mxfp4` | 1 | NemoChonk | No upstream version of the fused product and squared ReLU |
+| `grouped_r4d_gdp` | 5 | NemoChonk | Faster: upstream takes 2.3 times as long and needs 29 MB of scratch |
+| `grouped_r4d_router_sigmoid` | 3 | NemoChonk | No upstream version with the correction and top-10 scatter |
+| `attn` | 21 | BF16 test layout | Time is mixed. Ours needs 38 MB of scratch against 67 MB and has the prefill split the layout uses |
+| `attn` | 53 | INT8 test layouts | Faster: upstream takes 3.3 times as long |
+| `attn_h128_gqa8` | 50 | INT8 test layouts | Faster: upstream takes 1.8 times as long |
+| `attn_window` | scratch for the packed window row | Glimmer | No upstream version for the 16/8 cache |
+| `moe_iqr` | 18 | IQ4R test layout, helpers | Accuracy: part of the owned IQR set, [KSR05](../../../evidence/2026-12-28-ksr05-closing/README.md). No speed claim |
+| ten exchange units | libexchange_gfx11 | 27B, Glimmer, NemoChonk, Qwen4 | Every rank must run one protocol. Upstream's rows use another and cannot meet a gfx1201 rank |
+| expert unit of `libr2d-bc` | W4 | Flash-Next's helper on the RX 6900 XT | No upstream version for `w4nl64a8h` |
+| the same unit | gather, INT8 | the same helper, Qwen4 helper trials | **Not compared yet** with libr2d's own rows |
+
+The rows marked in bold have no measured reason under the owner's rule. Comparing them needs no rewrite: one timing against
+upstream when the cards are free. If upstream wins, ours is deleted.
+
+### If the work is taken up again
 
 The item stays open until no unit includes a compatibility header (Acceptance Criteria, unchanged). One branch at a time.
 
 1. Done: rows 22 and 23, the 27B's prefill and decode with the 16/8 cache (#3965, #3961).
-2. Done with this change: upstream's RDNA3 kernels replace ours where they cover the shape and are no slower overall. It removes
+2. Done (#3976): upstream's RDNA3 kernels replace ours where they cover the shape and are no slower overall. It removed
    units. It does not close the item.
-   The same pull request takes the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
+   The same pull request took the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
    [its closing page](../../../evidence/2026-12-28-ksr05-closing/README.md). One served comparison per changed layout covers them all.
-3. **Rewrite the units that stay as native code for their card, one pull request each.** Order below: first what the 27B and
-   Flash-Next use.
+3. Set aside by the owner on 28 December: rewrite the units that stay as native code for their card, one pull request each. Order
+   below: first what the 27B and Flash-Next use.
 4. The item closes when the last header in `engines/radiance/shim` that imitates another card's instructions is deleted.
 
 | Order | Unit | Rows (numbers of the inventory below) and who uses them | Note |
@@ -652,7 +692,9 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 
 **The table above describes the first candidate.** After the [paired serving checks](../../../evidence/2026-12-28-glm11-upstream/README.md), use upstream for 15, 17, 27, 35–37, 43, 44, 52, 58–60, 70 and 71. Keep the upstream HC implementation at 47 and the proposed limits on 2 and 26. Keep 0, 7, 9, 38 and 46 over their original ranges. Chained prefetch recovered Qwen4 solo step time (11.20 ms). Restoring the small gated IQ8R calls brought Glimmer back to 64 steps from 68. The 27B draft with both changes accepted 156 tokens over 95 steps on one client, against 155–159 over 97, with 752 extra cache tokens. At eight clients a single late request affected both versions. The final 64-row library gave NemoChonk 636/602 against 624/621 tokens/s at eight clients. The two orders disagree, so keep the original MoE rows as a group. GLM11 stays open for the native rewrites.
 
-## Taken over on 28 December 2026: ideas for the W4 row kernel ([RUM51](../../completed/patching-radiance-upstream/RUM51.md))
+2026-12-28: set aside for later by the owner. The faster kernels stay on the compatibility headers and none is rewritten for the RX 7900 XTX. The reason for each unit is in Steps. Acceptance criteria unchanged.
+
+## Taken over on 28 December 2026: ideas for the W4 row kernel (RUM51)
 
 This adds no step and no condition to the work above. Use it when the 4-bit expert unit is rewritten.
 
@@ -690,3 +732,4 @@ This adds no step and no condition to the work above. Use it when the 4-bit expe
 - 2026-12-28T03:08:37.638415+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T04:23:05.056396+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T05:58:32.378478+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T07:01:51.816318+00:00 (updated-by): Updated: section:notes
