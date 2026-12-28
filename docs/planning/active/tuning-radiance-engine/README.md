@@ -1,6 +1,43 @@
 # Tuning Radiance Engine
 
-**28 December 2026: next here: [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed. Open for later, nobody works on them now: [ENG22](ENG22.md) (drafting) and [ENG23](ENG23.md) (scheduler). [ENG04](../../completed/tuning-radiance-engine/ENG04.md) is finished, the cache formats are decided. [ENG07](../../completed/tuning-radiance-engine/ENG07.md) went into [RSC48](../run-serving-configuration/RSC48.md) and [ENG10](../../completed/tuning-radiance-engine/ENG10.md) into [RSC44](../run-serving-configuration/RSC44.md). The ranking below is history.
+## Order of all open plans, 29 December 2026
+
+Plan items carry this in their `order` and `priority` fields; this list gives the reason. Groups follow the owner's order of 28 December: finish active work, housekeeping, feature standardisation, then model and speed.
+
+| Order | Item | What is next |
+|---:|---|---|
+| 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
+| 2 | [MRC10](../run-measurement-records/MRC10.md) | One paired measurement of a release build against a local one |
+| 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
+| 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
+| 5 | ENG25 | Helper speed records and rank balance, from the owner's request of 29 December (its own pull request) |
+| 6 | [ENG23](ENG23.md) | One gap trace on Flash-Next decides whether anything is built |
+| 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
+| 8 | [GLM16](../run-glimmer-tp3/GLM16.md) | One start with the coded exchange on |
+| 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
+| 10 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
+| 11 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
+
+Within the speed group, items that one measurement can settle come before items that need new engine code.
+
+**Open, but waiting; nobody works on these:**
+
+| Order | Item | Waits for |
+|---:|---|---|
+| 12 | [GLM11](../run-glimmer-tp3/GLM11.md) | A faster RDNA3 kernel from upstream or a fork |
+| 13 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
+| 14 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
+| 15 | [HL02](../run-radiance-host-link/HL02.md) | A trace that shows the helper copies as the limit |
+| 16 | [ENG24](ENG24.md) | The owner; set aside until GLM11 and others are done, and GLM11 has no end date |
+| 17 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
+| 18 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
+| 19 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
+
+[RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
+
+## Earlier
+
+ENG18 is closed. [ENG04](../../completed/tuning-radiance-engine/ENG04.md) is finished, the cache formats are decided. [ENG07](../../completed/tuning-radiance-engine/ENG07.md) went into [RSC48](../run-serving-configuration/RSC48.md) and [ENG10](../../completed/tuning-radiance-engine/ENG10.md) into [RSC44](../run-serving-configuration/RSC44.md). The ranking below is history.
 
 ## Priorities from the 22 December 2026 roster
 
