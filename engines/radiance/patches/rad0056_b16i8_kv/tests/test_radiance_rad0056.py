@@ -6,15 +6,12 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import (
     CANDIDATE_COMMIT,
     PATCHES,
@@ -25,7 +22,7 @@ from bigcherry.patch import patchset
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import radiance_checkout
 
-PACKAGE = "rad0056_b16i8_kv"
+PACKAGE = Path(__file__).resolve().parents[1].name
 ABI44 = "rad0048_abi44_kv_contract"
 FIXTURE = "bc_b16_kv_runtime_test"
 
@@ -87,7 +84,7 @@ class B16I8KvTests(unittest.TestCase):
         if cxx is None:
             self.skipTest("a host C++ compiler is required")
         text = subprocess.check_output(
-            [cxx, "-E", "-P", "-x", "c++", "-DBC_KV_ROWS", str(Path(__file__).resolve().parents[3] / "engines/radiance/patches" / PACKAGE / "bc_kv_rows.h")],
+            [cxx, "-E", "-P", "-x", "c++", "-DBC_KV_ROWS", str(Path(__file__).resolve().parents[5] / "engines/radiance/patches" / PACKAGE / "bc_kv_rows.h")],
             text=True)
         names = ["".join(re.findall(r'"([^"]*)"', literals))
                  for literals in re.findall(r'\{\s*((?:"[^"]*"\s*)+),', text)]

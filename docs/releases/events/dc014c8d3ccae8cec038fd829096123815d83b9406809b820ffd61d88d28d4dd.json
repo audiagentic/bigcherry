@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_082030_more-patch-tests-now-sit-with_6402",
+  "files": [
+    "engines/radiance/patches",
+    "tools/tests/patch"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Twenty test files that name one patch and its requires moved into that patch's package; a positional recipe assert replaced by an order check.",
+  "timestamp-utc": "2026-12-28T08:20:30.770082Z",
+  "user-summary-candidate": "More patch tests now sit with their patches."
+}

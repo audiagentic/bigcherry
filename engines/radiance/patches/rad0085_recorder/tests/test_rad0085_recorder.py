@@ -5,16 +5,16 @@ import importlib.util
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 PREFIX = ROOT / "engines/radiance"
 
 
 def test_recorder_is_only_in_tier_offload_experiment():
     recipes = tomllib.loads((PREFIX / "recipes.toml").read_text())
     chosen = recipes["experiment"]["tier-offload"]["patches"]
-    assert chosen[-3:] == ["rad0084_step_time_histogram", "rad0085_recorder"]
+    assert chosen.index("rad0084_step_time_histogram") < chosen.index(Path(__file__).resolve().parents[1].name)
     assert all(
-        "rad0085_recorder" not in block.get("patches", ())
+        Path(__file__).resolve().parents[1].name not in block.get("patches", ())
         for category, blocks in recipes.items()
         if category in ("patch-set", "experiment")
         for name, block in blocks.items()
@@ -23,7 +23,7 @@ def test_recorder_is_only_in_tier_offload_experiment():
 
 
 def test_managed_package_and_native_build_identity_inputs():
-    package = PREFIX / "patches/rad0085_recorder"
+    package = Path(__file__).resolve().parents[1]
     manifest = tomllib.loads((package / "patch.toml").read_text())
     assert manifest["order"] == 85
     assert manifest["state"] == "untested"

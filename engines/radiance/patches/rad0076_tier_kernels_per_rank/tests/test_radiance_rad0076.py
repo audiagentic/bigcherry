@@ -3,21 +3,18 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import (CANDIDATE_COMMIT, load_patch_files, seed_pinned_paths,
                                    serving_chain_to)  # noqa: E402
 from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
-PACKAGE = "rad0076_tier_kernels_per_rank"
+PACKAGE = Path(__file__).resolve().parents[1].name
 
 
 class TierKernelRankTests(unittest.TestCase):

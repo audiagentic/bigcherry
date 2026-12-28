@@ -5,22 +5,19 @@ with that tag is reachable (RADIANCE_SRC, or the workspace's vendor/radiance), a
 """
 from __future__ import annotations
 
-import sys
 import shutil
 import subprocess
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import assert_focal_guards_unique, assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
-PKG = PATCHES / "rad0029_rank_own_split"
+PKG = Path(__file__).resolve().parents[1]
 
 
 def load(pkg: Path):
@@ -73,7 +70,7 @@ class RankOwnSplitTests(unittest.TestCase):
             self.assertTrue(all(e.status == "already-applied" for f in again for e in f.results))
             cxx = shutil.which("c++")
             self.assertIsNotNone(cxx, "requires C++ compiler for rank spare contract")
-            fixture = Path(__file__).parent / "fixtures/radiance_rank_spare_test.cpp"
+            fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/radiance_rank_spare_test.cpp"
             exe = root / "rank-spare-test"
             build = subprocess.run([cxx, "-std=c++17", "-O0", "-ffunction-sections",
                                     "-fdata-sections", "-Wl,--gc-sections",
