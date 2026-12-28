@@ -247,8 +247,9 @@ The six requests that waited with overlap spent a median 8.286 s in flushes, p95
 ```
 limit = max_beside
 if prefill_only and overlap and max_beside < max_copy:
-    remaining = sum of admitted uncomputed prompt tokens, saturating at 2 * max_tok
-    limit = max(limit, min(max_copy, ceil(remaining / entry_tokens)))
+    remaining = sum of admitted uncomputed prompt tokens, saturating at INT64_MAX
+    target = round_up(ceil(2 * max_tok / entry_tokens), max_beside)
+    limit = max(limit, min(max_copy, target, ceil(remaining / entry_tokens)))
 plan_writeback(limit) on the normal asynchronous path
 ```
 
@@ -263,6 +264,29 @@ Test short tails, mixed steps, skipped polls, clipping and unchanged decode in t
 | 23 alone, where copy-all waited | 0 | −736 ms |
 
 The trial must bring 24–29 back to the other requests’ spread. Count eligible ticks and total prompt ticks. Take the existing next_step_held result and exclude any running decoder. Mixed steps keep one batch. With a copy every other tick, 1,024 entries only replace two steps of 512. Test rounding that budget up to whole staging batches (1,176 here), capped by admitted work remaining and staging capacity, and verify the clean front grows. First repeat the two schedules with private resumable calibration. At request 28 only the newest 13 conversations retained snapshots out of 28. A method comparison needs actual restores.
+
+### Removing reclaim waits in order
+
+Target zero blocking reclaims at unchanged or higher reuse. Keep the blocking fallback for correctness. Count every successful reclaim as today and also check flush attempts, evictions, host drops, copy failures, correct answers and first-token latency. Moving the same delay into admission fails. Compare the same request sequence with fresh counters after each request, including returns that require a restore. Measure requests 24–29 separately on the original Flash-Next run. For each change compare fill, short and long returns and decode. Reject repeatable losses. Measure after each step and skip the next only on paths with no remaining waits.
+
+1. **Prefill budget.** Test the bounded asynchronous copies above with both scheduler fixtures and a carousel that skips every other poll. Measure the remaining waits on the cards. The budget changes neither mixed steps nor decodes.
+2. **At admission.** After restoring the protected chain and finding its actual reusable prefix, estimate the new pages for the admitted uncached suffix using the planner's page count. Subtract free, reclaimable clean and already scheduled pages once. Under the scheduler lock mark that much copy demand, capped by capacity. Issue the first available batch on the step thread before queuing compute, reusing the existing pump and its ownership checks. No waiting or copying in a request handler. Refresh demand from live requests and clear it on cancel, completion or a shorter suffix. Never evict a return's own pages.
+3. **Separate queue, only after design review.** If a copy still waits behind compute, test a dedicated prefill transfer queue only where all ranks can provide one. RSC61 found contention with expert prefetch during decode. Keep that path unchanged. Per rank wait on the last writer of the source, record completion after the copy, and release pages only after every rank completes. Exclude exports, restores and active staging slots. Bound queue depth by current staging. If ordering requires waiting behind all prompt work or there is no independent queue, retain the current path. Test cancellation, stop, reuse and decode under pressure before considering this change.
+4. **Spare RAM.** If the upcoming clean front still runs out, temporarily extend it into otherwise free host slots. Preserve permanent history, protect restores and do not displace host-only entries to speculate. Stop at the first of forecast demand, available host slots and staging capacity. Fall back to the ordinary retention rule when pressure returns. Check capacity at the distance separating overlap from copy-all.
+5. **Copy-all.** In the first run request 22 ended with 513,348 of 524,288 tokens occupied. Request 23 triggered one 1,418 ms reclaim with 74,088 entries newly issued by flush. Unlike overlap, the ordinary copy-all planner does not clip to the shortfall. The 64-round loop can land an in-flight batch and 63 more of 1,176 each. Test the prefill and admission budgets with copy-all so copies finish before eviction. If a shortfall remains, stop each ordinary pressure flush once enough clean pages exist and resume the backlog asynchronously. Leave save, restore and shutdown drains intact. A shorter wait still fails the zero-wait target.
+
+```
+on_admit: forecast = pages_for(uncached_suffix)
+before_issue:
+    missing = max(0, forecast - free - clean_reclaimable - pending_usable)
+    if safe_to_issue and missing > 0: schedule(min(missing, staging_room))
+    if approved_queue and prefill_only: order_after_producers_per_rank()
+    if spare_slots: extend_clean_front_without_new_victims()
+on_completion: settle_finished_copies_then_recompute_forecast()
+on_pressure: trim_clean_first_then_flush_only_if_required()
+```
+
+Flash-Next snapshot control, same 36 requests. With 158 slots instead of 72 both methods reused 302,976 of 304,623 return tokens instead of 111,616. Copy-all and overlap averaged 194 and 260 ms to first token on returns. Overlap restored 191,340 tokens from RAM and recorded 150 reclaims totalling 41.73 s. The copy-all return counters were cached for the full eight returns, so only its fill wait of 1.41 s is established. Use `/sessions?fresh=1` for all subsequent measurements.
 
 ## Taken over on 28 December 2026: two items around the same cache
 
@@ -298,3 +322,5 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T06:20:42.121631+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T06:24:01.935127+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-28T08:21:17.051371+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:49:22.351985+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:49:52.704781+00:00 (updated-by): Updated: section:notes
