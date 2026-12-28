@@ -31,9 +31,34 @@ Every library with device code has code for one card.
 
 Upstream's kernels are the default. Ours stay where upstream has none for the shape or where ours is faster over the sizes the
 layouts launch, and the speed of the model must be no worse (owner, 28 December). `engines/radiance/reference/shadows.toml` lists
-each row of ours that stands before an upstream row of the same name, with its reason. No row in it is without one.
+each row of ours that stands before an upstream row of the same name, with its reason. No row in it is unmeasured any more, except the three named below.
 
-@@STEP3@@
+### The 14 rows on the XTX that had no measurement
+
+Seven were timed on one RX 7900 XTX on 28 December, both libraries first in turn, the output held against the reference. The
+timing had one case, one row wide, for six of them. The sizes 1 to 4,096 come from the
+[measurement of 23 December](../2026-12-23-glm11-m0/README.md), made on Radiance 2.12 under the rows' earlier names. The points
+both have agree within 6 %.
+
+| Row | Ours against upstream | Decision |
+|---|---|---|
+| `gdp_gate_norm_had_quant_i8g_bc` | 1.05 to 1.84 times as fast, every size | keep |
+| `wres_read_had_quant_i8g_bc` | 1.08 to 1.29 times as fast, every size | keep |
+| `relu2_clamped_had_quant_i8g_bc` | level at small sizes, mostly 1.5 times and more from 256 rows | keep |
+| `relu2_clamped_quant_fp8_g32_bc` | 0.4 us slower to 32 rows, up to 1.67 times as fast from 64 | keep from 64 rows |
+| `quant_act_fp8_g32_bc` | 0.4 us slower to 128 rows, faster above except at 1,024 | keep from 256 rows |
+| `moe_gemm_mxfp4a8_bc`, down product | 2 to 4 times as fast at 8 to 32 rows, else level | keep |
+| the same row, up product | takes 5 times as long at 1 to 4 rows and twice at 8 to 64 | to upstream |
+| `moe_gemm_w4a8_bc` | upstream has no row for the stored format of the helpers | keep |
+| `moe_gemm_iqr_bc` | part of the IQR set below; only XTX helpers of IQ4R layouts load it | keep |
+| `gate_quant_fp8_bc` | level to 256 rows, upstream 8 % faster at 2,048 and 4,096 | to upstream |
+| `kv_store_fp8_bc`, `gate_had_quant_iq8r_bc` | no layout loads them | to upstream |
+| `prefetch_bc`, `gemm_i8a8_multi_m16_bc`, `gdn_conv_recurrent_update_had_k128_v128_bf16_bc` | the test bench cannot replay them | to upstream if the served Qwen4 comparison is no slower |
+
+NemoChonk runs the up product through the fused row `moe_mxfp4_relu2_fp8_bc` (29 us at one row), so the slow case above costs it
+nothing today.
+
+The deletions and the size limits are one change with GLM11's, in its pull request, so that each layout is compared once.
 
 The two IQR rows on the R9700 (`bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_tiled`) stay for quality. In the check of 22 December, with
 Qwen4-35B-A3B IQ4R over 8,240 positions, upstream's kernels gave a mean KL of 0.03168 against 0.03135, and their mean loss in
@@ -53,6 +78,23 @@ GLM11 still judges the rows of other names (for example the int8 products of 65 
 | a file of another of our libraries | 1 |
 
 The compatibility headers leave with GLM11. The upstream files are upstream's own units, built for our rows.
+
+## Upstream units we still edit
+
+Ten rule files in `libr3d-bc/native` change upstream's own units for the RX 7900 XTX when the library is configured:
+
+| Unit | Change |
+|---|---|
+| `r4d_attn_paged_gqa8`, `r4d_attn_paged_h256_gqa6`, `r4d_attn_paged_window` | native matrix form of the prefill, and its launch |
+| `r4d_moe` | native W4 form for the expert helpers |
+| `r4d_gdp` | a barrier drain in the fused tail loop |
+| `r4d_hc_bf16` | the down projection without vector spills |
+| `r4d_gdn_recurrent_update_k128_v128_bf16_fp32state`, `r4d_model_bf16`, `r4d_q8.h`, `r4d_quant_act_fp8` | the card's own FP8 packer |
+
+GLM11 removes a file when the last row built from it goes to upstream.
+
+Two lab tools still name the old library `libr3`: `iq6r_v4_convert_experimental.py` is locked to release 1170.26.0 and
+`native-mixed-ar` to Radiance 2.2, which both have a library of that name. They do not run on a current build.
 
 ## Patches on library sources
 

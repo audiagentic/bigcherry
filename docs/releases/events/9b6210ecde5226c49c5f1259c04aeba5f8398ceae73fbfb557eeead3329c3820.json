@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_022427_none-no-change-to-the-engine_9803",
+  "files": [
+    "docs/evidence/2026-12-28-ksr05-closing/README.md",
+    "engines/radiance/reference/shadows.toml",
+    "tools/tests/release/test_kernel_shadows.py",
+    "docs/planning/completed/tuning-kernel-specialisation/KSR05.md",
+    "docs/planning/completed/run-serving-configuration/RSC52.md",
+    "docs/evidence/2026-11-24-gate-e-runs/README.md"
+  ],
+  "plan-item-ids": [
+    "KSR05",
+    "RSC52"
+  ],
+  "status": "unreleased",
+  "technical-summary": "KSR05 and RSC52 closed. Every kernel row of ours that stands before an upstream row of the same name now has a reason; six go to upstream with GLM11. Gate E of 2130.7.0 recorded.",
+  "timestamp-utc": "2026-12-28T02:24:27.227687Z",
+  "user-summary-candidate": "None: no change to the engine."
+}

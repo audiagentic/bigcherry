@@ -2,7 +2,7 @@
 id: KSR05
 order: 5
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-22T02:23:36.209259+00:00'
 breadth: ''
 skill: ''
@@ -21,11 +21,11 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 ## Steps
 
-### What is left, in the owner's order: place 5 of 6 (28 December)
+### What is left (28 December)
 
-1. 2b: the test layouts are done with #3967. The four production layouts that compare equal wait for the owner.
-2. Step 3: the 16 rows without a measurement, one short session on one RX 7900 XTX, then keep or delete by the owner's rule below.
-3. Step 6: the closing page. Then the item closes.
+Nothing. The [closing page](../../../evidence/2026-12-28-ksr05-closing/README.md) has the libraries, the reason for each row of ours,
+the open connections and the patches. GLM11 deletes the rows judged for upstream, together with its own, so that each layout is
+compared once.
 
 ### Which kernel stays on the XTX (owner, 28 December)
 
@@ -51,12 +51,13 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
   choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
 - [x] **2b. Remove `server.kernels` from the layouts that compare equal.** Done for the test layouts (#3967). The four production layouts
   that compare equal keep their stated list. It names the same libraries, so nothing runs differently; removing it is the owner's choice.
-- [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
+- [x] **3. The 16 shadow rows without a measurement.** Judged by the owner's rule: ten stay with their reason in `shadows.toml` and six go
+  to upstream, three of them only if the served Qwen4 comparison in GLM11 is no slower, because the bench cannot replay them.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
 - [x] **5. From KSR06**
   - [x] Move the W4 launch and row contract into kernel-shared (#3943).
   - [x] Retire the private setter and getter. The worker uses the same defaults and older plans can be converted with records-migrate.
-- [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
+- [x] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
 
@@ -376,3 +377,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T18:08:27.633100+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T18:35:23.039801+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T19:08:00.986744+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T02:24:27.162612+00:00 (state-transition): State: pending → completed
