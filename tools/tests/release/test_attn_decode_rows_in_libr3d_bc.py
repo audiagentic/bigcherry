@@ -1,6 +1,6 @@
 """Check the H256 GQA6 packed rows and the H128 FP8 drafter row against the pinned upstream descriptors.
 
-Only the H256 decode launch and scratch callbacks use the native XTX packed implementation.
+Only the H256 launch and scratch callbacks use the native XTX packed implementation.
 Refresh the upstream fixture after a pin bump with
 PYTHONPATH=tools python tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py --refresh <radiance source tree>.
 """
@@ -48,6 +48,7 @@ class DecodeRows(unittest.TestCase):
         rows = json.loads(json.dumps(self.fx["rows"]))
         decode = rows["attn_decode_h256_gqa6_b16i8"]
         decode.update(launch="bc_packed_decode_g6", scratch="bc_packed_decode_g6_scratch")
+        rows["attn_prefill_h256_gqa6_b16i8"].update(launch="bc_packed_prefill_g6", scratch="bc_packed_prefill_g6_scratch")
         return rows
 
     @unittest.skipUnless(HAVE_SRC, "needs the pinned Radiance source")
@@ -56,7 +57,11 @@ class DecodeRows(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run([sys.executable, "-B", str(packed / "generate.py"),
                             str(lr.SRC / "libr3d"), tmp, "6"], check=True)
-            self.assertEqual([p.name for p in Path(tmp).iterdir()], ["packed_decode_g6.hip"])
+            self.assertEqual({p.name for p in Path(tmp).iterdir()}, {"packed_decode_g6.hip", "packed_prefill_g6.hip"})
+            prefill = (Path(tmp) / "packed_prefill_g6.hip").read_text()
+            self.assertIn("#define R3DH_P_SLOTS     48", prefill)
+            self.assertIn("#define R3DH_P_UNITS_MAX (8 * R3DH_P_SLOTS)", prefill)
+            self.assertIn("packed_prefill<6, 16>(a, s)", prefill)
             unit = (Path(tmp) / "packed_decode_g6.hip").read_text()
         self.assertEqual(unit.count('const int sp = (int)r3dh_geti_or(a, "splits", 0);'), 2)
         self.assertIn("decode_scratch<256, 6, 16, PACKED_OPT>(a, 784)", unit)
@@ -89,7 +94,7 @@ class DecodeRows(unittest.TestCase):
             "declared count": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_prefill_h256_gqa6_b16i8[0]))", "6"),
             "declared count form": ("(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_prefill_h256_gqa6_b16i8[0]))", "(int)(sizeof(k_attn_prefill_h256_gqa6_b16i8) / sizeof(k_attn_decode_h256_gqa6_b16i8[0]))"),
             "string inner whitespace": ("H256/GQA6/page16", "H256/ GQA6/page16"),
-            "launch callback": ("r4d_rad_attn_prefill_h256_gqa6_page16_b16i8,", "r4d_rad_attn_decode_h256_gqa6_page16_b16i8,"),
+            "launch callback": ("bc_packed_prefill_g6,", "r4d_rad_attn_decode_h256_gqa6_page16_b16i8,"),
             "scratch callback": ("r4d_rad_attn_decode_h128_scratch", "r4d_rad_attn_decode_h256_scratch"),
             "operand shape": ("r4d_shape_attn_paged,", "nullptr,"),
             "capabilities": ("RAD_KERNEL_CAP_DYNAMIC_PREFILL_SPLIT", "0"),

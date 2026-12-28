@@ -567,6 +567,12 @@ For H256 GQA6 page 16, generate a native XTX reader of the existing 784-byte cac
 
 At q=1/4/8 and 2K/16K/128K, the reader took 27.6–48.5% less device time in both orders. No short-context serving gain was demonstrated. The three-card 27B layout answered correctly and reused 7,552 of 7,574 tokens in each arm. At one client, ms/step went from 23.453 and 27.497 to 23.466 and 27.601, with tok/s from 113.70 and 273.83 to 113.64 and 272.79. At four clients, ms/step went from 29.849 and 35.242 to 30.244 and 35.199, with tok/s from 263.89 and 387.42 to 258.45 and 387.89. The first four-client pair took 130 and 131 steps. Row 22 prefill stays on the previous implementation.
 
+### Native XTX packed prefill, row 22 (28 December)
+
+Use the 24-wave, 48-token tile with the XTX's 48 workgroup processors in both split calculations and scratch sizing, retaining dynamic prefill splitting. The [31 checks and timings](../../../evidence/2026-12-28-glm11-prefill-gqa6/README.md) include mixed steps, reduced scratch and no scratch. Peak absolute error stayed at 0.00348267. The scratch bound grew from 38,043,648 to 66,576,384 bytes per XTX. Both three-card starts still held 930,752 tokens per rank and returned all expected answers.
+
+The five isolated cases took 24–55% less time in both orders. At the exact cached return shape (48 queries at 122,032 tokens) device time fell from 876/881 to 539/536 microseconds. No serving gain was demonstrated. Cold first tokens took 60.329 and 60.306 s. All three client return times rose (94.13/86.41/78.99 to 103.20/87.20/90.46 ms), with overlapping ranges and rounded engine times of 0.08/0.07/0.07 vs 0.07/0.07/0.07 s. Recheck every remaining caller before removing the old unit.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -592,3 +598,4 @@ At q=1/4/8 and 2K/16K/128K, the reader took 27.6–48.5% less device time in bot
 - 2026-12-27T19:47:06.196609+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T20:10:02.879300+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T23:08:43.839920+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T00:48:16.447267+00:00 (updated-by): Updated: section:notes
