@@ -1,8 +1,8 @@
 ---
 id: KSR13
-order: 13
+order: 3
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-27T02:33:24.691935+00:00'
 breadth: ''
 skill: advanced
@@ -25,9 +25,16 @@ Found on main a6980fad1, card-free:
 
 ## Steps
 
+### What is left, in the owner's order: place 3 of 6 (28 December)
+
+Nothing. Both parts are in #3966: the libraries make their own exchange source, four patches are in the archive, and the
+eight-rank row is gone.
+
+### All steps
+
 1. - [x] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
 2. - [x] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
-3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
+3. - [x] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
 Not part of this item: peer-to-peer rows (a new item, when a host reports peer access; nothing unreachable ships). New exchange kernels are written here and nowhere else, under the item that asks for them.
 
 ### Detail of the open steps (28 December)
@@ -50,27 +57,27 @@ today; that is the only reason libr4d must be patched.
 
 #### PR 1: the library makes its own exchange source (M)
 
-`kernel-shared/exchange` gets rule files in the format that packed/*.rw already uses, applied at configure time to
-upstream's unpatched files:
+`kernel-shared/exchange` holds block rules in the format of the other libraries, applied at configure time to upstream's
+unpatched files:
 
 ```
-entry.rw      rad_ar_entry.h                  rad0017 hooks, rad0021, rad0024, rad0032, rad0033
-twoshot.rw    r4d_ar_twoshot_Nrank_exact.hip  rad0032, rad0033
-oneshot2.rw   r4d_ar_oneshot_2rank_exact.hip  rad0017 clean-up
-share.h, coded3.h, coded3.inc                 moved, unchanged
-exchange.h    the declarations that the patches add to r4d.h and r4d_args.h
+rad_ar_entry.h.rw                   rad0017 hooks, rad0021, rad0024, rad0032, rad0033
+r4d_ar_twoshot_Nrank_exact.hip.rw   rad0032, rad0033
+r4d_ar_oneshot_2rank_exact.hip.rw   rad0017 clean-up
+share.h, coded3.h, coded3.inc       moved
+exchange.h                          the declarations that the patches added to r4d.h and r4d_args.h
 ```
 
-- Rules, not a copy: a copy would be 4,500 lines of upstream text that no upstream fix reaches. This replaces the item's
-  earlier "it becomes our own file". A rule whose text is not found exactly as often as stated stops the build.
+- Rules, not a copy: a copy would be 4,500 lines of upstream text that no upstream fix reaches. A rule whose text is not
+  found exactly as often as stated stops the build.
 - The rules replace the `RAD_AR_BC_SHARED` switch: this source serves only our two libraries.
-- The generated rad_ar_entry.h must be found before upstream's. r4d_ar_entry.hip includes it by name, so the generated
-  folder comes first in the include path. Check in the dependency file that no unit read upstream's.
-- The four kernel patches go to the archive. rad0017 keeps its engine part and loses its libr4d and kernelcommon files.
-- libr4d is then upstream's text in every exchange file.
+- The generated rad_ar_entry.h stands beside the generated units, so their include finds it before upstream's. The rewrite
+  tool takes it through `# also-source:`, which also puts it under the check of every upstream upgrade.
+- The four kernel patches are archived. rad0017 keeps its engine part. libr4d is upstream's text in every exchange file.
+- The weighted wrapper without pieces (`r4d_ar_twoshot_3rank_exact_w`) had no caller left and is gone.
 
 **Rendezvous key.** `libr4d.ar.rendezvous/v2/group=N` becomes `exchange/v3/group=N` in share.h and in the engine's log
-line: one constant in bc_shared_slot.h, used by both. A library from an older build then cannot meet a new one by accident.
+line: one constant in bc_shared_slot.h (`BC_EXCHANGE_KEY`), used by both. A library from an older build then cannot meet a new one by accident.
 
 **A list without the exchange library.** Under bc-serve this is refused before the engine starts: "kernel list lacks
 topology plugin libexchange" (serving.cpp). Keep that rule in KSR05's step 2. The engine's own check
@@ -92,6 +99,11 @@ shared build rules sort `r4d_ar_*` units; GLM11 A1 and A2 touch the same files, 
 6. One start of qwen27b-tp3-long-q8: known answer, one prompt above 8,193 elements, and the log line naming both libraries
    under the new key. No timing: the device code is the same.
 
+**Result, 28 December.** 1: equal, apart from the dropped wrapper. 2: 1,946 device symbols in each exchange library, none
+changed, added or removed. 3: in libr4d only `r4d_ar_twoshot_wide_exact` and `r4d_ar_twoshot_coded_pieced` differ, with
+their chain forms; 22,026 other symbols are the same. 4 and 5: pass, with all 54 component tests. 6: right answer at 15,329 prompt
+tokens, 779 exchange bands on every rank as before, both libraries named in the shared rendezvous line, no faults.
+
 **Also in the PR:** recipes, patch list and generated feature page, libexchange README. The patch figures stay with the
 archived patches.
 
@@ -107,6 +119,12 @@ of the multi-card production layouts and of the two-card test layouts:
 
 Then the `shadows.toml` lines: `libexchange` stays `kept-list-order`. The reason for `libexchange_gfx11` is now a fixed one,
 not "unmeasured": libr3d's own rows use another protocol and cannot meet an R9700 rank.
+
+**Result, 28 December.** The graphs differ only in the exchange's size bands, and on every rank alike: the bands up to 8,192
+and from there to 524,288 elements become one. The engine cuts bands only at the limits of libraries that serve one, so
+upstream's own eight-rank rows do not bring the cut back. The same kernel served both bands with the same settings. Device
+code of both libraries is unchanged (1,946 symbols each). One start of qwen27b-tp3-long-q8: right answer at
+15,329 prompt tokens, 520 exchange bands on every rank (779 before), no faults.
 
 #### Closing
 
@@ -136,7 +154,7 @@ for row in table:
         register(row, name, p2p == 1, peer_init)
 ```
 
-The two-shot form is ours by now: four of the five patches rewrite it. It becomes our own file with its origin recorded; the other units stay upstream's, included and not copied. If step 1(c) shows that rad_ar_entry.h needs more than hooks, that is reported before any code is written.
+The two-shot form and rad_ar_entry.h are upstream's text with our block rules (see PR 1); the other units stay upstream's, included and not copied.
 
 Meeting point: the engine's named slot (rad0017) already joins ranks of different libraries. The key becomes `exchange/<protocol version>/group=N`. A rank whose library is missing from the list would take libr4d's or libr3d's row and wait in another slot; the engine therefore refuses a start in which the ranks of one group resolve an exchange from different protocol keys, and names both libraries. No silent fallback.
 
@@ -176,3 +194,4 @@ Every multi-rank row a layout uses comes from the exchange library of its card, 
 ## Change Log
 
 - 2026-12-27T02:33:24.691935+00:00 (created-by): Created by bigcherry-3
+- 2026-12-28T01:27:59.052139+00:00 (state-transition): State: pending → completed

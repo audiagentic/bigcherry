@@ -1,6 +1,6 @@
 # Tuning Radiance Engine
 
-**27 December 2026: no open item.** ENG18 is closed and ENG23 is deferred as speed work. The ranking below is history.
+**28 December 2026: one open item, [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed and ENG23 is deferred as speed work. The ranking below is history.
 
 ## Priorities from the 22 December 2026 roster
 

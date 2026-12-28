@@ -1,6 +1,6 @@
 ---
 id: GLM11
-order: 14
+order: 6
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
@@ -18,6 +18,34 @@ work: L
 Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
 
 ## Steps
+
+### What is left, in the owner's order: place 6 of 6 (28 December)
+
+Never more than one branch at a time.
+1. Done: row 22, the 27B's prefill with the 16/8 cache (#3965), and row 23, its decode (#3961).
+2. The table of our XTX kernels against upstream's, unit by unit: coverage and time at the sizes the layouts use (codex-nck13). It decides which of ours stay, by the rule below.
+3. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
+4. The item closes when no unit includes one.
+
+### Which kernel stays on the XTX (owner, 28 December)
+
+Upstream's RDNA3 kernels are the default. One of ours stays only where upstream has no version for the shape, or where ours is
+faster overall across the sizes our layouts use. The speed of the model must be no worse.
+
+- **Overall** is the total time over the sizes the layouts launch, each counted as often as it is launched. A slower point alone
+  no longer keeps a row, and a faster point alone does not either.
+- **The model's speed** is checked by a served comparison of the layouts that use the row, prefill and decode, unless the code
+  is identical.
+- An upstream kernel must also stay within the accuracy bound of the unit, as before.
+- A row whose weights are stored in another layout is all or nothing.
+
+This replaces the rule of 23 December and its result for M2, and the rule of 26 December. Rows to judge again, all still on
+main: `gemm_bf16_nt_m16_bc`, `bc_gemm_iqr_tiled`, `bc_gemm_iqr_nt_m64`, `gemm_i8a8_tiled_bc`, `gated_had_quant_i8g_bc`,
+`attn_prefill_h128_gqa8w_i8_bc`, and of M3 `had_quant_act_i8g_bc`, `gated_had_quant_iq8r_bc` and the h256 gqa6 bf16 prefill. The
+first six were kept for a few slower points, so upstream is expected to take most of them. The old times are from
+2.12.1; the table measures 2.13.
+
+### All steps
 
 1. Inventory (card-free, first): every shimmed unit with its headers, the operations and configs that reach it, and its share of step or prefill time where a profile exists (else 'not measured').
 2. Delete units no shipped or candidate config reaches (restore point recorded).
@@ -224,7 +252,7 @@ What changes in the plan:
 4. The gqa8 int8 rows also have the larger error (up to 3.1e-3 against 1.3e-3). A native version should reach upstream's figure.
 5. The rule below decides every deletion and every narrowing in this table.
 
-**Rule (lead, 2026-12-23).** No regression is the owner's rule. Delete a row when upstream is not slower beyond the noise at any step a configured layout launches, in decode and prefill alike, and a served run of the layouts that use the row is not slower. A slower point at a step no layout launches does not count. Where the trace cannot say what is launched, keep the row.
+**Rule (lead, 2026-12-23; replaced on 28 December, see "Which kernel stays on the XTX").** No regression is the owner's rule. Delete a row when upstream is not slower beyond the noise at any step a configured layout launches, in decode and prefill alike, and a served run of the layouts that use the row is not slower. A slower point at a step no layout launches does not count. Where the trace cannot say what is launched, keep the row.
 
 *How a step counts as launched.* The trace gives each row's shapes and step range for every layout at its real step size and cache type. It calls the launchers at every step of a range and does not record what serving used. The last piece of a prompt can have any length, so every step in the range counts. Noise is the larger of 1% and the spread of the two passes.
 
@@ -446,7 +474,7 @@ Next, after RSC46's arm U, in this order:
 2. One XTX, one short window: the hc rows of libr3d 2.13 against ours at 1, 2, 4, 8, 16, 64 and 2,048 rows, time and error.
 3. If either row is faster beyond the spread at some row count: a served A B B A on Qwen4 with each row where it wins.
 
-2026-12-26, rule confirmed by the lead: choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
+2026-12-26, rule confirmed by the lead (replaced on 28 December): choose by time over the steps a layout really runs, split a range where both sides win, judge 'no regression' on the served run. A kept shim row that is slow anywhere still needs its native replacement noted here.
 
 **Step 1 of the hc check, done without cards. It corrects the table above.** From the graph of a production Qwen4 start on two XTX (`issued` is set only when a step really ran the operation):
 

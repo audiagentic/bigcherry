@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-PATCH = Path(__file__).resolve().parents[3] / "engines/radiance/patches/rad0033_ts3_once"
+SHARED = Path(__file__).resolve().parents[3] / "engines/radiance/components/kernel-shared/exchange"
 
 
 class CodedThreeRank(unittest.TestCase):
@@ -63,6 +63,6 @@ int main() {
 """
         with tempfile.TemporaryDirectory() as folder:
             exe = Path(folder) / "check"
-            subprocess.run(["c++", "-std=c++20", "-pthread", "-Wall", "-Werror", "-I", str(PATCH),
+            subprocess.run(["c++", "-std=c++20", "-pthread", "-Wall", "-Werror", "-I", str(SHARED),
                             "-x", "c++", "-", "-o", str(exe)], input=source, text=True, check=True)
             subprocess.run([str(exe)], check=True, timeout=15)

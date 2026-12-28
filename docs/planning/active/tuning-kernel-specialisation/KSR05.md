@@ -1,6 +1,6 @@
 ---
 id: KSR05
-order: 12
+order: 5
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T02:23:36.209259+00:00'
@@ -20,6 +20,28 @@ One plan for the kernel libraries, approved by the lead on 2026-12-22 (AEDT). Go
 Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RUM32), and carries RUM58 as slice 4.
 
 ## Steps
+
+### What is left, in the owner's order: place 5 of 6 (28 December)
+
+1. 2b: the test layouts are done with #3967. The four production layouts that compare equal wait for the owner.
+2. Step 3: the 16 rows without a measurement, one short session on one RX 7900 XTX, then keep or delete by the owner's rule below.
+3. Step 6: the closing page. Then the item closes.
+
+### Which kernel stays on the XTX (owner, 28 December)
+
+Upstream's RDNA3 kernels are the default. One of ours stays only where upstream has no version for the shape, or where ours is
+faster overall across the sizes our layouts use. The speed of the model must be no worse.
+
+- **Overall** is the total time over the sizes the layouts launch, each counted as often as it is launched. A slower point alone
+  no longer keeps a row, and a faster point alone does not either.
+- **The model's speed** is checked by a served comparison of the layouts that use the row, prefill and decode, unless the code
+  is identical.
+- An upstream kernel must also stay within the accuracy bound of the unit, as before.
+- A row whose weights are stored in another layout is all or nothing.
+
+The rules of 22 December below hold where they do not disagree. GLM11 has the table and the rows to judge again.
+
+### All steps
 
 Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
@@ -143,13 +165,13 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
 | 5 | [RSC64](../../completed/run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
 | 6 | [RSC55](../../completed/run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
-| 7 | [RUM75](../patching-radiance-upstream/RUM75.md) | two pull requests, after KSR08 PR 4, not beside KSR13 step 2 | S |
+| 7 | [RUM75](../../completed/patching-radiance-upstream/RUM75.md) | Done (#3964) | S |
 | 8 | [NCK27](../../completed/run-nemochonk-tp3/NCK27.md) | Done (#3963) | M |
 | 9 | [RUM70](../patching-radiance-upstream/RUM70.md) | early warning and the service, GitHub only | M |
 | 10 | [RUM74](../../completed/patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
 | 11 | [RSC38](../run-serving-configuration/RSC38.md) | several models behind one port | M |
 | 12 | KSR05 | this item | L |
-| 13 | [KSR13](KSR13.md) | the exchange library, under way | L |
+| 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
 | 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
 | 15 | [RUM72](../../completed/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 

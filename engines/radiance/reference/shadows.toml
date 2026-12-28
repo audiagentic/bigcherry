@@ -82,7 +82,8 @@ library = "libexchange_gfx11"
 row = "ar_gather_2rank_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -97,7 +98,8 @@ library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_exact_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -112,7 +114,8 @@ library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_wht6_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -127,7 +130,8 @@ library = "libexchange_gfx11"
 row = "ar_oneshot_2rank_wht6_lane_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -142,7 +146,8 @@ library = "libexchange_gfx11"
 row = "ar_rmsnorm_had_quant_iq8r_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -157,7 +162,8 @@ library = "libexchange_gfx11"
 row = "ar_hc_write_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -172,7 +178,8 @@ library = "libexchange_gfx11"
 row = "ar_gather_hc_write_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -187,7 +194,8 @@ library = "libexchange_gfx11"
 row = "ar_gather_3rank_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -202,7 +210,8 @@ library = "libexchange_gfx11"
 row = "ar_oneshot_3rank_exact_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
@@ -217,26 +226,12 @@ library = "libexchange_gfx11"
 row = "ar_twoshot_3rank_exact_host"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-list-order"
+evidence = "KSR13. Every rank of a group must run one exchange protocol. The rows of libr3d use another and cannot meet a gfx1201 rank."
 
 [[shadow]]
 library = "libexchange"
 row = "ar_twoshot_3rank_exact_host"
-upstream = "libr4d"
-slice = 3
-status = "kept-list-order"
-evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
-
-[[shadow]]
-library = "libexchange_gfx11"
-row = "ar_twoshot_8rank_exact_host"
-upstream = "libr3d"
-slice = 3
-status = "unmeasured"
-
-[[shadow]]
-library = "libexchange"
-row = "ar_twoshot_8rank_exact_host"
 upstream = "libr4d"
 slice = 3
 status = "kept-list-order"
