@@ -444,7 +444,9 @@ Json load_layouts(const Options& options) {
 // stated one, else the single small_rows lane): what the worker opens.
 static r3::worker_footprint::SmallClasses helper_lane_classes(const Json& values) {
     std::vector<uint32_t> small_lanes;
-    for (const auto& v : helper_common_settings(values).at("lanes").at("small_lanes")) small_lanes.push_back(v.get<uint32_t>());
+    // Held in a variable: a range-for over a member of the returned value would read it after it is destroyed, and see no list.
+    const Json common = helper_common_settings(values);
+    for (const auto& v : common.at("lanes").at("small_lanes")) small_lanes.push_back(v.get<uint32_t>());
     return r3::worker_footprint::small_classes(small_lanes, uint32_t(value_at(values, "handoff.small_rows").get<uint64_t>()),
                                                uint32_t(value_at(values, "handoff.max_rows").get<uint64_t>()));
 }
