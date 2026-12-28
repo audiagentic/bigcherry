@@ -83,7 +83,7 @@ The document is merged; at least two kernels build from the shared pieces with n
 
 ## Notes
 
-2026-12-27, closed. The pattern document is on main. A shared part needs two native kernels of our own that do the same work, and today there are none. The rule stays in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md): when a second one exists, move the common part and prove that no instruction changes.
+2026-12-27, closed. The pattern document is on main. A shared part needs two native kernels of our own that do the same work, and today there are none. The rule stays in [KSR05](KSR05.md): when a second one exists, move the common part and prove that no instruction changes.
 
 ## Change Log
 

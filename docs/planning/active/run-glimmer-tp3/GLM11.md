@@ -24,6 +24,8 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 Never more than one branch at a time.
 1. Done: row 22, the 27B's prefill with the 16/8 cache (#3965), and row 23, its decode (#3961).
 2. The table of our XTX kernels against upstream's, unit by unit: coverage and time at the sizes the layouts use (codex-nck13). It decides which of ours stay, by the rule below.
+   The same pull request takes the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
+   [its closing page](../../../evidence/2026-12-28-ksr05-closing/README.md). One served comparison per changed layout covers them all.
 3. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
 4. The item closes when no unit includes one.
 

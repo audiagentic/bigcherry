@@ -67,7 +67,7 @@ The recall wait is measured once and recorded. Under 2 ms the item closes. Above
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-25. Reduced to what users can notice. One remaining step: 2121.3.0 against 2130.1.0 with four cold 64K prompts on qwen4-tp2-xtx-iq8r, and Glimmer on two cards with 8 clients; bigcherry-4, in its queue. No repeatable loss closes the item; a loss is traced to its cause. Steps 1 to 3 (a better size for the take-back) are dropped: RUM76 already equals 2.12.1. A report to upstream is written only if the owner asks.
 

@@ -97,7 +97,7 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-27. Opened when GLM15 closed, for its steps 6c2, 6d and 6f and for switching on the coded exchange. No new work was added.
 

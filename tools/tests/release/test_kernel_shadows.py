@@ -19,7 +19,8 @@ from bigcherry.core import paths
 
 LIST = paths.REPO_ROOT / "engines" / "radiance" / "reference" / "shadows.toml"
 LIBRARIES = ("libexchange", "libexchange_gfx11", "libr3d-bc", "libr4d-bc", "libr2d-bc")
-STATUSES = ("unmeasured", "kept-faster", "kept-slower-upstream", "kept-accuracy", "kept-list-order")
+STATUSES = ("unmeasured", "kept-faster", "kept-slower-upstream", "kept-accuracy", "kept-list-order",
+            "kept-no-upstream", "to-upstream")
 
 
 class _Row(ctypes.Structure):  # the first two members of RadKernelInfo (abi/rad_abi.h)
@@ -69,7 +70,7 @@ class ShadowListTests(unittest.TestCase):
             self.assertLessEqual({"library", "row", "upstream", "slice", "status"}, set(entry), entry)
             self.assertIn(entry["library"], LIBRARIES, entry)
             self.assertIn(entry["status"], STATUSES, entry)
-            if entry["status"].startswith("kept"):
+            if entry["status"] != "unmeasured":
                 self.assertTrue(entry.get("evidence"), f"{entry['row']}: a row kept after review names its measurement")
             key = (entry["library"], entry["row"])
             self.assertNotIn(key, seen)

@@ -220,7 +220,7 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-24, bigcherry-3: written from codex-nck13's per-operation timing of the shipped layout and the 2.12.1 model source. No card was used.
 
