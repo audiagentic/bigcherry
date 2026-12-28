@@ -7,6 +7,7 @@
 // socket only, inherited configuration never reaches a child.
 #include "v2/engine_admission.h"
 #include "power_transaction.h"
+#include "serving_fault.h"
 #include "session.h"
 #include "effective.h"
 #include "effective_history.h"
