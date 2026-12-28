@@ -651,8 +651,8 @@ void serve_command_keeps_the_cache() {
 // RSC66: a kept file on disk can take longer to write than the stop grace (1 s here). It is saved while the engine
 // serves, and the shutdown gets that long on top; an engine that cannot save is stopped as before.
 void kept_cache_saved_before_stop() {
-    struct Run { bool asked, shutdown_done; std::string saved; };
-    const auto run = [](const std::string& name, const Json& behaviour, bool disk) {
+    struct Run { bool asked, shutdown_done; std::string saved; fs::path file; };
+    const auto run = [](const std::string& name, const Json& behaviour, bool disk, bool resumable = false) {
         Case c(name);
         c.extra_decisions = {{"memory.host_kv_mib", 64}};
         c.behaviour = behaviour;
@@ -660,6 +660,8 @@ void kept_cache_saved_before_stop() {
         const fs::path dir = c.run / "kept";
         if (disk) c.session.keep_cache_disk_file = dir / "mine.kv";
         else c.session.keep_cache_file = dir / "mine.kv";
+        c.prepare();
+        c.prepared.resumable_checkpoints = resumable;
         const pid_t owner = c.owner();
         c.wait_state({"running"});
         assert(ss::control(c.run, "stop", 20s)->value("ok", false));
@@ -669,7 +671,7 @@ void kept_cache_saved_before_stop() {
         for (const auto& e : record.at("events")) asked = asked || e.at("kind") == "saving_cache";
         assert(!ss::saving_cache(record));   // over: `stop` waits no longer
         return Run{asked, fs::exists(c.run / "shutdown-done"),
-                   fs::exists(dir / "mine.kv") ? text(dir / "mine.kv") : std::string()};
+                   fs::exists(dir / "mine.kv") ? text(dir / "mine.kv") : std::string(), dir / "mine.kv"};
     };
     const Run slow = run("save-slow", {{"save_ms", 1500}, {"stop_ms", 1800}}, true);
     assert(slow.asked && slow.shutdown_done && slow.saved == "saved");
@@ -677,6 +679,23 @@ void kept_cache_saved_before_stop() {
     assert(never.asked && never.saved.empty());
     const Run ram = run("save-ram", {{"save_ms", 100}}, false);
     assert(!ram.asked && ram.saved.empty());
+    const Run kept = run("ram-resume", {{"save_ms", 1500}, {"stop_ms", 1800}}, false, true);
+    assert(kept.asked && kept.shutdown_done && kept.saved == "saved");
+    const Run stalled = run("ram-stalled", {{"save_never", true}}, false, true);
+    assert(stalled.asked && stalled.saved.empty());
+
+    // Another owner starts after the switch and reads the first owner's saved file.
+    Case next("ram-return");
+    next.extra_decisions = {{"memory.host_kv_mib", 64}};
+    next.behaviour["load_dump"] = (next.run / "loaded").string();
+    next.session.keep_cache_file = kept.file;
+    next.prepare();
+    next.prepared.resumable_checkpoints = true;
+    const auto pid = next.owner();
+    next.wait_state({"running"});
+    assert(text(next.run / "loaded") == "saved");
+    assert(ss::control(next.run, "stop", 10s)->value("ok", false));
+    assert(exit_code(pid) == 0);
 }
 
 void serve_status_stop() {

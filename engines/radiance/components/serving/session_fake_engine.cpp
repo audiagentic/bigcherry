@@ -634,6 +634,10 @@ int main(int argc, char** argv) {
         return 0;
     }
     // RSC38: the file this serving start was handed for its kept RAM cache (never consumed here).
+    if (m.contains("load_dump") && m.contains("kept_path")) {
+        std::ifstream input(m.at("kept_path").get<std::string>());
+        if (input) std::ofstream(m.at("load_dump").get<std::string>()) << input.rdbuf();
+    }
     if (m.contains("keep_dump") && m.contains("kept_path"))
         std::ofstream(m.at("keep_dump").get<std::string>()) << m.at("kept_path").get<std::string>();
     if (m.contains("stderr_at_start")) std::fputs(m.at("stderr_at_start").get<std::string>().c_str(), stderr);
