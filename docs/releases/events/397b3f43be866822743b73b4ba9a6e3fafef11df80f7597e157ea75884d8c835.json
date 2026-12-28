@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_001422_the-public-radiance-fork-is-pu_1142",
+  "files": [
+    ".github/workflows/radiance-fork-publish.yml",
+    ".github/workflows/radiance-fork-build.yml",
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/bigcherry/release/engine_fork_build.py",
+    "engines/radiance/engine.toml",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A CI job publishes radiance releases to the GitHub fork with a deploy key; bc/ branches get a BigCherry section above upstream's README; the fork's build.sh covers every GPU family by default and keeps engine-built libr3d/libr2d; the fork build check runs one job per family.",
+  "timestamp-utc": "2026-12-28T00:14:22.780557Z",
+  "user-summary-candidate": "The public Radiance fork is published automatically, says it is BigCherry's build, and builds for all supported GPU families."
+}

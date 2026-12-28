@@ -237,6 +237,13 @@ env = { KLD_REF_DIR = "{entry-dir}/kld-reference" }
 branch = "bc/{tag}"
 source = "radiance"
 prefix = "bigcherry"
+# The fork's build.sh covers every GPU family that upstream and our components have kernels for; `--targets` narrows it.
+# gfx1100 and gfx1030 are named beside their generic forms so those cards get code of their own.
+targets = ["gfx1201", "gfx12-generic", "gfx11-generic", "gfx1100", "gfx1150", "gfx1151", "gfx1152",
+           "gfx10-3-generic", "gfx1030", "gfx906", "gfx908"]
+# Components that build one card of a library the engine's own build also makes. The engine's file, when it made one,
+# covers more cards, so build.sh keeps it.
+engine-builds = ["libr3d", "libr2d"]
 own = [
     "engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
     "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",

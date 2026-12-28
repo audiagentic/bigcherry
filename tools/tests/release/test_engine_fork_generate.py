@@ -73,6 +73,25 @@ class Generator(unittest.TestCase):
         fourth, _ = self.generate(third)
         self.assertFalse(fork.git(self.repo, "ls-tree", fourth, "new"))
 
+    def test_front_page_goes_above_upstreams_readme_only(self):
+        (self.repo / "README.md").write_text("upstream words\n")
+        base = self.snapshot(self.repo, "upstream", "with a readme")
+        fork.git(self.repo, "add", "README.md")
+        base = fork.commit(self.repo, fork.oid(self.repo, "write-tree"), [base], "1700000000", "readme")
+        settings = {"own": ["tool"], "prefix": "bigcherry"}
+        front = fork.front_page("bc-radiance-1.2.3", "v1", "abc", "gfx1201;gfx906", True)
+        tree = fork.product_tree(self.repo, self.root, self.release, base, settings, {}, front)
+        page = fork.git(self.repo, "show", f"{tree}:README.md").decode()
+        self.assertEqual(page, front + "upstream words\n")
+        for text in ("BC Radiance 1.2.3", "bigcherry/docs/BIGCHERRY_FEATURES.md", "gfx1201;gfx906"):
+            self.assertIn(text, page)
+        self.assertEqual(
+            fork.git(self.repo, "diff", "--name-only", base, tree).decode().split(), ["README.md", "bigcherry/tool"]
+        )
+        with self.assertRaises(ValueError):
+            fork.product_tree(self.repo, self.root, self.release, base, settings, {}, "forbiddenword\n")
+        self.assertNotIn("FEATURES", fork.front_page("bc-radiance-1.2.3", "v1", "abc", "gfx1201", False))
+
     def test_modes_and_links(self):
         (self.root / "tool").chmod(0o755)
         (self.root / "link").symlink_to("tool")
