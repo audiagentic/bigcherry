@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-The Glimmer short-block trial stopped on a GPU fault. Keep production at seven drafts. Use existing engine controls before considering extensions.
+After #4011 the Glimmer short block completed the original workload. Greedy text differs under load. Keep production at seven drafts while checking repeatability and output distribution. Use existing engine controls before considering extensions.
 
 Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) is part of it since 28 December.
 
@@ -118,6 +118,69 @@ The stock sample diverged on three of 41 requests and did not recover before tho
 
 TRUNK, BLOCK and CTXTREE need no exchange. The diagnostic page guard remains private. Production kernels and layouts stay unchanged. Test empty advances, divergent picks and proposals, pitched tree parents and repeated wrap on the host. Require zero disagreements and zero invalid pages over 30 sampled rounds each on Glimmer and 27B. Check ten greedy Glimmer rounds and five adaptive NemoChonk rounds. Compare decode cost at one and eight clients. NemoChonk uses the mistrallarge5 plugin and its three serial passes exercise ROUND and TAKE across both architectures.
 
+### Glimmer after #4011 · 29 December 2026
+
+Fresh stock lane at `6f8cea110`. The ENG22 driver ran A1 then B1 under separate quiet leases. Each completed the original 24 rounds in order, including the eight-client pattern request at seed 7 that previously failed. Each returned 104 streams of 256 tokens. Both used stock power, the same three ranks, 2,428,464 KV tokens and a 10,770 MiB host pool. Only `draft-short-from: 2` changed. The engine confirmed three drafts in four rows from two decoding sequences. Neither run reported an acceptance disagreement or GPU fault. The production check compares context, head, acceptance counts and first token against rank zero as frames retire. It does not count invalid page accesses.
+
+Sampled medians over seeds 7, 41 and 101 at temperature 0.8. Each pair gives stock / short. Acceptance counts cover all sequences per generation step. Separate draft and verify times were unavailable.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step | Greedy hashes equal |
+|---|---|---:|---:|---:|---:|
+| 4 | Pattern | 340.6 / 353.8 | 35.73 / 26.80 | 10.77 / 7.68 | 0/4 |
+| 4 | Creative | 320.7 / 341.4 | 35.56 / 26.91 | 9.87 / 7.28 | 0/4 |
+| 1 | Pattern | 147.0 / 146.9 | 22.75 / 22.75 | 2.74 / 2.74 | 1/1 |
+| 1 | Creative | 144.8 / 144.6 | 22.81 / 22.82 | 2.61 / 2.61 | 1/1 |
+| 8 | Pattern | 452.1 / 499.3 | 53.29 / 35.74 | 22.77 / 15.24 | 1/8 |
+| 8 | Creative | 402.8 / 478.5 | 52.38 / 35.40 | 18.80 / 14.35 | 0/8 |
+
+At eight clients the gains of 10.4% and 18.8% exceeded stock seed ranges of 8.4% and 7.6% of the median. This warrants a reverse pair. Greedy hashes compare corresponding streams across settings. Agreement among cards within a run does not establish equal text across settings. Keep seven drafts pending repeats and an output distribution check.
+
+### Flash-Next load control · first start on 29 December 2026
+
+The same fresh lane and 24-round workload on `flashnext-4gpu` returned 104 complete streams with the shipped three serial drafts. Eight slots, 524,288 KV tokens, 12,034 MiB host pool and stock power. Sampled medians in pattern / creative order follow.
+
+| Clients | Tokens/s | Decode ms/step | Accepted/step |
+|---|---:|---:|---:|
+| 4 | 183.7 / 166.5 | 50.16 / 49.01 | 5.53 / 4.65 |
+| 1 | 124.4 / 112.0 | 19.52 / 19.44 | 1.52 / 1.26 |
+| 8 | 267.1 / 248.1 | 64.71 / 64.66 | 10.22 / 9.23 |
+
+The ENG22 load arm requested a ceiling of four with adaptive depth, load control and traversal verification. The measuring engine refused startup before any request. No loaded kernel plugin declared `mtp_couple_propose`. The model uses the qwen4exp_fp8 plugin. The configured `server.kernels` list omits `spechub`, which exports the coupling operation. The engine listed that library as available and unloaded. A separate private pair needs the same provider on both sides. Keep the shipped setting. This refusal gives no timing or depth evidence for the load controller.
+
+### Glimmer reverse pair · 29 December 2026
+
+B2 then A2 finished 24/24 rounds each with the same settings and budgets. Across A1, B1, B2 and A2 the engine reported no rank disagreement or GPU fault in 96 rounds and 416 streams. The table uses the same sampled medians as the first pair, reported in stock / short order.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step | Greedy hashes equal |
+|---|---|---:|---:|---:|---:|
+| 4 | Pattern | 335.4 / 359.0 | 35.60 / 26.91 | 10.51 / 7.83 | 1/4 |
+| 4 | Creative | 316.6 / 342.0 | 35.51 / 26.85 | 9.70 / 7.20 | 0/4 |
+| 1 | Pattern | 146.9 / 146.8 | 22.73 / 22.76 | 2.74 / 2.74 | 1/1 |
+| 1 | Creative | 144.9 / 144.9 | 22.76 / 22.80 | 2.61 / 2.61 | 1/1 |
+| 8 | Pattern | 444.0 / 500.2 | 53.79 / 35.43 | 22.57 / 15.29 | 1/8 |
+| 8 | Creative | 407.6 / 474.8 | 52.82 / 35.78 | 18.90 / 14.15 | 0/8 |
+
+The eight-client gains repeated at 12.7% and 16.5%. At four clients both pairs improved, with some gains inside the seed range. Solo throughput moved by less than 0.2%. At eight clients the two stock runs matched on 12/16 greedy streams and the two short runs on 11/16, against 1/16 across settings in each pair. At four clients each within-setting comparison matched on 3/8. Both solo streams matched throughout. The eight-client differences across settings need an output distribution check before any rollout.
+
+### Flash-Next with the coupling provider · 29 December 2026
+
+Adding only `spechub` before `libref` in both private kernel lists resolved the refusal. Stock then load completed 24/24 rounds each on the same build, with 104 complete streams per start. The engine confirmed coupled MTP with four rounds available and completed traversal verification on device. The adaptive rule started at one draft and applied the load rule from five sequences with a minimum of two.
+
+**Exclude this pair from performance decisions.** Both requested 524,288 KV tokens and kept eight slots, 72 checkpoints and a 12,034 MiB host pool. The engine allocated 131,072 versus 131,075 four-token blocks (524,288 versus 524,300 tokens). Both reported 5,655 resident engine experts and helper counts of 9,723, 9,723 and 1,583. Matching counts alone cannot establish the same placement. These are raw sampled medians in stock / load order.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step |
+|---|---|---:|---:|---:|
+| 4 | Pattern | 180.6 / 199.9 | 49.67 / 48.65 | 5.39 / 6.27 |
+| 4 | Creative | 169.5 / 197.0 | 50.46 / 49.28 | 4.95 / 6.35 |
+| 1 | Pattern | 124.4 / 132.8 | 19.53 / 18.82 | 1.52 / 1.67 |
+| 1 | Creative | 112.1 / 136.9 | 19.44 / 18.85 | 1.26 / 1.71 |
+| 8 | Pattern | 265.2 / 297.8 | 65.86 / 68.26 | 10.44 / 13.55 |
+| 8 | Creative | 247.5 / 288.9 | 64.71 / 69.52 | 9.36 / 13.52 |
+
+The final engine log counted 2,381 drafting steps, 3.150 rounds/step and 3.023 drafts/row. Depths two, three and four accounted for 32.4%, 32.9% and 34.7% of rows. Zero lawless rows. The host waited 4,488 times, averaging 23.93 ms, with two waits ending blocked. Online calibration counted 703 four-sequence and 647 eight-sequence steps. Over all eight rounds at each load, proposals divided by first positions reached gave 2.66, 2.66 and 3.28 at one, four and eight clients, versus 3.00 throughout on stock. These are per-row counts. The logs did not split serial rounds/step by concurrency, so a fixed cut to three at eight is unproven.
+
+Greedy hashes matched 2/2 solo, 0/8 at four and 0/16 at eight. Coupling changes seeded draws. Keep stock. A further comparison needs matched physical cache capacity and placement, per-step depth tracing, repeated controls and an output distribution test.
+
 ## Code Samples & Guidance
 
 ```
@@ -206,3 +269,8 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T15:40:49.671641+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T15:51:17.230943+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T15:54:27.164196+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T16:51:57.259174+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-28T17:04:39.122531+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:11:22.876067+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:24:54.086790+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:25:40.886679+00:00 (updated-by): Updated: section:detailed_solution
