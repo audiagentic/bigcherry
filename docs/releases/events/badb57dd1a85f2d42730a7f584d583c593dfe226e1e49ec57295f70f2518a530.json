@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_174715_fork-generation-can-include-th_3499",
+  "files": [
+    "tools/bigcherry/release/engine_fork.py",
+    "tools/bigcherry/cli/main.py",
+    ".github/workflows/radiance-fork-preview.yml",
+    ".github/workflows/pr-ci.yml",
+    "tools/tests/release/test_engine_fork_generate.py",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "engine-fork generate --packaging adds a 'BigCherry packaging' commit with the declared edits to upstream's packaging files and verifies bytes and modes (check C). reconcile does not pass the flag; PR preview CI does.",
+  "timestamp-utc": "2026-12-28T17:47:15.444911Z",
+  "user-summary-candidate": "Fork generation can include the container image edits on request; the published fork is unchanged."
+}
