@@ -126,6 +126,7 @@ struct Case {
     // real plan step (inspect, measure, seal) over the native host, with the fake engine's behaviour in its
     // environment. The owner then launches that sealed plan. Helpers (card-free fakes) are added to it in the owner.
     Json x_bigcherry_sections = Json::object();
+    std::vector<std::string> extra_sets;   // further settings of the plan
 
     void prepare() {
         if (planned)
@@ -141,6 +142,7 @@ struct Case {
             for (const auto& [key, value] : x_bigcherry_sections.items()) described[key] = value;
             env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         }
+        native.inputs.options.sets.insert(native.inputs.options.sets.end(), extra_sets.begin(), extra_sets.end());
         fs::create_directories(run / "plan");
         prepared = ss::plan_engine_only(native.inputs, run / "plan", bc::test::standalone_plan_hooks());
     }
@@ -477,6 +479,90 @@ void typed_diagnostics_reach_the_engine_at_exec() {
     const auto stopped = ss::control(c.run, "stop", 10s);
     assert(stopped && stopped->value("ok", false));
     assert(exit_code(owner) == 0);
+}
+
+// RSC38: a model's RAM cache kept over a stop. The owner hands the engine one file, removes one the engine did not
+// take, gives kept files up oldest first before it refuses a start, and hands over nothing it could not stand behind.
+void kept_ram_cache() {
+    const auto file = [](const fs::path& path, const std::string& body) {
+        std::ofstream(path) << body;
+        ::chmod(path.c_str(), 0600);
+    };
+    const auto folder = [](const Case& c) {
+        const fs::path dir = c.run / "kept";
+        fs::create_directory(dir);
+        ::chmod(dir.c_str(), 0700);
+        return dir;
+    };
+    struct Run { int code; std::string handed, log; };
+    const auto run = [](Case& c, const fs::path& dir, bool serves, const std::function<void()>& planned = [] {}) {
+        c.capture_owner_log = true;
+        c.session.keep_cache_file = dir / "mine.kv";
+        c.behaviour["keep_dump"] = (c.run / "kept-path").string();
+        c.prepare();
+        planned();
+        const pid_t owner = c.owner();
+        if (serves) {
+            c.wait_state({"running"});
+            assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+        }
+        const int code = exit_code(owner);
+        return Run{code, fs::exists(c.run / "kept-path") ? text(c.run / "kept-path") : std::string(),
+                   text(c.run / "owner.log")};
+    };
+    {
+        Case c("kept-handed");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        file(dir / "other.kv", "other");
+        const Run r = run(c, dir, true);
+        assert(r.code == 0 && r.handed == (dir / "mine.kv").string());
+        assert(!fs::exists(dir / "mine.kv") && fs::exists(dir / "other.kv"));   // untaken: removed; others stay
+        assert(r.log.find("did not match") != std::string::npos);
+    }
+    {
+        Case c("kept-off");
+        c.extra_sets = {"memory.host_kv_mib=0"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        const Run r = run(c, dir, true);
+        assert(r.code == 0 && r.handed.empty() && !fs::exists(dir / "mine.kv"));
+        assert(r.log.find("the RAM cache is off") != std::string::npos);
+    }
+    {
+        Case c("kept-untrusted");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        ::chmod(dir.c_str(), 0770);
+        const Run r = run(c, dir, true);
+        assert(r.code == 0 && r.handed.empty() && fs::exists(dir / "mine.kv"));
+        assert(r.log.find("conversations are not kept") != std::string::npos);
+    }
+    const fs::path meminfo = g_host / "proc/meminfo";
+    const std::string full = text(meminfo);
+    for (const bool disk : {false, true}) {
+        Case c(disk ? "kept-spilled" : "kept-dropped");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "newer.kv", "bbbb");
+        file(dir / "older.kv", "aaaa");
+        fs::last_write_time(dir / "older.kv", fs::last_write_time(dir / "newer.kv") - 1h);
+        file(dir / "mine.kv", "own");
+        const fs::path spill = c.run / "kept-disk";
+        if (disk) c.session.keep_cache_disk_file = spill / "mine.kv";
+        // the plan was made with the host's full memory; the owner reads what is free now
+        const Run r = run(c, dir, false, [&] {
+            std::ofstream(meminfo) << std::regex_replace(full, std::regex("MemAvailable:\\s+\\d+"), "MemAvailable: 1024");
+        });
+        std::ofstream(meminfo) << full;
+        assert(r.code == 97 && r.handed.empty());
+        for (const char* name : {"older.kv", "newer.kv", "mine.kv"})
+            assert(!fs::exists(dir / name) && fs::exists(spill / name) == disk);
+        const auto older = r.log.find("older.kv"), newer = r.log.find("newer.kv"), mine = r.log.find("mine.kv");
+        assert(older != std::string::npos && older < newer && newer < mine);
+    }
 }
 
 void serve_status_stop() {
@@ -3295,7 +3381,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_ram_cache, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
