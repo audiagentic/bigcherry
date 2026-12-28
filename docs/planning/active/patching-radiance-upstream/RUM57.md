@@ -15,16 +15,16 @@ work: M
 
 ## Description
 
-**Design review, 29 December 2026.** Live helper-to-helper moves stay off by default. The lead has reopened design only. No implementation or card runs before review by bigcherry-3. Earlier dates in Notes record previous decisions and experiments. The four inherited work areas below remain open.
+**Design review, 29 December 2026.** Live helper-to-helper moves stay off by default. RV9887 authorizes a card-free replay. Review that result before requesting a card window from the lead. No engine changes before both replay and screen results are reviewed. Earlier dates in Notes record previous decisions and experiments. The four inherited work areas below remain open.
 
 The immediate goal is to preserve the static start's speed while the policy watches. Move only when a persistent change in traffic can repay the full cost before it ends. Compare against the best safe static placement, including a learned start where it helps. No production layout or default change is proposed.
 
 ## Steps
 
 1. Review this design. The December separation experiment and the reason tally are complete. Preserve their results below. Do not repeat them as a prerequisite.
-2. After review, replay existing route counts without cards. Test whether a causal decision could beat a mixed learned start after costs. The first proposed card experiment remains the cold long-prompt comparison below, with live moves off. Stop for owner review if it disproves the headroom estimate.
+2. Replay existing route counts without cards. Test whether a causal decision could beat a mixed learned start after costs. The first proposed card experiment remains the cold long-prompt comparison below, with live moves off. Stop for owner review if it disproves the headroom estimate.
 3. Before enabling moves, reproduce and resolve the fifth-swap stop and output discrepancy. Prove the transaction and both prequeue lanes safe on the card-free harness first. Measure the cost of watching with zero moves.
-4. Validate the cost predictor and admission rule in observation only. Then test one eligible exchange, sustained shifts in both orders and the mixed soak. Each stage can stop independently. Second copies and engine-to-helper allocation remain separate later decisions.
+4. Validate the cost predictor and admission rule in observation only. Then test one idle placement plan, sustained shifts in both orders and the mixed soak. Each stage can stop independently. Second copies and engine-to-helper allocation remain separate later decisions.
 
 ## Detailed Solution & Technical Design
 
@@ -50,23 +50,27 @@ The [headroom replay](../../../evidence/2026-12-23-live-moves-headroom/README.md
 
 In a separate held-out replay of the real fold and rank code, the fraction of routes on the engine and XTX cards rose from 85.3% to 98.6–99.1% on prose and 84.6% to 97.5–98.0% on other languages. Code rose from 97.9% to 99.2–99.4% and agent traffic from 98.9% to 99.4–99.6%. The standard load fell from 96.4% to 94.1–94.3%. The short-prompt card test measured 19.3–19.9 ms per step across four starts. Treat route share as a diagnostic only.
 
-After review, use the proposed four cold starts on Flash-Next, static and previously trained learned placement in both orders, about 27K tokens each of prose and code. Freeze the training snapshot, exclude test prompts from learning and defeat prefix reuse. Keep release, power, lanes, KV capacity, helper budgets and draft settings fixed. Report prompt time and decode separately. Require prose improvement beyond repeat spread and no code regression. Even a win here supports learning between starts only. For live moves require a remaining bottleneck after an unseen shift within a session.
+The case to win is a server trained on one workload that then sees a different one. The old model put mixed learning at 124 ms of helper time per prose chunk against 122 ms with live moves. Decode is a regression guard only.
+
+After the replay review and a window from the lead, use four cold starts on installed 2130.9.0 with the two-lane production Flash-Next file, static and previously trained learned placement in both orders, about 27K tokens each of prose and code. Freeze the training snapshot, exclude test prompts from learning and defeat prefix reuse. Keep release, power, lanes, KV capacity, helper budgets and draft settings fixed. Report prompt time and decode separately. Record large-lane time and route counts per helper on those starts. Refit the old costs and replay again before deciding. If those observations are missing, leave the estimate unverified. Require prose improvement beyond repeat spread and no code regression. Repeat the eight-client agent and easy controls in the same campaign because learned placement previously read 1.7–2.4% lower. A confirmed regression blocks promotion. Even a win here supports learning between starts only. For live moves require a remaining bottleneck after an unseen shift within a session.
 
 ### Preserve the serving path
 
 Use one eligibility decision for slot budgeting and lane preparation. Keep format, device, dedicated lane, replay, comparison and explicit disable checks. Admit a moving configuration only for a tested source, destination, format and lane combination with room for both generations, including prequeue tables on every open lane. Recheck at the receiver. Fall back to static placement with its normal prequeue if movement cannot qualify. Never silently run a slower policy path.
 
-Keep one owner per expert and use the existing epoch protocol. Stage inactive copies without changing the serving map. At closure stop publication, release queued waits and drain every lane, including side lanes and the large lane. Check the last reader of each old slot. Fence delayed and duplicate acknowledgements by transaction, generation and epoch. Before the commit decision an abort keeps the previous bank and re-arms its claims. After the decision only forward completion is legal. `worker_move_slots.h` activates before retargeting. A failed retarget must withhold COMMITTED and stop service if the chosen epoch cannot be completed. Retire old bytes only after every participant confirms the new epoch and no reader remains. A later inverse exchange is a new transaction.
+Keep one owner per expert and use the existing epoch protocol. Start an exchange only when no request is running or waiting. Coordinate with admission so new work stops the plan after at most the current transaction. Measure that wait, including p95 and maximum. Sustained load without an idle gap means no moves. Moving under load is separate future work. Stage inactive copies without changing the serving map. At closure stop publication, release queued waits and drain every lane, including side lanes and the large lane. Check the last reader of each old slot. Prepare and validate the inactive bank and every replacement claim before READY, including about 0.8 MB per lane where applicable. Reserve measured old plus new bytes first. Refuse the exchange if the device cannot prepare both sets. Leave only the prepared switch after the decision. Fence delayed and duplicate acknowledgements by transaction, generation and epoch. Before the commit decision an abort keeps the previous bank and re-arms its claims. After the decision only forward completion is legal. `worker_move_slots.h` activates before retargeting. A failed retarget must withhold COMMITTED and stop service if the chosen epoch cannot be completed. Retire old bytes only after every participant confirms the new epoch and no reader remains. A later inverse exchange is a new transaction.
 
 ### Choose by time saved
 
-Keep the existing histogram and helper-zero driver. Consume deltas at policy windows outside request dispatch. Reject incomplete, reset or mismatched windows. Treat file-fed heat as a prior unless freshness and exposure can be established. Keep prefill and decode, row bands, lane choice and concurrency separate. Do not infer simultaneous card loads from marginal expert counts alone. Fit on matched layer observations and validate with whole held-out traffic phases. If phase attribution or overlap is unavailable, observe only.
+Today's histogram mixes prompt and decode. At the same histogram publish step count separately per layer and expert for rows up to the largest small lane and rows above it. Use actual lane limits from the plan. Row width alone is ambiguous, since eight decoding sequences with four drafts can also exceed 32 rows. Only confirmed prompt chunks in the large band train the objective. Exclude mixed and uncertain steps. Keep small-band counts for regression checks. Consume deltas on helper zero outside dispatch. Reject stale, reset or mismatched windows. File heat is a prior only. Use the marginal counts for 2,048-row chunks and validate on held-out phases.
 
 Replace the unpopulated relative-service effect gate as one coordinated calibration, derivation, manifest and replay change. [RUM54](../../completed/patching-radiance-upstream/RUM54.md) identifies the service-rate dependency in savings and residency. Replace that dependency with measured critical-path savings per matched step and measured step rate. Remove obsolete required quantities together with their consumers. Keep the existing record store and provenance checks. Require matching model, hardware, links, kernels, lanes, power and placement settings. An old, missing or incomplete record cannot authorize a move or block serving. No zero-filled timings, always-on stream profiling or extra synchronization per request.
 
-Estimate each layer as serial work plus the longest concurrent branch, including exposed link, queue and compute time. Recompute the maximum after a proposed exchange, accounting for the displaced expert. Compare paired residuals against repeat noise. For each card and row band fit elapsed time against routed rows, distinct experts and bytes crossing each link. Account for overlap once. Replay by transaction epoch and time order. Derive a lower duration estimate from completed runs of similar demand, subtract time already elapsed and convert to steps at the conservative matched rate. Use only past windows to estimate the lower bound on remaining steps before the next change in demand. Charge the upper measured cost of the transaction, including disruption and any recovery reserve, once. If the confidence bounds overlap break-even, stay put. Require persistence, one outstanding exchange, minimum residence through payback and a cooldown after failure. Derive these from held-out errors, shift durations and measured costs. If drift invalidates a forecast, freeze proposals and re-establish a baseline.
+Estimate each layer as serial work plus the longest concurrent branch, including exposed link, queue and compute time. Recompute the maximum including displaced experts for an entire target map. In the reviewer's old-cost reconstruction, prose needs 255 exchanges for the full estimated gain and 68 for half. The best single exchange saves 1.6 ms and the median 0.35 ms on a roughly 610 ms chunk. Applying noise to each one would discard the opportunity.
 
-For feedback, publish bounded per-epoch engine timing summaries outside dispatch. Existing cumulative totals alone cannot give a matched p95. Exclude mixed steps and transition windows from steady-state comparisons, but include their elapsed time in end-to-end accounting. Compare like traffic before and after, with an unchanged control in validation. Missing or incomparable feedback freezes further moves. On a sustained loss, consider one separately costed inverse exchange and suppress immediate retries.
+Order feasible exchanges by marginal saving and evaluate prefixes. Charge prediction error and repeat noise once per plan. Include transfer, drain, switch, rearm, possible admission delay and recovery reserve. Use upper measured costs per exchange, lower remaining prompt chunks from matched past phases and conservative idle capacity. A short idle interval may fund only a prefix. At four exchanges/s the full prose plan would take about a minute. Do not assume that opportunity exists. Hold on ties or missing bounds. Require persistence, residence through payback and measured cooldown. Stop at any transaction boundary on changed epoch, new work or changed demand. Never expose a partial exchange.
+
+Judge the completed plan or a predeclared checkpoint as a whole, including any safe prefix interrupted by a request. Freeze new plans pending feedback. For feedback, publish bounded per-epoch engine timing summaries outside dispatch. Existing cumulative totals alone cannot give a matched p95. Exclude mixed steps and transition windows from steady-state comparisons, but include their elapsed time in end-to-end accounting. Compare like traffic before and after, with an unchanged control in validation. Missing or incomparable feedback freezes further moves. On a sustained loss, consider one separately costed recovery plan and suppress immediate retries.
 
 ### Existing placement between starts
 
@@ -88,41 +92,45 @@ Learned placement remains off by default. Include the standard gate load and the
 
 ## Code Samples & Guidance
 
-Proposed decision logic. All time quantities use the same unit. A window is a completed observation interval with a stable placement.
+Proposed prompt-only policy. Times use a common unit. No decision uses future traffic.
 
 ```
+publish(layer, expert, rows, phase):
+    band = small if rows <= largest_small_lane else large
+    add route count to histogram[band, layer, expert]
+    tag the interval with phase and epoch, excluding ambiguous deltas from training
+
 on_window(w):
     if disabled or not eligible: return STATIC
-    if not calibrated(w.identity) or not comparable(w): return OBSERVE
-    if transaction_open or feedback_pending or cooling_down: return HOLD
+    if not calibrated(w.identity) or not comparable_prompt_history(w): return OBSERVE
+    if plan_open or feedback_pending or cooling_down: return HOLD
     if not persistent_shift(w.history): return HOLD
+    target = static_placer(w.past_large_prompt_counts, current_helper_capacities)
+    swaps = ordered_legal_exchanges(current, target, fixed_engine_ownership)
     best = none
-    for swap in legal_helper_exchanges(w.map, w.heat):
-        if not fits_old_and_new(swap): continue
-        candidate = apply_copy(w.map, swap)
-        for map in [w.map, candidate]:
-            time[map] = sum(serial[layer] + max(branch_time(layer, card, map, w)
-                            for card in active_cards) for layer in layers)
-        saving = time[w.map] - time[candidate]
-        lower = saving - paired_prediction_error(w, swap) - repeat_noise(w)
-        remaining = conservative_remaining_steps(w.history)
-        cost = upper_exchange_time(swap, w) + recovery_reserve(swap, w)
+    for prefix in feasible_prefixes(swaps, conservative_idle_budget):
+        candidate = apply_copy(current, prefix)
+        time(map) = sum(serial[layer] + max(branch_time(layer, card, map, w)
+                        for card in active_cards) for layer in layers)
+        lower = time(current) - time(candidate) - paired_error(prefix) - repeat_noise(w)
+        cost = sum(upper_transaction_time(s) for s in prefix) + recovery_reserve(prefix)
+        remaining = conservative_remaining_prompt_chunks(w.history)
         if bounds_unknown or lower <= 0 or remaining * lower <= cost: continue
-        retain highest net saving, with payback_steps = ceil(cost / lower)
+        retain highest net saving, with payback_chunks = ceil(cost / lower)
     if best is none: return HOLD with reason
-    if observing: log best and compare prediction with later windows
-    else: submit one proposal against the observed epoch
-
-on_proposal(p):
-    recheck epoch, ownership, room and receiver eligibility
-    prepare inactive copies and verify every plane
-    close publication and collect matching drain acknowledgements
-    if any failure before decision: abort, restore old claims or stop, record cause
-    else:
-        publish commit decision once
-        activate chosen bank and retarget every prepared lane
+    if observing: return log_prediction(best)
+    for swap in best:
+        if not idle_admission_grant() or stale_plan(): break
+        recheck ownership, epoch, receiver eligibility and room for both generations
+        stage one incoming expert per receiver and verify every plane
+        close publication, release queued waits and collect matching drains
+        prepare inactive bank and all claims, verify before READY
+        on any predecision failure: abort, restore old claims or stop, end plan
+        publish commit decision once and switch prepared banks and claims
         if any participant cannot confirm: keep closed and fail safely
-        else: rearm, reopen, retire after last reader, begin feedback
+        rearm, reopen, retire after last reader, advance expected epoch
+        release admission and stop if a request arrived
+    if any committed: evaluate actual prefix after matched prompt windows
 ```
 
 Existing learned-placement pseudocode follows.
@@ -168,7 +176,7 @@ Proposed scope under `engines/radiance/components/` for later work.
 
 All steps below are proposed after review. The 22 December separation and 23 December replay above are historical evidence.
 
-1. Replay static, learned, causal and free-oracle maps on identical held-out windows. Include flat traffic, a short spike, persistent shift, reversal, an idle helper gaining heat, stale records and missing observations. Test equality at break-even, no future information, bounded retries and no proposal without qualified costs. Require median prediction error at most 10%, p95 at most 20% and correct last helper in at least 80% of clear cases.
+1. Replay static, learned, causal and free-oracle maps on identical held-out windows. Include flat traffic, a short spike, persistent shift, reversal, an idle helper gaining heat, stale records and missing observations. Test idle starvation, arrival during an exchange, interrupted prefixes, whole-plan feedback and equality at break-even, no future information, bounded retries and no proposal without qualified costs. Require median prediction error at most 10%, p95 at most 20% and correct last helper in at least 80% of clear cases.
 2. Exercise `r3_native_prequeue_contract_test`, `r3_forced_move_test`, policy driver and replay tests. Interleave lane switching with drain, abort and commit. Inject missing planes, exhausted slots, stale or repeated acknowledgements, busy readers, helper death on either side of commit and retarget failure. Check the bank, claim, bytes, ownership and first request after rearming. The existing 1,000 fake swaps cannot establish device correctness.
 3. Run the long-prompt screen above first. If warranted, isolate the forced stop using the existing 24 repetitions of the layer-zero auto swap at pace 16. Record the first stop cause, commit epochs against engine steps and last completed lane requests. Compare fixed inputs and replayed routes with no swap, a static alternate placement and swap-back after a verified barrier. Check planes, logits and replies against repeat controls. KL alone cannot separate placement rounding from a wrong expert. Stop on unexplained divergence.
 4. Compare static prequeue on, static off, policy with no proposals and policy with proposals on the same build in reversed pairs. Verify power, capacity, actual lanes and policy state. Include code, agent, prose and mixed traffic, 1, 4 and 8 clients, both shift directions and unchanged controls. Report prefill, decode, queue delay, median and tail step times, throughput, bytes moved, reasons to hold and time to recover cost. Charge every pause. Separate stress from the measured policy rate.
@@ -184,7 +192,7 @@ M to L. The main risk is that learned placement already captures the available g
 
 ## Acceptance Criteria
 
-Default stays off. No move without safe ownership, calibrated costs and evidence of a persistent gain. A missing record leaves serving available. Require no unexplained reply change or helper stop, no loss beyond repeat spread on unchanged traffic or while watching without moves, and a net gain beyond spread after shifts in both orders against the strongest static control. At the real move rate cap median step regression at 2% and p95 at 5% and report stress results separately. No oscillation during the soak. Failure keeps moves off. Passing permits an owner decision only.
+Default stays off. No move without safe ownership, calibrated costs and evidence of a persistent gain. Idle exchanges only. Report new-request delay and stop for review on any admission regression beyond repeat spread. A missing record leaves serving available. Require no unexplained reply change or helper stop, no loss beyond repeat spread on unchanged traffic or while watching without moves, and a net gain beyond spread after shifts in both orders against the strongest static control. At the real move rate cap median step regression at 2% and p95 at 5% and report stress results separately. No oscillation during the soak. Failure keeps moves off. Passing permits an owner decision only.
 
 ## Notes
 
@@ -370,3 +378,8 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 - 2026-12-28T11:53:48.452107+00:00 (updated-by): Updated: order=14, priority='P2'
 - 2026-12-28T22:00:55.948685+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-28T22:01:29.003788+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
+
+## Reviews
+
+- RV9887
+- 2026-12-28T22:03:30.768881+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
