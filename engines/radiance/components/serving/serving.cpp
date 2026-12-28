@@ -1108,7 +1108,8 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
         for (size_t i = 0; i < selected.size(); ++i) {
             if (!budget_derived[i]) continue;
             const fp::Lanes lanes = fp::lanes_for(classes, max_rows, uint32_t(cards.size()), uint32_t(i),
-                                                  uint32_t(engine_cards.size()), power_save);
+                                                  uint32_t(engine_cards.size()), power_save,
+                                                  value_at(values, "handoff.prequeue") != "off");
             const uint64_t fixed = fp::fixed_bytes(shape, lanes, fp::stride_bound(largest));
             const uint64_t mib = 1ull << 20;
             const uint64_t card = selected[i].at("vram_total_mib").get<uint64_t>() * mib;
@@ -1138,7 +1139,8 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             }
             // Last, the card itself: what its measuring helper found free for the arena (the plugin's scratch and the
             // runtime can exceed reserve-mib).
-            const std::string record = helper_memory::key(name, i, selected[i].at("arch").get<std::string>());
+            const std::string record = helper_memory::key(name, i, selected[i].at("arch").get<std::string>(),
+                                                          helper_memory::lane_list(values));
             const uint64_t capped = helper_memory::capped_mib(derived_budgets[i].get<uint64_t>(),
                                                               helper_memory::recorded_room(options.helper_memory, record));
             if (capped != derived_budgets[i].get<uint64_t>()) {

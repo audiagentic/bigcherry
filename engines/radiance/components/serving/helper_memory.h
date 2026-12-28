@@ -2,7 +2,7 @@
 // What each helper card really has for its expert arena, as the measuring helper reports it
 // (r3_moe_worker "card memory: N bytes free for the expert arena"). The derived budget (serving.cpp) counts only the
 // helper's own buffers against the card's reserve-mib; the plugin's scratch and the runtime can take more than that
-// reserve. One JSON object under the work root, "<layout>/helper<i>/<arch>": bytes. Every measuring start overwrites its
+// reserve. One JSON object under the work root, "<layout>/helper<i>/<arch>/lanes <rows>": bytes. Every measuring start overwrites its
 // entries. A missing or unreadable file means nothing is recorded.
 #include <cstdint>
 #include <cstdio>
@@ -16,8 +16,18 @@
 
 namespace bc::serving::helper_memory {
 
-inline std::string key(const std::string& layout, size_t helper, const std::string& arch) {
-    return layout + "/helper" + std::to_string(helper) + "/" + arch;
+// The lane sizes a resolved layout asks for, as "4,32": the room measured with one list is not another's.
+inline std::string lane_list(const nlohmann::json& values) {
+    const auto& handoff = values.at("handoff");
+    const auto stated = handoff.find("small_lanes");
+    if (stated == handoff.end() || stated->empty()) return std::to_string(handoff.at("small_rows").get<uint64_t>());
+    std::string list;
+    for (const auto& rows : *stated) list += (list.empty() ? "" : ",") + std::to_string(rows.get<uint64_t>());
+    return list;
+}
+
+inline std::string key(const std::string& layout, size_t helper, const std::string& arch, const std::string& lanes) {
+    return layout + "/helper" + std::to_string(helper) + "/" + arch + "/lanes " + lanes;
 }
 
 inline nlohmann::json read(const std::filesystem::path& file) {

@@ -305,6 +305,17 @@ int main(int argc, char** argv) {
     } else if (!select_owned(model, gpu.get(), budgets, helper_index, helper_count, &owned)) {
         return 1;
     }
+#if R3MOE_NATIVE_PREQUEUE
+    if (gpu && !compare && !g_replay && cfg.prequeue_auto && cfg.power_save && !cfg.policy.enabled && !cfg.force_enabled &&
+        (gpu->weight_format() == MOE_FMT_IQ8R || gpu->weight_format() == MOE_FMT_IQR ||
+         gpu->weight_format() == MOE_FMT_W4NL64)) {
+        const auto served = served_lanes(helper_count, helper_index, engine_ranks, lane_classes.count);
+        uint32_t small = 0;
+        for (uint32_t lane = 0; lane < served.size(); ++lane)
+            small += served[lane] && lane_is_small(lane, uint32_t(served.size() / kClasses));
+        gpu->expect_prequeue(small);
+    }
+#endif
     if (gpu && !gpu->allocate(owned.expert, budgets[helper_index], g_replay != nullptr)) {
         std::fprintf(stderr, "r3_moe_worker: failed to prepare expert arena/pool for %zu selected experts\n",
                      owned.expert.size());

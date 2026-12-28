@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_182722_helper-cards-now-count-the-mem_9351",
+  "files": [
+    "engines/radiance/components/moe-remote/worker_footprint.h",
+    "engines/radiance/components/moe-remote/worker_slot_pool.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/helper_memory.h"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56 16A: the helper's pre-queue tables (allocated after the expert arena) are counted in the planner's fixed bytes, the worker's room report and its start check; the measured room is recorded per lane list. Derived helper budgets fall by the table size per small lane; each layout measures its room once again.",
+  "timestamp-utc": "2026-12-28T18:27:22.108581Z",
+  "user-summary-candidate": "Helper cards now count the memory of their pre-queued lanes, so a nearly full card no longer silently drops to the slower path."
+}
