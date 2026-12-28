@@ -48,19 +48,19 @@ This review covers design only. It builds on RUM70 (generated source and build s
 | Runtime | The fork publishes code and tags. Binary copying is off. RSC52 excludes configs and heat from the release (`release_archive.cpp`). | Select matching release inputs privately. Verify the installed tree with the existing installer. A fork build directory alone supplies no release receipt. |
 | Container | Upstream uses ROCm 10.1.0-full, a custom LLVM stage and a scratch runtime running radiance as 65532. Its compose examples include tp1, tp2, tp4 and unified-128. | Add BC packaging for the measured ROCm 7.2.4 runtime. Preserve upstream files outside the explicit changes. No Docker, Podman, Buildah, buildctl, Docker socket or configured remote builder found here. |
 | Front (step 4 implemented) | `serving/front.cpp` accepts a configs directory, checks access before routing, supports swaps and optional disk cache overflow. `main.cpp` already directs init users to BIGCHERRY_CONFIGS or --configs. | Exercise the same front in the image. Supply a writable run directory and work root, valid model directory, address and key. Check authenticated discovery, rejected swaps, stop and restart. |
-| Examples | Users supply layouts separately. `session.cpp` skips learned placement without a seed. Four calibration matches still name flashnext-4gpu. | Supply generated documentation examples, a first-use helper path and a rename test. Check runtime effects before claiming parity. |
+| Examples | Users supply layouts separately. `session.cpp` skips learned placement without a seed. Four calibration matches name flashnext-4gpu and one names nemochonk-tp3-xtx. | Supply generated documentation examples, a first-use helper path and a rename test. Check runtime effects before claiming parity. |
 | Features (step 6 implemented) | `analysis/feature_page.py` renders the catalogue, model settings and proof records. The fork already links and includes BIGCHERRY_FEATURES.md. | Reuse those checks. Audit coverage of controls in both directions and exercise documented examples. A catalogue entry alone does not prove activation. |
 
 ### Delivery order
 
-1. Check the generator and packaging paths offline first. Test exact edits against 2.13, with missing and duplicate anchors. Prepare one private image trial when a builder is available.
-2. Verify install and admission offline. On a runtime host, exercise Flash-Next with a private mounted seed first, then switch to Glimmer. Capture helper activity, shared memory and clean shutdown.
-3. Integrate the tested edits into fork generation and check C. Keep upstream launch available explicitly.
-4. Use RSC38 as shipped. The remaining test is container access and lifecycle.
-5. Generate compose definitions and example blocks. Prove an unseeded helper start, a learned restart and a renamed example before documenting that route.
-6. Keep the existing feature generator. Add failing fixtures for uncovered controls and missing runtime evidence.
-7. Build privately in CI. Registry, credentials, visibility and weight distribution require separate decisions.
-8. Validate the quick start with isolated mounts, then repeat the published instructions on a clean host when distribution is approved. Leave ROCm 10.1 to a separate upgrade.
+1. **bigcherry-4 · M** — First check every release ELF against the proposed runtime files in an isolated root, then check the generator. Test exact edits against 2.13, with missing and duplicate anchors. Prepare one private image trial when a builder is available.
+2. **bigcherry-2 · M** — Verify install and admission offline. On a runtime host, exercise Flash-Next with a private mounted seed first, then switch to Glimmer. Capture helper activity, shared memory and clean shutdown.
+3. **bigcherry-4 · M** — Integrate the tested edits into fork generation and check C. Keep upstream launch available explicitly.
+4. **RSC38 owner · L, already counted there** — Use RSC38 as shipped. The remaining test is container access and lifecycle.
+5. **bigcherry-4 · M** — Generate compose definitions and example blocks. Prove an unseeded helper start, a learned restart and equivalent settings after renaming every example before documenting that route.
+6. **bigcherry-4 · M, feature page delivered by bigcherry-2** — Keep the existing feature generator. Add failing fixtures for uncovered controls and missing runtime evidence.
+7. **bigcherry-4 · M** — Build privately in CI. Registry, credentials, visibility and weight distribution require separate decisions.
+8. **bigcherry-4 · S** — Validate the quick start with isolated mounts, then repeat the published instructions on a clean host when distribution is approved. Leave ROCm 10.1 to a separate upgrade.
 
 ## Detailed Solution & Technical Design
 
@@ -70,7 +70,7 @@ The proposed generator change adds one more commit, "BigCherry packaging", betwe
 
 | File in the fork | Edit |
 |---|---|
-| `Dockerfile` | ROCm version and base image, default GPU targets, verified bundle installation and a separate source comparison, start command, our labels |
+| `Dockerfile` | ROCm version and base image, default GPU targets, unstripped installation, reduced SDK at its recorded path, FFmpeg 6 and a separate source comparison, start command, our labels |
 | `docker/build.sh` | Image name and default GPU targets |
 | `build.sh` | An explicit BC mode delegates to `bigcherry/build.sh` instead of building the engine twice |
 | `README.md` | A block at the top: what this fork is, that it is not upstream's product, the quick start, the link to the feature page. Upstream's text stays below |
@@ -97,7 +97,7 @@ The image starts `bc-serve front` on a folder of configs. A request names a mode
 
 The engine ignores YAML sections that start with `x-`, so a config without helpers can also be read by plain `radiance`, once its memory sizes are filled in. We document that path, and test it with one example. We do not write every example twice.
 
-**Access.** RSC38 already checks the key before model discovery and routing. The engine remains on container loopback. Bind the front on the container interface with `--api-key-env`, publish the host port on loopback only and verify that unauthorized requests cannot trigger a swap. Probe authenticated `/v1/models` from outside the scratch image. Do not assume curl or a shell exists inside.
+**Access.** RSC38 already checks the key before model discovery and routing. The engine remains on container loopback. Bind the front on the container interface with `--api-key-env`, publish the host port on loopback only and verify that unauthorized requests cannot trigger a swap. Upstream includes BusyBox with /bin/sh and wget, curl and jq. Replace its unauthenticated wget probe with the authenticated curl request below. Supply the header on stdin so the token stays out of process arguments. Require HTTP 200 from /v1/models without loading a model. An unauthenticated request must return 401.
 
 ### What bc-serve needs in a container
 
@@ -106,12 +106,14 @@ Our own agent container already runs bc-serve as a normal user, with helpers and
 | Need | How the compose file gives it |
 |---|---|
 | Cards | `/dev/kfd`, `/dev/dri`, the two group ids, as upstream does |
-| Work folder: measured plans, saved placement, power records | one named volume, writable |
-| Helper mailbox | shared memory size stated in the file. Step 2 measures how much Flash-Next needs |
+| Work folder: measured plans, saved placement, power records | create `/work` as 65532:65532 in the image before mounting a fresh named volume. Use the same UID and GID in Compose. Check write access on reused volumes before starting |
+| Helper mailbox and retained caches | Size `/dev/shm` for peak mailbox use plus the sum of caches to keep in RAM. Allow about 20 GiB for Flash-Next or 78 GiB for the 27B before mailbox space. Docker’s default 64 MiB is insufficient. |
 | Pinned memory | `memlock` unlimited, as upstream does |
 | Proof of the installed release | use `bc-release install` with the matching archive and tag record, then `bc-release verify` at the final paths |
-| Clean stop, so that power is restored and conversations are saved | stop time from the session's own limits, not upstream's 60 seconds unless that is enough |
+| Clean stop, so that power is restored and conversations are saved | derive `BC_STOP_GRACE` from `Timing::stop_total` in `session_limits.h` plus measured cache save time and shutdown margin. Defaults allow 180 s plus 120 s per helper process before the save. Upstream’s 60 s would interrupt teardown |
 | Power profiles | an optional second file, `bc-power.yaml`. It mounts only the settings folders of the cards as writable |
+
+Set `BC_SHM_SIZE` from the desired retention set. Disk overflow is slower and needs room in `/work` for two copies during a save. Check free space before a swap. Compose down destroys the container’s shared memory. Only persisted files on a retained volume survive.
 
 Power stays optional because it needs work on the host: the settings must be enabled in the driver and writable for the container's user. Without the second file omit `--allow-power-apply` and request stock power. bc-serve must then say so in one line and go on, also when the config names a profile. Step 2 checks what it does today.
 
@@ -126,6 +128,14 @@ Power stays optional because it needs work on the host: the settings must be ena
 Use `archs.yaml` to check provider order and the helper mailbox libraries by role. The first image targets these three chips, like our releases. Our component copies of libr3d and libr2d have the same file names as upstream's. The build must install one of each, and a test checks which.
 
 Other RDNA3 and RDNA4 cards could use upstream's kernels without ours. That is not promised, because we cannot test it.
+
+### Runtime files
+
+The 2.13 Dockerfile runs `strip --strip-unneeded` over the ELF set. Finish stripping unrelated files first, then copy the installed release byte for byte, preserving paths, modes and receipts. Verify it again in the final filesystem. Never regenerate hashes to hide a change.
+
+- The unpacked 2130.1.0 engine has RUNPATH `/opt/rocm-7.2.4/lib`. Read `rocm_root` from each selected release and retain the required SDK libraries, symlinks and `.info/version` there. Point ROCM_PATH and HIP_PATH to the same root for `sdk_check.cpp`. A flat library directory alone fails this check.
+- Its direct dependencies include `libavformat.so.60`, `libavcodec.so.60`, `libavutil.so.58`, `libswscale.so.7` and `libswresample.so.4`. The release omits them. Install Ubuntu 24.04’s FFmpeg 6 runtime packages in the rootfs source stage, carry their transitive libraries and licence entries, and check all five names. Upstream’s FFmpeg 8.1.3 has different sonames.
+- Use 2130.1.0 for the dependency example only. Recheck the selected release and exclude historical bundles carrying layouts from the image.
 
 ### ROCm version
 
@@ -163,7 +173,7 @@ Owner, 2026-12-24: our layouts are not published, but the docs use them as examp
 
 **Flash-Next needs one change first.** Today bc-serve refuses helpers without a heat file, which says which experts are used most. Users will not have ours. So with `learned-placement` on and no heat file, the first start must place the experts in plain order and record their use, and the next start uses that record. The recording and the ranking exist; only the first start is missing. The first session is slower. Step 5 measures by how much, and the page says so.
 
-**Calibration rows go by layout name.** Four rows of `calibration.yaml` apply only to a config named `flashnext-4gpu`: cache floor, RAM cache size and tail size. Under another name the same config gets other sizes. Carry the two objective-specific KV floors, the host tier target and the helper tail fraction into the example through `x-bigcherry.calibration` (omit the layout matcher). Test a renamed copy against the original resolved settings. Until they agree document the name dependency.
+**Five calibration rows depend on layout names.** Embed the two objective-specific KV floors, host tier target and helper tail fraction for `flashnext-4gpu`. For `nemochonk-tp3-xtx` carry `calibration.checkpoint_share: resumable`. The recorded case retained 478 snapshots versus 48 without it, with cold returns costing 13.5 s. Use `x-bigcherry.calibration` without a layout matcher, preserving objective filters. Resolve every example under its original name and a fresh name on identical hardware facts. Compare effective budgets, placement and snapshot counts against the production layout. Block the example on any unexplained difference.
 
 ### What stays out of the fork
 
@@ -257,13 +267,16 @@ Proposed private path. The source check and image installation use the same rele
 ```text
 build(release):
     resolve matching fork tag, record, archive and SDK
+    check all dynamic release ELFs in the isolated runtime root before building
     run bigcherry/build.sh --rocm "$ROCM_PATH" --out "$out" --targets gfx1201
     compare staged runtime programs and per-card device functions with the archive
     fail on an unexplained difference or a missing provider
     in a build stage with the final installation paths:
         bc-release install --tag TAG --record FILE --archive FILE --root DIR --sdk SDK
         bc-release verify --root DIR --sdk SDK
-    copy installed tree, SDK runtime dependencies and notices into scratch
+    strip only unrelated files before copying the installed release unchanged
+    stage the reduced versioned SDK, FFmpeg 6 dependencies and notices
+    create /work owned by 65532:65532 in the runtime root
     verify offline in the final filesystem, then check ownership as uid 65532
     set entrypoint to bc-serve front and keep radiance available
 
@@ -283,16 +296,34 @@ Use the release target for comparison. The standalone build otherwise includes e
 services:
   radiance:
     image: ${RADIANCE_IMAGE}
+    init: true
+    user: "65532:65532"
+    devices: ["/dev/kfd:/dev/kfd", "/dev/dri:/dev/dri"]
+    group_add: ["${RENDER_GID:?set RENDER_GID}", "${VIDEO_GID:?set VIDEO_GID}"]
+    ulimits: {memlock: -1}
+    cap_drop: [ALL]
+    security_opt:
+      - "no-new-privileges:true"
+      - "seccomp=${RADIANCE_SECCOMP:-./seccomp-radiance.json}"
     environment: [FRONT_KEY]
+    stop_grace_period: "${BC_STOP_GRACE:?set shutdown budget}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          printf 'Authorization: Bearer %s\n' "$${FRONT_KEY}" |
+          curl -fsS -H @- -o /dev/null http://127.0.0.1:8080/v1/models
     ports: ["127.0.0.1:8080:8080"]
     command: [--configs, /configs, --model-root, /models, --work-root, /work,
               --run-dir, /work/run, --host, "0.0.0.0", --port, "8080",
               --api-key-env, FRONT_KEY, --keep-cache-overflow, disk]
-    shm_size: ${BC_SHM_SIZE}
+    shm_size: "${BC_SHM_SIZE:?size mailbox and retained caches}"
     volumes:
       - ${RADIANCE_MODELS}:/models:ro
       - ./configs:/configs:ro
       - bc-work:/work
+volumes:
+  bc-work: {}
 ```
 
 ```text
@@ -316,7 +347,9 @@ first helper start:
 
 ## Validation
 
-First run the fork generator against the pin with no GPU. Reject duplicate and missing edit anchors, unexpected edits to allowed files, leaked layouts or heat, invalid examples and references to absent runtime tools. Validate the rendered compose command against the front parser. A missing key on a non-loopback bind must fail before model selection.
+First, without a builder or GPU, unpack the selected release into an empty staging root. Supply only the proposed loader, SDK and runtime dependencies. Inventory every ELF by header, including plugins and helpers. For each dynamically linked object run `chroot "$root" /lib64/ld-linux-x86-64.so.2 --list "/$file"` inside that root with a clean environment. Account separately for static objects and device code. Save the resolved paths. Fail on a missing library, an unplanned provider or a dependency on a host mount. Remove one required FFmpeg soname in a disposable copy to prove the check fails. Verify the SDK version and unmodified release hashes separately. This check cannot establish GPU activation.
+
+Then run the fork generator against the pin with no GPU. Reject duplicate and missing edit anchors, unexpected edits to allowed files, leaked layouts or heat, invalid examples and references to absent runtime tools. Validate the rendered compose command against the front parser. A missing key on a non-loopback bind must fail before model selection.
 
 Then, on a builder:
 
@@ -328,7 +361,7 @@ Then:
 1. Without a card: every library in the image resolves inside it, each example passes `bc-serve`'s config reader, and the image holds no layout, key or host path. The five drift checks each have a test that breaks one thing on purpose.
 2. On cards, under the lease: each example starts and answers. A short greedy reply equals that of the installed release with the same settings.
 3. Speed with 1 and 8 clients is within the repeat spread of the installed release.
-4. The front: a request without the key gets 401 and stops nothing.
+4. The authenticated health check succeeds before model load. An unauthenticated request gets 401 and stops nothing. Test a swap with RAM retention and disk overflow. Time the save and verify clean shutdown inside the configured grace period.
 5. Power: with `bc-power.yaml` the profile is applied, and is back to stock after `docker compose down`. Without it the config runs at stock and says so.
 6. **Clean-machine test, the pass condition.** A script runs the README's commands and nothing else: pull without a login, clone the public fork, copy the compose folder, fill in `.env`, save the example configs from the page, start, wait for health, ask every model of that card setup, stop. The machine has the driver and Docker, but no ROCm and no BigCherry. After a restart of the container the models answer again.
 7. **Features in the same test.** RSC49's report runs on the logs of that session. Every feature the examples turn on must read `acted`, or `idle` where nothing called for it; none may read `ignored`. For features no example uses, the page's YAML example is added to a config and started once.
@@ -372,8 +405,6 @@ Risks:
 
 2026-12-24 (AEDT): created on the owner's direction, as a follow-on of RUM70. Read for it: upstream v2.12.1 `Dockerfile`, `docker/build.sh`, `build.sh`, `docs/DOCKER.md`, `docs/MULTIMODEL.md` and `deploy/compose`. Image tags and sizes from Docker Hub the same day; upstream's own image is 0.52 GB compressed, our runtime bundle 0.28 GB. GitHub's registry allows [10 GB a layer and 10 minutes for an upload](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Nothing was built or started.
 
-2026-12-24 (AEDT): created on the owner's direction, as a follow-on of RUM70. Read for it: upstream v2.12.1 `Dockerfile`, `docker/build.sh`, `build.sh`, `docs/DOCKER.md`, `docs/MULTIMODEL.md` and `deploy/compose`. Image tags and sizes from Docker Hub the same day; upstream's own image is 0.52 GB compressed, our runtime bundle 0.28 GB. GitHub's registry allows [10 GB a layer and 10 minutes for an upload](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry). Nothing was built or started.
-
 2026-12-24, later: rewritten after the owner's second direction. The first version started plain `radiance` and left bc-serve to the four-card layout. Now the launcher is the default and RSC38's front gives several models behind one port. Corrected: power profiles do work in a container when the cards' settings folders are mounted writable, as in our agent container; the first version said they do not.
 
 2026-12-24, third direction: layouts are examples in the docs only. The compose folder no longer carries configs, the list of what stays out was made from the planned tree at e977c0a14, and there is no release page or image until the bundle carries no layouts. BigCherry's own repository and its past release bundles are public and do contain the layouts; that is outside this item.
@@ -394,7 +425,10 @@ Risks:
 - 2026-12-28T13:18:16.340619+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-28T13:18:40.499548+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-28T13:19:03.248549+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T13:23:08.614510+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:validation
+- 2026-12-28T13:23:22.594415+00:00 (updated-by): Updated: section:code_samples
 
 ## Reviews
 
 - RV9881
+- RV9882
