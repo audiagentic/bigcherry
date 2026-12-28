@@ -256,21 +256,6 @@ status = "kept-list-order"
 evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
 
 [[shadow]]
-library = "libexchange_gfx11"
-row = "ar_twoshot_8rank_exact_host"
-upstream = "libr3d"
-slice = 3
-status = "unmeasured"
-
-[[shadow]]
-library = "libexchange"
-row = "ar_twoshot_8rank_exact_host"
-upstream = "libr4d"
-slice = 3
-status = "kept-list-order"
-evidence = "KSR13 step 2. All 973 exchange device functions match libr4d byte for byte. The shared provider comes first for rank agreement."
-
-[[shadow]]
 library = "libr3d-bc"
 row = "moe_gemm_w4a8_bc"
 upstream = "libr3d"

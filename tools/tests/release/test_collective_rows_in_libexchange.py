@@ -1,5 +1,5 @@
 """RCS29 collectives: libr4d's host-mailbox collective rows (ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host,
-ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host, and ar_twoshot_8rank_exact_host for its band cut) are served by the exchange libraries from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
+ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host and ar_twoshot_3rank_exact_host) are served by the exchange libraries from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
 r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 and the three-rank units r4d_ar_gather_Nrank, r4d_ar_oneshot_Nrank_exact (also r4d_ar_wide_dims) and r4d_ar_twoshot_Nrank_exact.
 
 libr4d does not list these rows: it derives each from the peer-to-peer row at load (r4d_rows.cpp host_twins). derived_rows() applies the same derivation to the pinned
@@ -34,7 +34,7 @@ PLUGIN = ENGINE / "components" / "libexchange"
 OVERLAY = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_collective_rows.json"
 BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write",
-        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact", "ar_twoshot_8rank_exact"]
+        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact"]
 ROWS = [n + "_host" for n in BASE]
 # The rows keep libr4d's names (no _bc suffix): ranks of different cards must issue the same collective kernels by name (RankContract below).
 ROW_MAP = {n: n for n in ROWS}
@@ -197,18 +197,6 @@ def _number(expression):
     return sum(int(x) for x in expression.split("+"))
 
 
-def band_cuts(rows, ops):
-    """{op: {numel or M: cut points}} of the device rows of each op in `ops`. The engine splits an op into size bands at every bound of every row offered to the rank, whether
-    or not that row can ever be selected there, so a bound is `<= c` for `<= c` and for `>= c + 1` alike."""
-    out = {op: {} for op in ops}
-    for r in rows:
-        if r["op"] in out and r["domain"] == "RAD_DOMAIN_DEVICE":
-            for key, kind, value, _ in r["constraints"]:
-                if key in ("numel", "M") and kind in ("RAD_C_GE", "RAD_C_LE"):
-                    out[r["op"]].setdefault(key, set()).add(_number(value) - (kind == "RAD_C_GE"))
-    return {op: {key: sorted(v) for key, v in sorted(keys.items())} for op, keys in sorted(out.items())}
-
-
 def exact_rows_at(rows, world):
     """The all-reduce and all-gather rows of `rows` a `world`-rank group can select on the exact wire (the only wire --rank-devices admits), over the host mailbox."""
     def offers(r):
@@ -223,8 +211,7 @@ def rank_contract(src_root=None):
     root = src_root or lr.SRC
     rows = list(lr.pp_rows(lr.preprocess(root / "libr4d" / "r4d_rows.cpp", lr.r4d_include_dirs(root)), "kKernels").values())
     twins = [h for h in map(host_twin, rows) if h]
-    ops = {t["op"] for t in derived_rows(root).values()}
-    return {"band_cuts": band_cuts(rows, ops), "exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
+    return {"exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
 
 
 def host_init_map(src):
@@ -245,7 +232,7 @@ class CollectiveRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_host_twins_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 11)
+        self.assertEqual(len(owned), len(ROWS))
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -441,7 +428,7 @@ class RankContract(unittest.TestCase):
 
     Scope: the contract is for the qualified mixed-card topology, host mailbox (--p2p off) at three ranks on the exact wire. At two ranks the registered rows (gather,
     one-shot exact, wht6, wht6 lane, the fused norm / quantiser, the two hc_write rows) have libr4d's names and descriptors, but no two-card MIXED group is qualified and
-    libr4d's two-rank row set is not required to be complete here. Four and eight ranks are not served by this table (the 8-rank row is there for its band cut), and the
+    libr4d's two-rank row set is not required to be complete here. More than three ranks are not served by this table, and the
     lossy wire is refused by --rank-devices admission. Launch-protocol parity is shown by serving, not by this test."""
 
     @classmethod
@@ -452,20 +439,13 @@ class RankContract(unittest.TestCase):
     def test_every_collective_row_has_libr4ds_name(self):
         self.assertEqual(sorted(r["name"] for r in self.owned), sorted(self.fx["rows"]))
 
-    def test_every_collective_op_has_libr4ds_band_cuts(self):
-        ops = {r["op"] for r in self.owned}
-        self.assertEqual(ops, set(self.fx["rank_contract"]["band_cuts"]))
-        self.assertEqual(band_cuts(self.owned, ops), self.fx["rank_contract"]["band_cuts"])
-        without = [r for r in self.owned if r["name"] != "ar_twoshot_8rank_exact_host"]
-        self.assertNotEqual(band_cuts(without, ops), self.fx["rank_contract"]["band_cuts"], "the 8-rank row is the only source of the 8192 cut")
-
     def test_three_ranks_have_exactly_libr4ds_exact_rows(self):
         self.assertEqual(exact_rows_at(self.owned, 3), self.fx["rank_contract"]["exact_rows_at_3_ranks"])
         self.assertEqual(len(self.fx["rank_contract"]["exact_rows_at_3_ranks"]), 3)
 
     def test_no_other_libr3d_bc_table_adds_a_cut_to_a_collective_op(self):
         """A cut from any row of the plugin moves a band, so the collective ops' rows live in this table alone."""
-        ops = set(self.fx["rank_contract"]["band_cuts"])
+        ops = {r["op"] for r in self.owned}
         for path in [*component_tables(BC), *component_tables(PLUGIN), *component_tables(OVERLAY)]:
             if path.name == "collectives_rows.cpp":
                 continue

@@ -13,9 +13,8 @@ and libexchange on gfx1201. Single-rank engines need neither library.
 
 ## Detail
 
-Both providers use the eleven host rows in kernel-shared/exchange. Keep the
-eight-rank row even on smaller groups. Its 8,193-element boundary affects
-the number and order of rendezvous instances built on every rank.
+Both providers use the ten host rows in kernel-shared/exchange, for groups of two and three ranks. The rows' size limits set
+the number and order of rendezvous instances, so a change to them must reach every card's library at once.
 
 The build makes its own copy of libr4d's sources and applies the block rules in kernel-shared/exchange to three files. Upstream's
 files stay as they are, and a rule whose text upstream changed stops the build.
