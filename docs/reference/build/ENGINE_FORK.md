@@ -92,7 +92,9 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 - **Pull requests.** When a change touches what the generator reads, PR CI generates the tree from the checked-out commit
   (**Radiance fork preview**, part of `ci-pass`). It runs the generator's own checks, then checks that every component that
   is not experimental has files and that no excluded path is there. It does not build the tree, so a file that a build
-  reads but no setting declares shows only in the fork build workflow.
+  reads but no setting declares shows only in the fork build workflow. When the source host (Codeberg) is unreachable the
+  check passes with a warning and nothing is generated; any other failure of the clone fails it. The publisher needs no such
+  case: without a clone it fails before it writes, and its next run takes up every release that is still pending.
 - **Daily.** **Radiance fork watch** runs `engine-fork status` against the public GitHub fork. It keeps one issue with the
   label `fork-watch` when a release has been published for more than 24 hours and is not in the fork, or when the status
   run fails (an unreachable host is tried three times). The issue is rewritten only when its text changes and closes by
