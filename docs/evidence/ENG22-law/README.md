@@ -3,7 +3,7 @@
 The [lab procedure](../../../tools/lab/radiance/eng22-arms.md) records the
 request and analysis settings. Raw token IDs, top-five log probabilities,
 counters and comparison tables are in `artifacts/ENG22-law`. Each start
-ran under a separate lease. Production layouts stayed unchanged.
+ran under a separate lease at stock power. Production layouts stayed unchanged.
 
 ## Glimmer greedy check
 
