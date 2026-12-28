@@ -2,17 +2,14 @@
 from __future__ import annotations
 
 import re
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import load_patch_files
 
-PACKAGE = "rad0055_step_phase_trace"
+PACKAGE = Path(__file__).resolve().parents[1].name
 PATCH_DIR = REPO / "engines/radiance/patches" / PACKAGE
 
 

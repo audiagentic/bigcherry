@@ -9,20 +9,17 @@ import io
 import os
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import CANDIDATE_COMMIT, apply_all, load_patch_files, recipe as read_recipe
 from _vtp_promotion_support import radiance_checkout
 
-PARENT, NAME = "rad0120_glm03_kvfirst", "rad0121_glm04_museglimmer_owned"
+PARENT, NAME = "rad0120_glm03_kvfirst", Path(__file__).resolve().parents[1].name
 SPEC = "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"
 
 HARNESS = r"""

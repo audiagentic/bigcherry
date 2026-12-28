@@ -32,7 +32,7 @@ Not changed: the engine's own device check (`Engine::start`, rad0016's admission
 
 ### Verification (card-free)
 
-`tools/tests/patch/test_rad0098_explicit_rank_arch.py`: composed on the pinned tree after rad0016, applies, replays as already-applied, refuses each missing, duplicated or drifted anchor atomically; the composed `fleet.cpp` passes a syntax-only compile. Gate E on cards is the qualification.
+`engines/radiance/patches/rad0098_explicit_rank_arch/tests/test_rad0098_explicit_rank_arch.py`: composed on the pinned tree after rad0016, applies, replays as already-applied, refuses each missing, duplicated or drifted anchor atomically; the composed `fleet.cpp` passes a syntax-only compile. Gate E on cards is the qualification.
 
 ### Promotion record
 

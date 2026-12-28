@@ -24,4 +24,4 @@ Adds `Config::allow_mixed_arch` and the `--allow-mixed-arch` flag (core/rad_core
 | `--rank-devices` | one group |
 | `--allow-mixed-arch` | one group over the cards the planner may use |
 
-Test: `tools/tests/patch/test_rad0099_allow_mixed_arch.py` runs the composed grouping code on exactly these shapes.
+Test: `engines/radiance/patches/rad0099_allow_mixed_arch/tests/test_rad0099_allow_mixed_arch.py` runs the composed grouping code on exactly these shapes.

@@ -20,9 +20,9 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 ## Steps
 
 1. [x] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers in `tools/tests/support`; CI paths (#3986).
-2. [x] Move the single-patch tests into their packages (17 more files). Left central: the tool tests that borrow one patch as an example, and `test_rcs29_native_fold`, `test_ltx_tp3_builder_patch`, `test_nck06_tp3` (a component, a lab patch, several patches).
-3. [ ] Tests naming several patches or borrowing one: drop restated order, `requires` and membership asserts; fixtures for borrowed examples.
-4. [ ] Hygiene check over `tools/tests` and package tests.
+2. [x] Move the single-patch tests into their packages (#3990, 17 files).
+3. [x] Tests naming a patch and its `requires`: moved into that patch's package (20 files). Their order and membership asserts stay: they name only what the patch requires and are archived with it. The one positional assert (last entries of a list) became an order check.
+4. [ ] What is left central (tool tests that borrow a patch, tests across unrelated patches): made-up fixtures or a short allow list, and the hygiene check over `tools/tests` and package tests.
 5. [ ] Unit-sharing and naming exceptions from the packages.
 
 ## Detailed Solution & Technical Design
@@ -129,3 +129,4 @@ Replaced by the design of 28 December.
 - 2026-12-28T06:56:06.156676+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:acceptance_criteria, section:slices_2026_12_19, section:step_2_design_the_package_declares_generators_assemble, section:step_3_design_tests_to_fixtures
 - 2026-12-28T07:04:10.359934+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T07:54:37.281094+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T08:20:31.033543+00:00 (updated-by): Updated: section:steps

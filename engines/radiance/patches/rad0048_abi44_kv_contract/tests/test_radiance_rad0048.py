@@ -6,19 +6,16 @@ import tempfile
 from dataclasses import replace
 import shutil
 import subprocess
-import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patch import patchset
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import PATCHES, assert_promoted_recipe, load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
-PACKAGE = "rad0048_abi44_kv_contract"
+PACKAGE = Path(__file__).resolve().parents[1].name
 PIPELINE = "rad0020_vtp14_tp3_pipelined_prefill"
 BATCH = "rad0025_multiseq_pipelined_prefill"
 OWNERSHIP = "rad0018_vtp14_n2_tp_ownership"

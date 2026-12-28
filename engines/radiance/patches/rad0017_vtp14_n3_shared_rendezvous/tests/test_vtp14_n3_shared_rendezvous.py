@@ -14,9 +14,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[5]
 sys.path[:0] = [str(REPO), str(REPO / "tools")]
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _vtp_promotion_support import (
     assert_focal_guards_unique,
     assert_promoted_recipe,
@@ -29,7 +28,7 @@ from tools.tests.release import exchange_source
 
 PATCHES = REPO / "engines/radiance/patches"
 N1 = PATCHES / "rad0016_vtp14_rank_code_selection"
-N3 = PATCHES / "rad0017_vtp14_n3_shared_rendezvous"
+N3 = Path(__file__).resolve().parents[1]
 LIBR3 = REPO / "engines/radiance/components/libr3"
 
 
@@ -135,7 +134,7 @@ class SharedRendezvousTests(unittest.TestCase):
                 "rad_bc_shared_slot", "rad_bc_rendezvous_owner",
                 "rad_bc_defer_rank_cleanup", "rad_bc_forget_rank_cleanup",
             ]
-            fixture = Path(__file__).parent / "fixtures/radiance_ar_allocation_test.cpp"
+            fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/radiance_ar_allocation_test.cpp"
             executable = root / "ar_allocation_test"
             common = [
                 compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",

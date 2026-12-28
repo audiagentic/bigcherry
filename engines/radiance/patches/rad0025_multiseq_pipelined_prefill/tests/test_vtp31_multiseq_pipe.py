@@ -7,20 +7,17 @@ from __future__ import annotations
 
 import re
 import subprocess
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import CANDIDATE_COMMIT, assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
-PKG = PATCHES / "rad0025_multiseq_pipelined_prefill"
+PKG = Path(__file__).resolve().parents[1]
 
 
 def load(pkg: Path):

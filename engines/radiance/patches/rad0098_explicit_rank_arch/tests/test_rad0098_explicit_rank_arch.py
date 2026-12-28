@@ -12,8 +12,8 @@ import unittest
 from bigcherry.patcher import apply_all
 from bigcherry.patch.pinned_source import pinned_checkout
 
-ROOT = Path(__file__).resolve().parents[3]
-NAME = 'rad0098_explicit_rank_arch'
+ROOT = Path(__file__).resolve().parents[5]
+NAME = Path(__file__).resolve().parents[1].name
 PACKAGE = ROOT / 'engines/radiance/patches' / NAME
 
 

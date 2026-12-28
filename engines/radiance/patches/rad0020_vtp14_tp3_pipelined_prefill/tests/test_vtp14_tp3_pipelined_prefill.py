@@ -5,19 +5,16 @@ with that tag is reachable (RADIANCE_SRC, or the workspace's vendor/radiance), a
 """
 from __future__ import annotations
 
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import assert_promoted_recipe, load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
-PKG = PATCHES / "rad0020_vtp14_tp3_pipelined_prefill"
+PKG = Path(__file__).resolve().parents[1]
 
 
 def load(package: Path):

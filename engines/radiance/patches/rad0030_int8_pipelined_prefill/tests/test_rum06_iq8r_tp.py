@@ -3,19 +3,16 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
 PKG19 = "rad0019_vtp14_n2_tp_ownership_fp8"
-PKG30 = "rad0030_int8_pipelined_prefill"
+PKG30 = Path(__file__).resolve().parents[1].name
 
 
 def edit(package: str, name: str) -> str:
