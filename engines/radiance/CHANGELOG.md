@@ -1,5 +1,23 @@
 # Changelog
 
+## [2130.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.6.0...bc-radiance-2130.7.0) (2026-12-28)
+
+
+### New and changed
+
+* **patch:** promote rad0142_draft_window_default ([#3926](https://github.com/audiagentic/bigcherry/issues/3926)) ([2b4d806](https://github.com/audiagentic/bigcherry/commit/2b4d8061205959736f6d77bc818699845dd35ef6))
+* **patch:** serve a shorter length where one session does not fit (RSC55 5c) ([#3942](https://github.com/audiagentic/bigcherry/issues/3942)) ([998758e](https://github.com/audiagentic/bigcherry/commit/998758eb4d3bfced99f451f65705b598e42cbea7))
+* **patch:** use what fits for a cache or length that does not (RSC55 5b) ([#3936](https://github.com/audiagentic/bigcherry/issues/3936)) ([77fb1da](https://github.com/audiagentic/bigcherry/commit/77fb1dab6a7e18e20092dede2565e7e1c76de3b0))
+* **radiance:** bc-serve composes the kernel list from archs.yaml when a config states none (KSR05) ([#3958](https://github.com/audiagentic/bigcherry/issues/3958)) ([75cab01](https://github.com/audiagentic/bigcherry/commit/75cab0100237996b6962c0cb4caa2997fb8804c6))
+* **radiance:** the start log names each stage's read rate (RSC63 step 3) ([#3940](https://github.com/audiagentic/bigcherry/issues/3940)) ([9b102e0](https://github.com/audiagentic/bigcherry/commit/9b102e0fc02efb26a4910413218cdf733f43305b))
+* **serving:** serve several layouts on one port, switched by the request's model name (RSC38) ([#3960](https://github.com/audiagentic/bigcherry/issues/3960)) ([599c370](https://github.com/audiagentic/bigcherry/commit/599c370b1e92fac450d409fe87ef21d997318ae7))
+* **serving:** start again once when free memory shrank (RSC55 5a) ([#3935](https://github.com/audiagentic/bigcherry/issues/3935)) ([2900aac](https://github.com/audiagentic/bigcherry/commit/2900aaca4e93ef1bd41f60ad63587b3b00735226))
+
+
+### Performance
+
+* **radiance:** use native XTX decode for packed GQA6 attention ([#3961](https://github.com/audiagentic/bigcherry/issues/3961)) ([b6c9df6](https://github.com/audiagentic/bigcherry/commit/b6c9df6c5731c13fef9cb4473e4f1e6c893063d7))
+
 ## [2130.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.5.0...bc-radiance-2130.6.0) (2026-12-27)
 
 
