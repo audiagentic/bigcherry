@@ -1,4 +1,4 @@
-// Fused quantisers for gated FP8, gate_had_quant_i8g, gated_had_quant_iq8r (M >= 17) and
+// Fused quantisers for gated FP8, gate_had_quant_i8g, gated_had_quant_iq8r and
 // rmsnorm_had_quant_iq8r (int8 codes at the 128 or 256 group). The launchers are libr4d's, from the private r4d_fused_quant unit with the gfx1100 packer in r4d_q8.h.
 // That unit is libr4d's text plus the one textual rule of rewrites.txt: the all-reduce quantiser kernels of the same unit end a peer store with
 // the gfx12 instruction s_wait_storecnt, which gfx11 does not have (libr3's rewrites.txt carries the same rule, to s_waitcnt_vscnt, the same counter); the rows here run
@@ -19,7 +19,6 @@ const RadConstraint k_gate_had_quant_i8g[] = {
 };
 
 const RadConstraint k_gated_had_quant_iq8r[] = {
-    RAD_CGE("M", 17),
     RAD_CDIV("n", R4D_I8_GROUP_WIDE), RAD_CEQ("group", R4D_I8_GROUP_WIDE), RAD_CIN("dtype", "bf16"),
 };
 

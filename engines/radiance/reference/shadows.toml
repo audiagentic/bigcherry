@@ -53,7 +53,7 @@ row = "gated_had_quant_iq8r_bc"
 upstream = "libr3d"
 slice = 2
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.83 / 1.06 / 1.96 (min / median / max); ours faster at steps 32, 64, 128, 256, 512, 1024, 2048, 4096"
+evidence = "docs/evidence/2026-12-28-glm11-upstream: restoring the full gated IQ8R range recovered Glimmer solo decode from 133 to 141 tokens/s"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -62,6 +62,14 @@ upstream = "libr3d"
 slice = 2
 status = "kept-faster"
 evidence = "docs/evidence/2026-12-23-glm11-m0: upstream/ours time 0.98 / 1.15 / 1.23 (min / median / max); ours faster at steps 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096"
+
+[[shadow]]
+library = "libr3d-bc"
+row = "prefetch_bc"
+upstream = "libr3d"
+slice = 3
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-28-glm11-upstream: restoring chained prefetch recovered Qwen4 single-client decode from 321 to 341 tokens/s"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -279,7 +287,7 @@ row = "moe_gemm_mxfp4a8_bc"
 upstream = "libr3d"
 slice = 2
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: the down product at 8 to 32 rows, 2 to 4 times; upstream is never slower on the up product, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The down product was 2 to 4 times faster at 8 to 32 rows. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"
@@ -295,7 +303,7 @@ row = "relu2_clamped_quant_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster from 64 rows, 1.67 times at 4,096; upstream 0.4 us faster to 32 rows, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The local quantizer was faster from 64 rows and 1.67 times faster at 4,096. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"
@@ -311,7 +319,7 @@ row = "quant_act_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
 status = "kept-faster"
-evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at 256, 512, 2,048 and 4,096 rows; upstream 0.4 us faster to 128, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
+evidence = "docs/evidence/2026-12-23-glm11-m0: The local quantizer was faster at 256, 512, 2,048 and 4,096 rows. docs/evidence/2026-12-28-glm11-upstream: Keep 0/7/9 together. Final eight-client NemoChonk results were mixed (636/602 vs 624/621 tokens/s)."
 
 [[shadow]]
 library = "libr3d-bc"

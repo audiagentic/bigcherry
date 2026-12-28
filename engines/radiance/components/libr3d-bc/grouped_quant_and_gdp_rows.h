@@ -41,14 +41,7 @@ constexpr RadConstraint update[] = {
     C_IN("mode","prefill verify"), C_IN("dtype","bf16"),
 };
 constexpr RadConstraint unary[] = {C_GE("M",1), C_GE("n",1), C_IN("dtype","bf16")};
-constexpr RadConstraint sorted_mx[] = {
-    C_GE("M", 1), C_LE("M", 32767), C_DIV("N", 32), C_DIV("K", 128),
-    C_GE("n_expert", 10), C_LE("n_expert", 512), C_EQ("top_k", 10),
-    C_EQ("group", 128), C_EQ("a_group", 32), C_IN("dtype", "mxfp4a8"),
-    C_IN("a_order", "sorted"),
-};
-constexpr RadConstraint relu_fp8[] = {C_GE("M",64), C_DIV("n",32), C_EQ("group",32), C_IN("dtype","bf16")};
-constexpr RadConstraint fp8[] = {C_GE("M",256), C_DIV("n",32), C_EQ("group",32), C_IN("dtype","bf16")};
+constexpr RadConstraint fp8[] = {C_DIV("n",32), C_EQ("group",32), C_IN("dtype","bf16")};
 constexpr RadConstraint had[] = {C_DIV("n",128), C_EQ("group",128), C_IN("dtype","bf16")};
 constexpr RadConstraint wide[] = {
     C_GE("M",1), C_GE("n",1), C_GE("streams",1), C_LE("streams",8), C_IN("dtype","bf16"),
@@ -64,7 +57,7 @@ constexpr RadConstraint gate[] = {
                    R4D_PRIO_ONLY, constraints, r4d_rad_##op, scratch, nullptr, nullptr, shape, nullptr, nullptr, 0)
 const RadKernelInfo rows[] = {
     ROW_DEV_NOTUNE("moe_gemm_mxfp4a8_bc", "moe_gemm_q", "moe",
-        "Grouped down projection", "group 32", "mxfp4a8", 85, sorted_mx,
+        "Grouped up and down", "group 32", "mxfp4a8", 85, mxfp4::mx,
         grouped_mx, nullptr, r4d_rad_layout_moe_mxfp4, nullptr, r4d_shape_moe_mxfp4),
     ROW_DEV_NOTUNE("moe_mxfp4_relu2_fp8_bc", "moe_gemm_q_relu2_fp8", "moe",
         "Fused grouped up projection and squared ReLU", "group 32", "mxfp4a8", 85, mxfp4::fused,
@@ -79,7 +72,7 @@ const RadKernelInfo rows[] = {
         r4d_rad_moe_scatter_inv, r4d_rad_moe_scatter_scratch, nullptr, nullptr, r4d_shape_moe_scatter_inv),
     GROUPED_ROW(gdp_update, "", "gdn",update,nullptr,nullptr),
     GROUPED_ROW(gdp_gate_norm_had_quant_i8g, "", "quant",gate,nullptr,r4d_shape_gdp_gate_norm_had_quant_i8g),
-    GROUPED_ROW(relu2_clamped_quant_fp8, "_g32", "quant",relu_fp8,nullptr,r4d_shape_relu2_clamped_quant_fp8),
+    GROUPED_ROW(relu2_clamped_quant_fp8, "_g32", "quant",fp8,nullptr,r4d_shape_relu2_clamped_quant_fp8),
     GROUPED_ROW(relu2_clamped_had_quant_i8g, "", "quant",had,nullptr,r4d_shape_relu2_clamped_had_quant_i8g),
     GROUPED_ROW(quant_act_fp8, "_g32", "quant",fp8,nullptr,r4d_shape_quant_act_fp8),
     GROUPED_ROW(wres_read, "", "norm",wide,nullptr,r4d_shape_wres_read),

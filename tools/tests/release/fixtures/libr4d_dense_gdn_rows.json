@@ -146,6 +146,39 @@
    "replaces": "0",
    "capabilities": "0",
    "count_matches_array": true
+  },
+  "prefetch": {
+   "name": "prefetch",
+   "op": "prefetch",
+   "family": "misc",
+   "computes": "read a weight's leading bytes, 16 a lane over 64 workgroups, so the next kernel streaming the weight finds them in the 64 MB on-die cache; meant for a second lane beside a collective",
+   "shape": "any weight, any stored form; `bytes` clamped to what the tensor states",
+   "dtypes": "any",
+   "domain": "RAD_DOMAIN_DEVICE",
+   "priority": "R4D_PRIO_ONLY",
+   "constraints": [
+    [
+     "bytes",
+     "RAD_C_GE",
+     "1",
+     "0"
+    ]
+   ],
+   "n_constraints": "1",
+   "tunables": "tPrefetch",
+   "n_tunables": "(int)(sizeof(tPrefetch) / sizeof((tPrefetch)[0]))",
+   "tune_valid": "0",
+   "init": "0",
+   "fini": "0",
+   "launch": "r4d_rad_prefetch",
+   "scratch": "0",
+   "layout": "r4d_rad_layout_any",
+   "relayout": "0",
+   "opd_shape": "0",
+   "unrelayout": "0",
+   "replaces": "0",
+   "capabilities": "0",
+   "count_matches_array": true
   }
  },
  "priority_values": {
@@ -221,6 +254,24 @@
     "count_matches": true,
     "default": "1",
     "doc": "non-temporal weight loads"
+   }
+  ],
+  "tPrefetch": [
+   {
+    "key": "nb",
+    "values": [
+     64,
+     32,
+     128,
+     256,
+     16,
+     24,
+     48
+    ],
+    "n_values": "7",
+    "count_matches": true,
+    "default": "64",
+    "doc": "workgroups of 256 lanes reading the weight"
    }
   ]
  },
@@ -552,6 +603,7 @@
  ],
  "chained": [
   "gdn_conv_recurrent_update_k128_v128_bf16",
-  "gemm_w2a8_nt"
+  "gemm_w2a8_nt",
+  "prefetch"
  ]
 }

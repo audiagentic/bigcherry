@@ -46,7 +46,7 @@ EXPECTED_ROWS = frozenset({
     "gate_had_quant_i8g_bc", "gated_had_quant_iq8r_bc", "gated_quant_fp8_bc", "rmsnorm_had_quant_iq8r_bc",
     "hc_read_bf16_bc", "hc_write_read_e4m3_bc",
     "router_gemm_topk_scatter_bf16_bc", "moe_gemm_bf16_bc", "moe_gather_bf16_bc",
-    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gemm_w2a8_nt_bc",
+    "gdn_recurrent_update_k128_v128_bf16_fp32state_bc", "gdn_conv_recurrent_update_k128_v128_bf16_bc", "gemm_w2a8_nt_bc", "prefetch_bc",
 })
 NO_TWIN = set()
 # A row whose libr3 row had another name (the disposition table maps rows to their libr3 names).
@@ -160,16 +160,13 @@ class PinnedRows(unittest.TestCase):
         for name, last, local_below in (
             ("moe_gather_inv_bc", 256, True),
             ("had_quant_act_i8g_bc", 128, False),
-            ("gated_had_quant_iq8r_bc", 16, False),
-            ("relu2_clamped_quant_fp8_g32_bc", 63, False),
-            ("quant_act_fp8_g32_bc", 255, False),
         ):
             with self.subTest(name=name):
                 bounds = [c for c in self.rows[name]["constraints"] if c[0] == "M"]
                 self.assertEqual([all(holds(c, {"M": m}) for c in bounds) for m in (last, last + 1)],
                                  [local_below, not local_below])
-        for name, order in (("moe_gemm_mxfp4a8_bc", "sorted"), ("moe_mxfp4_relu2_fp8_bc", "token")):
-            self.assertEqual([c[3] for c in self.rows[name]["constraints"] if c[0] == "a_order"], [order])
+        for name, orders in (("moe_gemm_mxfp4a8_bc", []), ("moe_mxfp4_relu2_fp8_bc", ["token"])):
+            self.assertEqual([c[3] for c in self.rows[name]["constraints"] if c[0] == "a_order"], orders)
 
     def test_the_helpers_w4_selection_takes_the_gemv_row(self):
         lib = _load(SO)

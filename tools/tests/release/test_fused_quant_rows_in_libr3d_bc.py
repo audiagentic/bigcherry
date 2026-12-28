@@ -43,17 +43,10 @@ class FusedQuantRows(unittest.TestCase):
         cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.path = BC / "dense/fused_quant_rows.cpp"
 
-    def rows_as_registered(self):
-        rows = json.loads(json.dumps(self.fx["rows"]))
-        r = rows["gated_had_quant_iq8r"]
-        r["constraints"].insert(0, ["M", "RAD_C_GE", "17", "0"])
-        r["n_constraints"] = str(int(r["n_constraints"]) + 1)
-        return rows
-
     def test_row_table_matches_libr4d_descriptors_in_every_field(self):
         owned = lr.owned_rows(self.path)
         self.assertEqual(len(owned), len(ROWS))
-        lr.pp_compare(self, owned, self.rows_as_registered(), ROW_MAP)
+        lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
@@ -82,7 +75,7 @@ class FusedQuantRows(unittest.TestCase):
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 with self.assertRaises(AssertionError, msg=what):
-                    lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
+                    lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
 
     def test_priority_identifiers_carry_the_fixture_values(self):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}

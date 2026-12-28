@@ -1,4 +1,4 @@
-"""RCS29 S09: libr4d's W2A8 GEMM and GDN rows are served by libr3d-bc from libr4d's units.
+"""RCS29 S09: libr4d's W2A8 GEMM, GDN and prefetch rows are served by libr3d-bc from libr4d's units.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_dense_gdn_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
@@ -24,8 +24,8 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
 ROWS = ["gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
-        "gemm_w2a8_nt"]
-TUNABLES = ("tGemmSkinny",)
+        "gemm_w2a8_nt", "prefetch"]
+TUNABLES = ("tGemmSkinny", "tPrefetch")
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -117,6 +117,12 @@ class DenseGdnRows(unittest.TestCase):
             self.assertIn(old, text, what)
             self.assertNotEqual(function_text(text.replace(old, new, 1), "r4d_tune_valid_gemm"), self.fx["tune_valid"], what)
 
+    def test_prefetch_workgroup_count_hook_takes_libr4ds_default(self):
+        cfg = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8")
+        body = cfg.split('r4d_cfg_prefetch_nb(const RadArgs* a) {')[1].split("}")[0]
+        default = {t["key"]: t["default"] for t in self.fx["tunables"]["tPrefetch"]}["nb"]
+        self.assertIn('rad_args_geti(a, "nb", &v) ? v : ' + default, body)
+
     def test_gdn_geometry_without_scan(self):
         self.assertNotIn("r4d_gdn_chunk_scan", component_build_text(BC))
         self.assertIn("void r4d_gdn_dims(", self.path.read_text(encoding="utf-8"))
@@ -149,7 +155,7 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_only_the_e4m3_producer_has_a_native_rule(self):
         cm = component_build_text(BC)
-        for unit in ("r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "r4d_gemm_w2a8_nt"):
+        for unit in ("r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "r4d_gemm_w2a8_nt", "r4d_prefetch"):
             self.assertIn(unit + ".hip", cm)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [unit + ".hip.rw"] if unit == "r4d_gdn_recurrent_update_k128_v128_bf16_fp32state" else [], unit)
         self.assertIn("${CMAKE_CURRENT_LIST_DIR}/dense_gdn_rows.cpp", cm)

@@ -1,5 +1,5 @@
 """RCS29 S09: behaviour of the built libr3d-bc.so, not source text: the geometry-legality callback (r4d_tune_valid_gemm) of the W2A8 row
-(answers pinned from libr3's in fixtures/libr4d_dense_gdn_tune_valid.json before libr3 left the tree), the gdn geometry hook.
+(answers pinned from libr3's in fixtures/libr4d_dense_gdn_tune_valid.json before libr3 left the tree), the GDN geometry and the prefetch workgroup hook.
 
 Needs BC_LIBR3D_BC_SO (skipped without it; BC_REQUIRE_BUILT=1 turns the skip into a failure). libr3d-bc keeps its hooks local (version script), so they
 are reached by their offset in the symbol table from an exported anchor (rad_plugin_info)."""
@@ -25,6 +25,10 @@ RAD_P_INT, RAD_P_STR = 1, 2
 
 class Param(ctypes.Structure):
     _fields_ = [("key", ctypes.c_char_p), ("kind", ctypes.c_int), ("ival", ctypes.c_longlong), ("ihi", ctypes.c_longlong), ("sval", ctypes.c_char_p), ("dval", ctypes.c_double)]
+
+
+class Args(ctypes.Structure):
+    _fields_ = [("t", ctypes.c_void_p), ("n_t", ctypes.c_int), ("p", ctypes.POINTER(Param)), ("n_p", ctypes.c_int), ("rest", ctypes.c_char * 1024)]
 
 
 def ints(**kv):
@@ -97,12 +101,22 @@ class BuiltHooks(unittest.TestCase):
         cls.new.rad_kernel_count.restype = ctypes.c_int
         cls.new.rad_kernel_at.restype = ctypes.POINTER(Row)
         cls.new.rad_kernel_at.argtypes = [ctypes.c_int]
+        cls.fx = json.loads(FIXTURE.read_text(encoding="utf-8"))
         cls.new_rows = {cls.new.rad_kernel_at(i)[0].name.decode(): cls.new.rad_kernel_at(i)[0] for i in range(cls.new.rad_kernel_count())}
 
     def test_tune_valid_callbacks_answer_as_pinned_across_the_boundaries(self):
         got = tune_answers(self.new_rows)
         self.assertEqual(got, json.loads(TUNE_PINNED.read_text(encoding="utf-8")))
         self.assertEqual(set("".join(got.values())), {"0", "1"})     # the grid crosses the legal / illegal boundary
+
+    def test_prefetch_workgroup_count_hook(self):
+        fn = hook(self.new, SO, "r4d_cfg_prefetch_nb", ctypes.c_int, [ctypes.POINTER(Args)])
+        values = [t for t in self.fx["tunables"]["tPrefetch"] if t["key"] == "nb"][0]["values"]
+        for nb in values:
+            params, n = arr(ints(nb=nb))
+            args = Args(None, 0, params, n)
+            self.assertEqual(fn(ctypes.byref(args)), nb, f"nb {nb}")
+        self.assertEqual(fn(ctypes.byref(Args(None, 0, None, 0))), 64)
 
     def test_gdn_geometry_hook(self):
         fn = hook(self.new, SO, "r4d_gdn_dims", None, [ctypes.POINTER(ctypes.c_int)] * 3)

@@ -650,6 +650,8 @@ The [unit inventory](../../../evidence/2026-12-28-glm11-upstream/coverage.md) an
 
 The 27B control agreed at all 8,240 scored positions, but disabled drafting. With drafting enabled the graph shows group-128 IQR only on the draft. The tiled product error rose on those inputs. Check the draft's acceptance and the verifier output in serving. Measure the combined changes once per affected production layout in A B B A order. Separate them only on a repeatable regression.
 
+**The table above describes the first candidate.** After the [paired serving checks](../../../evidence/2026-12-28-glm11-upstream/README.md), use upstream for 15, 17, 27, 35–37, 43, 44, 52, 58–60, 70 and 71. Keep the upstream HC implementation at 47 and the proposed limits on 2 and 26. Keep 0, 7, 9, 38 and 46 over their original ranges. Chained prefetch recovered Qwen4 solo step time (11.20 ms). Restoring the small gated IQ8R calls brought Glimmer back to 64 steps from 68. The 27B draft with both changes accepted 156 tokens over 95 steps on one client, against 155–159 over 97, with 752 extra cache tokens. At eight clients a single late request affected both versions. The final 64-row library gave NemoChonk 636/602 against 624/621 tokens/s at eight clients. The two orders disagree, so keep the original MoE rows as a group. GLM11 stays open for the native rewrites.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -678,3 +680,4 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 - 2026-12-28T00:48:16.447267+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T02:45:31.850568+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T03:08:37.638415+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T04:23:05.056396+00:00 (updated-by): Updated: section:notes

@@ -20,12 +20,12 @@ The group-32 FP8 quantiser remains active alongside the removal of the group-128
 | --- | --- | --- | --- | --- |
 | `bc_gemm_iqr_nt_m64`, `bc_gemm_iqr_tiled` | IQR, group 128 | gfx1100 | DFlash projections use libr3d. The gfx1201 rows remain. | `60816c994:libr3d-bc/CMakeLists.txt` |
 | `gemm_bf16_nt_m16_bc` | BF16, 9–16 rows | gfx1100 | Upstream wins across the measured layouts. | `60816c994:libr3d-bc/dense/dense_gdn_rows.cpp` |
-| `gemm_i8a8_tiled_bc`, `gemm_i8a8_multi_m16_bc` | INT8 | gfx1100 | The tiled row loses at 2,048 tokens on both layouts. Check the multi row in Qwen4. | `60816c994:libr3d-bc/dense/i8a8_rows.cpp` |
+| `gemm_i8a8_tiled_bc`, `gemm_i8a8_multi_m16_bc` | INT8 | gfx1100 | The tiled row loses at 2,048 tokens on both layouts. Qwen4 kept its step time with upstream multi and local chained prefetch. | `60816c994:libr3d-bc/dense/i8a8_rows.cpp` |
 | `attn_prefill_h128_gqa16_i8_bc`, `attn_decode_h128_gqa16_i8_bc`, `attn_window_h128_gqa16_i8kv_bc` | INT8, head 128 | gfx1100 | Use upstream INT8 rows. Packed 16/8 stays. | `60816c994:libr3d-bc/attention/attn_h128_gqa16_rows.cpp` |
 | `attn_prefill_h128_gqa8w_i8_bc` | INT8, head 128 | gfx1100 | Use upstream window prefill. | `60816c994:libr3d-bc/attention/attn_h128_gqa8_rows.cpp` |
 | `gated_had_quant_i8g_bc`, `gate_had_quant_iq8r_bc`, `gate_quant_fp8_bc` | INT8 and FP8 | gfx1100 | No production need or no overall advantage. | `60816c994:libr3d-bc/dense/fused_quant_rows.cpp` |
-| `prefetch_bc`, `gdn_conv_recurrent_update_had_k128_v128_bf16_bc` | Prefetch and GDN | gfx1100 | Use upstream dispatch and check chaining in Qwen4. | `60816c994:libr3d-bc/dense/dense_gdn_rows.cpp` |
-| `kv_store_fp8_bc` | FP8 | gfx1100 | No production layout selected it. | `60816c994:libr3d-bc/kv/kv_store_rows.cpp` |
+| `gdn_conv_recurrent_update_had_k128_v128_bf16_bc` | Fused GDN | gfx1100 | Qwen4 held 11.20 ms per solo step with upstream GDN and local chained prefetch. | `60816c994:libr3d-bc/dense/dense_gdn_rows.cpp` |
+| `kv_store_fp8_bc` | FP8 | gfx1100 | The 27B draft used this row. The upstream store passed the paired check. | `60816c994:libr3d-bc/kv/kv_store_rows.cpp` |
 | `r4d_rad_hc_read_p` | BF16 gated residual | gfx1100 | Keep the registration with upstream libr3d callbacks. | `60816c994:libr3d-bc/residual/hc_rows.cpp` |
 | `r4d_rad_gdn_chunk_scan` | K128 V128 chunk 64 | gfx1100 | No scan row. The recurrent table now supplies the checked dimensions. | c39fe09ba · libr3d-bc/dense/units.cmake |
 | `r4d_attn_paged_h128_gqa2w`, `h128_gqa3`, `h128_gqa4w`, `h256_gqa2` | Paged attention | gfx1100 | Only unregistered launcher and scratch branches referred to these four units. Retain H128 GQA4 and GQA8w. | c39fe09ba · libr3d-bc/attention/units.cmake and native/r4d_attn_paged_h256_gqa6.hip.rw |
