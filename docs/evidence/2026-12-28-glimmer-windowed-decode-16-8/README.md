@@ -10,6 +10,17 @@ idea, the sixteen-wave height and the segment law follow Erik Andersen's int8 an
 89 cases (query length 1 to 16, context 15 to 262,144) against a double-precision host reference on the same stored
 cache, six query rows sampled a case. Relative L2 error: about 1.65e-3 for the window row and 1.73e-3 for the new row,
 a few percent higher in most cases and at the level of bf16 output rounding. No threshold is set for this harness.
+The cause of the gap was not found. The fold of the softmax scale into the query is not it: `G8_D_OPT` already masks
+`O_FOLDQ`, and a build masking it again gave the same errors on all 89 cases. The new row merges f16 partials
+(`O_PF16`), as the full layers' row does in production; whether that is the cause is not shown.
+
+Several sequences in one launch: 2 and 8 sequences with contexts of 37 to 65,536 tokens (below and far above the
+window), query lengths of 1, 8, 16 and mixed, plain and with `chain` set (outside the engine the chained form runs as the
+plain one; the served runs chain). All 20 cases passed with both rows; worst relative L2 over the first and last query
+row of every sequence was 1.78e-3 with the new row and 1.70e-3 with the window row.
+
+The start logs give the same KV capacity (2,428,464 tokens) and the same scratch on the R9700 rank (52.00 MiB) with and
+without the row.
 
 Median of nine launches, microseconds (window row -> new row):
 
@@ -30,5 +41,14 @@ starts, and no fault line appeared. The 300-token reply ran at 337.6 to 338.2 to
 346.5 tok/s with it (+2.5 %), one stream. The R9700 rank's receipt counts 52 more bands from libr4d-bc with the row;
 no kernel trace was taken.
 
-Not measured: several clients, a long reply on real text, KL against a reference, more than one sequence or a
+Eight clients at once, same layout, two starts with each library, alternating: four rounds a start of eight prompts from
+600 to 32,000 tokens with a code word, then eight 200-integer counting replies over that context. Every start answered
+32 of 32 and 32 of 32, all replies were identical across the four starts, and no fault line appeared.
+
+| start | counting replies, aggregate tok/s | mean finish (s) |
+|---|---|---|
+| without the row | 412.6, 412.9 | 9.66, 9.80 |
+| with the row | 423.1, 422.7 | 9.40, 9.40 |
+
+Not measured: a long reply on real text, KL against a reference, more than one sequence or a
 non-causal mask (the row serves causal only).

@@ -95,7 +95,7 @@ extern "C" int bc_rad_attn_decode_h128_gqa16w_b16i8(const RadArgs* a, RadStream 
 #undef BC_G16W_K
     if (emit_rc != RAD_OK) return R4D_NO(RAD_E_DEVICE);
     const int jobs3 = r4d_q_total(r) * r.q_heads;
-    if (jobs3 >= VECMIN)
+    if (splits <= 64 && jobs3 >= VECMIN)   // the one-wave form stops at 64 segments
         emit_rc = r.chain
             ? R4D_EMIT(stream, (r4dchain_attn_splitkv_combine_vec<128, 4, PF16, JPB, 1>),
                        dim3((jobs3 + JPB - 1) / JPB), dim3(32 * JPB), 0, r, splits, G8_D_TILE)
