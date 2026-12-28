@@ -13,7 +13,7 @@
     "KSR13"
   ],
   "status": "unreleased",
-  "technical-summary": "libexchange and libexchange_gfx11 build their exchange units from upstream's unpatched source with block rules applied at configure time. rad0021, rad0024, rad0032 and rad0033 are archived, rad0017 keeps its engine part, and the rendezvous key is exchange/v3. Device code of both libraries is unchanged. The front's client check uses the guarded callback type.",
+  "technical-summary": "libexchange and libexchange_gfx11 build their exchange units from upstream's unpatched source with block rules applied at configure time. rad0021, rad0024, rad0032 and rad0033 are archived, rad0017 keeps its engine part, and the rendezvous key is exchange/v3. The eight-rank row is gone from both. Device code of both libraries is unchanged. The front's client check uses the guarded callback type.",
   "timestamp-utc": "2026-12-28T01:05:46.569550Z",
   "user-summary-candidate": "Multi-card exchange kernels are now built only in the exchange libraries, so libr4d keeps upstream's exchange code. Kernel lists for two or more ranks must contain the exchange library of each card, which bc-serve adds itself."
 }

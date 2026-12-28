@@ -171,7 +171,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 10 | [RUM74](../../completed/patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
 | 11 | [RSC38](../run-serving-configuration/RSC38.md) | several models behind one port | M |
 | 12 | KSR05 | this item | L |
-| 13 | [KSR13](KSR13.md) | the exchange library, under way | L |
+| 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
 | 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
 | 15 | [RUM72](../patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
