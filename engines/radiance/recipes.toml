@@ -63,6 +63,7 @@ patches = [
   "rad0143_rsc61_kv_on_step",
   "rad0144_rsc53_experts_first",
   "rad0146_rsc63_table_direct",
+  "rad0147_rsc67_kv_trace",
   "rad0142_draft_window_default",
 ]
 
