@@ -33,7 +33,8 @@ from . import runtime_assets as ra
 
 ENGINE_DIR = "engines/radiance"
 #: top-level entries of engines/radiance that no build step reads
-NOT_BUILT = frozenset({"tests", "examples", "reference", "model-recipes", "model_constant_guard.toml"})
+NOT_BUILT = frozenset({"tests", "examples", "reference", "model-recipes", "model_constant_guard.toml",
+                       "fork"})   # fork: edits to upstream's packaging files (RUM72); no bundle holds or compiles them
 #: top-level files that are build inputs beside what engine.toml declares and the packer ships
 BUILD_FILES = frozenset({"engine.toml", "gfx11-not-built.toml"})
 SOURCE_DIRS = frozenset({"shim", "rewrite"})

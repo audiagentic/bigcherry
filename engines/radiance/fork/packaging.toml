@@ -108,7 +108,7 @@ RUN set -e; cd /in; \
     sha256sum -c "$name.sha256"; \
     mkdir /tmp/asset; tar -xzf "$name" -C /tmp/asset; \
     /tmp/asset/radiance_home/bin/bc-release install --tag "$tag" --record "/in/$1" --archive "/in/$name" \
-      --root /opt/bc --sdk "$(readlink -f /opt/rocm)" > /dev/null; \
+      --root /opt/bc --sdk "$(readlink -f "$ROCM_PATH")" > /dev/null; \
     echo "$tag" > /opt/bc-tag; rm -rf /tmp/asset
 
 # ----------------------------------------------------------------------------------------- rootfs
@@ -118,7 +118,7 @@ FROM release AS rootfs
 ARG SDK
 WORKDIR /src
 COPY . .
-RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f /opt/rocm); tag=$(cat /opt/bc-tag); \
+RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f "$ROCM_PATH"); tag=$(cat /opt/bc-tag); \
     [ "$sdk" = "$SDK" ] || { echo "the base image's ROCm is $sdk, the image expects $SDK" >&2; exit 1; }; \
     mkdir -p $L $R/lib64 $R/usr/bin $R/bin $R/etc/ssl/certs $R/data $R/tmp /work-owned $R/opt $R$sdk/.info $R$sdk/lib; \
     chmod 1777 $R/tmp; \
