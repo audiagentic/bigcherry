@@ -195,6 +195,10 @@ The 200-seed pilot stopped at the fourth prompt, position six (stock A versus lo
 
 The stock grouped mean passed (p = 0.08079). Against pooled stock the raw and grouped mean TV p-values were 0.75162 and 0.64424. No cell rejected across 128 Holm tests. The fixed five bins at the flagged position gave TV 0.0185, p = 0.39616. All 12,000 replies ran with zero unspeculated rows. See [both experiments and the speed pairs](../../../evidence/ENG22-law/README.md). The test layout `flashnext-4gpu-load` preserves the measured hand-off and stock power. The throughput result does not cover the two lanes added to production in #4024. Production is unchanged by ENG22.
 
+### Two-lane follow-up on 2130.9.0
+
+RV9886 supersedes the original Flash-Next test layout settings. With production power and lanes of 4 and 32 rows in A, the adaptive B configuration with 5 and 32 rows improved median sampled throughput 6.5% to 22.7% in both orders at 1, 2, 4 and 8 clients. The two solo greedy hashes matched in all starts. Concurrent greedy throughput changed by −3.15% to +8.56% on one round per prompt and load per start. In separate eight-client diagnostics B exceeded 32 rows on 11/106 and 8/105 decode steps. All helpers enabled both lanes on all starts. The [two-lane results](../../../evidence/ENG22-law/README.md#flash-next-with-two-helper-lanes) include the fresh production startup check and the unrelated host power profile refusal. Only the test layout changed. Production remains an owner decision.
+
 ## Code Samples & Guidance
 
 ```
@@ -292,3 +296,5 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T18:32:21.863965+00:00 (updated-by): Updated: section:detailed_solution
 - RV9885
 - 2026-12-28T20:13:21.116649+00:00 (updated-by): Updated: section:detailed_solution
+- RV9886
+- 2026-12-28T21:23:50.642544+00:00 (updated-by): Updated: section:detailed_solution

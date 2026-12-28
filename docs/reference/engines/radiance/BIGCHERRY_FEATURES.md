@@ -231,7 +231,6 @@ Keys: `x-bigcherry.power`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| flashnext | yes | no recorded test yet |
 | glimmer | yes | no recorded test yet |
 
 ```yaml
