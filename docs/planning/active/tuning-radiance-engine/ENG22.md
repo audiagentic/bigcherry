@@ -135,6 +135,18 @@ Sampled medians over seeds 7, 41 and 101 at temperature 0.8. Each pair gives sto
 
 At eight clients the gains of 10.4% and 18.8% exceeded stock seed ranges of 8.4% and 7.6% of the median. This warrants a reverse pair. Greedy hashes compare corresponding streams across settings. Agreement among cards within a run does not establish equal text across settings. Keep seven drafts pending repeats and an output distribution check.
 
+### Flash-Next load control · first start on 29 December 2026
+
+The same fresh lane and 24-round workload on `flashnext-4gpu` returned 104 complete streams with the shipped three serial drafts. Eight slots, 524,288 KV tokens, 12,034 MiB host pool and stock power. Sampled medians in pattern / creative order follow.
+
+| Clients | Tokens/s | Decode ms/step | Accepted/step |
+|---|---:|---:|---:|
+| 4 | 183.7 / 166.5 | 50.16 / 49.01 | 5.53 / 4.65 |
+| 1 | 124.4 / 112.0 | 19.52 / 19.44 | 1.53 / 1.26 |
+| 8 | 267.1 / 248.1 | 64.71 / 64.66 | 10.22 / 9.23 |
+
+The ENG22 load arm requested a ceiling of four with adaptive depth, load control and traversal verification. The measuring engine refused startup before any request. No loaded kernel plugin declared `mtp_couple_propose`. The model uses the qwen4exp_fp8 plugin. The configured `server.kernels` list omits `spechub`, which exports the coupling operation. The engine listed that library as available and unloaded. A separate private pair needs the same provider on both sides. Keep the shipped setting. This refusal gives no timing or depth evidence for the load controller.
+
 ## Code Samples & Guidance
 
 ```
@@ -224,3 +236,4 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T15:51:17.230943+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T15:54:27.164196+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T16:51:57.259174+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-28T17:04:39.122531+00:00 (updated-by): Updated: section:detailed_solution
