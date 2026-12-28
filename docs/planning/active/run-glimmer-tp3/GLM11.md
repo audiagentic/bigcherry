@@ -589,7 +589,7 @@ The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The own
 
 Next, when a branch place is free: a rule on M, N, K and alignment, tested on shapes that did not help to choose it, then one PR for XTX decode together with the shapes that win the steady bench at 33 to 64 rows. The rule must not list model shapes.
 
-2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../completed/run-glimmer-tp3/GLM16.md).
+2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../active/run-glimmer-tp3/GLM16.md).
 
 ### Native XTX packed decode, row 23 (28 December)
 

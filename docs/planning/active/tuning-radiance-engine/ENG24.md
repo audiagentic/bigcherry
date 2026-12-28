@@ -24,7 +24,7 @@ Upstream 2.13.0 has two fixed settings, chosen at start: `vision-tower-placement
 | NemoChonk | 640 x 288 | 281 | 4.4 s | 0.77 s |
 | NemoChonk | 2048 x 2048 | 3,097 | 55 s | 12.6 s |
 | Glimmer | 640 x 288 | 376 | about 19 s | 0.66 s |
-| Glimmer | 2048 x 2048 | 4,252 | over 120 s (the test's limit) | 16 s |
+| Glimmer | 2048 x 2048 | 4,252 | 430 s (one sample) | 16 s |
 
 Both production layouts keep the tower in RAM today.
 
@@ -121,7 +121,7 @@ That thread brings a second gain: **running replies no longer stop during an ima
 | NemoChonk 640 x 288 | 3.6 TFLOP | 0.3 | 0.3 to 0.5 s | 4.4 s | 0.77 s |
 | NemoChonk 2048 x 2048 | 40 TFLOP | 36 | 10 to 28 s | 55 s | 12.6 s |
 | Glimmer 640 x 288 | 5.2 TFLOP | 0.2 | 0.4 to 0.6 s | about 19 s | 0.66 s |
-| Glimmer 2048 x 2048 | 61 TFLOP | 21 | 8 to 19 s | over 120 s | 16 s |
+| Glimmer 2048 x 2048 | 61 TFLOP | 21 | 8 to 19 s | 430 s | 16 s |
 
 The last two columns are measured times to the first token and include reading the prompt. So small images should be about as fast as on the engine's cards. Large ones depend on attention: NemoChonk needs a fast form for width 128 to match them. The present fast form keeps a whole head in one thread's registers, and width 128 does not fit that way, so it is new kernel work. The plain form is already better than RAM.
 
@@ -175,7 +175,7 @@ So several images in one request and requests in a row use one copy. If there ar
 | Layout | Today | Expected |
 |---|---|---|
 | NemoChonk, three cards | RAM | large images about 13 s instead of 55 s, no cache or experts lost |
-| Glimmer, three cards | RAM; a large image takes over 120 s | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
+| Glimmer, three cards | RAM; a large image takes 430 s | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
 | 27B, three cards | 879 MiB on each card | a few per cent more cache, images as now plus the copy |
 | Qwen4, two cards | 852 MiB on each card | that memory for experts; the tower competes with them for the loan |
 | Flash-Next, one engine card | 857 MiB | about 800 more experts on the card by upstream's own count for a similar case |
@@ -305,9 +305,15 @@ Step 0: S. Step 1: M. Step 2: M. Step 3: M, the main work is the shared loan. St
 
 The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table.
 
+2026-12-28: the owner asked for the RX 6900 XT as an option. Judged from the source; its speed is an estimate until step 0.
+
+2026-12-28, step 0, correctness on the RX 6900 XT: 502 kernel cases of Glimmer's tower against the reference, none failed. Sizes up to 1,024 rows, and no write outside a buffer. Attention at head widths 64 and 128 agrees too. Not done: the speed on this card and the readings on NemoChonk.
+
+2026-12-28, found by the same run: an image card must declare only the tower. NemoChonk's whole graph is refused on RDNA2, because `rmsnorm_had_quant_i8g` with group 128 has no kernel there.
+
+**Later, 28 December.** Set aside by the owner until GLM11, RSC38, KSR05, RSC52 and RUM70 are done. Resume with the rest of step 0.
+
 ## Change Log
 
 - 2026-12-28T02:36:44.710368+00:00 (created-by): Created by bigcherry-3
 - 2026-12-28T02:37:38.506451+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
-
-2026-12-28: the owner asked for the RX 6900 XT as an option. Judged from the source; its speed is an estimate until step 0.

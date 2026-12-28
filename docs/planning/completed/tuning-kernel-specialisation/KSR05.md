@@ -175,14 +175,14 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 12 | KSR05 | this item | L |
 | 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
 | 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
-| 15 | [RUM72](../../completed/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
+| 15 | [RUM72](../../active/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
 The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side, and work that has begun goes on. Deferred as speed work until these are done: RSC48, RSC56, NCK23, ENG23 and GLM16. No new speed pull request starts before.
 
 **Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../completed/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../active/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.

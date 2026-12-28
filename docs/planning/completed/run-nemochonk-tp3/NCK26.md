@@ -301,7 +301,7 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 With adaptive depth at eight clients that share fell to 34.3 % and the step went from 20.29 and 20.24 to 20.00 and 19.96 ms. The 1.4 % is not proven, because the drafts were not equal. Cold prompts of 34,200 tokens took 8.60 to 8.64 s without and 8.51 to 8.71 s with the order. All answers were right. One test remains: familiar prompts at eight clients, with the order made from a recording of the same prompts. No repeatable gain there closes step 7.
 
-2026-12-27, merged into [NCK23](NCK23.md), so that NemoChonk has one speed item. This page keeps the measurements. Moved: steps 4, 5, 7, 8 and 9.
+2026-12-27, merged into [NCK23](../../active/run-nemochonk-tp3/NCK23.md), so that NemoChonk has one speed item. This page keeps the measurements. Moved: steps 4, 5, 7, 8 and 9.
 
 ## Change Log
 
