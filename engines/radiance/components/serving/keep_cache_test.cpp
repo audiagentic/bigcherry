@@ -59,14 +59,6 @@ int main() {
     assert(run(kept, 18) == 1 && dropped == (std::vector<std::string>{"older.kv", "newer.kv"}));
     assert(run(kept, 100) == 0 && dropped.back() == "own.kv");
 
-    // Need 20, free 23, own file 8: loaded and saved. With less free the file cannot be both file and cache.
-    assert(refuse_save(8, 8, 23, 20, 3).empty());
-    assert(!refuse_save(8, 8, 19, 20, 3).empty());
-    assert(!refuse_save(8, 0, 27, 20, 100).empty());   // 7 bytes beside the start do not hold 8
-    assert(refuse_save(7, 0, 27, 20, 7).empty());
-    assert(refuse_save(8, 0, 100, 20, 7).find("folder") != std::string::npos);
-
-    assert(!refuse_save(8, 0, UINT64_MAX, 20, 100).size() && !refuse_save(8, 8, UINT64_MAX, 20, UINT64_MAX).size());
 
     // A hard link is left alone, mode included; anything else under the own name ends the keeping.
     std::ofstream(root / "outside") << "x";

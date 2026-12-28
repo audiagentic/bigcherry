@@ -4,6 +4,7 @@
  * exception in the middle of a plan. After every step each host slot has one owner and each record at most one job.
  * Then the mechanism's own rules (prefix closure, a write-back's source blocks) and the overlap method's. */
 #include "invariants.h"
+#include "save_view.h"
 #include "mem/kv.h"
 #include "mem/kvtier.h"
 #include "mem/pools.h"
@@ -1517,6 +1518,10 @@ void save_drain() {
         x.tiers.note_session((uint64_t)family + 1, Cache::keys(family, 4), 4 * kBlock, rad_mono_ns());
     };
     const auto drain = [](Overlap& x) {
+        PrefixCache::SaveSnapshot source, view;
+        CHECK(x.pc.prepare_save("id", nullptr, &source, nullptr, true) == RAD_OK);
+        CHECK(bc::kv_cache::bounded_view(source, UINT64_MAX, view, x.tiers.host_capacity(), true));
+        x.pc.begin_save_copies(view);
         for (;;) {
             std::vector<TierJob> v;
             x.pc.plan_save_copies(2, &v);

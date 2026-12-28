@@ -405,6 +405,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
                       << '\n';
             return 0;
         }
+        if (reply->contains("cache_save"))
+            std::cerr << "bc-serve: cache " << reply->at("cache_save").get<std::string>() << '\n';
         if (reply->value("ok", false)) {
             std::cout << "stopped\n";
             return 0;

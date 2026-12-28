@@ -31,10 +31,5 @@ uint64_t total(const std::vector<Kept>& kept);
 void make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded<uint64_t()>& free,
                const callback::Guarded<void(const Kept&)>& drop);
 
-/* Whether the serving engine may save `bytes` (its RAM cache and snapshots) into its own file: "" or the reason why
- * not. `own` is the size of that file now (0 without one), `free` the host memory free now, `demand` what the start
- * needs, `folder_free` the free space of the folder's file system. The file and the cache it is loaded into exist
- * together, so `own` does not count towards the demand. */
-std::string refuse_save(uint64_t bytes, uint64_t own, uint64_t free, uint64_t demand, uint64_t folder_free);
 
 }  // namespace bc::serving::keep

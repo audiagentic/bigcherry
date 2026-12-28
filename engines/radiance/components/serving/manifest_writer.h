@@ -170,8 +170,5 @@ void write_manifest_file(const std::filesystem::path& path, const std::string& t
 std::string new_instance_id();
 std::string file_sha256(const std::filesystem::path& file);
 
-// The calibrated checkpoint policy of this config is "resumable": its RAM cache is never saved to a file, as the save can
-// outlast the stop grace (RSC38 keeps nothing for it over a swap).
-bool calibrated_resumable_checkpoints(const Resolved& r, const std::filesystem::path& calibration_cache);
 
 }  // namespace bc::serving

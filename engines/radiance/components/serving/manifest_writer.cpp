@@ -1175,10 +1175,5 @@ void write_manifest_file(const fs::path& path, const std::string& text) {
     if (dfd >= 0) { ::fsync(dfd); ::close(dfd); }
 }
 
-bool calibrated_resumable_checkpoints(const Resolved& r, const fs::path& calibration_cache) {
-    const Json entries = calibration_entries(r, calibration_cache);
-    const Json* share = calibrated(entries, "checkpoint_share");
-    return share && *share == "resumable";
-}
 
 }  // namespace bc::serving

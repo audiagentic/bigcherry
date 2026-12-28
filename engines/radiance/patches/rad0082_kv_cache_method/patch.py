@@ -100,6 +100,10 @@ TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", descr
 ))
 
 CORE_RAD_CORE_H = FilePatch(path="core/rad_core.h", language="none", description="Config.kv_cache_method", edits=(
+    _edit('kv-cache-save-config',
+          '    std::string prefix_cache_save;\n',
+          '    std::string prefix_cache_save;\n    std::string save_ram, save_disk, save_progress;\n',
+          '    std::string save_ram, save_disk, save_progress;'),
     _edit('kv-cache-rad-core-h-1',
           '    int32_t              n_cached = 0;        /* of those, how many came from the prefix cache */\n',
           '    int32_t              n_cached = 0;        /* of those, how many came from the prefix cache */\n    /* The tokens, from the start, whose cache entries this request has published or counted as reused; a\n     * preemption keeps it, so the recompute counts neither again. */\n    int32_t              cache_counted = 0;\n',
@@ -180,6 +184,30 @@ CORE_ENGINE_BRINGUP_CPP = FilePatch(path="core/engine_kv.cpp", language="none", 
 ))
 
 CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description="the victim plan asks the cache method under the scheduler lock; tier drops are settled after a capacity pass and after a restore's rebinds; a failed rebind leaves the index through the cache", edits=(
+    _edit('kv-cache-save-include',
+          '#include "engine_priv.h"\n',
+          '#include "engine_priv.h"\n#include "save_view.h"\n',
+          '#include "save_view.h"'),
+    _edit('kv-cache-save-stop',
+          '    /* flush_copies lands at most 64 batches a call. */\n    while (((pump_ && !pump_->copy.empty()) || ranks_[0]->tiers.writeback_waiting()) &&\n           flush_copies()) {}\n    PrefixCache::FileStats st;\n    const int rc = ranks_[0]->prefix.save(cfg_.prefix_cache_save, id, ck_store_.mem_arena(), &st);',
+          '#include "engine/save_shutdown.inc"',
+          '#include "engine/save_shutdown.inc"'),
+    _edit('kv-cache-save-admin',
+          '        rc = PrefixCache::write_save(target, snap, &st);',
+          '        bc::kv_cache::SaveFile file(cfg_, snap, snap.ents.size(), false);\n        rc = file.write(&st);\n        if (rc == RAD_OK) target = file.path;',
+          'bc::kv_cache::SaveFile file(cfg_, snap'),
+    _edit('kv-cache-save-target',
+          '    const std::string& target = cfg_.prefix_cache_save;',
+          '    std::string target = cfg_.prefix_cache_save;',
+          '    std::string target = cfg_.prefix_cache_save;'),
+    _edit('kv-cache-save-progress',
+          '        P.copy.clear();\n        landed = landed || good;',
+          '        if (P.saving && good) bc::kv_cache::copy_progress(cfg_.save_progress, P.copy.size());\n        P.copy.clear();\n        landed = landed || good;',
+          'bc::kv_cache::copy_progress(cfg_.save_progress'),
+    _edit('kv-cache-save-result',
+          'note_prefix_file("saved", cfg_.prefix_cache_save, st, ranks_[0]->prefix.block_size(), t0);',
+          'note_prefix_file("saved", file.path, st, ranks_[0]->prefix.block_size(), t0);',
+          'note_prefix_file("saved", file.path'),
     _edit('kv-cache-reclaim-wait',
           '        b->flush_fn = [this]() -> bool { return flush_copies(); };\n',
           '        b->flush_fn = [this]() -> bool {\n'
@@ -234,10 +262,7 @@ CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description
           "            if (!lead.prefix.writeback_waiting()) break;\n            lead.prefix.plan_writeback(P.max_copy, &P.copy);\n",
           "            if (P.saving) {   /* BC_RSC38_SAVE_DRAIN */\n                lead.prefix.plan_save_copies(P.max_copy, &P.copy);\n            } else {\n                if (!lead.prefix.writeback_waiting()) break;\n                lead.prefix.plan_writeback(P.max_copy, &P.copy);\n            }\n",
           "BC_RSC38_SAVE_DRAIN"),
-    _edit('kv-cache-engine-cpp-save-drain',
-          "           flush_copies()) {}\n    PrefixCache::FileStats st;\n",
-          "           flush_copies()) {}\n    /* BC_RSC38_SAVE_VRAM: an exclusive method copies an entry only as it nears the end of VRAM, so the last\n     * conversation may have no host copy, and only host copies are written. */\n    if (pump_) {\n        pump_->saving = true;\n        while (flush_copies()) {}\n        pump_->saving = false;\n    }\n    PrefixCache::FileStats st;\n",
-          "BC_RSC38_SAVE_VRAM"),
+
 ))
 
 CORE_ENGINE_PRIV_H = FilePatch(path="core/engine_priv.h", language="none", description="when the copy batch in flight was issued", edits=(
@@ -427,6 +452,10 @@ CORE_MEM_KVTIER_CPP = FilePatch(path="core/mem/kvtier.cpp", language="none", des
 ))
 
 CORE_MEM_PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", description="reclaim walks; the index as a tree (parent and child links, depth, generation) for prefix closure", edits=(
+    _edit('kv-cache-save-prepare',
+          'const std::unordered_set<int32_t>* skip_ck_slots = nullptr) const;',
+          'const std::unordered_set<int32_t>* skip_ck_slots = nullptr, bool shutdown = false) const;',
+          'bool shutdown = false) const;'),
     _edit('kv-cache-prefix-h-1',
           '#include "mem/kv.h"\n',
           '#include "cache_method.h"\n#include "mem/kv.h"\n',
@@ -613,4 +642,31 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
           '    o["cache_method"] = c.cache_method;'),
 ))
 
-PATCHES = (CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_CONFIG_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
+CORE_MEM_PREFIX_FILE = FilePatch(path="core/mem/prefix_file.cpp", language="none", description="Include device-only candidates in the stopped engine snapshot", edits=(
+    _edit('kv-cache-save-signature',
+          'const std::unordered_set<int32_t>* skip_ck_slots) const {',
+          'const std::unordered_set<int32_t>* skip_ck_slots, bool shutdown) const {',
+          'skip_ck_slots, bool shutdown) const {'),
+    _edit('kv-cache-save-device',
+          '            if (rec.host_slot < 0 || rec.pending || rec.doomed) continue;\n            ents.push_back',
+          '            if (rec.pending || rec.doomed || (rec.host_slot < 0 && !(shutdown && T.wants_copy(rec)))) continue;\n            ents.push_back',
+          'shutdown && T.wants_copy(rec)'),
+    _edit('kv-cache-save-pointer',
+          '            e.data = T.arena_.at(x.r->host_slot);\n            if (!e.data) continue;',
+          '            if (e.host_slot >= 0) e.data = T.arena_.at(e.host_slot);\n            if (!e.data && !shutdown) continue;',
+          'if (!e.data && !shutdown)'),
+    _edit('kv-cache-save-pin',
+          'if (!T.arena_.pin(out->ents[i].host_slot)) continue;',
+          'if (!shutdown && !T.arena_.pin(out->ents[i].host_slot)) continue;',
+          'if (!shutdown && !T.arena_.pin'),
+    _edit('kv-cache-save-ck',
+          'if (!ck_store->pin(cks[i].ck_slot)) continue;',
+          'if (!shutdown && !ck_store->pin(cks[i].ck_slot)) continue;',
+          'if (!shutdown && !ck_store->pin'),
+    _edit('kv-cache-save-order',
+          '    out->id = file_id(identity, slot_bytes, ck_bytes, block_size_);',
+          '    rank_save_rows(*out);\n    out->id = file_id(identity, slot_bytes, ck_bytes, block_size_);',
+          'rank_save_rows(*out);'),
+))
+
+PATCHES = (CORE_MEM_PREFIX_FILE, CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_CONFIG_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)

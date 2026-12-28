@@ -60,14 +60,5 @@ void make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded
     }
 }
 
-std::string refuse_save(uint64_t bytes, uint64_t own, uint64_t free, uint64_t demand, uint64_t folder_free) {
-    // By subtraction: a sum of two free-space figures may not fit 64 bits.
-    const uint64_t grow = bytes > own ? bytes - own : 0;
-    if (folder_free < grow)
-        return "the folder cannot grow by " + std::to_string(grow) + " bytes";
-    if (free < demand || free - demand < grow)
-        return "host memory beside this start does not hold " + std::to_string(bytes) + " bytes";
-    return {};
-}
 
 }  // namespace bc::serving::keep
