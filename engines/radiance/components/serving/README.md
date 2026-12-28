@@ -132,6 +132,11 @@ health and before requests, evaluates the typed `power::Verdict`, and persists
 the advisory result in the session power receipt. Missing sensors cannot
 be misreported as healthy GFXOFF.
 
+`--dispatch-stamps N` (serve and start, a diagnostic) makes the serving engine write the start and end of every
+dispatch of one recorded pass in N on card 0 to `RUN/dispatch-stamps.csv` (the engine's own
+`RADIANCE_AQL_STAMP`, which an inherited environment cannot set). Stamping costs throughput, so no speed from such a
+run is quoted. Read it with the engine's `scripts/stampgaps.py` and `tools/lab/radiance/stamp_gap_kinds.py`.
+
 A successful canary is followed by a **manifest-driven** MTP replay guard
 (depth greater than one, not profiled: neither the native YAML's `profile-ops`, as the
 engine's inspector reports it, nor a lab experiment's `profile_ops`): an engine log must include a

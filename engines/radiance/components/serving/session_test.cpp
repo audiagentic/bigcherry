@@ -484,6 +484,26 @@ void typed_diagnostics_reach_the_engine_at_exec() {
     assert(exit_code(owner) == 0);
 }
 
+// ENG23: the stamp settings reach the serving engine only when asked for; the inherited ones stay stripped.
+void dispatch_stamps_reach_the_engine() {
+    for (const uint32_t every : {0u, 32u}) {
+        Case c("stamps-" + std::to_string(every));
+        c.behaviour["env_dump"] = (c.run / "engine.env").string();
+        c.session.dispatch_stamps = every;
+        ::setenv("RADIANCE_AQL_STAMP", "7", 1);
+        const pid_t owner = c.owner();
+        c.wait_state({"running"});
+        const std::string env = text(c.run / "engine.env");
+        assert(env.find("RADIANCE_AQL_STAMP=7\n") == std::string::npos);
+        assert((env.find("\nRADIANCE_AQL_STAMP=32\n") != std::string::npos) == (every == 32));
+        assert((env.find("dispatch-stamps.csv") != std::string::npos) == (every == 32));
+        ::unsetenv("RADIANCE_AQL_STAMP");
+        const auto stopped = ss::control(c.run, "stop", 10s);
+        assert(stopped && stopped->value("ok", false));
+        assert(exit_code(owner) == 0);
+    }
+}
+
 // RSC38: a model's RAM cache kept over a stop. The owner hands the engine one file, removes one the engine did not
 // take, gives kept files up oldest first before it refuses a start, and hands over nothing it could not stand behind.
 void kept_ram_cache() {
@@ -3627,7 +3647,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {expert_ownership_remeasured_once, typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_cache_saved_before_stop, kept_ram_cache, serve_command_keeps_the_cache, helpers_order_and_killed, refused_request_is_named, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {expert_ownership_remeasured_once, typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, dispatch_stamps_reach_the_engine, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_cache_saved_before_stop, kept_ram_cache, serve_command_keeps_the_cache, helpers_order_and_killed, refused_request_is_named, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
