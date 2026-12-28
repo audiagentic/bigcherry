@@ -60,3 +60,27 @@ constant capacity and monotone admission count over the index lifetime.
 `origins.toml` lists the upstream functions that the kv-cache patches replace or edit. `bigcherry pin-triage`
 reports each one whose upstream text changed at a bump, and any other upstream function that starts writing the
 eviction list or the index (RUM74 step 4).
+
+## Sizing the overlap window
+
+Use `bc_kv_cache_carousel production 16 65536 1.5 carousel 0 1 pace` to
+compare the policies with the same requests and copy budget. In this scaled
+host simulation the working set exceeded the combined cache by 50%.
+
+| Window | Reused tokens | Reclaim waits |
+| --- | ---: | ---: |
+| Omitted, auto, reserve or 10% kv | 181,248 | 2 |
+| responsive | 121,600 | 0 |
+| 3x reserve | 50,608 | 0 |
+| 2048mib | 48 | 0 |
+| all or copy-all | 0 | 0 |
+
+The extra copies in `responsive` let the scheduler reclaim entries immediately
+in this trace. They also displaced older prefixes. A numeric target that fills
+the host tier still uses overlap eviction. Only `all` selects copy-all.
+These counts depend on the request order and capacity.
+
+On a three-rank Qwen 27B start with `responsive` and a 931,504-token pool,
+the start log and `/sessions` both reported 29,108 entries (23,368,368,128
+bytes). Two 15,329-token requests returned the expected word. Neither
+request forced a reclaim wait, so this checks reporting only.
