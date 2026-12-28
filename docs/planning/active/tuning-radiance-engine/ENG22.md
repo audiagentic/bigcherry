@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-The Glimmer short-block trial stopped on a GPU fault. Keep production at seven drafts. Use existing engine controls before considering extensions.
+After #4011 the Glimmer short block completed the original workload. Greedy text differs under load. Keep production at seven drafts while checking repeatability and output distribution. Use existing engine controls before considering extensions.
 
 Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) is part of it since 28 December.
 
@@ -118,6 +118,23 @@ The stock sample diverged on three of 41 requests and did not recover before tho
 
 TRUNK, BLOCK and CTXTREE need no exchange. The diagnostic page guard remains private. Production kernels and layouts stay unchanged. Test empty advances, divergent picks and proposals, pitched tree parents and repeated wrap on the host. Require zero disagreements and zero invalid pages over 30 sampled rounds each on Glimmer and 27B. Check ten greedy Glimmer rounds and five adaptive NemoChonk rounds. Compare decode cost at one and eight clients. NemoChonk uses the mistrallarge5 plugin and its three serial passes exercise ROUND and TAKE across both architectures.
 
+### Glimmer after #4011 · 29 December 2026
+
+Fresh stock lane at `6f8cea110`. The ENG22 driver ran A1 then B1 under separate quiet leases. Each completed the original 24 rounds in order, including the eight-client pattern request at seed 7 that previously failed. Each returned 104 streams of 256 tokens. Both used stock power, the same three ranks, 2,428,464 KV tokens and a 10,770 MiB host pool. Only `draft-short-from: 2` changed. The engine confirmed three drafts in four rows from two decoding sequences. Neither run reported an acceptance disagreement or GPU fault. The production check compares context, head, acceptance counts and first token against rank zero as frames retire. It does not count invalid page accesses.
+
+Sampled medians over seeds 7, 41 and 101 at temperature 0.8. Each pair gives stock / short. Acceptance counts cover all sequences per generation step. Separate draft and verify times were unavailable.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step | Greedy hashes equal |
+|---|---|---:|---:|---:|---:|
+| 4 | Pattern | 340.6 / 353.8 | 35.73 / 26.80 | 10.77 / 7.68 | 0/4 |
+| 4 | Creative | 320.7 / 341.4 | 35.56 / 26.91 | 9.87 / 7.28 | 0/4 |
+| 1 | Pattern | 147.0 / 146.9 | 22.75 / 22.75 | 2.74 / 2.74 | 1/1 |
+| 1 | Creative | 144.8 / 144.6 | 22.81 / 22.82 | 2.61 / 2.61 | 1/1 |
+| 8 | Pattern | 452.1 / 499.3 | 53.29 / 35.74 | 22.77 / 15.24 | 1/8 |
+| 8 | Creative | 402.8 / 478.5 | 52.38 / 35.40 | 18.80 / 14.35 | 0/8 |
+
+At eight clients the gains of 10.4% and 18.8% exceeded stock seed ranges of 8.4% and 7.6% of the median. This warrants a reverse pair. Greedy hashes compare corresponding streams across settings. Agreement among cards within a run does not establish equal text across settings. Keep seven drafts pending repeats and an output distribution check.
+
 ## Code Samples & Guidance
 
 ```
@@ -206,3 +223,4 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T15:40:49.671641+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T15:51:17.230943+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T15:54:27.164196+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T16:51:57.259174+00:00 (updated-by): Updated: section:description, section:detailed_solution
