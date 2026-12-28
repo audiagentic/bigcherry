@@ -33,6 +33,7 @@ TESTS_CONFIG_TEST_CPP = FilePatch(path="tests/config_test.cpp", language="none",
     _edit('kv-cache-config-test-1',
           '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n',
           '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n'
+          '        { "--overlap-size", { "auto", "--kv-cache-method", "overlap" } },\n'
           '        { "--kv-cache-method", { "copy-all" } },\n',
           '        { "--kv-cache-method", { "copy-all" } },'),
 ))
@@ -105,7 +106,7 @@ CORE_RAD_CORE_H = FilePatch(path="core/rad_core.h", language="none", description
           '    /* The tokens, from the start, whose cache entries this request has published or counted as reused; a'),
     _edit('kv-cache-rad-core-h-2',
           '    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n',
-          "    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    std::string kv_cache_method;              /* the host tier's cache method; empty is the default */\n",
+          "    /* BC_RSC26_TIER_VERIFY_CONFIG: --kv-tier-verify. 0 off, 1 every host-tier entry, n one host slot in n. */\n    std::string overlap_size;\n    std::string kv_cache_method;              /* the host tier's cache method; empty is the default */\n",
           "    std::string kv_cache_method;              /* the host tier's cache method; empty is the default */"),
 ))
 
@@ -114,6 +115,12 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
           ' */\n#include "rad_core.h"\n',
           ' */\n#include "cache_method.h"\n#include "rad_core.h"\n',
           '#include "cache_method.h"'),
+    _edit('kv-cache-size-method',
+          '    if (c->radiance_home.empty()) {\n',
+          '    if (!c->overlap_size.empty() && c->kv_cache_method != "overlap") {\n'
+          '        RAD_ERR("--overlap-size requires --kv-cache-method overlap");\n'
+          '        return RAD_E_INVAL;\n    }\n    if (c->radiance_home.empty()) {\n',
+          '--overlap-size requires --kv-cache-method overlap'),
     # v2.5.0 draft: the 2.4.1 static-table help row (kv-cache-config-cpp-2), the S() parse
     # branch (kv-cache-config-cpp-3) and the explain lambda (kv-cache-config-cpp-4) are one
     # declarative kOpts entry in 2.5.0's rewritten CLI; they merge into this single edit,
@@ -126,7 +133,18 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
     Edit(id='kv-cache-config-cpp-2',
          anchor=re.escape('        opt_custom("--lora", "ADAPTER",\n'),
          mode="replace",
-         text=('        opt_custom("--kv-cache-method", "NAME",\n'
+         text=('        opt_custom("--overlap-size", "SIZE",\n'
+               '                "overlap window: auto, reserve, responsive, all, Nx reserve, N% kv or NMiB",\n'
+               '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
+               '                    if (!bc::kv_cache::Window{}.parse(v)) {\n'
+               '                        RAD_ERR("invalid --overlap-size value: %s", v);\n'
+               '                        return false;\n'
+               '                    }\n'
+               '                    c->overlap_size = v;\n'
+               '                    return true;\n'
+               '                },\n'
+               '                [](const Config& c) { return c.overlap_size.empty() ? std::string("auto") : c.overlap_size; }),\n'
+               '        opt_custom("--kv-cache-method", "NAME",\n'
                '                "which entries the host KV tier copies and gives up, and which\\n"\n'
                '                "                                    leave VRAM: copy-all (default) or overlap",\n'
                '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
@@ -150,13 +168,27 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
 ))
 
 CORE_ENGINE_BRINGUP_CPP = FilePatch(path="core/engine_kv.cpp", language="none", description="the tier takes the configured method", edits=(
+    _edit('kv-cache-window-init',
+          '            ranks_[0]->prefix.set_tiers(&T);\n',
+          '            ranks_[0]->prefix.set_tiers(&T);\n'
+          '            ranks_[0]->prefix.configure_window(T, window, least);\n',
+          'prefix.configure_window(T, window, least)'),
     _edit('kv-cache-engine-bringup-cpp-1',
           '            tc.block_tokens    = ranks_[0]->prefix.block_size();\n',
-          '            tc.block_tokens    = ranks_[0]->prefix.block_size();\n            tc.method          = cfg_.kv_cache_method;\n',
-          '            tc.method          = cfg_.kv_cache_method;'),
+          '            tc.block_tokens    = ranks_[0]->prefix.block_size();\n            bc::kv_cache::Window window;\n            if (!cfg_.overlap_size.empty() && !window.parse(cfg_.overlap_size)) return RAD_E_INVAL;\n            tc.method = window.method(cfg_.kv_cache_method);\n',
+          '            bc::kv_cache::Window window;\n            if (!cfg_.overlap_size.empty() && !window.parse(cfg_.overlap_size)) return RAD_E_INVAL;\n            tc.method = window.method(cfg_.kv_cache_method);'),
 ))
 
 CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description="the victim plan asks the cache method under the scheduler lock; tier drops are settled after a capacity pass and after a restore's rebinds; a failed rebind leaves the index through the cache", edits=(
+    _edit('kv-cache-reclaim-wait',
+          '        b->flush_fn = [this]() -> bool { return flush_copies(); };\n',
+          '        b->flush_fn = [this]() -> bool {\n'
+          '            const auto start = rad_mono_ns();\n'
+          '            const bool landed = flush_copies();\n'
+          '            if (landed) ranks_[0]->tiers.note_reclaim_wait(rad_mono_ns() - start);\n'
+          '            return landed;\n'
+          '        };\n',
+          'tiers.note_reclaim_wait(rad_mono_ns() - start)'),
     _edit('kv-cache-engine-cpp-1',
           '    P.copy_st.assign(ranks_.size(), 0);\n',
           '    P.copy_st.assign(ranks_.size(), 0);\n    P.issued_ns = rad_mono_ns();\n',
@@ -338,7 +370,7 @@ CORE_MEM_KVTIER_CPP = FilePatch(path="core/mem/kvtier.cpp", language="none", des
           '#include <unordered_map>'),
     _edit('kv-cache-kvtier-cpp-2',
           '    cfg_ = c;\n',
-          '    cfg_ = c;\n    method_ = bc::kv_cache::make_cache_method(cfg_.method);\n    if (!method_) {\n        RAD_ERR("kv tiers: unknown cache method \'%s\' (--kv-cache-method takes: %s)", cfg_.method.c_str(),\n                bc::kv_cache::cache_method_list().c_str());\n        method_ = bc::kv_cache::make_cache_method({});\n        cfg_ = Config{};\n        return RAD_E_INVAL;\n    }\n',
+          '    cfg_ = c;\n    window_ = {};\n    method_ = bc::kv_cache::make_cache_method(cfg_.method);\n    if (!method_) {\n        RAD_ERR("kv tiers: unknown cache method \'%s\' (--kv-cache-method takes: %s)", cfg_.method.c_str(),\n                bc::kv_cache::cache_method_list().c_str());\n        method_ = bc::kv_cache::make_cache_method({});\n        cfg_ = Config{};\n        return RAD_E_INVAL;\n    }\n',
           '    method_ = bc::kv_cache::make_cache_method(cfg_.method);'),
     _edit('kv-cache-kvtier-cpp-3',
           '        report_ = buf;\n',
@@ -563,21 +595,21 @@ CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", des
 CORE_SERVER_IFACE_H = FilePatch(path="core/server/iface.h", language="none", description="TierCounters.cache_method", edits=(
     _edit('kv-cache-iface-h-1',
           '        int64_t verify_checked = 0, verify_failed = 0;   /* BC_RSC26_TIER_VERIFY_IFACE: --kv-tier-verify */\n        /* The snapshot store, in host memory; it moves nothing. */\n        int64_t ck_bytes = 0;      /* one snapshot; 0 on a model with no recurrent state */\n        int64_t ck_slots = 0;\n        int64_t restores = 0, restore_ns = 0, flushes = 0, flush_ns = 0;   /* IdleTiers::Stats */\n',
-          "        std::string cache_method;  /* the tier's cache method (--kv-cache-method); empty with no tier */\n        int64_t verify_checked = 0, verify_failed = 0;   /* BC_RSC26_TIER_VERIFY_IFACE: --kv-tier-verify */\n        /* The snapshot store, in host memory; it moves nothing. */\n        int64_t ck_bytes = 0;      /* one snapshot; 0 on a model with no recurrent state */\n        int64_t ck_slots = 0;\n        int64_t restores = 0, restore_ns = 0, flushes = 0, flush_ns = 0;   /* IdleTiers::Stats */\n        int64_t copy_batches = 0, copy_ns = 0, copy_ns_max = 0, copy_bytes = 0;   /* IdleTiers::Stats */\n        int64_t paced = 0;                                                         /* IdleTiers::Stats */\n        int64_t issued_idle = 0, issued_prefill = 0, issued_decode = 0, issued_unknown = 0, issued_flush = 0;\n        int64_t front_clean = 0, front_unclean = 0;\n",
+          "        int64_t overlap_entries = 0, overlap_bytes = 0, reclaim_waits = 0, reclaim_wait_ns = 0;\n        std::string cache_method;  /* the tier's cache method (--kv-cache-method); empty with no tier */\n        int64_t verify_checked = 0, verify_failed = 0;   /* BC_RSC26_TIER_VERIFY_IFACE: --kv-tier-verify */\n        /* The snapshot store, in host memory; it moves nothing. */\n        int64_t ck_bytes = 0;      /* one snapshot; 0 on a model with no recurrent state */\n        int64_t ck_slots = 0;\n        int64_t restores = 0, restore_ns = 0, flushes = 0, flush_ns = 0;   /* IdleTiers::Stats */\n        int64_t copy_batches = 0, copy_ns = 0, copy_ns_max = 0, copy_bytes = 0;   /* IdleTiers::Stats */\n        int64_t paced = 0;                                                         /* IdleTiers::Stats */\n        int64_t issued_idle = 0, issued_prefill = 0, issued_decode = 0, issued_unknown = 0, issued_flush = 0;\n        int64_t front_clean = 0, front_unclean = 0;\n",
           "        std::string cache_method;  /* the tier's cache method (--kv-cache-method); empty with no tier */"),
 ))
 
 CORE_SERVER_ADAPTERS_H = FilePatch(path="core/server/bridges.h", language="none", description="the tier's method name in the counters", edits=(
     _edit('kv-cache-adapters-h-1',
           '        c.held_back = s.held_back;\n        c.rebind_lost = s.rebind_lost;   /* BC_RSC26_REBIND_LOST_ADAPTER */\n        c.verify_checked = s.verify_checked; c.verify_failed = s.verify_failed;   /* BC_RSC26_TIER_VERIFY_ADAPTER */\n        c.host_bytes = s.host_bytes;\n        c.restores = s.restores; c.restore_ns = s.restore_ns;\n        c.flushes = s.flushes; c.flush_ns = s.flush_ns;\n',
-          '        if (tiers_->host_on()) c.cache_method = tiers_->method().name();\n        c.held_back = s.held_back;\n        c.rebind_lost = s.rebind_lost;   /* BC_RSC26_REBIND_LOST_ADAPTER */\n        c.verify_checked = s.verify_checked; c.verify_failed = s.verify_failed;   /* BC_RSC26_TIER_VERIFY_ADAPTER */\n        c.host_bytes = s.host_bytes;\n        c.restores = s.restores; c.restore_ns = s.restore_ns;\n        c.flushes = s.flushes; c.flush_ns = s.flush_ns;\n        c.copy_batches = s.copy_batches; c.copy_ns = s.copy_ns; c.copy_ns_max = s.copy_ns_max;\n        c.copy_bytes = s.copy_bytes; c.front_clean = s.front_clean; c.front_unclean = s.front_unclean;\n        c.paced = s.paced;\n        c.issued_idle = s.issued[0]; c.issued_prefill = s.issued[1]; c.issued_decode = s.issued[2];\n        c.issued_unknown = s.issued[3]; c.issued_flush = s.issued[4];\n',
+          '        const auto window = tiers_->window_stats();\n        c.overlap_entries = window.entries; c.overlap_bytes = window.bytes;\n        c.reclaim_waits = window.waits; c.reclaim_wait_ns = window.wait_ns;\n        if (tiers_->host_on()) c.cache_method = tiers_->method().name();\n        c.held_back = s.held_back;\n        c.rebind_lost = s.rebind_lost;   /* BC_RSC26_REBIND_LOST_ADAPTER */\n        c.verify_checked = s.verify_checked; c.verify_failed = s.verify_failed;   /* BC_RSC26_TIER_VERIFY_ADAPTER */\n        c.host_bytes = s.host_bytes;\n        c.restores = s.restores; c.restore_ns = s.restore_ns;\n        c.flushes = s.flushes; c.flush_ns = s.flush_ns;\n        c.copy_batches = s.copy_batches; c.copy_ns = s.copy_ns; c.copy_ns_max = s.copy_ns_max;\n        c.copy_bytes = s.copy_bytes; c.front_clean = s.front_clean; c.front_unclean = s.front_unclean;\n        c.paced = s.paced;\n        c.issued_idle = s.issued[0]; c.issued_prefill = s.issued[1]; c.issued_decode = s.issued[2];\n        c.issued_unknown = s.issued[3]; c.issued_flush = s.issued[4];\n',
           '        if (tiers_->host_on()) c.cache_method = tiers_->method().name();'),
 ))
 
 CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language="none", description="/sessions cache_method, copy batches and front reclaims", edits=(
     _edit('kv-cache-dashboard-cpp-1',
           '    o["moved"] = { { "to_host", c.to_host }, { "dropped", c.dropped },\n                   { "promoted", c.promoted }, { "host_drops", c.host_drops },\n                   { "held_back", c.held_back },\n',
-          '    o["cache_method"] = c.cache_method;\n    o["moved"] = { { "to_host", c.to_host }, { "dropped", c.dropped },\n                   { "promoted", c.promoted }, { "host_drops", c.host_drops },\n                   { "held_back", c.held_back },\n                   { "copy_batches", c.copy_batches }, { "copy_ms", (double)c.copy_ns / 1e6 },\n                   { "copy_ms_max", (double)c.copy_ns_max / 1e6 }, { "copy_bytes", c.copy_bytes },\n                   { "paced", c.paced },\n                   { "issued_entries", { { "idle", c.issued_idle }, { "prefill", c.issued_prefill },\n                                         { "decode", c.issued_decode }, { "unknown", c.issued_unknown },\n                                         { "flush", c.issued_flush } } },\n                   { "front_clean", c.front_clean }, { "front_unclean", c.front_unclean },\n',
+          '    o["cache_method"] = c.cache_method;\n    o["overlap_entries"] = c.overlap_entries; o["overlap_bytes"] = c.overlap_bytes;\n    o["reclaim_waits"] = c.reclaim_waits; o["reclaim_wait_ms"] = (double)c.reclaim_wait_ns / 1e6;\n    o["moved"] = { { "to_host", c.to_host }, { "dropped", c.dropped },\n                   { "promoted", c.promoted }, { "host_drops", c.host_drops },\n                   { "held_back", c.held_back },\n                   { "copy_batches", c.copy_batches }, { "copy_ms", (double)c.copy_ns / 1e6 },\n                   { "copy_ms_max", (double)c.copy_ns_max / 1e6 }, { "copy_bytes", c.copy_bytes },\n                   { "paced", c.paced },\n                   { "issued_entries", { { "idle", c.issued_idle }, { "prefill", c.issued_prefill },\n                                         { "decode", c.issued_decode }, { "unknown", c.issued_unknown },\n                                         { "flush", c.issued_flush } } },\n                   { "front_clean", c.front_clean }, { "front_unclean", c.front_unclean },\n',
           '    o["cache_method"] = c.cache_method;'),
 ))
 
