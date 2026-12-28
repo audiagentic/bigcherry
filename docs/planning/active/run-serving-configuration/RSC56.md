@@ -550,7 +550,7 @@ Taken up on the lead's assignment of 29 December, design first.
 | Reload of a stopped lane queue, 12 fresh starts with two lanes | merged, RSC57 closed (#3854) | `lane_reload.h` |
 | Helper reads experts ahead with direct reads; combine | merged (#3891) | - |
 | Derived second lane (step 2 b) | not built | - |
-| Lane program memory in the planner | not built | `worker_footprint.h` counts the lanes' work buffers only |
+| A lane's memory in the planner | partly | the measuring helper's room report, taken after its lanes are prepared, caps derived budgets (`helper_memory.h`, #3243); the prequeue tables are allocated later and counted nowhere |
 | Prompts in two pieces (P5) | not built; replay never run; on hold | `docs/design/flashnext-tp2-prompt-pipeline.md` |
 
 So **every layout runs one small lane today**, `small-rows` = draft depth + 1 (4 on Flash-Next), and no production layout states `small-lanes`. The measured gain that is switched off (step B card run, `flashnext-4gpu`, ms a step, words / code): 2 clients 43.2 / 40.4 to 23.3 / 24.4, 4 clients 44.1 / 48.3 to 28.9 / 29.2, 8 clients 55.3 / 65.7 to 42.3 / 43.4, 1 client unchanged.
@@ -558,13 +558,13 @@ So **every layout runs one small lane today**, `small-rows` = draft depth + 1 (4
 **Two corrections to the plan for step 2 b**
 
 1. The side lane is not limited by `256 / top_k`. 256 is the limit of the optional sort inside the prequeue front (`ext_scatter_`, `native_helper_executor.h`: rows x top_k <= 256); a larger lane uses the block's own sort and pre-queues all the same. At ten routes a row the old rule gives 25 rows, while the lane measured and passed had 32.
-2. 'Planner memory includes the lane programs' needs a figure the planner does not have: the program's scratch is sized by the kernel plugin in the helper (`w.scratch`), and `bc-serve` loads no plugin. Section 15 measured about 0.1 MiB a row, and one start failed for 1.4 MB on a full RX 6900 XT.
+2. A lane's program memory needs no figure in the planner. A measuring helper reports the room left after its lanes are prepared, `serving.cpp` caps each derived budget with it (`helper_memory.h`), and a refused start plans once more. On the card the second lane takes 12 MiB, not the 3.2 MiB of its program, as memory is handed out in larger pieces (logs of 24 December, room with lanes 4 and with 4,32: 25,063,060,592 and 25,050,477,680 bytes on an XTX). What is **not** counted is the prequeue tables: `prepare_prequeue` allocates them for each small lane after the expert arena, and a lane whose tables do not fit is silently 'not used' and takes the slow path.
 
 **Next code, in two PRs**
 
-**A. Count the program memory (no behaviour change for one lane).** The worker logs, for each lane, rows and program bytes (`lane_bytes(w)` less the work buffers, plus the prequeue tables). A calibration record holds bytes per lane row by helper architecture, taken from such a log, with the model shape it was read on as its input. The planner adds rows x bytes for every small lane **after the first** to the helper's fixed bytes, where it derives the budget. With one lane nothing changes, to the byte. No record for an architecture: no allowance, and B does not derive a second lane there.
+**A. Count the prequeue tables.** One function in `worker_footprint.h` gives a lane's table bytes: 8 x 4 experts x (layers + 1) + layers x experts + 4. The worker's room report and start check and the planner's `fixed_bytes` use it for every small lane that pre-queues, the first one too, once for each lane opened (each size class once for every engine card). A derived budget falls by about 1 MiB a lane, also with one lane; the PR says so. The room record's key gets the lane list, so that the room measured with one list is not used for another.
 
-**B. Derive the second lane, only on a key.** New value `x-bigcherry.handoff.small-lanes: auto` gives `[base]` or `[base, side]`: `base` = the derived `small-rows`; `side` = min(base x max-num-seqs, 32), 32 being the largest lane ever measured. Conditions, else one lane and a start line with the reason: native W4 helper, prequeue not off, `small-rows` not stated, helper budgets derived, a memory record for every helper architecture, side > base. Unstated keeps one lane, so no layout changes by itself. Making `auto` the default is the owner's decision, as recorded with #3842; it would change `flashnext-4gpu`.
+**B. Derive the second lane, only on a key.** New value `x-bigcherry.handoff.small-lanes: auto` gives `[base]` or `[base, side]`: `base` = the derived `small-rows`; `side` = min(base x max-num-seqs, 32), 32 being the largest lane ever measured. Conditions, else one lane and a start line with the reason: native W4 helper, prequeue not off, `small-rows` not stated, helper budgets derived, side > base. The cap of 32 is one named constant beside its evidence (the step B card run); above 8 sessions larger steps use the large lane as today. Unstated keeps one lane, so no layout changes by itself. Making `auto` the default is the owner's decision, as recorded with #3842; it would change `flashnext-4gpu`.
 
 **Not proposed now**
 
@@ -572,7 +572,7 @@ So **every layout runs one small lane today**, `small-rows` = draft depth + 1 (4
 - Steps 12 and 13 (hand-off kernel order, side-by-side completion checks): kernel tests on saved requests, on a card; their listed owner is no longer in the team, so they are free.
 - RAD10 (several clients through helpers, correctness): the step B run held replies at 1 to 8 clients; its stricter screen (cancel mid-request, 100 start and stop cycles) is a card run, worth doing before `auto` becomes a default.
 
-**Questions for the reviewer:** is the calibration record the right home for a kernel's program memory, or should the helper instead drop its side lane when it does not fit (it cannot today: the first helper publishes the lane list and the others must match it, `r3_moe_worker.cpp`)? Is 32 an acceptable cap, or should `side` be stated by the user above 8 sessions?
+**Reviewed** (bigcherry-3, 29 December): no calibration record of program memory, and no dropping of a lane at run time, since all helpers must agree on the list.
 
 ## Code Samples & Guidance
 
@@ -665,30 +665,26 @@ release(L):                       # inside a burst; request_sequence is never wr
 ```
 
 ```text
-# 16 A, worker (moe_remote_gpu.h, after prepare_lanes and prequeue preparation)
-for each small lane l: log "lane l rows R program_bytes P"     # P = scratch + prequeue tables
+# 16 A, worker_footprint.h
+prequeue_table_bytes(shape) = 8 * 4 * E * (L + 1) + L * E + 4                 # one lane: dst, src, live, state
+opened_prequeue_lanes(plan) = open lanes of a small class                     # class x engine card
+prequeue_bytes(shape, plan) = opened_prequeue_lanes(plan) * prequeue_table_bytes(shape)   # 0 when prequeue is off
 
-# 16 A, record (engines/radiance/calibration.yaml)
-helper.lane_program_bytes_per_row: {gfx1201: .., gfx1100: .., gfx1030: ..}
-    inputs: hidden, intermediate, top_k of the model it was read on; other shapes: no record
-
-# 16 A, planner (serving.cpp, where fixed_bytes is taken; the same function in serving/v2 measurement)
-extra = 0
-for c in 1 .. lanes.small_count - 1:                            # the first lane: as today
-    if record(arch, shape): extra += lanes.small_rows[c] * record(arch, shape)
-fixed = fp::fixed_bytes(shape, lanes, stride) + extra
+# 16 A, users
+worker: "card memory: N bytes free for the expert arena"  N -= prequeue_bytes; the start check counts them
+planner: fixed_bytes(shape, lanes, stride) += prequeue_bytes(shape, lanes)     # serving.cpp and the v2 measurement
+helper_memory::key(layout, helper, arch, lane_list)                           # another list: measured again
 
 # 16 B, derivation (serving.cpp, beside the derived small_rows)
 if handoff.small_lanes == "auto":
     base = small_rows (derived)
     side = min(base * max_num_seqs, 32, handoff.max_rows)
-    why = first of: not native W4; prequeue off; small-rows stated; a helper budget stated;
-                    no record for a helper's arch or the shape; side <= base
+    why = first of: not native W4; prequeue off; small-rows stated; a helper budget stated; side <= base
     small_lanes = [base] if why else [base, side]
     provenance: derived, inputs = the above; start line: "small lanes 4,32" or "small lanes 4: <why>"
 ```
 
-Tests: card-free. A: budgets byte-identical with one lane; two lanes lower each derived budget by the record x side rows; no record, no allowance. B: the lists for 1, 2, 6, 8 and 16 sessions at depths 3 and 4; each reason for one lane; unstated resolves as today (the manifest digest of every production layout unchanged). On cards, one start: the logged program bytes against the record, then `flashnext-4gpu` with `auto` against the step B figures, replies identical at one client.
+Tests: card-free. A: the function against the size a helper prints for its tables; one and two engine cards; the record of one lane list not used for another; a full card with two lanes plans again and then pre-queues both. B: the lists for 1, 2, 6, 8 and 16 sessions at depths 3 and 4; each reason for one lane; unstated resolves as today (the manifest digest of every production layout changes only by A's budgets). On cards, one start: `flashnext-4gpu` with `auto` against the step B figures, both lanes pre-queued in the helper logs, replies identical at one client.
 
 ## Files
 
