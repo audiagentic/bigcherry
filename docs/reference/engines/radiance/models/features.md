@@ -101,7 +101,9 @@ Route recording and replay, the step phase trace, stream keepalive and the other
 not part of a release build; see the [patch and component catalogue](../ENHANCEMENTS.md). Upstream 2.12 options that
 might replace some of them are listed in ENG18 (`docs/planning/completed/tuning-radiance-engine/ENG18.md`).
 
-Fleet serving (several models behind one port) is upstream's and is not offered by `bc-serve`; see RSC38.
+Upstream's fleet serving (several models behind one engine process) is not used. `bc-serve front` serves several
+layouts on one port, one loaded at a time, and keeps each model's RAM cache over a swap; see the
+[serving README](../../../../../engines/radiance/components/serving/README.md#one-listener-for-several-managed-configurations).
 
 ## Patch by patch against 2.12
 
