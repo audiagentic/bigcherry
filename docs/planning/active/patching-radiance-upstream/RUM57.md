@@ -90,6 +90,12 @@ Failure and fallback: nothing here may stop a start. No store, a store or seed o
 
 Learned placement remains off by default. Include the standard gate load and the existing `bc_learned_placement_test` round trip when checking it.
 
+### Card-free replay after RV9887
+
+The [replay and limits](../../../evidence/RUM57/README.md) were independently reproduced. Using the first complete B window to plan and later windows to score, the code-trained start saves a modeled 77.83 ms per prose chunk after 208 exchanges. The first 12 save 10.32 ms. The mixed start at 124.48 ms gains essentially nothing from moves. Old fits and mixed counts cannot establish payback. At four exchanges per second the full code-to-prose plan takes 52 seconds, longer than the recorded prose phase even without any requests. Do not credit gains before an idle opportunity.
+
+The approved screen is static, learned, learned, static with stock power and trace, route counting in both, no training start. Freeze the mixed A ranking. Use cold 27K prose and code plus eight-client agent and easy controls. Record actual ownership, capacities and large-lane costs. The predicted prose saving is about 114 ms per 610 ms chunk. Unless prose improves in both pairs by more than the difference between static starts, park moves and report to the owner without tuning. A win requires refitting and replay on actual maps. Repeat losses on code, agent or easy block learned placement.
+
 ## Code Samples & Guidance
 
 Proposed prompt-only policy. Times use a common unit. No decision uses future traffic.
@@ -383,3 +389,4 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 
 - RV9887
 - 2026-12-28T22:03:30.768881+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:validation, section:acceptance_criteria
+- 2026-12-28T22:07:58.680491+00:00 (updated-by): Updated: section:detailed_solution
