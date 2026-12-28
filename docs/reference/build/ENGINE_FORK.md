@@ -86,12 +86,15 @@ the BigCherry version, what is added, how to build, and links to `bigcherry/READ
 one file outside `bigcherry/` that the publisher writes, and it checks that upstream's text below is unchanged. `main`
 and the upstream tags hold no commit of ours.
 
-## Image packaging edits (RUM72, not yet applied)
+## Image packaging edits (RUM72, not published)
 
 `engines/radiance/fork/packaging.toml` holds the edits to upstream's `Dockerfile`, `docker/build.sh`, `docker/licenses.sh` and `build.sh`
 for BigCherry's image; `tools/bigcherry/release/engine_fork_packaging.py` applies them, each exactly once, and
-`tools/tests/patch/test_fork_packaging.py` checks them against the pinned upstream. A generated fork does not carry
-them yet, and no image has been built.
+`tools/tests/patch/test_fork_packaging.py` checks them against the pinned upstream. `engine-fork generate --packaging`
+adds them as one commit, "BigCherry packaging", between the patch commits and the release commit, and then checks
+that outside `bigcherry/` the tree differs from the patched engine by exactly these edits and the README front page
+(bytes and file modes). `reconcile` does not ask for them, so the published fork does not have them, and no image has
+been built. PR preview CI generates with the flag.
 
 - The image installs a published release with `bc-release install` (folder given as `docker/build.sh -R DIR`); nothing
   of it is stripped or rebuilt. `docker build --target build` compiles this branch only to compare device code.

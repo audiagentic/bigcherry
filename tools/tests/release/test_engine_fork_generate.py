@@ -73,6 +73,40 @@ class Generator(unittest.TestCase):
         fourth, _ = self.generate(third)
         self.assertFalse(fork.git(self.repo, "ls-tree", fourth, "new"))
 
+    def packaged_base(self):
+        """An "upstream" with an executable build script and a readme, and one edit of the script."""
+        (self.repo / "README.md").write_text("upstream words\n")
+        (self.repo / "build.sh").write_text("#!/bin/sh\none\n")
+        fork.git(self.repo, "add", "README.md", "build.sh")
+        fork.git(self.repo, "update-index", "--chmod=+x", "build.sh")
+        base = fork.commit(self.repo, fork.oid(self.repo, "write-tree"), [], "1700000000", "base")
+        return base, [{"file": "build.sh", "name": "bc", "old": "one\n", "new": "two\n"}]
+
+    def test_packaging_is_the_declared_edits_and_nothing_else(self):
+        base, edits = self.packaged_base()
+        head = fork.packaging_commit(self.root, self.repo, base, edits, "1700000000")
+        front = "front\n"
+        settings = {"own": ["tool"], "prefix": "bigcherry"}
+        tree = fork.product_tree(self.repo, self.root, self.release, head, settings, {}, front)
+        fork.check_packaging(self.repo, base, tree, edits, "bigcherry", front)
+        self.assertTrue(fork.git(self.repo, "ls-tree", tree, "--", "build.sh").startswith(b"100755"))
+        self.assertEqual(fork.git(self.repo, "show", f"{tree}:build.sh"), b"#!/bin/sh\ntwo\n")
+
+        def altered(path, data, mode):
+            fork.git(self.repo, "read-tree", tree)
+            fork.git(self.repo, "update-index", "--add", "--cacheinfo", mode, fork.oid_of(self.repo, data), path)
+            return fork.oid(self.repo, "write-tree")
+
+        for bad, message in ((altered("build.sh", b"#!/bin/sh\ntwo\nmore\n", "100755"), "differs from its declaration"),
+                             (altered("build.sh", b"#!/bin/sh\ntwo\n", "100644"), "differs from its declaration"),
+                             (altered("other", b"x", "100644"), "changed other files")):
+            with self.assertRaisesRegex(fork.PublicationError, message):
+                fork.check_packaging(self.repo, base, bad, edits, "bigcherry", front)
+        # An edit that was not applied is a failure too.
+        with self.assertRaisesRegex(fork.PublicationError, "changed other files"):
+            fork.check_packaging(self.repo, base, altered("build.sh", b"#!/bin/sh\none\n", "100755"), edits,
+                                 "bigcherry", front)
+
     def test_front_page_goes_above_upstreams_readme_only(self):
         (self.repo / "README.md").write_text("upstream words\n")
         base = self.snapshot(self.repo, "upstream", "with a readme")

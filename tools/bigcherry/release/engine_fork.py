@@ -15,7 +15,7 @@ from bigcherry.campaign import build, source
 from bigcherry.core import config, engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.patch import apply, patchset, registry
-from bigcherry.release import engine_fork_build
+from bigcherry.release import engine_fork_build, engine_fork_packaging
 from bigcherry.release.runtime_assets import CI_ARCHIVE
 from bigcherry.source.identity import source_slice_id
 
@@ -122,6 +122,38 @@ def series(context, repo, plan, upstream):
         check_diff(root, repo, head, tree)
         head = commit(repo, tree, [head], date, message)
     return head
+
+
+def packaging_commit(root, repo, patched, edits, date):
+    """The commit that makes BigCherry's packaging edits to upstream's own files, on top of the patch commits."""
+    files = engine_fork_packaging.packaged(lambda path: git(repo, "show", f"{patched}:{path}").decode(), edits)
+    git(repo, "read-tree", patched)
+    for path, text in files.items():
+        mode = git(repo, "ls-tree", patched, "--", path).split()[0].decode()
+        git(repo, "update-index", "--cacheinfo", mode, oid_of(repo, text.encode()), path)
+    tree = oid(repo, "write-tree")
+    message = "BigCherry packaging\n\nEdits to upstream's packaging files for BigCherry's image.\n"
+    check_public(root, message)
+    check_diff(root, repo, patched, tree)
+    return commit(repo, tree, [patched], date, message)
+
+
+def check_packaging(repo, patched, tree, edits, prefix, front):
+    """Check C: outside its own folder the tree differs from the patched engine by exactly the declared edits.
+
+    The expected bytes are made again from the patched files, not read from the packaging commit."""
+    expected = engine_fork_packaging.packaged(lambda path: git(repo, "show", f"{patched}:{path}").decode(), edits)
+    changed = git(repo, "diff", "--no-renames", "--name-only", "-z", patched, tree, "--", ".", f":(exclude){prefix}/")
+    allowed = {*expected, *(["README.md"] if front else [])}
+    found = {name.decode() for name in changed.split(b"\0")[:-1]}
+    if found != allowed:
+        raise PublicationError(f"packaging changed other files: {sorted(found ^ allowed)}")
+    if front:
+        expected["README.md"] = front + git(repo, "show", f"{patched}:README.md").decode()
+    for path, text in expected.items():
+        was, now = (git(repo, "ls-tree", ref, "--", path).split()[0] for ref in (patched, tree))
+        if was != now or git(repo, "show", f"{tree}:{path}") != text.encode():
+            raise PublicationError(f"packaged file differs from its declaration: {path}")
 
 
 def release_components(root, release, declaration):
@@ -364,7 +396,8 @@ def require_full(repo):
         )
 
 
-def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
+def generate(context, output, tag, github, title, receipt=None, *, skipped=(), packaging=False):
+    """`packaging` adds BigCherry's edits to upstream's packaging files (RUM72). The publisher does not ask for it."""
     require_full(context.upstream_repo)
     if not title.strip() or len(title.splitlines()) != 1:
         raise PublicationError("expected one release title")
@@ -462,6 +495,16 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=()):
                 repo, "rev-parse", f"{patched}:{name}"
             ):
                 raise PublicationError("upstream license or notice changed")
+        edits, packaged_head, packaged_note = [], patched, ""
+        if packaging:
+            declared = f"{engine_dir}/fork/packaging.toml"
+            if not git(root, "ls-tree", release, "--", declared):
+                raise PublicationError("release has no packaging edits")
+            edits = engine_fork_packaging.load(git(root, "show", f"{release}:{declared}").decode())
+            date = oid(repo, "show", "-s", "--format=%ct", upstream)
+            packaged_head = packaging_commit(root, repo, patched, edits, date)
+            packaged_note = "\n\n## Packaging files edited for BigCherry's image\n\n" + "\n".join(
+                f"- `{path}`" for path in sorted({edit["file"] for edit in edits}))
         info = {
             "release": tag,
             "commit": release,
@@ -514,7 +557,7 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
 
 {licence_notes(root, release, fork)}
 
-{patch_file_lists(repo, upstream, patched)}
+{patch_file_lists(repo, upstream, patched)}{packaged_note}
 """,
             "build.sh": engine_fork_build.render(declaration, components),
             "publication.json": json.dumps(info, indent=2, sort_keys=True) + "\n",
@@ -522,7 +565,9 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
         if page:
             generated["docs/BIGCHERRY_FEATURES.md"] = page
         front = front_page(tag, upstream_tag, release, built_for, bool(page))
-        tree = product_tree(repo, root, release, patched, fork, generated, front)
+        tree = product_tree(repo, root, release, packaged_head, fork, generated, front)
+        if packaging:
+            check_packaging(repo, patched, tree, edits, fork["prefix"], front)
         head, annotated = release_objects(
             root,
             repo,
@@ -530,7 +575,7 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
             tag,
             branch,
             previous,
-            patched,
+            packaged_head,
             tree,
             url,
             checksum,
@@ -587,6 +632,7 @@ def run(args):
                 args.github,
                 args.title,
                 json.loads(Path(args.receipt).read_text()) if args.receipt else None,
+                packaging=args.packaging,
             ),
             sort_keys=True,
         )
