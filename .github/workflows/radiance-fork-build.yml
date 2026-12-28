@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published BC Radiance tag with a runtime bundle
-        required: true
+        description: Published BC Radiance tag with a runtime bundle; empty builds the tree of the dispatched commit
         type: string
 
 permissions:
@@ -16,21 +15,89 @@ jobs:
   image:
     uses: ./.github/workflows/radiance-build-image.yml
 
-  verify:
-    needs: image
+  source:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    permissions:
-      contents: read
-      packages: read
+    timeout-minutes: 30
     env:
       TAG: ${{ inputs.tag }}
-      IMAGE: ${{ needs.image.outputs.image }}
+      BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+      PYTHONPATH: tools
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
-      - name: Select the immutable release
+      - name: Fetch the published release
+        if: inputs.tag != ''
         run: |
           [[ "$TAG" =~ ^bc-radiance-[0-9]+\.[0-9]+\.[0-9]+$ ]]
           git clone --depth=1 --branch "$TAG" https://github.com/audiagentic/bigcherry-radiance.git fork
+      - uses: actions/checkout@v4
+        if: inputs.tag == ''
+        with:
+          path: tool
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        if: inputs.tag == ''
+        with:
+          python-version: '3.12'
+      - name: Generate the tree of this commit (nothing is published)
+        if: inputs.tag == ''
+        env:
+          BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          set -euo pipefail
+          export BC_WORK_ROOT="$RUNNER_TEMP/work"
+          mkdir -p "$BC_WORK_ROOT"
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://codeberg.org/audumla/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
+          cd tool
+          git tag bc-radiance-0.0.0 HEAD    # local, never pushed
+          python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/preview.git" \
+            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "preview"
+          git clone -q --branch bc-radiance-0.0.0 "$RUNNER_TEMP/preview.git" "$GITHUB_WORKSPACE/fork"
+      # a tar keeps the executable bit of build.sh
+      - run: tar -cf fork.tar --exclude=.git fork
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fork-tree
+          path: fork.tar
+          retention-days: 1
+
+  # One leg per GPU family, so that each fits a hosted runner; together they are build.sh's default targets
+  # (tools/tests/release/test_engine_fork_build.py holds them equal to engine.toml). The gfx1201 leg of a published
+  # release is also compared with the release's runtime bundle; the others only have to build.
+  verify:
+    needs: [image, source]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        targets:
+          - "gfx1201"
+          - "gfx12-generic"
+          - "gfx11-generic;gfx1100"
+          - "gfx1150;gfx1151;gfx1152"
+          - "gfx10-3-generic;gfx1030"
+          - "gfx906;gfx908"
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE: ${{ needs.image.outputs.image }}
+      TARGETS: ${{ matrix.targets }}
+      COMPARE: ${{ inputs.tag != '' && matrix.targets == 'gfx1201' }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fork-tree
+      - run: tar -xf fork.tar
+
+      - name: Select the immutable release
+        if: env.COMPARE == 'true'
+        run: |
           meta=fork/bigcherry/publication.json
           test "$(jq -r .release "$meta")" = "$TAG"
           archive=$(jq -r .bundle_name "$meta")
@@ -42,13 +109,22 @@ jobs:
 
       - name: Reuse a successful check of this runtime
         id: seen
+        if: env.COMPARE == 'true'
         uses: actions/cache@v4
         with:
           path: passed
           key: fork-build-${{ env.SHA }}-${{ hashFiles('fork/bigcherry/build.sh') }}
 
-      - name: Fetch the reference runtime
+      - name: Pull the build image
         if: steps.seen.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+
+      - name: Fetch the reference runtime
+        if: env.COMPARE == 'true' && steps.seen.outputs.cache-hit != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -56,26 +132,25 @@ jobs:
           echo "$SHA  $ARCHIVE" | sha256sum --check
           mkdir reference
           tar -xzf "$ARCHIVE" -C reference
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker pull "$IMAGE"
 
       - name: Build with only the fork mounted
         if: steps.seen.outputs.cache-hit != 'true'
         run: |
           mkdir dist
           docker run --rm --network none -v "$PWD/fork:/src:ro" -v "$PWD/dist:/out" \
-            -e CC=gcc-14 -e CXX=g++-14 -e CMAKE_BUILD_PARALLEL_LEVEL=4 \
-            "$IMAGE" bash -ec '/src/bigcherry/build.sh --rocm "$ROCM_PATH" --out /out'
+            -e CC=gcc-14 -e CXX=g++-14 -e CMAKE_BUILD_PARALLEL_LEVEL=4 -e TARGETS \
+            "$IMAGE" bash -ec '/src/bigcherry/build.sh --rocm "$ROCM_PATH" --out /out --targets "$TARGETS"
+              ls -l /out/radiance_home/kernels'
 
       - uses: actions/checkout@v4
-        if: steps.seen.outputs.cache-hit != 'true'
+        if: env.COMPARE == 'true' && steps.seen.outputs.cache-hit != 'true'
         with:
           path: verifier
           persist-credentials: false
           sparse-checkout: tools/lab/radiance
 
       - name: Check the programs, libraries and device code
-        if: steps.seen.outputs.cache-hit != 'true'
+        if: env.COMPARE == 'true' && steps.seen.outputs.cache-hit != 'true'
         run: |
           docker run --rm --network none -v "$PWD/dist:/out:ro" -v "$PWD/reference:/reference:ro" \
             -v "$PWD/verifier/tools/lab/radiance:/tools:ro" "$IMAGE" \

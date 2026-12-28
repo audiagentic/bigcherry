@@ -476,6 +476,10 @@ After upgrading, run `bc-serve records-migrate --root <work-root>/cache/named-co
 measurements. Otherwise the first start of each affected layout measures again. Conversion removes helper
 kernel switches `native`, `fp16`, `ahalf`, `fuseroute` and `lane_quant`, the diagnostic `gemv/probe_mode`
 and their provenance. It preserves the engine settings `moe_native`, `moe_fp16` and `moe_ahalf`.
+It also drops the removed expert split settings (`placement.balance` and `placement.balance_speeds_milli` of a
+helper) and the shelved `runtime.queue_warm`, and turns a helper's single `plugin_file` into its `plugins` list, and
+declares `heat_form: hot-first` on a heat file named without its form, which is how it was read
+then.
 
 Stored measured manifests written before the helper's private GEMV was removed carry `spec.handoff.transport.gemv_large_rows`,
 `spec.processes.helper_common.gemv` (and a helper's `settings.gemv`); the strict reader refuses those fields and serving has no
@@ -486,8 +490,7 @@ bytes: the manifest's plan `cache_key` and `content_digest`, the sibling `.s8-ev
 `s8_digest` of the `.replay-index.json` beside it and of any named-config index in the root that names the run directory. The
 measurement itself (plan cache entries, owner receipts, the static key) is not touched, so no plan is lost: the removed field
 leaves the static inputs, so the next start finds the stored plan `carried` (sealed again without a card measurement). A second
-`--apply` changes nothing. A manifest that fails for another reason (for example one written before `heat_form` became required)
-is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.
+`--apply` changes nothing. A manifest that fails for another reason is reported and left as it is. The live-policy stores need no conversion: `measured_under` is provenance, never matched.
 
 ## One listener for several managed configurations
 

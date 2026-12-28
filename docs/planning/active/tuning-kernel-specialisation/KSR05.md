@@ -173,7 +173,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 12 | KSR05 | this item | L |
 | 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
 | 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
-| 15 | [RUM72](../patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
+| 15 | [RUM72](../../completed/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
 The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side, and work that has begun goes on. Deferred as speed work until these are done: RSC48, RSC56, NCK23, ENG23 and GLM16. No new speed pull request starts before.
 

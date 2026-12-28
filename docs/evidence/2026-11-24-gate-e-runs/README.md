@@ -268,7 +268,7 @@ memory, and prefill-only ownership. Recheck when those, or the fixed hand-off co
 
 2130.6.0: the first run failed on `nemochonk-tp3-xtx`, whose first request hung for 90 s; the other five layouts passed. Eleven single starts of
 that layout then all answered, and the whole gate run again with `--force` passed (second row). The hang is open as
-[RSC65](../../planning/active/run-serving-configuration/RSC65.md); whether to deploy is the owner's decision.
+[RSC65](../../planning/completed/run-serving-configuration/RSC65.md); whether to deploy is the owner's decision.
 
 2130.5.0, one client: Flash-Next (`real1_tps` 141.0 to 119.2) and Glimmer on two cards (128.7 to 115.8) lost speed with unchanged
 milliseconds and tokens a step. The time, about 1.3 and 0.9 s in a run of four requests, passed outside the decode steps. 2121.1.0

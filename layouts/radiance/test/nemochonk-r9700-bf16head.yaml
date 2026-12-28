@@ -4,7 +4,6 @@ cards: [0]
 server:
   host: 127.0.0.1
   port: 18416
-  kernels: libr4d-bc,libr4d,libgeneric,libref
 models:
   nemochonk:
     model: nemochonk-nano-95B-A7B/rad/nemochonk-nano-iq8r.rad
@@ -20,6 +19,7 @@ models:
     reasoning-effort-map: medium=high,xhigh=max
 x-bigcherry:
   schema: 1
+  min-release: "2130.7.0"
   description: "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache control"
   ranks: [{arch: "gfx1201", count: 1}]
   memory: {host-pool-mib: 49888, host-kv-mib: 0}

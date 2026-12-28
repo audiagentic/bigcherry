@@ -21,7 +21,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0, 1, 2]` |
-| `server.kernels` | `libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref` |
+| `server.kernels` | Composed from `archs.yaml` |
 | `model` | `qwen3.8-27b-iq8r-dflash.rad` |
 | `tp` | `3` |
 | `tp-wire` | `exact` |
@@ -46,6 +46,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `tp-ownership` | `kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
+| `x-bigcherry.min-release` | `2130.7.0` |
 | `x-bigcherry.memory` | `host-pool-mib 0, host-kv-mib auto` |
 
 ## Stock and BigCherry parts
