@@ -1,6 +1,6 @@
 ---
 id: MRC10
-order: 0
+order: 6
 plan: run-measurement-records
 state: pending
 created-at: '2026-12-05T05:12:11.238145+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: intermediate
 created-by: agent
 work: S
-priority: P2
+priority: P1
 ---
 
 # Radiance parity compares like with like; explain the local-build vs release cold TTFT offset
@@ -66,3 +66,4 @@ An A A session of one build, and a release versus local-build session of one tag
 - 2026-12-19T07:42:06.010555+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:14.469111+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.123143+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:47.734349+00:00 (updated-by): Updated: order=6, priority='P1'

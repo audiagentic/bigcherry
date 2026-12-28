@@ -1,6 +1,6 @@
 ---
 id: RUM72
-order: 15
+order: 10
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: bigcherry-3
 work: L
-priority: P2
+priority: P1
 ---
 
 # Run BC Radiance the way upstream is run, with every BigCherry feature available and documented
@@ -408,3 +408,4 @@ Risks:
 - 2026-12-25T11:11:59.423654+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-28T00:26:05.841791+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.654875+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:48.048598+00:00 (updated-by): Updated: order=10, priority='P1'

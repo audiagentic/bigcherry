@@ -1,6 +1,6 @@
 ---
 id: RUM56
-order: 0
+order: 3
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-19T10:59:15.365345+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P2
+priority: P0
 ---
 
 # Keep each patch self-contained: its settings, exceptions and tests declared in its own folder
@@ -131,3 +131,4 @@ Replaced by the design of 28 December.
 - 2026-12-28T07:54:37.281094+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T08:20:31.033543+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T09:16:22.619845+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T11:53:46.823411+00:00 (updated-by): Updated: order=3, priority='P0'

@@ -1,13 +1,13 @@
 ---
 id: NCK23
-order: 0
+order: 2
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P2
+priority: P0
 work: L
 ---
 
@@ -232,7 +232,9 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
-## Taken over on 28 December 2026: scoring and selection in long prompts ([NCK19](../../completed/run-nemochonk-tp3/NCK19.md))
+Owner order, 28 December 2026: finish the placement spill (PR #3998) now; the remaining decode work then waits with the model-specific speed work (beside GLM16).
+
+## Taken over on 28 December 2026: scoring and selection in long prompts (NCK19)
 
 - **Left:** test cases at 2,047, 2,048, 2,049, 32K, 128K, 262K and 1M scored rows with ties, signed zero, padding and causal limits, against a CPU reference. Replay `dsa_token_score_fp8_h4` and `dsa_token_select_nemo_i32` on the R9700, with scoring, selection and attention timed apart. Only for a proven limit: several blocks against one, a radix of 11, 11 and 10 bits, fused projections, a shared cache read, a split prompt pass. Grouped experts in prompts (NCK15) only if a whole expert block dominates.
 - **Gates:** quality as in NCK07 and no loss of cache. The mixed cache stays with NCK04.
@@ -457,3 +459,4 @@ The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB)
 - 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:46.744534+00:00 (updated-by): Updated: order=2, priority='P0', section:notes
