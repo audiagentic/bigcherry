@@ -378,7 +378,7 @@ Compute an ownership proposal from a complete fixed measurement. At the experts-
 
 Keep the authored expert split in the native snapshot and key it with the fit mode. Store a distinct effective split for admission. Pair cards using the original split before applying the effective decision on every launch, including replay. With spill enabled and spare capacity elsewhere, transfer pairs to the largest spare in rank order, preserving total ownership. Validate the candidate against kernel restrictions. Retain both the first receipt and its inputs. Re-declare through one more measuring process, independently of the pool-change allowance. Compare (non-resident expert count, negative cache tokens) lexicographically. Keep the first receipt on a tie or loss and never measure a third split. Only then size the host pool. Report the final decision, counts and context once per start.
 
-Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy after the pass cap and compare with the hand split, known answers and top log probabilities.
+Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy (8,192 chunks, no pass cap) and compare with the hand split, known answers and top log probabilities.
 
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
