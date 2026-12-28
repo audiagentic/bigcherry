@@ -70,7 +70,7 @@ The proposed generator change adds one more commit, "BigCherry packaging", betwe
 
 | File in the fork | Edit |
 |---|---|
-| `Dockerfile` | ROCm version and base image, default GPU targets, unstripped installation, reduced SDK at its recorded path, FFmpeg 6 and a separate source comparison, start command, our labels |
+| `Dockerfile` | ROCm version and base image, default GPU targets, unstripped installation, reduced SDK at its recorded path, FFmpeg 6.1 built as upstream builds it and a separate source comparison, start command, our labels |
 | `docker/build.sh` | Image name and default GPU targets |
 | `build.sh` | An explicit BC mode delegates to `bigcherry/build.sh` instead of building the engine twice |
 | `README.md` | A block at the top: what this fork is, that it is not upstream's product, the quick start, the link to the feature page. Upstream's text stays below |
@@ -134,7 +134,7 @@ Other RDNA3 and RDNA4 cards could use upstream's kernels without ours. That is n
 The 2.13 Dockerfile runs `strip --strip-unneeded` over the ELF set. Finish stripping unrelated files first, then copy the installed release byte for byte, preserving paths, modes and receipts. Verify it again in the final filesystem. Never regenerate hashes to hide a change.
 
 - The unpacked 2130.1.0 engine has RUNPATH `/opt/rocm-7.2.4/lib`. Read `rocm_root` from each selected release and retain the required SDK libraries, symlinks and `.info/version` there. Point ROCM_PATH and HIP_PATH to the same root for `sdk_check.cpp`. A flat library directory alone fails this check.
-- Its direct dependencies include `libavformat.so.60`, `libavcodec.so.60`, `libavutil.so.58`, `libswscale.so.7` and `libswresample.so.4`. The release omits them. Install Ubuntu 24.04’s FFmpeg 6 runtime packages in the rootfs source stage, carry their transitive libraries and licence entries, and check all five names. Upstream’s FFmpeg 8.1.3 has different sonames.
+- Its direct dependencies include `libavformat.so.60`, `libavcodec.so.60`, `libavutil.so.58`, `libswscale.so.7` and `libswresample.so.4`. The release omits them. Build FFmpeg 6.1 in upstream’s `ffmpeg` stage with upstream’s configure line (LGPL, no GPL codecs; Ubuntu’s packages bring x264, x265 and xvid), carry its libraries and licence entries, and check all five names. Upstream’s FFmpeg 8.1.3 has different sonames.
 - Use 2130.1.0 for the dependency example only. Recheck the selected release and exclude historical bundles carrying layouts from the image.
 
 ### ROCm version
@@ -411,6 +411,16 @@ Risks:
 
 25 December. Private trial inputs confirmed through the lead. Step 1 waits for host or builder access, then bigcherry-4 builds and bigcherry-2 runs the image. The registry, visibility and distribution of converted weights remain undecided.
 
+**Step 1 loader check, 29 December 2026** (release 2130.8.0, card-free, `tools/lab/radiance/image-loader-check.py`): Ubuntu base 24.04.5 plus the runtime packages, the release at /opt/radiance and a reduced SDK at /opt/rocm-7.2.4, resolved by the image's own loader.
+
+- All 96 ELF files load (release, curl, jq, comgr), with every symbol bound. 99 symbols that 72 plugins do not link are taken from the loading program, and a release program exports each of them. `radiance`, `bc-serve`, `curl` and `jq` start.
+- The check fails on: a removed `libavutil.so.58`, a missing symbol version, an undefined symbol, a dependency by absolute path outside the root, and a root that already holds a release.
+- Packages needed beyond the base: `libavformat60 libavcodec60 libavutil58 libswscale7 libswresample4 curl jq libelf1t64 libdrm-amdgpu1` and their dependencies (115 packages). `libelf1t64` and `libdrm-amdgpu1` were not in the plan.
+- SDK part: `libamdhip64`, `libhsa-runtime64`, `librocprofiler-register`, `libamd_comgr` and `.info/version`, 183 MiB. The RUNPATH finds them; no search path setting is needed. Release 571 MiB, system libraries 168 MiB.
+- The release needs at most GLIBC 2.38; Ubuntu 24.04 has 2.39.
+- **Licences:** Ubuntu's `libavcodec60` links `libx264`, `libx265` and `libxvidcore` (GPL-2+), so an image with it carries GPL codecs. **Decided 29 December (lead):** follow upstream and build FFmpeg 6.1 LGPL with upstream's configure line (same sonames), no GPL codecs; this replaces the Ubuntu FFmpeg packages in the design. Upstream's image builds 8.1.3; ours needs 6.1.x because the release links the 6.1 sonames (60/60/58/7/4). Before the generator: check that every name on the configure line exists in 6.1.x (configure only warns for some), pin the newest 6.1.x by checksum, add `libdav1d7 libwebp7 libopenh264-7`, ship the LGPL text, configure line and source link as upstream does, drop Ubuntu's `libav*` from the package list, and rerun the loader check. Whether the image may be public stays the owner's decision.
+- Not shown: the SDK came from the development container, not the rocm base image; libraries opened at run time are only listed (the unresolved names are optional: GL interop, profiler, SPIR-V, unversioned names); nothing ran on a card.
+
 ## Change Log
 
 - 2026-12-23T23:54:46.894053+00:00 (created-by): Created by bigcherry-3
@@ -432,3 +442,4 @@ Risks:
 
 - RV9881
 - RV9882
+- 2026-12-28T15:11:24.371255+00:00 (updated-by): Updated: section:notes
