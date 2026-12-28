@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside by the owner on 28 December 2026. Resume when the start hang is seen again. Open, but nobody works on it now.
+The owner set this aside on 28 December 2026 and brought it back the same day. It stays open until a recurrence is diagnosed.
 
 Gate E of bc-radiance 2130.6.0 (27 December 2026) hung on `nemochonk-tp3-xtx`: the engine was ready, the first request (6 prompt
 tokens) produced nothing for 90 s and the start canary aborted it. The other five layouts passed. 2130.5.0 passed Gate E, but it served an
@@ -79,3 +79,4 @@ The cause is identified with a fix, or the owner closes the item.
 - 2026-12-28T03:19:25.797272+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:47.634318+00:00 (updated-by): Updated: order=5, priority='P1'
 - 2026-12-28T12:27:37.923424+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T12:28:15.506790+00:00 (updated-by): Updated: section:description
