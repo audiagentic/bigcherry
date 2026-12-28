@@ -48,7 +48,8 @@ def table(layout: Path) -> str:
     data = yaml.safe_load(layout.read_text(encoding="utf-8"))
     model = next(iter(data["models"].values()))
     own = data["x-bigcherry"]
-    rows = [("cards", f"`{data['cards']}`"), ("server.kernels", f"`{data['server']['kernels']}`")]
+    kernels = data["server"].get("kernels")
+    rows = [("cards", f"`{data['cards']}`"), ("server.kernels", f"`{kernels}`" if kernels else "Composed from `archs.yaml`")]
     length_after = "tp-wire" if "tp-wire" in model else "tp"
     for key, value in model.items():
         rows.append((key, f"`{value.rsplit('/', 1)[-1] if key == 'model' else text(value)}`"))

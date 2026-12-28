@@ -3,7 +3,6 @@ cards: [0, 1, 2]
 server:
   host: 127.0.0.1
   port: 18416
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   nemochonk:
     model: nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad
@@ -24,6 +23,7 @@ models:
     reasoning-effort-map: medium=high,xhigh=max
 x-bigcherry:
   schema: 1
+  min-release: "2130.7.0"
   description: "NemoChonk Nano 95B-A7B IQ8R TP3 BF16 dense pair two-session capacity experiment"
   ranks: [{arch: "gfx1100", count: 2}, {arch: "gfx1201", count: 1}]
   memory: {host-pool-mib: 16384, host-kv-mib: 0}

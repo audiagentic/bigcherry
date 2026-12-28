@@ -32,7 +32,7 @@ def read_layout(path: Path, source: str) -> Layout:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     try:
         model, = data["models"].values()
-        kernels = data["server"]["kernels"]
+        kernels = serving_layouts.kernel_list(data)
         topology = data["x-bigcherry"]
         groups = topology["ranks"]
         if not model["model"] or not kernels.strip() or not groups:
