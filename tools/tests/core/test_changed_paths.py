@@ -18,13 +18,13 @@ class ChangedPathsTests(unittest.TestCase):
 
     def test_markdown_under_the_engine_does_not_trigger_the_engine_build(self):
         for path in ("engines/radiance/README.md", "engines/radiance/components/libr3/README.md",
-                     "engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md"):
+                     "engines/radiance/patches/rad0000_example/SUMMARY.md"):
             self.assertIsNone(changed_paths.first_match([path], RADIANCE), path)
 
     def test_source_build_files_and_data_still_trigger_it(self):
         for path in ("engines/radiance/components/moe-remote/CMakeLists.txt", "engines/radiance/layouts/flashnext.toml",
                      "engines/radiance/components/libr3/native/r4d_moe.hip.rw",
-                     "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py", "tools/bigcherry/build/x.py"):
+                     "engines/radiance/patches/rad0000_example/patch.py", "tools/bigcherry/build/x.py"):
             self.assertEqual(changed_paths.first_match([path], RADIANCE), path)
 
     def test_one_code_file_among_docs_triggers_it(self):

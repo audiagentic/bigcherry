@@ -21,8 +21,8 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 
 1. [x] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers in `tools/tests/support`; CI paths (#3986).
 2. [x] Move the single-patch tests into their packages (#3990, 17 files).
-3. [x] Tests naming a patch and its `requires`: moved into that patch's package (20 files). Their order and membership asserts stay: they name only what the patch requires and are archived with it. The one positional assert (last entries of a list) became an order check.
-4. [ ] What is left central (tool tests that borrow a patch, tests across unrelated patches): made-up fixtures or a short allow list, and the hygiene check over `tools/tests` and package tests.
+3. [x] Tests naming a patch and its `requires`: moved into that patch's package (#3994, 20 files); the one positional assert became an order check.
+4. [x] Hygiene check `tools/tests/hygiene/test_patch_ids_in_tests.py`: a central test names no live patch unless listed with a reason (14 files that read real packages); a package test names only its patch and its `requires`. Six fixtures moved into their packages; PATCH_AUTHORING says where tests go.
 5. [ ] Unit-sharing and naming exceptions from the packages.
 
 ## Detailed Solution & Technical Design
@@ -130,3 +130,4 @@ Replaced by the design of 28 December.
 - 2026-12-28T07:04:10.359934+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T07:54:37.281094+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T08:20:31.033543+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T09:16:22.619845+00:00 (updated-by): Updated: section:steps

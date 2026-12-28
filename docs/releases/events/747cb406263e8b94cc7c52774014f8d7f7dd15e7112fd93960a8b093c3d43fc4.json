@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_091621_a-check-keeps-each-patchs-tes_1910",
+  "files": [
+    "tools/tests/hygiene/test_patch_ids_in_tests.py",
+    "engines/radiance/patches",
+    "docs/reference/patches/PATCH_AUTHORING.md"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A hygiene test keeps live patch ids out of central tests (listed exceptions) and keeps package tests to their patch and its requires; six fixtures moved into their packages.",
+  "timestamp-utc": "2026-12-28T09:16:21.546167Z",
+  "user-summary-candidate": "A check keeps each patch's tests with its patch."
+}
