@@ -418,7 +418,7 @@ static int64_t nemo_tokens(size_t i, int64_t mib) {
 }
 TEST(expert_pairs_keep_top_k_and_use_the_largest_spare_then_rank_order) {
     CHECK(vram_move_pairs({14,10}, {8,20}, 9) == "10,14");
-    CHECK(vram_move_pairs({214,214,84}, {208,208,160}, 10) == "208,208,96");
+    CHECK(vram_move_pairs({26,26,12}, {20,20,34}, 10) == "20,20,24");
     CHECK(vram_move_pairs({24,16,16,16}, {14,18,20,20}, 8) == "14,18,20,20");
     CHECK(vram_move_pairs({18,16,16}, {14,20,20}, 8) == "14,18,18");
     CHECK(vram_move_pairs({18,16,16}, {16,20,20}, 8) == "16,18,16");
