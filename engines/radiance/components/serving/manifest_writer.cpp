@@ -185,6 +185,15 @@ int64_t kv_backing_floor_ppm_of(const Resolved& r, const fs::path& cache) {
     return ppm && ppm->is_number_integer() ? ppm->get<int64_t>() : 0;
 }
 
+/* The card cache the RAM cache and the snapshot room are sized by: what the final per-rank split caches, when the receipt
+ * says (NCK27); else the common split's count, as older measurements have. The plan's own count stays: the plan check
+ * compares it. */
+int64_t card_cache_tokens(const CachedPlan& measured) {
+    const Json& receipt = measured.rank_demand;
+    const int64_t final_split = receipt.is_object() ? receipt.value("cache_tokens", int64_t{0}) : 0;
+    return final_split > 0 ? final_split : measured.plan.host_kv_tier.pool_tokens;
+}
+
 /* What the RSC03 host ledger plans from: the measured consumers and checkpoint store, the host pool the launcher runs
  * with, and the calibrated margin and checkpoint share. The tier's own fields are the caller's. */
 LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, const Json& calibration) {
@@ -227,8 +236,9 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
     }
     li.retention_keep = r.values.at("service").at("retention") == "keep";
     const v2::PlanHostKvTier& paged = measured.plan.host_kv_tier;
-    if (paged.block_tokens > 0 && paged.slot_bytes > 0 && paged.pool_tokens > 0)
-        li.checkpoints.cache_vram_bytes = host_bytes_mul(static_cast<uint64_t>((paged.pool_tokens + paged.block_tokens - 1) / paged.block_tokens),
+    const int64_t cached = card_cache_tokens(measured);
+    if (paged.block_tokens > 0 && paged.slot_bytes > 0 && cached > 0)
+        li.checkpoints.cache_vram_bytes = host_bytes_mul(static_cast<uint64_t>((cached + paged.block_tokens - 1) / paged.block_tokens),
                                                          static_cast<uint64_t>(paged.slot_bytes), "VRAM KV blocks x host bytes");
     return li;
 }
@@ -266,7 +276,7 @@ HostKvDemand host_kv_demand(const Resolved& r, const CachedPlan& measured, uint6
     const v2::PlanHostKvTier& tier = measured.plan.host_kv_tier;
     return {static_cast<uint64_t>(tier.slot_bytes), static_cast<uint64_t>(tier.block_tokens),
             measured.plan.checkpoints.slot_bytes ? slots : 0,
-            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(tier.pool_tokens)};
+            r.values.at("service").at("max_context").get<uint64_t>(), static_cast<uint64_t>(card_cache_tokens(measured))};
 }
 
 /* memory.host_kv_mib expression: the tier's size (ledger.h, size_host_kv). The room is what the ledger leaves with the
@@ -1037,6 +1047,8 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         in.live_pin_bytes = live_pin();
         sources["pin_available_bytes"] = *in.live_pin_bytes;
         s10.p1_record = v2::produce_p1(in, facts, opts.sys_root, sources);
+        // A missing fact is the ordinary calculation, so the sealed plan replays unchanged.
+        if (request.ordinary_host_pool) s10.p1_record.at("resource_inputs").erase("unowned_expert_resident_bytes");
         // The plan echoes the host pool it was measured with; S8 derives the pool from what was measured. When they
         // differ, the plan is for another pool and the launcher measures once more with the derived one (that
         // configuration has its own cache key, so this happens once per configuration).
@@ -1080,7 +1092,10 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
                             " MiB host pool; the measured inputs need " + std::to_string(*derived) + " MiB\n";
             return outcome;
         }
-        if (plan->plan.vram.experts < plan->plan.vram.expert_floor)
+        // NCK27: the one budget the plan holds for all ranks can be below the floor while each rank's own final pool
+        // holds all of its experts. With no host pool that proof, and only that, stands in for the floor.
+        if (plan->plan.vram.experts < plan->plan.vram.expert_floor &&
+            !(plan->plan.host_pool_mib == 0 && v2::every_expert_resident(measured_inputs)))
             throw std::runtime_error("cannot seal measurement: " + std::to_string(plan->plan.vram.experts) +
                                      " expert bytes below configured floor " + std::to_string(plan->plan.vram.expert_floor));
     }

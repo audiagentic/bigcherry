@@ -67,6 +67,11 @@ Later measurements during startup can lower the ceiling by the measured shortfal
 but cannot raise it. The field is absent when the
 preferred pool fits. A refusal reports the required pool and available memory.
 
+With no helpers, and every rank's own final split holding all of its experts, the host pool is 0: nothing is pinned for
+expert overflow. The proof is made again at every start from a stored measurement. If a zero pool does not hold, the start
+keeps the ordinary pool and says so; it does not fail for it. A host drafter or `copyless_residents` keeps experts in host
+memory, so the pool is never 0 there.
+
 ## Kernels and model support
 
 | Feature | What it does for you | Turned on by | Shipped configs | Plain 2.12 | Proof |

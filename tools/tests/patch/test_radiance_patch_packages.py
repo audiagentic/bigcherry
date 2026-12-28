@@ -1002,6 +1002,20 @@ class TestPlanMemoryPatch(unittest.TestCase):
         self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0011)), root)))
         return temp, root
 
+    def test_a_host_drafter_and_copyless_residents_never_prove_a_zero_host_pool(self):
+        """NCK27: both keep experts in host memory, so the rank reports none held and a zero pool is not proved."""
+        temp, root = self._applied()
+        try:
+            plan = (root / "core/bc_plan_memory.cpp").read_text(encoding="utf-8")
+        finally:
+            temp.cleanup()
+        unprovable = 'cfg.draft_expert_placement == "host" || cfg.copyless_residents'
+        self.assertEqual(plan.count(unprovable), 2)   # the measuring report and the serving check
+        self.assertIn("? -1 : expert_vram_floor(wf, 0)", plan)
+        self.assertIn("? -1 : facts[i].statics + expert_vram_floor(wfs.at(i), 0)", plan)
+        self.assertIn("g_rank_expert_all_bytes[i] >= 0 && ", plan)       # -1 reports 0 resident
+        self.assertIn("g_zero_pool_need[i] >= 0 && ", plan)              # -1 is a refusal at serving
+
     def _added_code(self, root, path):
         added = TestRadiancePatchPackages._added_lines(
             (fixture() / path).read_text(encoding="utf-8"), (root / path).read_text(encoding="utf-8"))

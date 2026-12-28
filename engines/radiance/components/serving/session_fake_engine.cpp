@@ -524,6 +524,12 @@ int main(int argc, char** argv) {
             for (measure_no = 1; std::getline(seen, line);) ++measure_no;
             std::ofstream(log, std::ios::app) << "measure " << measure_no << '\n';
         }
+        // A measuring engine whose budget does not take a zero host pool (NCK27).
+        if (std::getenv("TEST_FAKE_REFUSE_ZERO_POOL") && m.value("host_pool_mib", 9216) == 0) {
+            std::printf("E host memory plan refused (fake: no host pool)\n");
+            std::fflush(stdout);
+            return 4;
+        }
         if (fake_env("TEST_FAKE_FAIL_NTH_MEASURE", 0) == measure_no) {
             std::printf("fake measuring engine refused measure %lld\n", static_cast<long long>(measure_no));
             std::fflush(stdout);
@@ -590,6 +596,9 @@ int main(int argc, char** argv) {
                       {"resident_other_bytes", resident_other_bytes}};
         if (requested_ngram == "auto")
             ranks["ngram_placement"] = ngram;
+        // The final split's cache tokens (NCK27), when a case asks.
+        if (std::getenv("TEST_FAKE_CACHE_TOKENS"))
+            ranks["cache_tokens"] = fake_env("TEST_FAKE_CACHE_TOKENS", 0);
         // As the engine does for a config that states no max-model-len: the length it decided.
         if (std::getenv("TEST_FAKE_CONTEXT_TOKENS"))
             ranks["context_tokens"] = fake_env("TEST_FAKE_CONTEXT_TOKENS", 0);
@@ -609,6 +618,9 @@ int main(int argc, char** argv) {
                 rank["expert_plane_bytes"] = room;
                 rank["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 0);
             }
+            // Each rank's own final pool holds all of its experts (NCK27).
+            if (std::getenv("TEST_FAKE_HELD_EXPERTS"))
+                rank["engine_expert_bytes"] = rank["engine_expert_resident_bytes"] = 1;
             for (const auto& bdf : cards) {
                 rank["bdf"] = bdf;
                 ranks["gpu"].push_back(rank);
