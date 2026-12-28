@@ -89,6 +89,8 @@ other cards as expert helpers. NemoChonk uses three serial draft passes on the m
 |---|---|---|---|---|
 | `num-speculative-tokens` | Draft window, 0 off | integer | refused (the engine alone takes the drafter's own) | always |
 | `draft-window` | Fixed or adaptive depth | `fixed`, `adaptive` | `fixed` | acceptance varies between requests |
+| `draft-depth` | Let draft confidence decide where to stop a chain | `fixed`, `adaptive` | `fixed` | `adaptive` enables coupled drafting |
+| `draft-depth-load` | Account for the cost of extra verification rows under load | `on`, `off` | `off` | multiple sessions with `draft-depth: adaptive` |
 | `draft-verify` | How a coupled chain is verified | `token`, `block`, `traversal` | `token` | more accepted drafts per step |
 | `draft-coupling` | Couple the target's draw to the draft | `on`, `off` | `off` | sampled requests; `block` verification switches it on |
 | `draft-hybrid` | Use a prompt-lookup match instead of the draft head | `on`, `off` | `on` | `off` keeps the head on repeated text |

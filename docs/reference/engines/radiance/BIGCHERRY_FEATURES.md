@@ -231,6 +231,7 @@ Keys: `x-bigcherry.power`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
+| flashnext | yes | no recorded test yet |
 | glimmer | yes | no recorded test yet |
 
 ```yaml
@@ -372,6 +373,15 @@ On by itself; there is no key.
 Drafts further when the guesses are good and less when they are not.
 
 Keys: `draft-depth`, `draft-depth-load`, `draft-depth-min`, `draft-depth-max`, `draft-depth-stop`. Works with bc-serve or plain radiance.
+
+| Model | Set in a shipped layout | Status |
+|---|---|---|
+| flashnext | yes | no recorded test yet |
+
+```yaml
+models:
+  flashnext: {draft-depth: adaptive, draft-depth-load: 'on'}
+```
 
 ## Drafting from the text already written
 

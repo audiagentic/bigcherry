@@ -160,3 +160,90 @@ streams in each comparison. The reverse load arm averaged 3.142 rounds per
 step over 2,380 steps. The shares at depths two, three and four were 29.9%,
 33.6% and 36.5%. The calibration log counted 740 four-sequence and 662
 eight-sequence steps. No lawless rows were reported.
+
+## Flash-Next sampling on 2130.9.0
+
+The pilot stopped on a grouped result. The three starts used the same
+four-card configuration and kernel lists as the reverse comparison.
+Each served 800 raw completions with 200 seeds per prompt. All 32 prompt
+and token positions exceeded one bit of entropy in every arm. There were
+zero unspeculated rows. Proposals per reached first position were 3.000,
+3.000 and 2.371 for stock A, stock B and load. The adaptive log counted
+1,314 drafting steps with 2.756 rounds per step and 241 eight-sequence
+calibration steps. The average includes the final drain.
+
+| Pilot table | Stock A/B mean TV | Stock 95% limit | A/load | B/load | Smallest adjusted p vs load |
+|---|---:|---:|---:|---:|---:|
+| Raw | 0.52805 | 0.52438 | 0.51031 | 0.51766 | 1.0000 |
+| Grouped | 0.06102 | 0.05602 | 0.04797 | 0.05516 | 0.0128 |
+
+Both stock repeat means exceeded their own permutation limits. Neither
+candidate mean did. For the fourth prompt about the secret to a great
+story, position six produced the only corrected rejection. The grouped
+counts were as follows.
+
+| Token ID | Stock A | Stock B | Load |
+|---|---:|---:|---:|
+| 279 | 14 | 7 | 4 |
+| 264 | 13 | 9 | 6 |
+| 13 | 6 | 5 | 10 |
+| 11 | 16 | 7 | 3 |
+| Other | 151 | 172 | 177 |
+
+Grouped TV against load was 0.150 for A (permutation p = 0.000200,
+Holm p = 0.0128) and 0.050 for B (p = 0.3323). With bins fixed from
+all three arms, the exact two-arm check enumerated assignments of 200
+observations per side, weighting each bin allocation by the product of
+its binomial coefficients and dividing by the number of ways to choose
+200 of 400. The upper-tail probabilities were 0.000158 and 0.3296.
+The exact check corroborates the screen. It cannot distinguish a lasting
+effect of drafting from variation among starts.
+
+### Independent Flash-Next check after the pilot
+
+We fixed the following rule after the pilot and excluded its data. Three
+fresh starts ran in order on 2130.9.0 with eight clients, the same four
+prompts in rotation, 24 requested tokens and 1,000 seeds per prompt per
+start. Stock A used seeds 40001–44000, load 48001–52000 and stock B
+44001–48000. Use `eng22_law.py flash --count 1000` with arm indices
+0, 2 and 1 respectively, then pass the three output files to
+`eng22_compare.py flash`.
+
+First compare the two stock starts. A grouped mean TV permutation p below
+0.01 leaves load undecided. Otherwise compare load with pooled stock.
+Use 10,000 permutations per prompt, keeping each completion together.
+Group outcomes with fewer than 20 observations across the compared arms.
+Reject load if any of the following occurs.
+
+- Any raw or grouped cell rejects at 0.05 after Holm correction across
+  all 128 tests.
+- Either table has mean TV p below 0.01.
+- The fourth prompt at position six has TV p below 0.01 with the five
+  bins fixed in the pilot table above.
+
+The stock comparison cleared the first check (grouped mean TV 0.053391,
+p = 0.08079). The pooled comparison passed all three remaining checks.
+
+| Load vs pooled stock | Mean TV | Mean p | Minimum cell p | Minimum Holm p |
+|---|---:|---:|---:|---:|
+| Raw | 0.323070 | 0.75162 | 0.04350 | 1.000 |
+| Grouped | 0.052430 | 0.64424 | 0.01460 | 1.000 |
+
+| Fourth prompt, position six | 279 | 264 | 13 | 11 | Other |
+|---|---:|---:|---:|---:|---:|
+| Stock A | 54 | 30 | 25 | 38 | 853 |
+| Stock B | 58 | 31 | 32 | 21 | 858 |
+| Load | 50 | 32 | 31 | 44 | 843 |
+
+The fixed bins gave TV 0.0185 (p = 0.39616). The pilot rejection did
+not recur. These checks can miss small shifts. All three starts completed
+4,000 requests each with zero unspeculated rows. Both stock starts
+proposed 3.000 drafts per first position reached and load proposed 2.256.
+Load logged 6,541 drafting steps, 2.579 rounds per step, 1,128 calibration
+steps at eight sequences and zero lawless rows.
+
+The [test layout](../../../layouts/radiance/test/flashnext-4gpu-load.yaml)
+keeps the measured stock power profile and original helper hand-off.
+Both timing pairs and the sampling checks used that hand-off. Production
+added two lanes in #4024 during the fresh check. The measured gains do not establish
+the benefit with those lanes enabled.

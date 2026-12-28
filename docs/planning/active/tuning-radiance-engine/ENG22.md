@@ -189,6 +189,12 @@ The initial greedy gap exceeded stock. A follow-up reference without drafting pa
 
 Flash-Next load then stock on 2130.9.0 repeated the throughput direction at every load. The four-client pattern and creative gains were 15.0% and 11.7%. The same 12-token cache difference remains. The combined settings are worth an output check. Compare two stock starts and load with the same coupling provider and the raw and grouped permutation procedure before considering any promotion.
 
+### Flash-Next sampled checks on 2130.9.0
+
+The 200-seed pilot stopped at the fourth prompt, position six (stock A versus load, grouped Holm p = 0.0128). The two stock starts also exceeded their permutation limits. RV9885 fixed a separate comparison with fresh starts in stock, load, stock order and 1,000 new seeds per prompt and arm. No pilot draws entered that comparison.
+
+The stock grouped mean passed (p = 0.08079). Against pooled stock the raw and grouped mean TV p-values were 0.75162 and 0.64424. No cell rejected across 128 Holm tests. The fixed five bins at the flagged position gave TV 0.0185, p = 0.39616. All 12,000 replies ran with zero unspeculated rows. See [both experiments and the speed pairs](../../../evidence/ENG22-law/README.md). The test layout `flashnext-4gpu-load` preserves the measured hand-off and stock power. The throughput result does not cover the two lanes added to production in #4024. Production is unchanged by ENG22.
+
 ## Code Samples & Guidance
 
 ```
@@ -284,3 +290,5 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T17:25:40.886679+00:00 (updated-by): Updated: section:detailed_solution
 - RV9884
 - 2026-12-28T18:32:21.863965+00:00 (updated-by): Updated: section:detailed_solution
+- RV9885
+- 2026-12-28T20:13:21.116649+00:00 (updated-by): Updated: section:detailed_solution
