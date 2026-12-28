@@ -724,7 +724,9 @@ def run_patch_tests(repo_root: Path, engine: str) -> list[str]:
         if line.startswith(("FAILED ", "ERROR "))
     ]
     if completed.returncode != 0 and not failing:
-        failing = [f"patch test suite exited {completed.returncode} without a parsable failure"]
+        last = (completed.stderr or completed.stdout or "").strip().splitlines()[-1:]
+        failing = [f"patch test suite exited {completed.returncode} without a parsable failure"
+                   + "".join(f": {line}" for line in last)]
     return failing
 
 
