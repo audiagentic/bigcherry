@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-The first decision is whether the 27B benefits from verifying fewer drafts per sequence at the same proposal width. The five production layouts below were checked against Radiance 2.13 on 28 December. Runtime confirmation is pending.
+Glimmer is first. Test whether switching from seven to three drafts when two or more sequences decode saves enough verification time to offset fewer accepted drafts. Use the existing engine controls before considering extensions.
 
 Owner 2026-12-23: use the best drafting method for each model; use upstream features, and patch or enhance them where they fall short; research current techniques, including what other engines do. Aim: more tokens a second at 4 sessions first, then 1 and 8, with no load made worse and the same output distribution. Takes over ENG18's drafting stages (1, and the drafting part of 3 and 4); GLM13 (overlapped drafting) is part of it since 28 December.
 
@@ -24,29 +24,33 @@ Owner 2026-12-23: use the best drafting method for each model; use upstream feat
 1. Research (codex-nck13, no cards): per drafter type (DFlash2 block, serial MTP head) the current best methods: variable and per-sequence depth, confidence or acceptance gating, trees, load-aware depth, overlapped drafting and verify, lookup hybrids, drafter placement. Read how other engines do it. Notes go in the team scratch folder outside the repository; this item records only our own description of each method, with no reference to another project or its code.
 2. Map (codex-nck13): for each method and each model: upstream option that does it / upstream does part of it / missing. Read the engine source to confirm which drafter types each option acts on; prove it from a start log or counters.
 3. Collect the baseline only for the layout under test, paired with its proposed change. Use 4, 1 and 8 clients, predictable and miss-heavy prompts and several seeds. Record ms/step, accepted drafts/step and tokens/s. Separate draft and verify time where available.
-4. Screen upstream options, config only, one model at a time, in the order 27B, Glimmer, Flash-Next, Qwen4, NemoChonk.
+4. Start with Glimmer, then Flash-Next, the 27B and Qwen4. Screen each candidate from stock counters before starting a second arm. NemoChonk is decided.
 5. For each gap with a measured or computed gain: design and pseudocode here, lead ok, then a patch or component change, one method a PR.
 6. Ship config changes per model; record the chosen method and why in the config comment.
 
 ## Detailed Solution & Technical Design
 
-### Production choices on 28 December
+### Production choices and evidence
 
-| Layout | Current proposal and verification | First upstream comparison | What remains unknown |
-|---|---|---|---|
-| qwen27b-tp3-long-q8 | DFlash2, 7 drafts alone and 3 from two decoding sequences, hybrid off | Add only `draft-window: adaptive` | Can pruning verification pay for the whole proposed block even when it is already short? Test acceptance gating separately only if repeated misses justify skipping proposals. |
-| glimmer15-tp3-iq8r-bf16i8 | DFlash2, 7, hybrid off, block verification | Keep block verification and compare 7 with a shorter block under load via `draft-short-from` if the container declares it | Confirm the short block at bring-up. The older 15-draft result favoured one client and hurt four. All three cards now serve the model, so the idle-card estimate below does not apply. |
-| flashnext-4gpu | Serial MTP, ceiling 3, fixed window by default | Compare coupled traversal with adaptive depth, then add load control. Test adaptive window separately against stock. | Does stopping serial rounds save more than the confidence readback costs? Check eight clients for load decisions. The minimum acceptance gate is block-only. |
-| qwen4-tp2-xtx-iq8r | DFlash2, 3, hybrid off | Compare adaptive window at the same ceiling | Four drafts did not fit. Check whether shorter verification helps despite fixed proposal cost. Checkpointing the draft window restores state and does not select depth. |
-| nemochonk-tp3-xtx | Serial MTP, ceiling 3, adaptive window, coupling on and block verification | Compare with fixed window only if counters or replay suggest a loss | Establish when the shipped controller shortens or skips. Testing adaptive depth would also require changing verification, so use a separate coupled traversal control. |
+These are the five current layouts on Radiance 2.13. Prior measurements guide the order. Check any proposed change on the current layout before shipping it.
+
+| Layout and status | Shipped | Evidence and remaining question |
+|---|---|---|
+| glimmer15-tp3-iq8r-bf16i8 · Test first | DFlash2, 7, hybrid off, block verification | On two XTXs, 15 vs 7 gave 235 vs 193 tokens/s alone and 161 vs 310 at four. On three cards test only `draft-short-from: 2`. The short block in `arch/museglimmer/museglimmer.cpp` gives three drafts plus the input row. If eight clients gain and four lose, try switching from five clients. Consider 15 alone with short blocks under load later. The idle card assumed by GLM13 below now serves the model. |
+| flashnext-4gpu · Test | Serial MTP, 3 | [November measurements](../../../evidence/2026-11-20-eng05-mtp-depth/README.md) found no gain from the adaptive window at ceiling 4 and a loss at 5. Fixed 4 beat 3 by 4.5% alone and 9.5% at 256K, tied at six and did no better at eight. Test whether the load controller with ceiling 4 keeps four alone and cuts to three under load. Its default load threshold is five sequences. Check actual rounds at four and eight. |
+| qwen27b-tp3-long-q8 · Test only on a signal | DFlash2, 7 alone and 3 from two, hybrid off | [December measurements](../../../evidence/2026-12-09-eng18-drafting/README.md) at eight clients gave 393 tokens/s with seven fixed, 396 with adaptive window and depth zero, and 626 with the short block. The acceptance gate at 2.0 gave 65 alone and 330 at eight. Leave it out. Only the window on top of the shipped 7/3 remains open. |
+| qwen4-tp2-xtx-iq8r · Test only on a signal | DFlash2, 3, hybrid off | Four drafts did not fit. The adaptive window can reduce verification while still paying for three proposals. Checkpointing the draft window restores state independently. |
+| nemochonk-tp3-xtx · Decided | Serial MTP, 3, adaptive window, coupling on and block verification | [22 December](../../../evidence/2026-12-22-nemochonk/adaptive.md) found 3.00/2.10/1.33 mean verified drafts at 1/4/8 clients. With the wider kernel, greedy throughput was 186/360/471 against fixed 185/346/416 tokens/s. Sampled solo was 1.8% lower. Ceiling 5 did no better. Keep adaptive at 3. No run. |
 
 The scheduler in `core/sched/scheduler.cpp` enables adaptive windows for both kinds. The block drafter proposes the whole block before the cut. In `core/engine_draft.cpp` the serial head can stop early. Its load rule does not choose the DFlash2 cut. The adaptive depth and window controllers exclude each other. Check `core/config.cpp` for coupling and verification constraints. Greedy-only requests cannot establish that a sampled confidence cut ran.
 
-### First comparison
+### Screen before changing settings
 
-The render-only check of `eng22-arm.sh` on this checkout found exactly one YAML difference between 27B stock and window, the adaptive window setting. Both retain the 7/3 rule. After RSC44, use the same release and checkout layouts for A B B A with short, exclusive timing leases. Reject a pair if slots, cache budget, placement or power differ. Compare matched rounds by load, prompt class, temperature and seed. Check the startup log and changes in verified widths against the stock distribution at the same load. Rejection alone can reduce the number of positions reached. If the counters cannot distinguish shortening from the short block or draining requests, report activation as unresolved.
+After RSC44 use one stock start per candidate, with repeated matched rounds at 4, 1 and 8 clients. Keep prompt classes and sampling modes separate. Use per-position reached and accepted counts to estimate yield at each shorter depth. For Glimmer the break-even time at three drafts is the stock step time multiplied by E[3]/E[7]. Compare with measured costs at the corresponding row count. Use the same layout and load. If a cost or a fourth proposal is unobserved, report the missing input and use comparable prior measurements where available. Never extrapolate a fourth acceptance probability from three positions.
 
-A null result keeps the 27B setting. It cannot decide another model's choice. The existing harness accepts 27B, Qwen4 and Flash-Next. Before testing Glimmer or NemoChonk add their layout and model keys and verify the rendered difference. Only propose a new selector if measured costs and acceptance show a gap after the upstream trials.
+Run B only where the projected gain exceeds control spread. Complete B A only on a signal from A B. Keep the build, power, placement, slots and cache budget fixed. Check the short block in the start log. A screen permits a comparison, never a production change by itself.
+
+For adaptive windows use the share of `draft_metrics.verify_depth_counts` below the active ceiling, excluding final partial steps. On the 27B depths 4–6 alone or 1–2 with several active sequences prove cuts. Stock may omit the counter. A fall in positions reached alone can be caused by rejection.
 
 One decision rule for every model: the number of drafts a sequence carries is what maximises accepted tokens per millisecond at the current load. Its inputs are measured at run time (step cost by row count, per-position acceptance of that sequence); no hand-picked thresholds, so prefer upstream modes that learn their costs, and where a threshold option exists (draft-min-accept) derive it from the measured costs or treat that as the enhancement to patch.
 
@@ -67,7 +71,11 @@ if all k == 0: plain step; probe a drafting step every N steps so p and T stay m
 
 ```
 screen(model, option):
-    for load in 4, 1, 8: ABBA, several seeds, predictable and miss-heavy
+    A = stock_rounds(loads=[4, 1, 8], prompts=[pattern, creative], seeds=[7, 41, 101])
+    if no projected gain above repeat spread: return keep_stock
+    B = matched_rounds(option)
+    if signal(A, B): repeat in reverse order
+    else: return keep_stock
     pass  = tok/s up beyond repeat spread at some load and down at none
     law   = greedy output equal to baseline, else sampled-law test the option documents
 ```
@@ -99,10 +107,10 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 - Block drafter: draft-min-accept and draft-short-from act. draft-depth-load is accepted but does not drive the block cut; that silent no-op should warn or be fed calibrated acceptance and row cost.
 - Serial MTP: draft-depth adaptive with draft-depth-load and the adaptive window act; draft-min-accept is ignored. draft-depth adaptive cannot combine with the adaptive window or block verification.
 - NemoChonk already ships the adaptive window.
-- Screen order: 27B adaptive window against 7/3 short block, then acceptance gating; Glimmer keep 7 at four, investigate a long block alone and short under load; Flash-Next adaptive depth with load control, then adaptive window separately; Qwen4 prove the window changes verified widths; NemoChonk establish what its window does.
+- The December screen order is superseded by the production table above.
 - Patch candidates, each needing its offline replay first: more than two block shapes chosen by measured throughput; acceptance gate boundary derived from measured cost; lookup proposals chosen before the step is issued ahead; a separate drafter placement (only if a critical-path bound shows a gain).
 
-The 25 December deferral ended on 28 December. The scripts from #3721 cover the first comparison. No live measurement is implied by the source review.
+The 25 December deferral ended on 28 December. The scripts from #3721 now include the Glimmer short block and the Flash-Next four-draft ceiling. No live measurement is implied by the source review.
 
 ## Taken over on 28 December 2026: drafting the next step during verification (GLM13)
 
@@ -123,7 +131,9 @@ The 25 December deferral ended on 28 December. The scripts from #3721 cover the 
 - 2026-12-28T05:58:32.585013+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:47.969682+00:00 (updated-by): Updated: order=9
 - 2026-12-28T12:59:09.217894+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:notes
+- 2026-12-28T13:03:15.723026+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 
 ## Reviews
 
 - RV9879
+- RV9880

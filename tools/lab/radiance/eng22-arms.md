@@ -1,8 +1,8 @@
 # ENG22 paired drafting checks
 
-Run on a single installed release with its matching heat and serving binary.
-Use a single checkout of main for CONFIGS. Without CONFIGS the script uses
-RELEASE/configs, where older releases may have fewer slots or different KV sizes.
+Use one installed release and one checkout for CONFIGS. The heat files
+come from the heat folder next to production. Without CONFIGS the script uses
+RELEASE/configs, which releases without embedded layouts lack.
 Each launch verifies sufficient slots before submitting a round. Compare expert
 placement, host pool and KV capacity between the measured plans before interpreting
 timings. Discard pairs with differing placement or budgets.
@@ -16,14 +16,14 @@ refusal and retain its session log. Never lower context or slots to make it fit.
 # Set RELEASE to the installed prefix and BC_MODEL_ROOT to the model store.
 export RELEASE BC_MODEL_ROOT
 export CONFIGS="$PWD/layouts/radiance/production"
-layout=flashnext-4gpu
-arm=mtp3
+layout=glimmer15-tp3-iq8r-bf16i8
+arm=stock
 rep=A1
-root="$BC_WORK_ROOT/eng22/$(basename "$RELEASE")/$layout/mtp3-mtp4"
+root="$BC_WORK_ROOT/eng22/$(basename "$RELEASE")/$layout/stock-short2"
 mkdir -p "$root"
 export STATE="$root/state-$arm" OUT="$root/$rep"
 # Start when GPU is free to avoid holding the build lease behind a card job.
-agent-lease acquire build --wait --ttl 30m --est 10m --purpose "ENG22 quiet $layout $arm $rep" -- \
+agent-lease acquire build --exclusive --wait --ttl 30m --est 10m --purpose "ENG22 quiet $layout $arm $rep" -- \
   agent-lease acquire gpu --wait --ttl 20m --est 10m --purpose "ENG22 $layout $arm $rep" -- \
   bash tools/lab/radiance/eng22-arm.sh "$layout" "$arm"
 ```
@@ -32,18 +32,20 @@ For a card-free preview use a fresh OUT and run
 `bash tools/lab/radiance/eng22-arm.sh "$layout" "$arm" --render-only`.
 Each comparison uses a separate directory named for the pair.
 
-| Layout | Comparisons in order (A vs B) |
-|---|---|
-| qwen27b-tp3-long-q8 | stock vs block, stock vs window, traversal vs depth |
-| qwen4-tp2-xtx-iq8r | stock vs block, stock vs window, traversal vs depth |
-| flashnext-4gpu | stock vs block, mtp3 vs mtp4, traversal vs depth, depth vs load, stock vs window |
-| flashnext-4gpu-bf16i8 | repeat Flash-Next finalists against stock on the same KV type |
+| Production layout | Stock against | Change |
+|---|---|---|
+| glimmer15-tp3-iq8r-bf16i8 | short2 | Seven drafts alone, three from two decoding sequences |
+| flashnext-4gpu | load | Ceiling four, adaptive depth with load control and traversal verification |
+| qwen27b-tp3-long-q8 | window | Adaptive window over the existing 7/3 switch |
+| qwen4-tp2-xtx-iq8r | window | Adaptive window at ceiling three |
 
-If block wins, compare block vs block-window. Compare token vs block to
-separate the verification change from enabling coupling. Compare each
-finalist directly to stock. The two MTP-only arms both disable hybrid lookup.
-All other arms retain the shipped hybrid setting. The 27B retains its switch
-from seven to three drafts at two sequences. Qwen4 stays at three.
+Start with stock. Use repeated rounds and per-position counters to estimate
+the yield lost by truncation and the step time needed to beat control spread.
+Use measured row costs as described in ENG22. The Flash-Next stock ceiling
+cannot reveal fourth-position acceptance. Use the earlier fixed-four evidence
+for that comparison. Run B only on a projected gain, then B A only on a signal.
+The Flash-Next comparison changes both depth and ceiling, so a gain cannot
+be attributed to load control alone.
 
 ## Interpret the evidence
 
@@ -60,14 +62,15 @@ the build under test. A successful launch alone proves no controller acted.
   Check the eight-session log for load decisions and the final depth shares,
   rounds/step, lawless rows and wait costs (lines 574-598). At four sessions
   the default load threshold should leave the depth rule alone.
-- Qwen4 and 27B use DFlash2. The cut at core/engine_draft.cpp:1318-1358
+- Glimmer, Qwen4 and 27B use DFlash2. The cut at core/engine_draft.cpp:1318-1358
   truncates verification after drafting. It skips readback for greedy-only
   batches and keeps full width unless lawless depth is specified. Serial load
   selection does not run here. Record confidence cuts separately from window
   counters. Without a runtime cut trace mark activation unproven.
 - Adaptive window applies to both kinds (core/sched/scheduler.cpp:490).
   Compare per-round draft_metrics.verify_depth_counts and hybrid head/lookup
-  deltas. Missing counters or only full widths give no evidence of shortening.
+  deltas. Use the share below the active ceiling outside final partial steps.
+  Stock may omit the counter. Only full widths give no evidence of shortening.
   Positions reached can fall through rejection alone.
 - Compare rounds.jsonl by clients (4 first, then 1 and 8), kind, temperature
   and seed. Report wall tokens/s, decode_ms_per_step, accepted_per_generation_step,
