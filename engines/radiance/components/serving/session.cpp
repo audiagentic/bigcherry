@@ -3323,13 +3323,13 @@ void attach_inspected_config(Options& options, const std::string& name, const fs
         throw PlanFailed("config " + name + ": no " + name + ".yaml in the config sources (--configs DIR, "
                          "BIGCHERRY_CONFIGS) and no --native-config");
     fs::path home;
-    if (const auto layered = layered_string(options, "engine", "radiance_home")) home = *layered;
+    if (const auto layered = session_string(options, "engine", "radiance_home")) home = *layered;
     if (home.empty() && !engine_binary.empty()) home = derive_build_runtime_home(self, engine_binary);
     if (home.empty() && self.parent_path().filename() == "bin" &&
         self.parent_path().parent_path().filename() == "radiance_home")
         home = self.parent_path().parent_path();
     if (home.empty())
-        throw PlanFailed("config " + name + ": the runtime home is unknown (engine.radiance_home from --set, a profile or the site file, or this build's own radiance_home)");
+        throw PlanFailed("config " + name + ": the runtime home is unknown (missing radiance_home in this build)");
     const fs::path engine = engine_binary.empty() ? home.parent_path() / "bin" / "radiance" : engine_binary;
     // The YAML's relative paths resolve under the admission's resolution root, else the model root.
     const fs::path root = resolution_root.empty() ? options.model_root : resolution_root;
@@ -3342,8 +3342,8 @@ void attach_inspected_config(Options& options, const std::string& name, const fs
                                                          name, file, home, options.sys_root, hooks,
                                                          runtime_overrides, report);
     // The runtime home is the machine's fact the inspection used: the resolver takes it as its own setting.
-    if (!layered_string(options, "engine", "radiance_home"))
-        options.sets.push_back("engine.radiance_home=" + Json(options.inspected->radiance_home.string()).dump());
+    if (!session_string(options, "engine", "radiance_home"))
+        options.decisions.emplace_back("engine.radiance_home", options.inspected->radiance_home.string());
 }
 
 NativeConfigInspection inspect_and_reconcile_native_config(
@@ -3358,26 +3358,6 @@ NativeConfigInspection inspect_and_reconcile_native_config(
 
 namespace {
 
-std::vector<std::string> resolver_args(const Options& o) {
-    std::vector<std::string> a;
-    if (o.sys_root != "/")
-        a.insert(a.end(), {"--sys-root", o.sys_root.string()});
-    if (!o.site.empty())
-        a.insert(a.end(), {"--site", o.site.string()});
-    if (!o.profile.empty())
-        a.insert(a.end(), {"--profile", o.profile.string()});
-    for (const auto& c : o.configs)
-        a.insert(a.end(), {"--configs", c.string()});
-    if (!o.model_root.empty())
-        a.insert(a.end(), {"--model-root", o.model_root.string()});
-    if (!o.run_dir.empty())
-        a.insert(a.end(), {"--run-dir", o.run_dir.string()});
-    if (!o.calibration_cache.empty())
-        a.insert(a.end(), {"--calibration", o.calibration_cache.string()});
-    for (const auto& s : o.sets)
-        a.insert(a.end(), {"--set", s});
-    return a;
-}
 
 std::string tail_text(const std::string& s, size_t n) {
     return s.size() > n ? s.substr(s.size() - n) : s;
@@ -3788,7 +3768,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
                                       const NativeConfigSnapshot* native = nullptr,
                                       bool before_rekey = false) {
     if (in.named_config.empty())
-        return std::nullopt; // preserve the existing --set/layout serve path
+        return std::nullopt;
     const Json& values = resolved.values;
     const std::string name = values.at("layout").at("name").get<std::string>();
     if (name != in.named_config)
@@ -3796,18 +3776,7 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
     StaticResolutionInputs static_inputs;
     static_inputs.effective_values = values;
     static_inputs.defaults = schema_defaults();
-    // Preserve operator CLI overrides separately from measured-derived values.
-    // RSC12's named layout selection already appears in effective_values.
-    for (const std::string& set : in.options.sets) {
-        const std::string key = set.substr(0, set.find('='));
-        // engine.radiance_home is the installed build's own path (main.cpp adds it as a --set on every start); which
-        // build runs the plan is provenance, never part of the key.
-        if (key != "layout.name" && key != "handoff.shm" && key != "engine.radiance_home")
-            static_inputs.operator_sets.push_back(set);
-    }
-    // What was measured is reused by the next start of this config from any run directory, whichever build
-    // runs it: the key names the inputs that decide the plan, never the engine, helper or bc-serve build. The
-    // store sits in the work root (--work-root, passed explicitly: no environment is read here); without one
+    // The store sits in the work root (--work-root, passed explicitly: no environment is read here); without one
     // nothing is stored and every start measures.
     const std::string model_path = values.at("engine").at("model").get<std::string>();
     static_inputs.model_digest = before_rekey ? stat_model_identity_before_rekey(model_path) : container_identity(model_path);
@@ -3840,8 +3809,6 @@ std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeCo
     };
     for (size_t i = 0; i < in.options.configs.size(); ++i)
         file("config/" + std::to_string(i), in.options.configs[i]);
-    file("site", in.options.site);
-    file("profile", in.options.profile);
     file("calibration_cache", in.options.calibration_cache);
     file("calibration_records", in.calibration_records_file);
     if (native)   // the authored bytes: any edit re-seals the stored measurement (replay would run the old ones)
@@ -4106,8 +4073,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 if (ranked.empty()) {
                     std::cerr << "bc-serve: learned placement: nothing learned for this model yet; placing by " << heat << '\n';
                 } else {
-                    in.options.sets.push_back("handoff.heat=" + Json(ranked.string()).dump());
-                    in.options.sets.push_back("handoff.heat_form=\"hot-first\"");
+                    in.options.decisions.emplace_back("handoff.heat", ranked.string());
+                    in.options.decisions.emplace_back("handoff.heat_form", "hot-first");
                     native_resolved = resolve(in.options, facts, &settings);
                     std::cerr << "bc-serve: learned placement: placing by " << ranked.string() << '\n';
                 }
@@ -4240,7 +4207,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         // these ranks, or there is nothing to carry and this start measures.
         try {
             if (carried->host_pool_mib != initial_pool)
-                round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(carried->host_pool_mib));
+                round_options.decisions.emplace_back("memory.host_pool_mib", carried->host_pool_mib);
             const Resolved carried_resolved = resolve(round_options, detect(round_options.sys_root), &settings);
             check_plan_for_configuration(carried_resolved.values,
                                          decode_engine_plan(carried->plan_json, "carried plan"));
@@ -4264,7 +4231,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         }
     }
     // memory.host_kv_mib = auto sized the tier to nothing: every later round of this start measures without one.
-    std::vector<std::string> kv_off_sets;
+    decltype(in.options.decisions) kv_off_sets;
     // Power is admitted once per start, whatever happens to a carried plan.
     bool power_asked = false, power_admitted = false;
     // RUM36 slice 2: the first measure of a fresh start is the ordinary one (no experts reserved on the engine ranks). When
@@ -4293,12 +4260,12 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     // RSC51: a fresh start may begin with the pool the last measurement of this config needed. `predicted` stays set
     // while the pool being measured is that prediction.
     bool prediction_asked = bool(carried), predicted = false;
-    // Every restart goes through this; the configured pool adds no --set.
+    // Every restart goes through this; a configured pool needs no retry decision.
     const auto restart_with_pool = [&](int64_t pool) {
-        round_options.sets = in.options.sets;
-        round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
+        round_options.decisions = in.options.decisions;
+        round_options.decisions.insert(round_options.decisions.end(), kv_off_sets.begin(), kv_off_sets.end());
         if (pool != initial_pool)
-            round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
+            round_options.decisions.emplace_back("memory.host_pool_mib", pool);
         measuring_pool = pool;
         measured_pools = {pool};
         host_pool_limit_mib.reset();
@@ -4343,11 +4310,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         draft_request.expected_plan_key = plan_key(frozen_key);
         draft_request.manifest_name = draft.filename().string();
         if (!handoff.empty()) {
-            draft_request.options.sets.insert(draft_request.options.sets.end(), {"handoff.shm=" + handoff});
+            draft_request.options.decisions.emplace_back("handoff.shm", handoff);
             const auto requested_histogram = round_values.at("handoff").value("histogram", std::string{});
             if (!requested_histogram.empty() && requested_histogram != "off") {
                 const fs::path histogram = fs::absolute(run_dir) / ("histogram-measuring-" + attempt_id);
-                draft_request.options.sets.push_back("handoff.histogram=" + Json(histogram.string()).dump());
+                draft_request.options.decisions.emplace_back("handoff.histogram", histogram.string());
             }
         }
         NativeWriterOutcome drafted;
@@ -4408,7 +4375,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 if (pool && *pool > 0 && *pool != initial_pool) {
                     try {
                         Options trial = round_options;
-                        trial.sets.push_back("memory.host_pool_mib=" + std::to_string(*pool));
+                        trial.decisions.emplace_back("memory.host_pool_mib", *pool);
                         NativeEngineSettings unused = settings;
                         (void)resolve(trial, round_facts, &unused);
                         resolves = true;
@@ -4606,7 +4573,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         final_request.allow_pool_retry = round < kMaxHostPoolChanges;
         final_request.ordinary_host_pool = ordinary_pool;
         final_request.options = round_options;
-        if (!handoff.empty()) final_request.options.sets.push_back("handoff.shm=" + handoff);
+        if (!handoff.empty()) final_request.options.decisions.emplace_back("handoff.shm", handoff);
         final_request.unmeasured = false;
         final_request.engine_resident_units = engine_units;
         final_request.engine_binary = absolute_engine;
@@ -4644,9 +4611,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             if (!kv_off_sets.empty())
                 throw PlanFailed("native v3 host KV tier did not stay off");
             require_retired_transport();
-            kv_off_sets = {"memory.host_kv_mib=0"};
+            kv_off_sets = {{"memory.host_kv_mib", 0}};
             carried.reset();  // a carried plan reserved the tier's staging
-            round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
+            round_options.decisions.insert(round_options.decisions.end(), kv_off_sets.begin(), kv_off_sets.end());
             --round;  // not a host-pool change
             continue;
         }
@@ -4662,9 +4629,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             if (round == kMaxHostPoolChanges || !measured_pools.insert(pool).second)
                 throw PlanFailed("native v3 host pool did not converge (last " + std::to_string(pool) + " MiB)");
             require_retired_transport();
-            round_options.sets = in.options.sets;
-            round_options.sets.insert(round_options.sets.end(), kv_off_sets.begin(), kv_off_sets.end());
-            round_options.sets.push_back("memory.host_pool_mib=" + std::to_string(pool));
+            round_options.decisions = in.options.decisions;
+            round_options.decisions.insert(round_options.decisions.end(), kv_off_sets.begin(), kv_off_sets.end());
+            round_options.decisions.emplace_back("memory.host_pool_mib", pool);
             measuring_pool = pool;
             predicted = false;
             std::cerr << "plan: native v3 measured inputs need a " << pool
@@ -5010,12 +4977,8 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     if (!in.options.inspected)
         throw PlanFailed("replay: the admitted YAML was not read");
     in.options.configs.clear();   // the admitted YAML bytes are the one source
-    const auto has_set = [&](const std::string& key) {
-        return std::any_of(in.options.sets.begin(), in.options.sets.end(),
-                           [&](const std::string& setting) { return setting.starts_with(key + "="); });
-    };
-    if (!has_set("layout.name"))
-        in.options.sets.push_back("layout.name=" + Json(name).dump());
+    if (!session_string(in.options, "layout", "name"))
+        in.options.decisions.emplace_back("layout.name", name);
     if (m.spec.handoff) {
         const std::string shm = m.spec.handoff->transport.shm;
         if (shm.rfind("/r3-serve-", 0) != 0 || shm.size() > 220U)
@@ -5023,7 +4986,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     }
     // The original operator/config/variant inputs must be reconstructed
     // identically on first write and replay. A prior run's transport and
-    // S8 allocations are authenticated artifacts, never operator --sets.
+    // S8 allocations are authenticated artifacts, never operator inputs.
     const Json fresh = detect(in.options.sys_root);
     Resolved resolved = resolve(in.options, fresh);
     // What is on disk now; compared again before the children start.

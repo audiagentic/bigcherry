@@ -150,8 +150,6 @@ def resolve(
     *,
     binary: Path | None = None,
     sys_root: Path | None = None,
-    site: Path | None = None,
-    profile: Path | None = None,
     host: environment.Host | None = None,
 ) -> Layout:
     """Use bc-serve's actual role selection, not a Python copy of its selector."""
@@ -159,25 +157,16 @@ def resolve(
     if name not in recipes:
         raise InventoryError(f"unknown layout {name!r}; known: {sorted(recipes)}")
     recipe = recipes[name]
-    args = ["--explain", "--json", "--set", f"layout.name={name}"]
+    directory = next(path.parent for path in radiance_layout.layout_sources() if path.stem == name)
+    args = ["explain", name, "--json", "--configs", str(directory)]
     if sys_root is not None:
         args += ["--sys-root", str(sys_root)]
-    if site is not None:
-        args += ["--site", str(site)]
-    if profile is not None:
-        args += ["--profile", str(profile)]
-    # The explanatory resolver expects a complete plan. These non-device
-    # settings are sourced from the named recipe and host's scalar roots.
-    if site is None:
-        root = os.environ.get("BC_MODEL_ROOT") or (host.model_root if host else "")
-        if root:
-            args += ["--set", f"engine.model={Path(root) / recipe['model']}"]
-        home = os.environ.get("RADIANCE_HOME", "")
-        if home:
-            args += ["--set", f"engine.radiance_home={home}"]
-        args += ["--set", "handoff.heat=off", "--set", "handoff.histogram=off"]
-    doc = _run(binary, args)
+    root = os.environ.get("BC_MODEL_ROOT") or (host.model_root if host else "")
+    if root:
+        args += ["--model-root", str(root)]
+    reply = _run(binary, args)
     try:
+        doc = reply["manifest"]
         values = doc["values"]
         facts = doc["facts"]
         layout = values["layout"]
@@ -231,7 +220,7 @@ def resolve(
                 common["R3_MOE_WORKER_SHARES"] = ",".join(str(h.share if h.placement == "head" else 0) for h in helpers)
             if any(h.placement == "tail" for h in helpers):
                 common["R3_MOE_WORKER_PLACEMENT"] = "tail"
-            # the helper-row combine as bc-serve resolved it (a layout's settings, a profile or --set)
+            # the helper-row combine as bc-serve resolved it (the layout's settings)
             if values.get("helper", {}).get("combine"):
                 common["R3_MOE_WORKER_COMBINE"] = "1"
         # rank order; a mixed world (several engine groups) names each architecture and plugin once
@@ -244,4 +233,4 @@ def resolve(
         )
         return Layout(selected, inventory, engine_bdfs, helper_bdfs)
     except (KeyError, TypeError, IndexError) as exc:
-        raise InventoryError(f"bc-serve --explain --json lacks required structured serving field: {exc}") from exc
+        raise InventoryError(f"bc-serve explain CONFIG --json lacks required structured serving field: {exc}") from exc

@@ -26,14 +26,14 @@ catalogue of layouts and no `--set` on a managed start.
 The owner makes it; an operator does not write one by hand.
 
 ```bash
-bc-serve start CONFIG --model-root DIR --run-dir DIR [--configs DIR] [--site SITE.toml] [--engine-binary PATH]
-bc-serve start CONFIG --native-config NAME.yaml --model-root DIR --run-dir DIR     # a YAML file other than the bundled one
+bc-serve start CONFIG --model-root DIR --run-dir DIR [--configs DIR] [--engine-binary PATH]
+bc-serve start CONFIG --native-config NAME.yaml --model-root DIR --run-dir DIR     # select a private layout file
 bc-serve explain CONFIG --native-config NAME.yaml --model-root DIR                 # the same admission, offline: inspect without starting a server
 ```
 
-- `CONFIG` is the file name without `.yaml`: of `--configs DIR` (else `BIGCHERRY_CONFIGS`) when that source holds it,
-  else of the verified bundle; `--native-config` names another file,
-  which is sealed like any config. The site file keeps machine facts, power and calibration; it carries no engine options.
+- `CONFIG` selects `CONFIG.yaml` under `--configs DIR` or `BIGCHERRY_CONFIGS`. A release carries no layouts.
+  `--native-config` selects a single private file instead. Edit the YAML to change serving settings.
+  The owner detects machine facts and reads power policy and calibration separately.
 - The owner seals the YAML, asks the matched engine to inspect it (`radiance --bc-inspect-native-config`), reconciles the result with the
   `x-bigcherry` section and writes the manifest. The manifest is written in-process by the owner (there is no `--write-manifest` command). A manifest is immutable: an existing file is refused, and the result is read
   back through the owner's strict reader.
@@ -79,8 +79,8 @@ Every target, including a fixed amount, is capped by host room after other consu
 checkpoint storage, while leaving a system reserve free. `memory.host_system_reserve`
 (YAML `host-system-reserve`) accepts integer MiB or a fraction of MemTotal strictly between
 zero and one. Its proposed contract default is **0.2 (20%)**, pending owner confirmation:
-about 38 GiB on a 188 GiB system. The effective reserve is the maximum of this request,
-the calibrated reserve and the site's hard floor. Effective room uses MemAvailable
+about 38 GiB on a 188 GiB system. The effective reserve is the larger of this request and
+the calibrated reserve. Effective room uses MemAvailable
 and respects effective memory cgroups and live driver pin headroom.
 This is not a measured pin-registration capacity guarantee.
 

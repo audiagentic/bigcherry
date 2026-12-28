@@ -253,17 +253,12 @@ synthetic KFD/PCI/proc/sysfs tree. The resolver tests are engine-free: they sele
 config through a C++ preset (`test_config_fixture.h`), read at run time from the layout of that name under
 `layouts/radiance`; no layout value is copied into this folder.
 
-Commands: `--detect [--json]`, `--schema`, `--validate <site> [profile]`, `--explain [--json]` (read-only). The manifest is written
-by the session owner in-process (there is no `--write-manifest` command); the engine admits the plan its own start was given.
-Use `--site FILE`, `--profile FILE`, and repeated
-`--set section.key=value` with the latter three.
-`--sys-root DIR` overrides the filesystem root for fake-tree tests.
-Site-only `[hard_caps.memory]` defines maximum MiB; caps may only
-tighten the discovered/default baseline. Neither profiles nor CLI may
-modify hard caps. Unknown keys fail closed with their dotted path,
-source file and closest valid key.
+Use `--detect [--json]` for machine facts, `--schema` for the resolver fields and `explain NAME --json`
+for a layout. `--sys-root DIR` selects a synthetic filesystem in tests. One native YAML file supplies the
+serving settings. To try different settings, copy the layout into a private directory, edit that YAML and
+point `--configs` at the directory. The session owner supplies measured budgets and runtime paths separately.
 
-Schema:
+Resolved fields
 - `service`: objective, max_sessions, max_context, retention, quality
 - `layout`: name, engine_card (PCI BDF), helper_cards (PCI BDFs)
 - `memory`: host_pool_mib, host_kv_mib,
@@ -282,21 +277,10 @@ Schema:
   num_speculative_tokens, max_model_len, rope_scaling, prefix_resume
 
 WorkerConfig's index is expanded per helper in `process_helpers`.
-The `engine.model`, `engine.radiance_home`, `handoff.heat`, `handoff.heat_form` and
-`handoff.histogram` fields have no portable defaults and are required.
-`handoff.heat_form` declares how the heat file ranks experts: `hot-first` (max minus the route count; the shipped seeds)
-or `counts` (raw route counts, as a profiling run writes them). A file is never read in a form it did not declare.
-Use `handoff.histogram = "off"` to disable recording. Values for heat
-and histogram should be supplied as paths from the site/profile.
-For example, for a read-only explanation:
-
-```
-bc-serve --explain --set engine.model=/models/model.rad \
-  --set engine.radiance_home=/runtime \
-  --set handoff.heat=/data/heat.hot-first \
-  --set handoff.heat_form=hot-first \
-  --set handoff.histogram=/data/heat.live
-```
+The layout names the model. The verified installation or matching build supplies the runtime home.
+For helpers, set `heat` and `heat-form` under `x-bigcherry.handoff`. A `hot-first` file holds the maximum
+minus each route count. A `counts` file holds the raw counts. The histogram defaults to `heat.live`
+in the run directory. Set `histogram: "off"` in that same mapping to disable recording.
 
 The JSON Schema `x-origin` annotations document every default source.
 Interim memory baselines and named layout GPU budget baselines come from
@@ -317,22 +301,13 @@ reuse radiance's existing nlohmann/json v3.12.0.
 
 ## RSC02 step 6: native named-config inspection (RSC12)
 
-`bc-serve explain CONFIG --configs layouts/radiance/production --site SITE --model-root ROOT [--set key=value] [--json]`
+`bc-serve explain CONFIG --configs layouts/radiance/production --model-root ROOT [--json]`
 inspects the effective RSC12 named configuration using the **same native
-detector, config loader and resolver** as `serve/start CONFIG`. It starts no
-children and does not measure a plan. In text mode it
+detector, config loader and resolver** as `serve/start CONFIG`. It starts the device-free inspector only. In text mode it
 prints engine/helper counts and each provenance record; JSON includes
 `config`, `values`, `provenance`, `hash` and the resolved template
-`manifest`. An unknown config, unknown option, extra positional argument or
-`--set layout.name=...` override is refused rather than silently selecting
-another layout.
-
-**Design source:** RSC12's one named configuration plus provenance and RSC02's
-single native resolver. **Difference from the retired interfaces:** this is
-not a Python `bigcherry serve explain` wrapper and does not derive defaults
-from a shell option parser. The existing `bc-serve --explain`
-remains a lower-level, site/profile-oriented resolver inspection; no
-compatibility flags are introduced. `bc_serving_test` execs the
+`manifest`. An unknown config, unknown option or extra positional argument fails.
+The resolver reads the named YAML through the engine inspector. `bc_serving_test` execs the
 actual `bc-serve` binary with a synthetic KFD/PCI/proc filesystem and a real
 config file, checks base/variant provenance, JSON/text behaviour and refusal
 cases without requiring any GPU, permission failure or fake planner.
@@ -363,7 +338,7 @@ on the measurement has **not** been measured one by one. **Known limit:** a
 carried measurement keeps the helper resident memory measured with the helper
 build of the time; the plan check does not compare it, so only the live room
 check covers a helper build that needs more. Not in the key: engine,
-helper and bc-serve builds, the config's name and YAML bytes, site, profile,
+helper and bc-serve builds, the config's name and YAML bytes,
 calibration and heat files, the power profile, card bus addresses, ports and
 paths, derived host budgets, the prefill governor and every other setting.
 
@@ -393,8 +368,7 @@ engine's own exit) keeps the entry, and a crash or any other failure drops it;
 neither is retried. Storing a measurement never fails a start: if it cannot be
 published, the start warns and goes on, and the store is unchanged. Without
 `--work-root` every start
-measures. The old `--set layout.name=...` serving path remains on its original
-planner.
+measures.
 
 **Free memory that shrank while starting** is handled the same way. If the
 owner's own host-memory check before the launch refuses the plan, or the serving
@@ -447,8 +421,7 @@ The RSC12 native registry already owns the launcher-mode values:
 `engine.ngram_placement`, `engine.num_speculative_tokens`,
 `service.max_context`, and `memory.host_pool_mib`/`host_kv_mib`/
 `helper_budgets_mib`. Explicit helper budgets belong in
-`[[config.NAME.helpers]] budget_mib`. Named variants, site files, and
-recorded `--set key=value` values are resolved with source provenance;
+`x-bigcherry.helpers[].budget-mib`. The resolver records where each setting came from.
 `--ngram-device` has no typed contract field and remains refused.
 
 **Design source:** RSC04's mode table, RSC12 named-config precedence,
@@ -465,7 +438,7 @@ unmeasured manifest is not serving authorization. GPU parity remains S15.
 
 Stored plans written before the key took the model's container identity are keyed by its canonical path, size and mtime.
 Convert each config once, while its model is still where it was measured:
-`bc-serve records-rekey [--dry-run] CONFIG --work-root DIR --model-root DIR` (plus whatever `--set`, `--configs` or
+`bc-serve records-rekey [--dry-run] CONFIG --work-root DIR --model-root DIR` (plus whatever `--configs` or
 `--native-config` its start passes). It reads the config as `explain` does (no card is used) and prints `re-keyed`
 (`would re-key` under `--dry-run`), `already new` or `no stored plan`. The old entry is removed only after the new one is
 written; running it again changes nothing. Serving never computes the old key.

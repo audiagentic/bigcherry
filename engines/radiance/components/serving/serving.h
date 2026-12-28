@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 #include <nlohmann/json.hpp>
 
@@ -104,7 +105,6 @@ struct InspectedConfig {
 };
 struct Options {
     std::filesystem::path sys_root = "/";
-    std::filesystem::path site, profile;
     // Directories holding NAME.yaml configs (--configs); empty: BIGCHERRY_CONFIGS. A release carries none (RSC52).
     std::vector<std::filesystem::path> configs;
     // The root a config's relative model path is under (--model-root); bc-serve reads no environment for it.
@@ -118,17 +118,17 @@ struct Options {
     std::filesystem::path calibration_cache;
     // Why the work root's default store is not used ("" = no reason to give); calibration_cache is empty then.
     std::string calibration_refusal;
-    std::vector<std::string> sets;
+    // Typed decisions made by the session owner (selection, measured budgets, runtime paths).
+    // Later decisions supersede earlier ones during measuring retries.
+    std::vector<std::pair<std::string, Json>> decisions;
     // The config named by layout.name, read from its YAML: when set, it is the one config the resolver knows (the
     // catalogue readers are gone); the caller runs the inspector first. Empty only for tests of layout files.
     std::optional<InspectedConfig> inspected;
 };
-// The string a layered setting `section.key` takes before any config is resolved: the last --set, else the profile, else the
-// site file (the resolver's own precedence among them); nothing when none sets it. A --set value is JSON or bare text.
-std::optional<std::string> layered_string(const Options& options, const std::string& section, const std::string& key);
+std::optional<std::string> session_string(const Options& options, const std::string& section, const std::string& key);
 struct Resolved {
     Json host_kv_request; // validated authored fixed/auto/expression intent; values carry the numeric engine projection
-    // Nothing stated memory.host_kv_mib and no site cap bounds it: the writer then takes the larger of the default and
+    // Nothing stated memory.host_kv_mib: the writer then takes the larger of the default and
     // auto (ledger.h, unstated_host_kv). Not written to the manifest.
     bool host_kv_unstated = false;
     Config typed;

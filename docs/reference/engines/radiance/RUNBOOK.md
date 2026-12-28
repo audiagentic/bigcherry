@@ -74,17 +74,17 @@ A helper's time is its whole expert load and helpers load at once. A stage the s
 that was reused shows only its time (`table reused (0.5 s)`), since it is probed, not copied. A low rate
 points at the drive (cold page cache) or the card's link; `rest` is planning, measuring and engine set-up.
 
-Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `bin/radiance` and runtime home unless overridden; a release carries no layout, so set `BIGCHERRY_CONFIGS` to the layouts folders (or pass `--configs`); it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed site/model settings):
+Use `bc-serve` **from the current verified installation prefix**. The binary automatically chooses that prefix's `bin/radiance` and runtime home unless overridden; a release carries no layout, so set `BIGCHERRY_CONFIGS` to the layouts folders (or pass `--configs`); it refuses a mismatch or unverified/non-current prefix before spawning. Examples (replace inputs with actual installed paths and reviewed layout/model settings):
 
 ```sh
 /path/to/install-root/releases/bc-radiance-X.Y.Z/radiance_home/bin/bc-serve explain flashnext-r9700 --model-root /path/to/models
 /path/to/install-root/releases/bc-radiance-X.Y.Z/radiance_home/bin/bc-serve start flashnext-r9700 \
-  --site /path/to/site.toml --model-root /path/to/models --work-root /path/to/work-root --run-dir /path/to/run
+  --model-root /path/to/models --work-root /path/to/work-root --run-dir /path/to/run
 /path/to/install-root/releases/bc-radiance-X.Y.Z/radiance_home/bin/bc-serve status --run-dir /path/to/run --json
 /path/to/install-root/releases/bc-radiance-X.Y.Z/radiance_home/bin/bc-serve stop --run-dir /path/to/run
 ```
 
-For a foreground process supervised by the caller, use `bc-serve serve CONFIG` with the same config/site/model/run-dir arguments. For a developer build outside an installed release, pass explicit `--configs`, `--engine-binary`, site, model root and run directory; that is not equivalent to a tagged release.
+For a foreground process supervised by the caller, use `bc-serve serve CONFIG` with the same config/model/run-dir arguments. For a developer build outside an installed release, pass explicit `--configs`, `--engine-binary`, model root and run directory; that is not equivalent to a tagged release.
 
 Obtain the exclusive `gpu` lease **before** a hardware start, measure, calibration, or benchmarking operation, and keep it through verified child exit and power restoration. Native start performs helper ordering, measured-plan admission, SDK checks, health/canary, power ownership and stop. Failure is a typed refusal, never a fallback to an old launcher.
 

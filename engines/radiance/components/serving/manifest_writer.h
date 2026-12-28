@@ -108,7 +108,7 @@ bool drop_unconsumed_histogram(nlohmann::json& spec, nlohmann::json& derived_pro
 
 /* One manifest-writing step of a native start, as the owner runs it in-process. */
 struct NativeWriterRequest {
-    Options options;                      // the resolver options (site, profile, --set list, calibration cache, run dir, ...)
+    Options options;                      // the resolver options (layout, calibration cache, run dir, ...)
     InspectedConfig inspected;            // the config as the inspector parsed it from the same sealed YAML bytes
     std::optional<NativeConfigSnapshot> snapshot;   // required
     NativeEngineSettings settings{};        // the matched parser's engine settings

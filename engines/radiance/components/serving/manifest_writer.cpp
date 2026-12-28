@@ -16,7 +16,6 @@
 #include "rank_demand.h"
 #include "serving_codec.h"
 #include "sha256.h"
-#include "third_party/toml.hpp"
 #include "v2/manifest.h"
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
@@ -87,7 +86,7 @@ Json helper_common(const Json& values) {
         if (value.is_boolean() || value.is_number_integer() || value.is_string()) v = value;
         else if (value.is_array() && (value.empty() || leaf == "lanes/small_lanes")) v = value;
         else fail("helper_profile.yaml: leaf " + leaf + " has a value of no supported kind");
-        // A row naming a resolver key takes the resolved value (layout, site file or --set), not the table's default.
+        // A row naming a resolver key takes the resolved value (layout or session owner), not the table's default.
         if (row.contains("from")) {
             if (!row.at("from").is_string()) fail("helper_profile.yaml: leaf " + leaf + ": from must be a string");
             const std::string from = row.at("from").get<std::string>();
@@ -310,7 +309,7 @@ HostKvSize measured_host_kv(const Resolved& r, const CachedPlan& measured, const
                                    std::string(v2::kOwnerDefault_host_kv_auto));
     // The limiting term, by name: it goes to the start-up line and the manifest's provenance.
     size.why += "; host room: " + ledger.explain.at("host_kv_why").get<std::string>() +
-                "; system reserve " + std::to_string(li.reserve_mib) + " MiB (memory.host_system_reserve and calibrated/site floors)";
+                "; system reserve " + std::to_string(li.reserve_mib) + " MiB (memory.host_system_reserve and calibration)";
     if (size.mib) {
         // As S8 will derive it from the retention target, so the manifest carries this very number.
         const int64_t context = r.values.at("service").at("max_context");
@@ -405,10 +404,10 @@ Json helpers_of(const Resolved& r) {
 Json static_provenance(bool measured, bool engine_only) {
     Json p = Json::object();
     p[""] = record("schema_default", "serving contract v1", "policy", "exact");
-    p["/spec/intent/model"] = record("site", "site.toml:engine.model", "policy", "exact");
+    p["/spec/intent/model"] = record("detected", "native layout:engine.model", "policy", "exact");
     p["/spec/intent/layout"] = record("profile", "layout selection (layout definitions)", "policy", "exact");
-    p["/spec/intent/service"] = record("profile", "serving profile (bc-serve --profile)", "policy", "exact");
-    p["/spec/intent/power"] = record("cli", "bc-serve --power-profile", "policy", "exact");
+    p["/spec/intent/service"] = record("profile", "session mode", "policy", "exact");
+    p["/spec/intent/power"] = record("profile", "x-bigcherry.power.profile", "policy", "exact");
     p["/spec/facts"] = record("detected", "bc-serve detect: kfd+sysfs+proc+statvfs+cgroup", "fact", "exact");
     p["/spec/calibration"] = record("calibrated", "calibration seeds and cache selected by layout and objective", "tuned", "measured",
                                     Json::array({"/spec/intent/layout", "/spec/intent/service/objective"}));
@@ -420,12 +419,12 @@ Json static_provenance(bool measured, bool engine_only) {
     p["/spec/handoff/transport/shm"] = record("derived", "launcher shared-memory name", "derived", "exact");
     p["/spec/handoff/transport"] = record("profile", "flashnext launcher transport literals (interim hand-picked tunables; RSC08: derive or calibrate)", "derived", "estimate");
     p["/spec/handoff/placement"] = record("derived", "layout and heat policy", "derived", "exact", Json::array({"/spec/intent/layout"}));
-    p["/spec/handoff/telemetry"] = record("site", "site.toml:handoff", "policy", "exact");
+    p["/spec/handoff/telemetry"] = record("detected", "native layout:handoff", "policy", "exact");
     p["/spec/handoff/kernels"] = record("profile", "flashnext launcher kernel literals (interim hand-picked tunables; RSC08: derive or calibrate)", "derived", "estimate");
     }
     p["/spec/processes/engine/device"] = record("derived", "layout engine card", "derived", "exact", Json::array({"/spec/facts/gpus", "/spec/intent/layout"}));
-    p["/spec/processes/engine/runtime"] = record("site", "site.toml:engine runtime; architecture catalogue", "policy", "exact");
-    p["/spec/processes/engine/server"] = record("site", "site.toml:engine port", "policy", "exact");
+    p["/spec/processes/engine/runtime"] = record("detected", "native layout:engine runtime; architecture catalogue", "policy", "exact");
+    p["/spec/processes/engine/server"] = record("detected", "native layout:engine port", "policy", "exact");
     p["/spec/processes/engine/scheduler"] = record("profile", "bc-serve resolver defaults and serving intent (interim)", "derived", "estimate", Json::array({"/spec/intent/service"}));
     p["/spec/processes/engine/execution"] = record("profile", "serving profile", "policy", "exact");
     if (!engine_only)
@@ -486,8 +485,7 @@ const Json* covering(const Json& p, std::string pointer) {
     }
 }
 
-/* Records for the manifest: the static records say how each section is produced; a leaf the operator set (--set, the site
- * file, the serving profile) gets its own record from Resolved::provenance, so an override is never filed under the
+/* Records for the manifest: the static records say how each section is produced; a leaf with an explicit layout or session value gets its own record from Resolved::provenance, so an override is never filed under the
  * section's default origin. Class stays the class the leaf has at its position (the covering record's). */
 Json provenance_of(const ManifestInputs& in, const Json& derived_policy_provenance, bool engine_only) {
     const Resolved& r = in.resolved;
@@ -505,7 +503,7 @@ Json provenance_of(const ManifestInputs& in, const Json& derived_policy_provenan
         if (engine_only && (pointer.rfind("/spec/handoff", 0) == 0 || pointer.rfind("/spec/processes/helper_common", 0) == 0)) continue;
         const Json& rp = r.provenance.at(key);
         const std::string origin = rp.at("origin").get<std::string>();
-        if (origin != "cli" && origin != "site" && origin != "profile" && origin != "native") continue;
+        if (origin != "cli" && origin != "profile" && origin != "native") continue;
         const Json* base = covering(p, pointer);
         if (!base) continue;
         p[pointer] = record(origin == "native" ? "detected" : origin.c_str(),
@@ -871,7 +869,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
         // only needs tier staging enabled, regardless of the eventual requested amount.
         if (v.at("memory").at("host_kv_mib").get<uint64_t>() > 0) {
             Options probe = opts;
-            probe.sets.push_back("memory.host_kv_mib=" + std::to_string(kHostKvProbeMib));
+            probe.decisions.emplace_back("memory.host_kv_mib", kHostKvProbeMib);
             in.resolved = resolve(probe, facts, &settings);
             in.resolved.provenance["memory.host_kv_mib"]["source"] =
                 "measuring-start staging probe; final fixed/expression target is capped after measurement";
@@ -993,7 +991,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             outcome.notes = host_kv_choice + "bc-serve: " + line + "; measuring without a host tier\n";
             return outcome;
         }
-        opts.sets.push_back("memory.host_kv_mib=" + std::to_string(size.mib));
+        opts.decisions.emplace_back("memory.host_kv_mib", size.mib);
         r = resolve(opts, facts, &settings);
         r.provenance["memory.host_kv_mib"] =
             Json{{"origin", "derived"}, {"source", line}, {"lifecycle", "startup-only"}};

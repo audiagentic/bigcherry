@@ -2147,7 +2147,7 @@ void limited_pool_is_fixed_across_measurements() {
     for (int drift : {0, 1, 2}) {
         const fs::path dir = g_root / ("pool-limit-" + std::to_string(drift));
         auto native = bc::test::native_session_inputs(g_host, dir / "native", bc::test::free_port());
-        native.inputs.options.sets.back() = "memory.host_pool_mib=128";
+        native.inputs.options.decisions.back() = {"memory.host_pool_mib", 128};
         auto& env = native.inputs.native_admission->runtime_overrides;
         env["TEST_FAKE_CARD_BYTES"] = "1073741824";
         env["TEST_FAKE_EXPERT_BYTES"] = "33554432";
@@ -2286,7 +2286,7 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
         const auto dir = scratch / ("short-" + std::to_string(rounds));
         auto trial = bc::test::native_session_inputs(g_host, dir / "native", port);
         auto& env = trial.inputs.native_admission->runtime_overrides;
-        trial.inputs.options.sets.back() = "memory.host_pool_mib=128";
+        trial.inputs.options.decisions.back() = {"memory.host_pool_mib", 128};
         env["TEST_FAKE_MEASURE_LOG"] = (dir / "rounds").string();
         env["TEST_FAKE_SHORT_ROUNDS"] = std::to_string(rounds);
         const auto result = plan_refusal_after_measure(trial, dir / "run");
@@ -2421,25 +2421,24 @@ void native_profile_ops_reaches_the_start() {
 void host_kv_auto_sizes_the_admitted_tier() {
     struct Arm {
         const char* name;
-        std::vector<std::string> sets;
+        std::vector<std::pair<std::string, Json>> decisions;
         const char* pool_tokens;
         const char* want_slots = nullptr;   // 1 MiB each: the checkpoint store is reserved before the tier
         uint64_t gtt_used_mib = 0;          // on one card, of the driver's pin cap (the fake host: 127488 MiB)
     };
     for (const Arm& arm : {Arm{"sized", {}, nullptr},
-                           Arm{"fixed", {"memory.host_kv_mib=64"}, nullptr},
-                           Arm{"site-cap", {}, nullptr},
-                           Arm{"session-expression", {"memory.host_kv_mib=2x session"}, nullptr},
-                           Arm{"kv-expression", {"memory.host_kv_mib=2x kv"}, nullptr},
-                           Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
+                           Arm{"fixed", {{"memory.host_kv_mib", 64}}, nullptr},
+                           Arm{"session-expression", {{"memory.host_kv_mib", "2x session"}}, nullptr},
+                           Arm{"kv-expression", {{"memory.host_kv_mib", "2x kv"}}, nullptr},
+                           Arm{"fixed-capped", {{"memory.host_kv_mib", 200000}}, nullptr},
                            // NCK27: the final split's cache tokens size the tier when the receipt states them, also
                            // when they are fewer than the plan's common split
-                           Arm{"final-split", {"memory.host_kv_mib=2x kv"}, nullptr},
-                           Arm{"final-split-smaller", {"memory.host_kv_mib=2x kv"}, nullptr},
+                           Arm{"final-split", {{"memory.host_kv_mib", "2x kv"}}, nullptr},
+                           Arm{"final-split-smaller", {{"memory.host_kv_mib", "2x kv"}}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "27799"},
                            Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200},
-                           Arm{"fixed-pin-capped", {"memory.host_kv_mib=4096"}, nullptr, nullptr, 127488 - 3200}}) {
+                           Arm{"fixed-pin-capped", {{"memory.host_kv_mib", 4096}}, nullptr, nullptr, 127488 - 3200}}) {
         auto native = bc::test::native_session_inputs(g_host, g_root / (std::string("host-kv-") + arm.name),
                                                       bc::test::free_port());
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -2447,10 +2446,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         described["memory"]["host-kv-mib"] = "auto";   // as a config states it (xbigcherry.memory)
         env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         auto& options = native.inputs.options;
-        if (arm.gtt_used_mib) options.sets.back() = "memory.host_pool_mib=128";
-        options.sets.insert(options.sets.end(), arm.sets.begin(), arm.sets.end());
-        if (std::string(arm.name) == "site-cap")
-            std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
+        if (arm.gtt_used_mib) options.decisions.back() = {"memory.host_pool_mib", 128};
+        options.decisions.insert(options.decisions.end(), arm.decisions.begin(), arm.decisions.end());
         if (arm.pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = arm.pool_tokens;
         if (std::string(arm.name) == "final-split") env["TEST_FAKE_CACHE_TOKENS"] = "8192";
         if (std::string(arm.name) == "final-split-smaller") env["TEST_FAKE_CACHE_TOKENS"] = "2048";
@@ -2481,7 +2478,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
         const int64_t working_set_mib = (sessions * ((context + 15) / 16) * 262144 + 1048575) / 1048576;
         std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
         assert(host.kv_tier_verify);
-        if (std::string(arm.name) == "sized" || std::string(arm.name) == "site-cap") assert(host.kv_mib == 96);
+        if (std::string(arm.name) == "sized") assert(host.kv_mib == 96);
         else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
@@ -2509,13 +2506,12 @@ void unstated_host_kv_takes_the_larger_of_the_default_and_auto() {
             const std::string name = "unstated-" + stated + (pool_tokens ? "-large" : "-small");
             auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port());
             auto& env = native.inputs.native_admission->runtime_overrides;
-            // The fixture states 0, in its --set and in its config; this test starts from neither.
-            auto& sets = native.inputs.options.sets;
-            sets.erase(std::remove(sets.begin(), sets.end(), "memory.host_kv_mib=0"), sets.end());
+            auto& decisions = native.inputs.options.decisions;
+            std::erase_if(decisions, [](const auto& entry) { return entry.first == "memory.host_kv_mib"; });
             Json described = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
             described["memory"].erase("host-kv-mib");
             env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
-            if (!stated.empty()) sets.push_back("memory.host_kv_mib=" + stated);
+            if (!stated.empty()) decisions.emplace_back("memory.host_kv_mib", stated == "auto" ? Json(stated) : Json(std::stoi(stated)));
             if (pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = pool_tokens;
             const fs::path plan_dir = g_root / (name + "-plan");
             fs::create_directories(plan_dir);
@@ -2743,8 +2739,8 @@ void predicted_host_pool_saves_a_round() {
                                                       bc::test::free_port(), Json::object(), bc::test::SessionLayout::helpers);
         if (again) {
             bool changed = false;
-            for (std::string& set : native.inputs.options.sets)
-                if (set.rfind("memory.host_pool_mib=", 0) == 0) set = "memory.host_pool_mib=1536", changed = true;
+            for (auto& [key, value] : native.inputs.options.decisions)
+                if (key == "memory.host_pool_mib") value = 1536, changed = true;
             assert(changed);
         }
         const fs::path log = g_root / ("pool-terms-" + arm + ".measures");

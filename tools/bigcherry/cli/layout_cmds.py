@@ -19,12 +19,11 @@ def _resolve(args: Namespace) -> radiance_inventory.Layout:
     if getattr(args, "budget", None):
         raise radiance_inventory.InventoryError(
             "--budget is not supported by the C++ serving resolver; configure "
-            "memory.helper_budgets_mib in a bc-serve site/profile instead"
+            "helper budgets in the layout YAML instead"
         )
     host = environment.load_default().host(getattr(args, "host", None))
     return radiance_inventory.resolve(
         args.name, host=host, binary=getattr(args, "bc_serve", None),
-        site=getattr(args, "site", None), profile=getattr(args, "profile", None),
         sys_root=getattr(args, "sys_root", None),
     )
 
@@ -110,9 +109,7 @@ def register(sub) -> None:
         c.add_argument("--host", default=None, help="host scalar settings and BDF-scoped power overrides only")
         c.add_argument("--bc-serve", type=Path, help="the serving resolver binary")
         c.add_argument("--sys-root", type=Path, help="fake filesystem root for offline tests")
-        c.add_argument("--site", type=Path, help="bc-serve site configuration")
-        c.add_argument("--profile", type=Path, help="bc-serve profile")
-        c.add_argument("--budget", action="append", help="retired: use bc-serve site/profile helper budgets")
+        c.add_argument("--budget", action="append", help="retired: use the layout helper budgets")
     c = ls.add_parser("card-env", help="helper settings for a detected HIP ordinal")
     c.add_argument("device", type=int)
     c.add_argument("--host", default=None, help="BDF-scoped power overrides only")
