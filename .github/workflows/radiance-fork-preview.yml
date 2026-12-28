@@ -28,34 +28,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # An outage of the source host is not a fault of the pull request: the job warns and passes. Every other failure
-      # of the clone (a repository that is gone or refused) fails it.
-      - name: Full clone of the public Radiance mirror
-        id: source
-        env:
-          # a connection that stalls ends as an error instead of running into the job's time limit
-          GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-          GIT_HTTP_LOW_SPEED_TIME: "60"
+      - name: Full clone of the public Radiance fork
         run: |
           set -u
-          log="$RUNNER_TEMP/clone.log"
           for attempt in 1 2 3 4; do
-            if git clone -q --mirror https://codeberg.org/audumla/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" 2> "$log"; then
-              echo "reachable=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            cat "$log" >&2
+            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && exit 0
             rm -rf "$RUNNER_TEMP/radiance.git"
             sleep $((attempt * 30))
           done
-          if grep -Eq 'returned error: (429|5[0-9][0-9])|Could not resolve host|Failed to connect|Connection (timed out|refused|reset)|Operation timed out|Operation too slow|SSL_ERROR_SYSCALL|RPC failed|early EOF|unexpected disconnect' "$log"; then
-            echo "::warning title=Radiance fork preview not run::codeberg.org is unreachable, so the fork tree of this commit was not generated or checked."
-            echo "reachable=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           exit 1
       - name: Generate the fork tree from this commit and check it
-        if: steps.source.outputs.reachable == 'true'
         env:
           BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
         run: |
