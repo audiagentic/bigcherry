@@ -204,6 +204,8 @@ struct Hooks {
     // the owner can read their VRAM counters first and wait for them after (Session::card_sys_root).
     Callback<void(const std::vector<std::string>&)> engine_cards;
     Callback<void(const std::string&)> selected_segment; // journal a unique helper segment before measuring
+    // RSC38: a measuring pass is about to take real host memory for this draft: kept caches in its way go first.
+    Callback<void(const v2::Manifest&, const std::filesystem::path& sys_root)> make_room;
     // Exactly one manifest-authenticated power admission, after the writer
     // resolves selected cards but before any measuring/serving child starts.
     // The path names the pinned file for the session record; the typed manifest is the S10 output the power plan comes from.

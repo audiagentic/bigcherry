@@ -1408,11 +1408,11 @@ class Owner {
                 record_["handoff_shm"] = name; // journal name even if the planner fails after helpers start
                 event("segment_selected");
             };
-            {
-                // RSC38: size the start as if the kept files were free memory; the ones in its way go before the engine.
-                const ReclaimableHostMemory kept(keep::total(kept_files()));
-                plan_ = s_.plan.require("session.plan", s_.run_dir, hooks);
-            }
+            // RSC38: size the start as if the kept files were free memory; the ones in its way go before an engine.
+            hooks.make_room = [this](const v2::Manifest& draft, const fs::path& sys_root) { room_for_measuring(draft, sys_root); };
+            kept_credit_.emplace(keep::total(kept_files()));
+            plan_ = s_.plan.require("session.plan", s_.run_dir, hooks);
+            kept_credit_.reset();
             if (s_.power_hook.begin_manifest && !power_admitted_)
                 throw PlanFailed("planner returned without DURABLE authenticated pre-measure power admission");
             if (s_.power_hook.verify_serving)
@@ -1807,6 +1807,7 @@ class Owner {
     // Keep it alive through the finite run and child cleanup, just like plan_.admission.
     std::optional<EngineInputs> quality_inputs_;
     std::vector<keep::Kept> kept_;                      // RSC38: the folder's files, oldest first, this config's last
+    std::optional<ReclaimableHostMemory> kept_credit_;  // their bytes count as free while a plan is made
     bool kept_read_ = false, keeping_ = false;
     fs::path keep_file_;                                // what this serving start hands the engine; empty = nothing
     std::shared_ptr<PinnedManifest> kept_admission_;    // held until the engine child is gone
@@ -2254,6 +2255,18 @@ class Owner {
             throw PlanFailed("cannot drop the kept cache " + file.path.string() + ": " + error.message());
         std::cerr << "bc-serve: kept cache " << file.path.filename().string() << " (" << file.bytes
                   << " bytes) dropped: this start needs the memory\n";
+    }
+    // Drop for the measuring pass what it needs for real. Where the pool does not fit even without the files, the
+    // planner refuses it and nothing is dropped.
+    void room_for_measuring(const v2::Manifest& draft, const fs::path& sys_root) {
+        if (!kept_credit_ || kept_.empty() || resources::preflight_host_pool(draft, detect(sys_root))) return;
+        for (;;) {
+            kept_credit_.reset();
+            if (kept_.empty() || !resources::preflight_host_pool(draft, detect(sys_root))) break;
+            drop_kept(kept_.front());
+            kept_.erase(kept_.begin());
+        }
+        kept_credit_.emplace(keep::total(kept_));
     }
     // Before the serving engine: hand it this config's file only when the next stop can write it and this start can
     // hold it beside itself; otherwise remove it, so that no older conversation comes back later.
@@ -4598,6 +4611,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (measuring.phase)
             require_callback(measuring.phase.invoke("session.hooks.phase", true, measuring_helpers.size()),
                              "hooks.phase");
+        if (measuring.make_room)
+            require_callback(measuring.make_room.invoke("session.hooks.make_room", verified.parsed, in.options.sys_root),
+                             "kept caches before a measuring pass");
         MeasuringHelpers group(measuring);
         // Whether the helpers come up or one refuses, what each reported about its card is recorded.
         std::vector<fs::path> helper_logs;

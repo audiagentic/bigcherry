@@ -513,7 +513,12 @@ as if they were free memory, so they never make the next model's cache smaller.
 The cache in card memory is not kept. Nothing is kept for a model without a RAM
 cache, for a config with resumable checkpoints (`nemochonk-tp3-xtx`: the save
 could outlast the stop grace), for a card that shares memory with the CPU, or
-when the folder or host cannot hold the file beside the start. A file that does not match the engine is removed. `--keep-cache off`
+when the folder or host cannot hold the file beside the start. A cache larger
+than the free room of `/dev/shm` is therefore not kept by default (a
+container's is often 32 GiB, less than a 27B model's cache): set
+`--keep-cache-overflow disk` or `--keep-cache disk`, which write under
+`WORK_DIR/cache/kept/`. A full folder refuses the newer file and leaves the
+older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
 the same with `--keep-cache-dir DIR`.

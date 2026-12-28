@@ -127,6 +127,7 @@ struct Case {
     // environment. The owner then launches that sealed plan. Helpers (card-free fakes) are added to it in the owner.
     Json x_bigcherry_sections = Json::object();
     std::vector<std::string> extra_sets;   // further settings of the plan
+    ss::Hooks plan_hooks = bc::test::standalone_plan_hooks();
 
     void prepare() {
         if (planned)
@@ -144,7 +145,7 @@ struct Case {
         }
         native.inputs.options.sets.insert(native.inputs.options.sets.end(), extra_sets.begin(), extra_sets.end());
         fs::create_directories(run / "plan");
-        prepared = ss::plan_engine_only(native.inputs, run / "plan", bc::test::standalone_plan_hooks());
+        prepared = ss::plan_engine_only(native.inputs, run / "plan", plan_hooks);
     }
 
     // the owner in its own process, as `bc-serve serve` runs
@@ -553,6 +554,34 @@ void kept_ram_cache() {
     }
     const fs::path meminfo = g_host / "proc/meminfo";
     const std::string full = text(meminfo);
+    const auto short_of_memory = [&] {
+        std::ofstream(meminfo) << std::regex_replace(full, std::regex("MemAvailable:\\s+\\d+"), "MemAvailable: 1024");
+    };
+    // A measuring pass: the planner asks for room before it launches anything, and the owner drops files only when
+    // they are what stands in the way.
+    for (const bool tight : {false, true}) {
+        Case c(tight ? "kept-measure-tight" : "kept-measure-room");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        c.session.card_sys_root = g_host;
+        const fs::path dir = folder(c);
+        file(dir / "older.kv", "aaaa");
+        fs::resize_file(dir / "older.kv", 200ull << 30);   // sparse: more than the pool needs
+        std::optional<bc::serving::v2::Manifest> draft;
+        c.plan_hooks.make_room = [&](const bc::serving::v2::Manifest& manifest, const fs::path&) { draft = manifest; };
+        c.prepare();
+        assert(draft);
+        const auto plan = c.session.plan;
+        c.session.plan = [&, plan](const fs::path& rd, const ss::Hooks& hooks) {
+            if (tight) short_of_memory();
+            assert(!hooks.make_room.invoke("session.test.make_room", *draft, g_host));
+            std::ofstream(c.run / "after-room") << (fs::exists(dir / "older.kv") ? "kept" : "dropped");
+            std::ofstream(meminfo) << full;
+            return plan.require("session.test.room_plan", rd, hooks);
+        };
+        const Run r = run(c, dir, true, [] {});
+        std::ofstream(meminfo) << full;
+        assert(r.code == 0 && text(c.run / "after-room") == (tight ? "dropped" : "kept"));
+    }
     for (const bool disk : {false, true}) {
         Case c(disk ? "kept-spilled" : "kept-dropped");
         c.extra_sets = {"memory.host_kv_mib=64"};
@@ -564,9 +593,7 @@ void kept_ram_cache() {
         const fs::path spill = c.run / "kept-disk";
         if (disk) c.session.keep_cache_disk_file = spill / "mine.kv";
         // the plan was made with the host's full memory; the owner reads what is free now
-        const Run r = run(c, dir, false, [&] {
-            std::ofstream(meminfo) << std::regex_replace(full, std::regex("MemAvailable:\\s+\\d+"), "MemAvailable: 1024");
-        });
+        const Run r = run(c, dir, false, short_of_memory);
         std::ofstream(meminfo) << full;
         assert(r.code == 97 && r.handed.empty());
         for (const char* name : {"older.kv", "newer.kv", "mine.kv"})
