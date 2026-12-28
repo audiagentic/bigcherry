@@ -126,7 +126,7 @@ So several images in one request and requests in a row use one copy. If there ar
 | Layout | Today | Expected |
 |---|---|---|
 | NemoChonk, three cards | RAM | large images about 13 s instead of 55 s, no cache or experts lost |
-| Glimmer, three cards | RAM; its first timing ran into the 600 s limit | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
+| Glimmer, three cards | RAM; its first timing timed out, no figure yet | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
 | 27B, three cards | 879 MiB on each card | a few per cent more cache, images as now plus the copy |
 | Qwen4, two cards | 852 MiB on each card | that memory for experts; the tower competes with them for the loan |
 | Flash-Next, one engine card | 857 MiB | about 800 more experts on the card by upstream's own count for a similar case |
@@ -251,7 +251,7 @@ Step 0: S. Step 1: M. Step 2: M, the main work is the shared loan. Step 3: S.
 
 ## Notes
 
-2026-12-28: created at the owner's request, passed on by the lead. Design only; the source of 2.13.0 was read, nothing was run for it. The image times are the lead's measurement of the same day. Tower sizes, cache sizes and free memory are from start logs of 2130.7.0. Glimmer's timing was not complete: with the tower on the cards a 2048 x 2048 image (4,252 prompt tokens) took 16 s; with it in RAM the test stopped at its limit of 600 s for one request.
+2026-12-28: created at the owner's request, passed on by the lead. Design only; the source of 2.13.0 was read, nothing was run for it. The image times are the lead's measurement of the same day. Tower sizes, cache sizes and free memory are from start logs of 2130.7.0. Glimmer's timing was not complete: with the tower on the cards a 2048 x 2048 image (4,252 prompt tokens) took 16 s; with it in RAM one request timed out in the first run (less than six minutes in all, start included), so there is no figure yet.
 
 The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table.
 
