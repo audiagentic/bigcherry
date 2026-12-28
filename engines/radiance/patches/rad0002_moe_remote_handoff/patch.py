@@ -403,7 +403,7 @@ PATCHES = (
             ),
             Edit(
                 id="bc-remote-fault-reason",
-                anchor=r'^    sched_\.shutdown\("the engine stopped on an error and is not serving", st < 0 \? st : RAD_E_STATE\);$',
+                anchor=r"^    sched_\.shutdown\(.*st < 0 \? st : RAD_E_STATE\);$",
                 mode="replace",
                 text=('    sched_.shutdown(bc_fault_text_.empty() ? "the engine stopped on an error and is not serving"\n'
                       '                                          : bc_fault_text_.c_str(), st < 0 ? st : RAD_E_STATE);'),
