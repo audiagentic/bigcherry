@@ -1,24 +1,21 @@
-"""VTP14 N3 (rad0017): one all-reduce rendezvous shared by libr3 and libr4d, as a managed source patch.
+"""VTP14 N3 (rad0017 and kernel-shared/exchange): one all-reduce rendezvous shared by both exchange libraries.
 
 Card-free. Applies rad0016 then rad0017 to the pinned Radiance source when a checkout carrying that tag is
-reachable (RADIANCE_SRC or the workspace's vendor/radiance), and checks that libr3's rewrite of the patched libr4d
-source still matches. The shared slot itself is tested in C++ by tests/bc_shared_slot_test.cpp, which the patch adds.
+reachable (RADIANCE_SRC or the workspace's vendor/radiance), and lets two libraries built from the exchange source meet. The shared slot itself is tested in C++ by tests/bc_shared_slot_test.cpp, which the patch adds.
 """
 from __future__ import annotations
 
-import io
 import os
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
+sys.path[:0] = [str(REPO), str(REPO / "tools")]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _vtp_promotion_support import (
     assert_focal_guards_unique,
@@ -28,6 +25,7 @@ from _vtp_promotion_support import (
 )
 from bigcherry.patcher import apply_all
 from test_vtp14_n1_rank_code_selection import radiance_checkout
+from tools.tests.release import exchange_source
 
 PATCHES = REPO / "engines/radiance/patches"
 N1 = PATCHES / "rad0016_vtp14_rank_code_selection"
@@ -62,24 +60,16 @@ class SharedRendezvousTests(unittest.TestCase):
             if f.create:
                 self.assertEqual(f.edits[0].text, (N3 / "src" / Path(f.path).name).read_text())
 
-    def test_applies_over_n1_to_pinned_source_and_libr3_rewrite_matches(self):
+    def test_applies_over_n1_to_pinned_source_and_leaves_the_kernel_folders_alone(self):
+        self.assertFalse([f.path for f in load(N3) if not f.path.startswith(("core/", "tests/"))])
         checkout = radiance_checkout()
         if checkout is None:
             self.skipTest("no Radiance checkout with the declared pin; set RADIANCE_SRC")
         with patched_pinned_source(checkout, N3.name, full_checkout=True) as root:
-            # The host code is shared by several libraries; only libr4d's wrapper (and libr3d-bc, built from it)
-            # turns the hooks on, and upstream's own code is what they sit in.
-            wrapper = (root / "libr4d/r4d_ar_entry.hip").read_text()
-            self.assertEqual(wrapper.count("#define RAD_AR_BC_SHARED_rad0017 1"), 1)
-            for other in ("libhalo/halo_ar_entry.hip",):
-                if (root / other).exists():
-                    self.assertNotIn("RAD_AR_BC_", (root / other).read_text())
-            entry = (root / "kernelcommon/rad_ar_entry.h").read_text()
-            self.assertEqual(entry.count('#include "bc_ar_share.h"'), 1)
-            self.assertIn("int rv_barrier(Rendezvous& rv, int rank, int world) {", entry)
-            share = (root / "libr4d/bc_ar_share.h").read_text()
-            self.assertIn('dlsym(RTLD_DEFAULT, "rad_bc_shared_slot")', share)
-            self.assertFalse((root / "libr4d/bc_ar_lifecycle_impl.h").exists())
+            receipt = (root / "core/engine_bringup.cpp").read_text()
+            self.assertEqual(receipt.count("BC_EXCHANGE_KEY + std::to_string(slot_base_)"), 1)
+            self.assertEqual((root / "core/plugin/bc_shared_slot.h").read_text().count('#define BC_EXCHANGE_KEY "exchange/v3/group="'), 1)
+            self.assertIn("BC_EXCHANGE_KEY", (exchange_source.SHARED / "share.h").read_text())
 
     def test_rank_buffer_allocation_and_owner_retirement(self):
         checkout = radiance_checkout()
@@ -96,16 +86,12 @@ class SharedRendezvousTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as temp:
             root = Path(temp)
-            archive = subprocess.check_output(
-                ["git", "-C", checkout, "archive", pin, "abi", "libr4d", "kernelcommon"],
-            )
-            with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-                tar.extractall(root, filter="data")
-
-            patches = [
-                file for file in load(N3)
-                if file.path.startswith(("libr4d/", "kernelcommon/", "core/plugin/bc_shared_slot."))
-            ]
+            exchange_source.pinned(checkout, pin, root)
+            source = root / "exchange"
+            source.mkdir()
+            for name, text in exchange_source.generated(root).items():
+                (source / name).write_text(text)
+            patches = [file for file in load(N3) if file.path.startswith("core/plugin/bc_shared_slot.")]
             results = apply_all(patches, root)
             self.assertTrue(all(result.ok for result in results), results)
             hip = root / "hip"
@@ -133,12 +119,12 @@ class SharedRendezvousTests(unittest.TestCase):
                 "#define __hip_atomic_fetch_add(p, v, o, s) __atomic_fetch_add(p, v, o)\n"
             )
             # r4d_ihc.h (2.10, included through r4d_ar_hc.h) is device code the host allocation path does not call.
-            (root / "libr4d/r4d_ihc.h").write_text(
+            (source / "r4d_ihc.h").write_text(
                 "#pragma once\nnamespace r4d_ihc { struct R4dIhcJunction { int hc; long long ap, M; struct { int n; } r; }; }\n"
             )
             # The IPC allocator lives in a HIP kernel translation unit. Compile its
             # actual function body with the fake runtime, alongside the full init shim.
-            ipc = (root / "libr4d/r4d_ar_oneshot_2rank_exact.hip").read_text()
+            ipc = (source / "r4d_ar_oneshot_2rank_exact.hip").read_text()
             start = ipc.index("long r4d_ar_ipc_alloc(")
             end = ipc.index("\n}", start) + 2
             (root / "ar_ipc_alloc.inc").write_text(ipc[start:end] + "\n")
@@ -153,7 +139,7 @@ class SharedRendezvousTests(unittest.TestCase):
             executable = root / "ar_allocation_test"
             common = [
                 compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
-                "-pthread", "-I", str(root), "-I", str(root / "abi"), "-I", str(root / "libr4d"),
+                "-pthread", "-I", str(root), "-I", str(root / "abi"), "-I", str(source), "-I", str(exchange_source.SHARED),
                 "-I", str(root / "kernelcommon"), "-I", str(bridge.parent),
             ]
             # Each DSO must have its own private rendezvous map. A missing engine

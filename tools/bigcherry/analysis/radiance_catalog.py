@@ -27,7 +27,7 @@ CATALOG = (
             "rad0018 rad0125 rad0126 rad0019 rad0029 rad0063 rad0064 rad0120 rad0121", "tp-ownership",
             "Hold expert owners fixed and compare dense shares. Check scale-group boundaries.", "multi_rank"),
     Feature("collectives", "NCK13",
-            "rad0017 rad0021 rad0024 rad0032 rad0033", "tp-wire tp-wire-min-kb p2p x.tuning.tune-pin",
+            "native libexchange rad0017", "tp-wire tp-wire-min-kb p2p x.tuning.tune-pin",
             "Compare rank agreement, latency and first divergent layer.", "multi_rank"),
     Feature("pipelined_prefill", "NCK14", "rad0020 rad0025 rad0026 rad0027 rad0030 rad0128",
             "pipelined-prefill pipelined-prefill-min-rows",

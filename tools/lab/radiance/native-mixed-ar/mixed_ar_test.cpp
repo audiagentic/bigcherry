@@ -233,7 +233,7 @@ int main(int argc,char** argv) {
                 if(got.wrong[j])++failures;
             }
         }
-        const auto keys=rad::bc_shared_slot_keys("libr4d.ar.rendezvous/v2/group=");
+        const auto keys=rad::bc_shared_slot_keys(BC_EXCHANGE_KEY);
         check(!keys.empty(),"actual native shared-slot rendezvous never used");
         for(const auto& key:keys) {
             const auto users=rad::bc_shared_slot_users(key);
