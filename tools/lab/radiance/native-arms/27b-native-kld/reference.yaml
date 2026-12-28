@@ -2,7 +2,6 @@ cards: [0, 1, 2]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   qwen27b:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
@@ -67,6 +66,7 @@ x-bigcherry:
     # (ts_pieces_low): steps at 4 / 8 streams 3.7 / 10% shorter, 1 and 2 streams and prompts level (GLM15). Needs 2130.5.0.
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152"
   schema: 1
+  min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
   description: "Qwen3.8-27B IQ8R over XTX, XTX, R9700 (native TP3) with yarn:4 and the prefill governor: one session may use the whole cache, about 930,000 tokens"
   recommended: true
   ranks:

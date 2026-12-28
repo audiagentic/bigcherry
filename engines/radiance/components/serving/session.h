@@ -160,6 +160,7 @@ struct EngineStart {
     nlohmann::json plan_reuse = nlohmann::json::object();
     nlohmann::json phase_ms = nlohmann::json::object();
     std::uint64_t native_helper_resident_mib = 0; // measured by the owner, outside the engine's P1 record
+    bool resumable_checkpoints = false;           // calibrated so: its RAM cache is not saved over a stop (RSC38)
     // A forced placement schedule (`quality` or `serve --lab-experiment`): the placement transactions the helper
     // must have committed when scoring ends or serving stops (steps x repeat); 0 for every other start.
     std::uint64_t forced_transactions = 0;
@@ -204,6 +205,8 @@ struct Hooks {
     // the owner can read their VRAM counters first and wait for them after (Session::card_sys_root).
     Callback<void(const std::vector<std::string>&)> engine_cards;
     Callback<void(const std::string&)> selected_segment; // journal a unique helper segment before measuring
+    // RSC38: a measuring pass is about to take real host memory for this draft: kept caches in its way go first.
+    Callback<void(const v2::Manifest&, const std::filesystem::path& sys_root)> make_room;
     // Exactly one manifest-authenticated power admission, after the writer
     // resolves selected cards but before any measuring/serving child starts.
     // The path names the pinned file for the session record; the typed manifest is the S10 output the power plan comes from.
@@ -289,6 +292,9 @@ struct Session {
     // `serve --lab-experiment`: the owner checks the forced schedule at stop, and a stop before serving is a failure.
     bool lab_run = false;
     std::filesystem::path run_dir;
+    // RSC38: the file this config's RAM cache is kept in over a swap (`serve --keep-cache-dir`), in a folder shared by
+    // the models of one front. Empty paths disable the corresponding tier.
+    std::filesystem::path keep_cache_file, keep_cache_disk_file;
     // Production owners publish the admitted manifest's native feature snapshot.
     // Fake-engine lifecycle tests explicitly opt in with a v2-shaped fixture.
     bool publish_feature_states = false;

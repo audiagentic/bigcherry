@@ -183,7 +183,7 @@ Part B: `engines/radiance/patches/rad0011_plan_memory/`, `engines/radiance/patch
 Without cards, as tables on the pure function. The numbers are the tests' input, never the engine's:
 
 - Recorded facts of `nemochonk-tp3-xtx`, no size stated: 1,241,756 tokens, all experts on all three ranks. The same with a host pool of 8,192, 18,336 and 0 MiB.
-- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](../../completed/run-nemochonk-tp3/NCK23.md)).
+- The same for two other splits of this layout, 188/188/136 and 214/214/84: 1,688,943 and 2,173,420 tokens ([NCK23](../../active/run-nemochonk-tp3/NCK23.md)).
 - Equal ranks: the pools of today's rad0144 tests, unchanged. One rank: the same.
 - One rank too small for all its experts and the least cache: no lending on any rank, one session.
 - `kv-first`: the pools of the engine without the rule, on equal and unequal ranks.

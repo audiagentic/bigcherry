@@ -476,8 +476,48 @@ bc-serve front --configs layouts/radiance/production --work-root WORK_DIR --mode
   --run-dir RUN_DIR --api-key-env FRONT_KEY --idle-stop 30m
 ```
 
-A swap stops the engine, so the conversations in its cache are lost: the next
-request of a conversation reads its whole prompt again.
+A swap stops the engine. Its RAM cache of conversations is kept over the stop
+(`--keep-cache ram`, the default) and loaded at the model's next start, so a
+returning conversation need not read its whole prompt again. The front passes
+each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
+The files are host memory: the oldest ones, and last the starting model's own,
+are dropped when a start needs the room, each with a log line. A start is sized
+as if they were free memory, so they never make the next model's cache smaller.
+The cache in card memory is not kept. Nothing is kept for a model without a RAM
+cache, for a config with resumable checkpoints (`nemochonk-tp3-xtx`: the save
+could outlast the stop grace), for a card that shares memory with the CPU, or
+when the folder or host cannot hold the file beside the start. A cache larger
+than the free room of `/dev/shm` is therefore not kept by default (a
+container's is often 32 GiB, less than a 27B model's cache): set
+`--keep-cache-overflow disk` or `--keep-cache disk`, which write under
+`WORK_DIR/cache/kept/`. The room asked for is the cache's capacity plus its
+snapshots, not what it holds now (the 27B's automatic cache is about 65 GiB),
+and a refusal logs both figures. The save and its `fsync` must also end within the
+stop grace (60 s by default), or the engine is killed and the conversations are
+lost: a full 65 GiB cache would need about 1.1 GiB/s. Measured on one host, a
+2.4 GiB file took 6.8 and 13.3 s to disk (0.18 to 0.35 GiB/s), so only about 11
+to 20 GiB of conversations would fit the 60 s there; raise the config's
+`x-bigcherry.limits.stop-grace-s` where the cache holds more. A full folder refuses the newer file and leaves the
+older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
+drops conversations at a swap and removes what was kept. The files stay when the
+front exits: delete the folder to free the memory. `bc-serve serve` alone does
+the same with `--keep-cache-dir DIR`.
+
+To keep files on disk instead, use `front --keep-cache disk`. For RAM first,
+add `--keep-cache-overflow disk` to the default RAM policy. Overflow normally
+drops files. The disk folder is `WORK/cache/kept/bc-front-UID-ID`. It can
+contain conversation data. Use a private work root and keep it stable for
+the same run directory. Switching back to RAM with drop clears retained
+disk files there. Turning keeping off clears both folders.
+
+A standalone `serve` takes `--keep-cache-disk-dir DIR` alone for disk or
+alongside `--keep-cache-dir DIR` for overflow. Use distinct private folders
+(mode 0700) dedicated to one owner. With neither option it keeps nothing.
+Only RAM files count toward memory the owner can recover. Disk transfers
+must leave at least the file size free after copying. A failed transfer or
+two conflicting copies discard the saved conversation. The log reports
+bytes and seconds for each move. The engine checks length and checksum
+before reuse. A crash can lose this disposable cache.
 
 Without a key the front accepts only a loopback bind. Use a TLS terminator
 for network access. The child must bind 127.0.0.1 on a different port.

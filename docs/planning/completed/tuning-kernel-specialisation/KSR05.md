@@ -50,7 +50,8 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
   `server.kernels`; `bigcherry.analysis.kernel_lists` (in the Radiance CI build) holds it against every layout's stated list: 21 of 33
   choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
 - [x] **2b. Remove `server.kernels` from the layouts that compare equal.** Done for the test layouts (#3967). The four production layouts
-  that compare equal keep their stated list. It names the same libraries, so nothing runs differently; removing it is the owner's choice.
+  that compare equal kept their stated list; the owner then had it removed (28 December, needs 2130.7.0): the row tables of that release
+  choose the same rows for all four. `flashnext-4gpu` keeps its list, as the composed one would add fallback rows.
 - [x] **3. The 16 shadow rows without a measurement.** Judged by the owner's rule: ten stay with their reason in `shadows.toml` and six go
   to upstream, three of them only if the served Qwen4 comparison in GLM11 is no slower, because the bench cannot replay them.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
@@ -174,14 +175,14 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 12 | KSR05 | this item | L |
 | 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
 | 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
-| 15 | [RUM72](../../completed/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
+| 15 | [RUM72](../../active/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
 The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side, and work that has begun goes on. Deferred as speed work until these are done: RSC48, RSC56, NCK23, ENG23 and GLM16. No new speed pull request starts before.
 
 **Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../completed/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../active/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.

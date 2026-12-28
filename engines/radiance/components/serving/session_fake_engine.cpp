@@ -338,6 +338,7 @@ int main(int argc, char** argv) {
                 for (const auto& [key, value] : given.items())
                     if (key != "port") m[key] = value;   // the port is the file's
             }
+            m["kept_path"] = admission.at("host").value("prefix_cache_save", std::string());
         }
     } else if (!settings_fd_text.empty()) {
         // A helper started by the owner: its typed settings arrive as one sealed descriptor, never a manifest.
@@ -632,6 +633,9 @@ int main(int argc, char** argv) {
                     static_cast<long long>(engine_resident_mib));
         return 0;
     }
+    // RSC38: the file this serving start was handed for its kept RAM cache (never consumed here).
+    if (m.contains("keep_dump") && m.contains("kept_path"))
+        std::ofstream(m.at("keep_dump").get<std::string>()) << m.at("kept_path").get<std::string>();
     if (m.contains("stderr_at_start")) std::fputs(m.at("stderr_at_start").get<std::string>().c_str(), stderr);
     if (m.contains("exit_at_start")) return m.at("exit_at_start").get<int>();
     std::signal(SIGINT, m.value("ignore_sigint", false) ? SIG_IGN : on_stop);

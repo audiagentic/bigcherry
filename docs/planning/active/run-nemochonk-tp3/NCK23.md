@@ -1,0 +1,241 @@
+---
+id: NCK23
+order: 0
+plan: run-nemochonk-tp3
+state: pending
+created-at: '2026-12-23T14:53:32.574047+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-3
+priority: P2
+work: L
+---
+
+# NemoChonk decode on three cards: join the mixer and expert exchanges, balance the cards
+
+## Description
+
+**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. Open, but nobody works on it now.
+
+Owner request, 2026-12-24: find the best NemoChonk layout; missing capability may be built.
+
+Today's three-card layout gives 188 tok/s with one client and 489 with eight. Every layout with a helper is slower (79 to 124 and 292 to 439).
+
+Short answer, from a replay of measured per-operation times:
+
+- With one client no single part dominates. Exchanges between cards are 13% of the step, uneven waiting about 11%, the drafter about 16%, and these overlap. The rest is many short launches. No restructuring of three cards doubles this.
+- With eight clients the XTX expert kernels dominate. They take 15 of 37 ms, and the R9700 waits 10.6 ms for them.
+- The best restructuring sends the mixer's result and the experts' result in one message. It removes 28 of 107 exchanges a step and lets uneven work cancel out. Expected: about 5% with one client and with eight, no new kernel, no change of memory.
+- Faster XTX expert kernels are worth more at eight clients: 8 to 16%. Both together: 13 to 20%.
+- Prompts are a separate and larger gain: NCK24.
+
+The percentages come from a model, not from a run of the changed engine.
+
+## Steps
+
+Pending, **not started**. The owner took it up again on 27 December and says when it starts. The order:
+
+1. [ ] **Time today's layout again.** The four points under Measurements, on the current release and the shipped layout (three cards, all experts resident, the cache takes the rest). The timings below are from 24 December and older kernels. bigcherry-4.
+2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
+3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
+4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
+5. [ ] Afterwards, each only if step 1 still shows its cost: the short draft vocabulary, and the three-rank fused exchange (launches above 15 % of the untimed step).
+
+Not part of it: retuning the expert split or the GDP heads (owner, 26 December: features, not layouts).
+
+### What has changed since the timings below
+
+- **Expert kernels, decode, XTX** (NCK26). The up projection shares an input group over eight outputs (#3645): eight clients went from 544 to 599 tok/s at temperature zero and from 533 to 599 at one. The paired down projection (#3879) takes another 6 % off a step: 22.3 to 21.0 ms at eight clients with draft depth three. Below 24 rows it does not run.
+- So part of the "faster XTX expert kernels" gain in the table is already in the product. What is left there is smaller, and so is the R9700's wait. The joined exchange cancels uneven work, so its 5.5 % at eight clients may be smaller too. Step 2 answers this.
+- **Exchange.** The three-card exchange now sends in four pieces. The segment probes in NCK26 step 8 show that transfers beside computing cost time and waiting does not. Use today's exchange line in the replay.
+- **Assigning experts by use** (NCK26 step 7): no gain proven on new prompts.
+- **Still rejected:** any expert helper beside the three cards, and the model on the two XTX cards alone. NCK22 measured the helpers beside three cards, and the two XTX cards with the R9700 as helper: all slower for decode. Two XTX cards with an idle R9700 were ruled out before measuring. Production stays on three cards.
+
+### Expert split against cache, 27 December
+
+Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on its card, one run each, no failed requests.
+
+| Experts a layer, XTX / XTX / R9700 | Cache, tokens | 1 client, tok/s | 8 clients, tok/s | Step, 1 / 8 clients |
+|---|---:|---:|---:|---:|
+| 164 / 164 / 184 (shipped then) | 1,241,088 | 192.9 | 654.7 | 11.22 / 21.51 ms |
+| 188 / 188 / 136 | 1,687,552 | 195.1 | 613.9 | 11.11 / 23.89 ms |
+| 214 / 214 / 84 | 2,170,880 | 181.9 | 595.3 | 11.14 / 24.97 ms |
+
+- Experts moved to the XTX cards make room for the cache on the R9700, 36 and 75 % more tokens. At eight clients that costs 6 and 9 % of the speed, since the XTX cards already set the pace there.
+- The owner chose 214/214/84 with the 16/8 cache for production on 27 December and accepts the lower speed for the larger cache ([NCK25](../../completed/run-nemochonk-tp3/NCK25.md)). Step 1 times that layout.
+- With one client the first two are level within one run.
+- This is what faster XTX expert kernels would buy besides speed: a larger cache at less cost.
+- These are single runs with the BF16 cache and give no shares of the parts. Step 1 needs its own start on the new layout.
+- The engine's first measuring pass gives the cache beside all experts correctly for each split: 1,241,756, 1,688,943 and 2,173,420 tokens. NCK27 part A has to arrive at the same three numbers.
+
+**From [NCK26](../../completed/run-nemochonk-tp3/NCK26.md), 27 December.** Its page keeps the figures. Each is measured on its own, and any repeatable gain ships.
+
+6. [ ] Prompt kernels on the XTX: the expert down projection (skipping empty upper waves took 2.7 to 4.7 % less time over 24 layers, four layers slower), then the GDP scan.
+7. [ ] Decode groups with 18 to 23 rows: the paired down projection as a kernel of its own, with the old kernel text unchanged.
+8. [ ] Experts assigned to the cards by use, at load (#3877, commit `cfce5c236`). One test is left: familiar prompts at eight clients. No repeatable gain there ends it.
+9. [ ] Two pieces of a prompt at once. Project again with today's kernels first; the design comes to bigcherry-3.
+10. [ ] Three-rank gather that writes a card's own part while sending it. First find out without a card which gather kernel the prompt uses.
+
+## Detailed Solution & Technical Design
+
+### What bounds decode now
+
+State of 24 December, before the new expert kernels.
+
+Source: per-operation timing on all three cards, shipped layout with a 262,144-token test cache, greedy, drafting on. Per-operation timing slows the step (19.2 ms against 11.2 ms with one client, 35.4 against 22.4 with eight), so use the shares, not the milliseconds. The table counts operation time only.
+
+| Part, ms a step | 1 client: XTX / R9700 | 8 clients: XTX / R9700 |
+|---|---:|---:|
+| Expert kernels | 2.4 / 2.3 | 14.9 / 9.2 |
+| Router, latent projection, scatter, gather | 1.6 / 1.2 | 2.2 / 1.4 |
+| Mixers (GDP; attention on the R9700 only) | 2.5 / 2.8 | 3.3 / 3.3 |
+| Shared expert | 1.2 / 0.9 | 1.7 / 1.0 |
+| Residual reads and writes, norms | 3.0 / 2.7 | 3.5 / 2.8 |
+| Drafter, about 2.6 passes | 1.6 / 1.9 | 2.3 / 2.6 |
+| Exchange itself | 2.1 | 6.1 |
+| Waiting for another card | 1.3 / 2.4 | 2.1 / 10.6 |
+| Step | 16.4 | 37.1 |
+
+An expert block has three exchanges, each a point where all cards wait for the slowest:
+
+    mixer -> [sum 3072] -> experts -> [sum 768] -> norm, up, shared expert -> [sum 3072]
+
+The trunk has 101 exchanges: 1 embedding, 40 mixers, 4 dense, 28 blocks x 2. The drafter adds 6 for each pass. With one client an exchange takes about 17 us, whether it carries 768 or 3,072 values a row. So with one client the number of exchanges matters, not their size.
+
+In the 8 attention blocks only the R9700 works on the mixer (about 130 us) while both XTX cards wait.
+
+Two-card layouts get fused exchange kernels and overlap for these steps in the engine. All of them require exactly two ranks, so three cards run every step separately.
+
+### Options, by expected gain and build size
+
+Replay: for every stretch between two exchanges take the slowest card, then add the exchange. For today's order it gives 16.45 and 37.14 ms, equal to the measured sums.
+
+| Option | 1 client | 8 clients | Build | Verdict |
+|---|---:|---:|---|---|
+| Faster XTX expert kernels (time x 0.8 to x 0.6) | 3 to 4% | 8 to 16% | M, kernels | First for load |
+| Joined exchange, mixer with experts | 4.6% | 5.5% | M, model graph only | First restructuring |
+| Both | 7 to 9% | 13 to 20% | | |
+| Latent joined with the shared expert instead | 3.2% | 2.2% | M | Worse than the one above |
+| Draft from the 49,152 most frequent tokens | about 2% | about 1% | Setting and a token file | Try now; acceptance may fall |
+| 12 more experts a layer off each XTX | 1% | 3% | Setting | R9700 has 2.3 GiB free at 1M tokens and this needs 2.2, so at most 8 there. Pointless once the XTX kernels are faster |
+| Shared expert whole on every card | -4.5% | -1% | S | Not for decode. Good for prompts: NCK24 |
+| Three-rank fused exchange, write and read | unknown, ceiling about 10% | less | L, kernels on two card types | Only after step 1 |
+| Dense rows on three cards | under 1% | under 1% | Setting | Measured: 129.5 against 128.9 tok/s. Closed |
+| Attention split over three cards | under 3% | under 2% | L, new gfx1100 kernels | One KV head, so each card would need the whole cache: three copies. Rejected |
+| Drafter on one card | about 0 | negative | M | Its head (one third of the vocabulary) already takes 122 us on the R9700; the whole head there takes longer than the exchanges it saves |
+| Drafter on the RX 6900 XT | at most 16% if free | at most 11% | XL | Needs attention, cache, head and experts on gfx1030, and it must wait for the trunk's output, so it cannot be free. Rejected |
+| RX 6900 XT as expert helper | measured slower | measured slower | done | NCK22. Closed for decode |
+| Layer pipeline (each card runs a third of the layers) | about -40% | up to +20% | XL | One client uses one card at a time. Needs a new scheduler and sparse attention on gfx1100. Rejected |
+| Experts ordered by heat | no gain | no gain | done | NCK22 test H. Closed |
+
+The layer pipeline and kernel-factor rows are estimates. The other percentages are from the replay.
+
+### The joined exchange
+
+The experts read the block's input, not the mixer's output. So both can be computed before the first exchange, and their partial sums can travel in one message:
+
+    today:  mixer [sum] write, read, experts [sum] norm, up, shared [sum] write
+    joined: mixer, experts [sum of both] write, read, norm, up, shared [sum] write
+
+Each block has two exchanges instead of three. The numbers added are the same, so with an exact exchange the result must be byte-identical. On the 8 attention blocks the XTX cards now do expert work while the R9700 computes attention.
+
+Memory layout: one buffer `u` of T x 3840 values. The mixer's T x 3072 come first, then the latent's T x 768. The latent starts at element 3072 T, which is row 4T at width 768, so the existing row-slice operand can address it.
+
+Rules:
+
+1. Decode-size steps only: no prefill rows and at most the rows for which the gather writes the reduced form today (64). Wider steps keep today's order until NCK24.
+2. All ranks decide from the same batch facts. A rank never decides from its own load.
+3. Off with a helper, during calibration, with streamed cache, and when any experts are off the card.
+4. The exact three-rank exchange changes algorithm above 524,288 values. The joined message (at 64 rows 245,760) stays below it, as both separate messages do.
+5. Buffer lifetimes follow declaration order. Expert scratch would be declared after the mixer's output is consumed, but now lives beside it. Declare in the new issue order, or mark these buffers concurrent: `u`, the latent and its codes, routes, weights, sort and expert scratch. A missed one corrupts results silently, so the test below checks overlap of byte ranges.
+6. Expert blocks only. Dense blocks and mixers without an FFN stay as they are.
+
+The drafter's block has the same shape but reads the attention's output before its experts, so it does not qualify.
+
+### Measurements
+
+For codex-nck13. Shipped layout, stock power, one build, gpu lease.
+
+| # | Measure | Decides |
+|---|---|---|
+| 1 | Untimed step against timed step at 1 and 8 clients, with the count of launches on each card | How much is launch overhead; whether the fused exchange of step 5 is worth it |
+| 2 | Wait at each exchange per step, not only averages: the slowest rank's time minus the others', on 200 steps | Whether the replay's averages hide more waiting |
+| 3 | For 10, 40, 80, 160 and 320 routes on one XTX and the R9700: distinct experts, bytes read, time of both expert kernels | The kernel target. By estimate the XTX reaches about half its memory rate and the R9700 three quarters |
+| 4 | A digest of the residual streams and of the route IDs on each rank after every block, 64 decode steps | Prefill shares the routes between cards. Decode does not: each card picks its own. If cards ever differ, an expert is counted twice or not at all. Must be zero before any step here, and NCK24 relies on it |
+
+## Code Samples & Guidance
+
+joined(T) = decode_only(batch) and T <= gather_rows and all_resident
+                and not helper and not calibrating and world == 3 and exact_wire
+
+    for block in blocks:
+        junction(block)                       # write of the previous block, reads: act and route
+        if block.ffn == EXPERTS and joined(T):
+            mix  = row_slice(u, 0,   T, 3072)
+            lat  = row_slice(u, 4*T, T, 768)
+            mixer(block, act, out=mix)        # zero fill on a rank without attention
+            experts(block, route, out=lat)    # router, scatter, up, down, gather; no exchange
+            all_reduce_exact(u, T * 3840)     # the only exchange here
+            residual_write(mix); ffn_read(act)
+            out = latent_up(latent_norm(lat))
+            sh  = shared_expert(act)          # this rank's rows
+            all_reduce_exact(sh, T * 3072)
+            residual_write(out, sh)           # done by the next junction
+        else:
+            todays_order(block)
+
+The expert block's final gather needs one new field, the first row of its output, used in place of row 0.
+
+## Files
+
+- engines/radiance/patches/rad0126_nck06_nemochonk or a new package above it: arch/mistrallarge5/mistrallarge5.cpp (declare and step), rad_block_latent_moe.h (gather target, separate exchange), rad_block_gdp.h and rad_block_sdsa.h (output without their own exchange; the flags exist)
+- arch/common/rad_block_moe_q.h only for the gather's output row
+- tools/tests/patch: the recording builder of test_nck06_tp3.py
+
+## Validation
+
+- Without a card, with the recording builder: the exchange list is equal on all three ranks; 79 exchanges in a joined decode step and 107 in today's, with one drafter pass; no two buffers in use at the same time share bytes; today's order is unchanged when any rule fails.
+- On cards: joined against today's order with drafting off, the same tokens and top log probabilities for 512 greedy tokens. A difference is a defect, not noise, because the sums are the same.
+- Then the NCK07 paired test against the BF16 trunk, once, on the build proposed for release.
+- Timing: three ABBA blocks at 1, 4 and 8 clients, both temperatures. No expert moves.
+
+## Effort & Risk
+
+The joined exchange is a graph change of a few hundred lines and no kernel. Main risk: two buffers sharing bytes.
+
+The model's weak points: averages hide some waiting, timing itself changes the shares, and it assumes a joined message costs its size on the measured line. Measurements 1 and 2 test this.
+
+Stop rule: drop the joined exchange only if it gains nothing beyond the spread at 1 and at 8 clients, or is slower at either.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+- Faster beyond the interval at 1 or 8 clients and not slower at 1, 4 or 8.
+- Byte-identical to today's order with drafting off.
+- One full session of 1,048,576 tokens still fits, with all experts resident and no moves.
+- Each option in the table ends as kept, rejected or closed, with its evidence.
+
+## Notes
+
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../completed/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+
+2026-12-24, bigcherry-3: written from codex-nck13's per-operation timing of the shipped layout and the 2.12.1 model source. No card was used.
+
+2026-12-25, parked. The faster expert kernels are NCK26 and the four-piece exchange ships (NCK24). One remaining step: the measurement of one step by exchange, launches and waiting on the present release (step 1), bigcherry-4. It decides whether the joined exchange is built or this item closes.
+
+2026-12-27, taken up again by the owner; pending, not started. The parking note above no longer holds. Order: time again, XTX expert kernels, joined exchange.
+
+2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
+
+## Change Log
+
+- 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
+- 2026-12-23T14:54:54.625000+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-25T10:19:12.643125+00:00 (updated-by): Updated: section:notes
+- 2026-12-25T10:19:34.471494+00:00 (state-transition): State: pending → deferred
+- 2026-12-27T04:25:38.266825+00:00 (state-transition): State: deferred → pending
+- 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending

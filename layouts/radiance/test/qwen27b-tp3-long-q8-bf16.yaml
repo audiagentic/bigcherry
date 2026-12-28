@@ -52,7 +52,7 @@ x-bigcherry:
   min-release: "2130.7.0"
   description: "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "server.kernels", "x-bigcherry.min-release"]
+  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}
