@@ -4,8 +4,9 @@ BigCherry's patches and components are the source of BC Radiance. The fork is a 
 release: upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build.
 Nobody edits it, and nobody publishes it by hand.
 
-**Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation,
-one-pass Git reconciliation, a standalone build and the CI job that publishes to GitHub. Asset transfer is off.
+**Status.** Each release reaches GitHub by itself as code and tags; 2130.8.0 was the first with no command typed.
+Copying the binaries is built but off. [RUM70](../../planning/completed/patching-radiance-upstream/RUM70.md) records the
+design and what is not proven yet.
 Builds, checks and the publisher fetch Radiance from the fork itself, which holds upstream's commits and
 version tags unchanged; [pin bump](PIN_BUMP.md) says how a new upstream version gets there.
 
@@ -70,8 +71,7 @@ A generation check failure reports its reason and exits 1 on that pass. Once a l
 records the skipped tag, subsequent runs list it under `skipped` without changing the exit code.
 
 If a host joins later it copies existing release objects, including annotated tags.
-Codeberg SSH key selection and pinned known_hosts configuration remain open in RUM70.
-Leave that host disabled until those settings are in place.
+Codeberg has no key selection and no pinned host key yet. Leave that host disabled until a new plan item adds them.
 
 ## Feature page
 
@@ -104,7 +104,7 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 | Name | Role | Remote in a working copy |
 |---|---|---|
 | upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0; unreachable since 24 December 2026 | none |
-| `bigcherry-radiance` on GitHub | published copy, with the binaries of every release; the source every build fetches | `origin` |
+| `bigcherry-radiance` on GitHub | published copy, code and tags; the source every build fetches | `origin` |
 | `bigcherry-radiance` on Codeberg | deferred (owner, 27 December): not written. Meant as a published copy that links to the binaries | `codeberg` |
 
 The publisher writes GitHub only.
@@ -115,7 +115,7 @@ The publisher writes GitHub only.
 | `v*` | upstream's own tags |
 | `bc/<tag>`, for example `bc/v2.12.1` | generated: our newest release on that upstream version. One new commit for each BC release, never forced |
 | `bc-radiance-<version>` | generated tag for each BC release, same name as in BigCherry |
-| GitHub release of each such tag, from the first release without layouts | notes, and BigCherry's own runtime bundle, checksum and receipt |
+| GitHub release of each such tag, from the first release without layouts; off today, see [Binaries](#binaries) | notes, and BigCherry's own runtime bundle, checksum and receipt |
 
 `git diff v2.12.1 bc/v2.12.1` shows all our changes, and `git log --first-parent bc/v2.12.1` our releases. Upstream's
 `LICENSE`, `NOTICE` and copyright headers stay as they are.

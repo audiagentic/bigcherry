@@ -2,7 +2,7 @@
 id: RUM70
 order: 9
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-23T04:52:03.102805+00:00'
 breadth: ''
 skill: intermediate
@@ -45,7 +45,7 @@ Each step is one PR with its tests. Steps 1, 2, 4, 5 and 6 need no key and no ca
 4. [x] **Copy the binaries.** (Off until `BC_FORK_FILES=1`.) GitHub release in the fork with the three files of BigCherry's release, byte for byte. Nothing is built for the fork. Tested against a fake `gh`. It can be merged now; it makes its first page with the first release that carries no layouts (RSC52 step 6).
 5. [x] **Build script** and check E as a CI workflow on the public branch.
 6. [x] **Early warning.** Generator check in pull request CI, and a CI watchdog that compares the configured public hosts with the newest release. No keys. It does not start the fork build. `engine-fork status` says when that check is due.
-7. [ ] **CI publish job** (owner, 28 December, in place of the container service). `radiance-fork-publish.yml` runs after the release bundle workflow, daily and by hand (dry run by default), with the deploy key in the secret `RADIANCE_FORK_SSH_KEY`. The same change gives each `bc/` branch a BigCherry section above upstream's README and makes `build.sh` build every GPU family by default. Closes after a dry run in CI and two releases published untouched.
+7. [x] **CI publish job** (owner, 28 December, in place of the container service). `radiance-fork-publish.yml` runs after the release bundle workflow, daily and by hand (dry run by default), with the deploy key in the secret `RADIANCE_FORK_SSH_KEY`. The same change gives each `bc/` branch a BigCherry section above upstream's README and makes `build.sh` build every GPU family by default. Proved by a dry run in CI, a pass started by hand (2130.7.0) and a release published untouched (2130.8.0); see Notes for what stays unproven.
 8. and 9. Dropped: they were Codeberg.
 
 | Step | Depends on | Who |
@@ -66,7 +66,7 @@ clone, and `engine_fork_watch preview` checks the tree from `engine.toml` in gen
 path against the job's patterns. Daily: `radiance-fork-watch.yml` runs `engine_fork_watch watch` (24 hours of grace from
 `published_at`, three tries for an unreachable host, one issue found by label and written only on a change). Operation:
 `docs/reference/build/ENGINE_FORK.md`. State on 28 December: the fork holds `bc-radiance-2121.3.0` only; eight releases
-are pending and a publisher dry run on main generates them all (#3945). Step 7 is what remains.
+are pending and a publisher dry run on main generates them all (#3945). Step 7 followed the same day.
 
 ### Detail of the open steps (27 December, checked against the code by codex-rum64-212)
 
@@ -338,7 +338,7 @@ Medium to large: six small PRs. The build code already applies the patches and n
 
 ## Acceptance Criteria
 
-The item closes with steps 6 and 7.
+The item closed on 28 December with steps 6 and 7. The criteria below are the original ones; the closing note says which are not met or not proven.
 
 - Three consecutive BC releases reach the fork with no command typed by anyone. In a test setup, one of them is made while the host is unreachable.
 - A second pass changes nothing: `main`, `bc/<tag>` and every release tag keep their ids.
@@ -366,6 +366,26 @@ The item closes with steps 6 and 7.
 - The release pages wait for the first release without layouts (RSC52 step 6). Earlier releases stay in the fork as code and tags only. For them the fork makes no page and reports no fault.
 - Step 3 is done: the fork holds `bc/v2.12.1` and the tag `bc-radiance-2121.3.0` at the reviewed commit.
 
+### Closed, 28 December 2026
+
+Owner: "If the release is working and will continue to work then it can be closed".
+
+**Shown:**
+
+- `bc-radiance-2130.8.0` reached the fork with no command typed. Its bundle was attached at 07:24 UTC, the publish job started by itself at 07:25 and pushed one commit to `bc/v2.13.0` and the tag at 07:26, without an error.
+- Before that, a dry run and a pass started by hand published 2130.7.0. The commit the dry run announced is the commit that was pushed.
+- The fork holds the tags of all eleven releases from 2121.3.0 to 2130.8.0.
+- The watch opened its issue on 27 December while releases were missing, and closed it by itself an hour later once they were published.
+
+**Not shown, or different from the criteria:**
+
+- One release went through untouched, not three in a row, and none while the host was unreachable. A missed release is taken by the daily pass, which has not run on its schedule yet.
+- No new upstream version has been published by the CI job. The owner then sets the fork's default branch by hand, because the deploy key cannot.
+- The fork has code and tags only. Copying the bundle, checksum and receipt is built and tested, but off until the owner sets `BC_FORK_FILES=1` for the job.
+- Codeberg left the item. Publishing there would be a new item.
+
+If a pass fails, the watch reports it after 24 hours and that is the place to start. Operation: `docs/reference/build/ENGINE_FORK.md`.
+
 ## Change Log
 
 - 2026-12-23T04:52:03.102805+00:00 (created-by): Created by claude
@@ -374,3 +394,4 @@ The item closes with steps 6 and 7.
 - 2026-12-24T06:45:43.006604+00:00 (updated-by): Updated: section:steps, section:code_samples, section:acceptance_criteria, section:notes
 - 2026-12-24T10:49:05.281817+00:00 (updated-by): Updated: section:notes
 - 2026-12-28, owner: Codeberg dropped from this item; revisit when upstream has moved hosts. Text above that records 2026-12-23 and 24 checks of Codeberg is history.
+- 2026-12-28T07:34:15.524109+00:00 (state-transition): State: pending → completed
