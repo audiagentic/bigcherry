@@ -84,3 +84,18 @@ On a three-rank Qwen 27B start with `responsive` and a 931,504-token pool,
 the start log and `/sessions` both reported 29,108 entries (23,368,368,128
 bytes). Two 15,329-token requests returned the expected word. Neither
 request forced a reclaim wait, so this checks reporting only.
+
+### When overlap fills RAM
+
+Keep prefixes that a request has used again ahead of one-off prefixes for
+one host capacity of admissions. Within each group the most recent use
+wins. Remove the deepest eligible end first on an exact tie so that shared
+starts remain available. A restored parent can be older than its children,
+so admitting that parent always costs an eligible end when RAM is full.
+
+The host carousel's `recent` case replays the order of 40 conversations
+and 18 returns. With 32,768 device entries and 49,152 host entries, all
+three returns to files 24, 23 and 22 reused their full prefixes. Files
+14, 13 and 12 had already left the cache. A strict rotation larger than
+the available space can lose every hit when each next request arrives
+just after its conversation was evicted.

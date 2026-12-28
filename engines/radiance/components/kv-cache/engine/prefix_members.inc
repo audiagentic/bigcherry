@@ -132,13 +132,20 @@ private:
     struct HostLeaves;
     int64_t overlap_target();
     bool front_short();
-    /* The host-only leaf that left VRAM longest ago and that nothing waiting or restoring holds. */
+    /* The least valuable host-only leaf and that nothing waiting or restoring holds. */
     bool oldest_host_leaf(BlockHash* key) const;
-    bool newest_host_leaf(const Entry& k, BlockHash* key);
-    /* An exclusive method's host-only entries by when they left VRAM: those without a child, where the search above
+
+    /* An exclusive method's host-only entries by return protection, last use and reverse depth: those without a child, where the search above
      * looks, and those with one. An entry's node is taken when it leaves and moves between the two as its first child
      * comes and its last goes, which allocates nothing. */
-    mutable std::map<uint64_t, BlockHash> host_leaves_, host_inner_;
+    // One-off and returned ends occupy disjoint ranges. Sequence breaks exact ties.
+    using HostRank = std::tuple<bool, uint64_t, int64_t, uint64_t>;
+    HostRank host_rank(const Entry& e) const {
+        return {e.returned_until > (uint64_t)admitted_, e.host_used_ns, -int64_t(e.depth), e.host_left};
+    }
+    mutable std::map<HostRank, BlockHash> host_leaves_, host_inner_;
+    mutable std::map<std::pair<uint64_t, uint64_t>, BlockHash> expirations_;
+    void advance_host_clock();
     uint64_t left_seq_ = 0;
     void host_index(const BlockHash& k, Entry& e);
     void host_unindex(Entry& e) const;
@@ -151,7 +158,7 @@ private:
     uint32_t reuse_epoch() const;
     uint32_t reuse_of(const Entry& e) const;
     void set_reuse(Entry& e, uint32_t count);
-    bc::kv_cache::EntryValue value_of(const Entry& e) const { return { e.used_ns, e.depth, reuse_of(e) }; }
+    bc::kv_cache::EntryValue value_of(const Entry& e) const { return { e.used_ns, e.depth, uint32_t(e.returned_until > (uint64_t)admitted_) }; }
     int64_t admitted_ = 0;                                 /* entries that took a place in the permanent part */
     /* The reuse counts of keys removed for room, with the epoch each was read in, as many as the host holds (the
      * oldest goes first): a key published again counts, aged for the time it was gone. */

@@ -614,6 +614,33 @@ void production(int scale, int* bad, int only_host, double only_ws, const char* 
 
 int main(int argc, char** argv) {
     int bad = 0;
+    if (argc == 2 && std::strcmp(argv[1], "recent") == 0) {
+        // Q27B's 40 files and 18 returns, rounded to 38,400 tokens a file.
+        constexpr int blocks = 2400;
+        Carousel c("overlap", 32768, 49152, 40, blocks, 2048, 256, {}, 5, 1, true);
+        if (!c.ok()) return 1;
+        auto visit = [&](int file, bool repeat) {
+            const auto before = c.result().reused;
+            c.run({true, file, blocks, repeat ? blocks : 0}, repeat);
+            const auto hit = c.result().reused - before;
+            if (repeat) std::printf("file %d reused %lld\n", file, (long long)hit);
+            return hit;
+        };
+        for (int i = 0; i < 40; ++i) {
+            if (i == 20) for (int j = 3; j <= 5; ++j) visit(j, true);
+            visit(i, false);
+            if (i >= 6 && i <= 8) visit(i, true);
+        }
+        for (int first : {39, 14, 24, 2})
+            for (int i = first; i > first - 3; --i) {
+                const auto hit = visit(i, true);
+                if (hit != ((first == 39 || first == 24) ? blocks * kBlock : 0)) ++bad;
+            }
+        c.check();
+        const auto r = c.result();
+        std::printf("failed %lld broken %lld waits %lld\n", (long long)r.failed, (long long)r.broken, (long long)r.waits);
+        return bad || r.failed || r.broken || r.waits;
+    }
     if (argc == 2 && std::strcmp(argv[1], "lookahead") == 0) {
         using bc::kv_cache::prefill_copy_limit;
         if (prefill_copy_limit(294, 1176, 4, 2048, 0) != 294 ||
