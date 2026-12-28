@@ -1,0 +1,20 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261228_050843_builds-no-longer-depend-on-cod_1043",
+  "files": [
+    "engines/radiance/engine.toml",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/layout-check.yml",
+    ".github/workflows/radiance-fork-publish.yml",
+    ".github/workflows/radiance-mirror-sync.yml",
+    "docs/reference/build/PIN_BUMP.md",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Radiance is fetched from the public GitHub fork in every build, check and publish path; the Codeberg mirror sync and its triage comment tool are removed; new upstream versions are a manual step until the owner names a source.",
+  "timestamp-utc": "2026-12-28T05:08:43.334442Z",
+  "user-summary-candidate": "Builds no longer depend on Codeberg."
+}
