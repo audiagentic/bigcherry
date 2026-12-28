@@ -1,0 +1,26 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_155621_prevent-gpus-from-accepting-di_6957",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG22.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "engines/radiance/components/scheduling/bc_rank_choices.h",
+    "engines/radiance/engine.toml",
+    "engines/radiance/patches/rad0149_eng22_rank_choices/SUMMARY.md",
+    "engines/radiance/patches/rad0149_eng22_rank_choices/evidence/promotion.json",
+    "engines/radiance/patches/rad0149_eng22_rank_choices/patch.py",
+    "engines/radiance/patches/rad0149_eng22_rank_choices/patch.toml",
+    "engines/radiance/recipes.toml",
+    "releases/evidence/rad0149_eng22_rank_choices-promotion.md",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/tests/patch/test_eng22_rank_choices.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Publish rank zero picks, proposals and tree parents before multi-rank sequence advancement. Check accepted state with per-rank completion events.",
+  "timestamp-utc": "2026-12-28T15:56:21.175142Z",
+  "user-summary-candidate": "Prevent GPUs from accepting different tokens and reading beyond the allocated attention pages during multi-card decoding."
+}

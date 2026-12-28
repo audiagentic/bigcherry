@@ -77,6 +77,13 @@ copies and save drains are excluded. Copy-all has no overlap window.
 
 ## Drafting
 
+When several ranks advance the same sequence, rank zero supplies the sampled tokens and draft proposals.
+The engine checks the accepted lengths, positions and anchor tokens after each rank finishes its copy.
+A disagreement stops the step loop to prevent further use of inconsistent sequence positions.
+This applies to greedy and sampled requests without a new setting. Glimmer, NemoChonk and 27B mix
+card architectures. Qwen4 uses two cards of the same type. Flash-Next has one engine rank and uses
+other cards as expert helpers. NemoChonk uses three serial draft passes on the mistrallarge5 plugin.
+
 | Key | Meaning | Values | Left out | Set it when |
 |---|---|---|---|---|
 | `num-speculative-tokens` | Draft window, 0 off | integer | refused (the engine alone takes the drafter's own) | always |

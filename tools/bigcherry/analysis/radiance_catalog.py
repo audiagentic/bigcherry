@@ -73,7 +73,7 @@ CATALOG = (
             "Test ties, scratch and page edges with the declared top-k.", "sparse"),
     Feature("sparse_streaming", "NCK19", "2.12 Nano adapter", "kv-resident",
             "Verify provider revision and index residency. Force ring wrap and measure traffic.", "sparse"),
-    Feature("speculation", "NCK18", "native", "num-speculative-tokens draft-window draft-short-from draft-verify",
+    Feature("speculation", "NCK18", "native rad0149", "num-speculative-tokens draft-window draft-short-from draft-verify",
             "Compare fixed depth with drafting disabled and record accepted IDs and rollback."),
     Feature("mtp", "NCK18", "native", "draft-coupling",
             "Confirm actual MTP weights and coupled verifier before testing adaptive depth.", "mtp"),

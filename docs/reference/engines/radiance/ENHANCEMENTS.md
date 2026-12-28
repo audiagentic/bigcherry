@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (73)
+## Engine patches (74)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -86,6 +86,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0146_rsc63_table_direct](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) | `validated` | The n-gram table copy reads the container with direct I/O, one `DirectFile` a reader thread. |
 | [rad0147_rsc67_kv_trace](../../../../engines/radiance/patches/rad0147_rsc67_kv_trace/SUMMARY.md) | `untested` | Records the shape of real KV cache traffic for offline replay: one numbers-only text file per engine start under `--kv-trace DIR`, stopped at `--kv-trace-max-mib`. Off by default. |
 | [rad0148_rsc65_stall_names_ranks](../../../../engines/radiance/patches/rad0148_rsc65_stall_names_ranks/SUMMARY.md) | `untested` | When a step goes quiet, the report now describes each rank thread with its stack, and each card's busy figure. |
+| [rad0149_eng22_rank_choices](../../../../engines/radiance/patches/rad0149_eng22_rank_choices/SUMMARY.md) | `validated` | Before advancing a sequence on multiple cards, use rank zero's integer picks, proposals and tree parents on every rank. Check each rank's accepted count, token and position after its own stream completes. |
 
 ## Components (12)
 

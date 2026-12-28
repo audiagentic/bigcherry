@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0149_eng22_rank_choices",
+  "default-on": true,
+  "models": [
+    "glimmer15-tp3-iq8r-bf16i8, eight clients, 30 sampled and ten greedy rounds.",
+    "qwen27b-tp3-long-q8, two gfx1100 ranks and one gfx1201 rank, eight clients, 30 sampled rounds per layout.",
+    "nemochonk-tp3-xtx, three serial passes, adaptive widths, five sampled rounds of eight clients before and after the change."
+  ],
+  "checks": {
+    "ab": "before sharing picks Glimmer disagreed on 45 of 5,468 sampled acceptance checks and 16 of 5,414 proposals. Greedy selection also diverged, with 39 bad page reads. After sharing the IDs all sampled checks above agreed. Across one start per arm, four rounds each at one and eight clients, no median decode cost increased more than 0.33%.",
+    "activation": "Glimmer compared 31,404 accepted slots and 31,074 proposals. The 27B compared 47,722 accepted slots and 47,434 proposals.",
+    "identity": "zero disagreements and zero bad pages in 88,023 Glimmer and 50,944 27B guarded launches. The kernel guard is diagnostic only. Single-client greedy replies matched on every layout. Concurrent replies varied across starts even with unchanged binaries.",
+    "mechanics": "the same advance hook runs in a private host probe with per-rank slot readback after acceptance and the final serial or block proposals. An independent guard counts page misses in the attention kernels, including replayed dispatches. The probe links the hook into a single-engine process. The packaged patch owns its state per engine. The offline test changes a pick, pitched proposals and parents, then deliberately corrupts a context to test rejection.",
+    "no-regression": "27B had zero sampled disagreements before and after sharing choices. Glimmer also passed ten greedy rounds with 9,376 acceptance and 9,296 proposal checks and zero misses in 27,066 guarded dispatches. NemoChonk had zero disagreements in 9,684 acceptance and 9,634 proposal checks before the fix and 9,716 and 9,662 respectively afterwards."
+  }
+}
