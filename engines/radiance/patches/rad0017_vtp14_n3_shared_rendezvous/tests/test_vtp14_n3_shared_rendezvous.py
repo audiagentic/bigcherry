@@ -134,7 +134,7 @@ class SharedRendezvousTests(unittest.TestCase):
                 "rad_bc_shared_slot", "rad_bc_rendezvous_owner",
                 "rad_bc_defer_rank_cleanup", "rad_bc_forget_rank_cleanup",
             ]
-            fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/radiance_ar_allocation_test.cpp"
+            fixture = Path(__file__).resolve().parent / "fixtures/radiance_ar_allocation_test.cpp"
             executable = root / "ar_allocation_test"
             common = [
                 compiler, "-std=c++17", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",

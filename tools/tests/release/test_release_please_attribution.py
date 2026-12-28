@@ -38,7 +38,7 @@ class PlatformAttributionTests(unittest.TestCase):
                 self.assertNotIn("bc-platform", packages_for(note))
 
     def test_engine_trees_still_do_not_count_for_the_platform_line(self) -> None:
-        self.assertEqual(packages_for("engines/radiance/patches/rad0011_plan_memory/patch.py"), {"bc-radiance"})
+        self.assertEqual(packages_for("engines/radiance/patches/rad0000_example/patch.py"), {"bc-radiance"})
         self.assertEqual(packages_for("engines/llamacpp/CHANGELOG.md"), {"bc-llamacpp"})
 
     def test_real_platform_changes_still_count(self) -> None:
