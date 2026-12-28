@@ -1,6 +1,6 @@
 ---
 id: ENG23
-order: 0
+order: 12
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-27T01:31:25.428734+00:00'
@@ -101,7 +101,7 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
-## Taken over on 28 December 2026: pauses during long prompts ([RUM68](../../completed/patching-radiance-upstream/RUM68.md))
+## Taken over on 28 December 2026: pauses during long prompts (RUM68)
 
 Same scheduler file and the same step times from the log. The rule, the pseudocode and the tests are on its page (design review of 23 December; the older target there is replaced).
 
@@ -119,3 +119,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-27T12:20:52.858327+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.444228+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.896758+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T11:53:48.219626+00:00 (updated-by): Updated: order=12

@@ -1,6 +1,6 @@
 ---
 id: GLM16
-order: 0
+order: 16
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-27T11:54:34.347278+00:00'
@@ -110,3 +110,4 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - 2026-12-27T11:55:27.303935+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:notes
 - 2026-12-27T12:20:41.638023+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.074661+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:48.674334+00:00 (updated-by): Updated: order=16

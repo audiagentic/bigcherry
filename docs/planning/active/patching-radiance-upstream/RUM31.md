@@ -1,13 +1,13 @@
 ---
 id: RUM31
-order: 0
+order: 8
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-05T23:30:44.964996+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P2
+priority: P1
 work: M
 ---
 
@@ -73,7 +73,7 @@ Related: RUM26. The route cells of the Qwen4 lab probe (routes.cpp) were removed
 
 2026-12-15 review. Unchanged in intent, waits on RUM26's final path; no slice before then. Parked, not dropped: not known to have gone wrong in serving, so there is no measurable gain to name. If wrong output is ever traced to a helper, this comes forward.
 
-## Taken over on 28 December 2026: a helper that dies while expert loans are live ([RSC43](../../completed/run-serving-configuration/RSC43.md))
+## Taken over on 28 December 2026: a helper that dies while expert loans are live (RSC43)
 
 Both parts must end the request with a reason that names the helper, through the same path into the engine.
 
@@ -89,3 +89,4 @@ Both parts must end the request with a reason that names the helper, through the
 - 2026-12-18T08:41:47.640962+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.799838+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.981029+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T11:53:47.895862+00:00 (updated-by): Updated: order=8, priority='P1'

@@ -1,6 +1,6 @@
 ---
 id: RSC44
-order: 0
+order: 1
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-22T10:05:39.775310+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: bigcherry-3
 work: L
-priority: P1
+priority: P0
 ---
 
 # Conversation KV cache on every model: one ranked method, minimum of window plus the largest request
@@ -262,3 +262,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T05:58:32.693681+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T06:20:42.121631+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T06:24:01.935127+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-28T11:53:46.576116+00:00 (updated-by): Updated: order=1, priority='P0'
