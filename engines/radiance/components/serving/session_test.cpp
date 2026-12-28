@@ -2498,9 +2498,10 @@ void an_omitted_context_length_is_measured_once_and_sealed() {
 
 // Only a strict lexicographic improvement can replace the first measurement.
 void expert_ownership_remeasured_once() {
-    struct Trial { int off, cache; bool changed; };
+    struct Trial { int off, cache; bool changed; bool invalid = false, refit = false; };
     int n = 0;
-    for (Trial t : {Trial{1,1024,true}, Trial{2,4096,true}, Trial{2,2048,false}, Trial{3,4096,false}}) {
+    for (Trial t : {Trial{1,1024,true}, Trial{2,4096,true}, Trial{2,2048,false}, Trial{3,4096,false},
+                    Trial{0,4096,false,true}, Trial{1,4096,true,false,true}}) {
         const fs::path dir = g_root / ("expert-ownership-" + std::to_string(++n));
         auto trial = bc::test::native_session_inputs(g_host, dir / "native", bc::test::free_port());
         auto& env = trial.inputs.native_admission->runtime_overrides;
@@ -2508,16 +2509,40 @@ void expert_ownership_remeasured_once() {
         env["TEST_FAKE_MOVE_OFF"] = std::to_string(t.off);
         env["TEST_FAKE_MOVE_CACHE"] = std::to_string(t.cache);
         fs::create_directories(dir / "run");
-        const auto result = ss::plan_engine_only(trial.inputs, dir / "run", bc::test::standalone_plan_hooks());
+        if (t.invalid) env["TEST_FAKE_INVALID_MOVE"] = "1";
+        if (t.refit) {
+            trial.inputs.options.decisions.back() = {"memory.host_pool_mib", 128};
+            env["TEST_FAKE_SHORT_ROUNDS"] = "2";
+        }
+        auto hooks = bc::test::standalone_plan_hooks();
+        int phases = 0, releases = 0;
+        hooks.phase = [&](bool measuring, size_t) { if (measuring) ++phases; };
+        hooks.await_measurement_release = [&] { assert(phases == 2); ++releases; };
+        const auto result = ss::plan_engine_only(trial.inputs, dir / "run", hooks);
+        assert(releases == 1);
         const auto& expected = result.admitted->spec.plan.engine_memory->expected;
-        assert(expected.effective_expert_split.value_or("") == (t.changed ? "10,14" : ""));
+        assert(expected.effective_expert_split.value_or("") == (t.changed ? "10,14,12" : ""));
         const auto admission = bc::serving::engine_admission_from_manifest(*result.admitted, false, std::nullopt);
         assert(admission && admission.value().effective_expert_split == expected.effective_expert_split.value_or(""));
+        if (t.changed) {
+            assert(admission.value().expert_split_reason == " rank 0 short 16 MiB");
+            const auto quality = bc::serving::engine_admission_from_manifest(
+                *result.admitted, false, bc::serving::EngineAdmission::Quality{true, "/ref", "/corpus", ""});
+            assert(quality && !quality.value().expected && quality.value().effective_expert_split == "10,14,12");
+            if (!t.refit) {
+                fs::create_directories(dir / "replay");
+                const auto replay = ss::plan_engine_only(trial.inputs, dir / "replay", hooks);
+                const auto replayed = bc::serving::engine_admission_from_manifest(*replay.admitted, false, std::nullopt);
+                assert(replayed && replayed.value().bdfs == admission.value().bdfs);
+                assert(replayed.value().effective_expert_split == admission.value().effective_expert_split);
+                assert(replayed.value().expert_split_reason == admission.value().expert_split_reason);
+            }
+        }
         std::ifstream rounds(dir / "rounds");
         std::string line;
         int count = 0;
         while (std::getline(rounds, line)) ++count;
-        assert(count == 2);
+        assert(count == (t.refit ? 3 : 2) && phases == count);
     }
 }
 

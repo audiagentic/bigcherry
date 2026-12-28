@@ -399,6 +399,13 @@ cpp = "EnginePlan"
 doc = "rad0011's measured memory plan, plan_version 1 (spec §5)."
 
 [[field]]
+path = "$defs/enginePlan/expert_split_reason"
+optional = true
+kind = "string"
+min_length = 1
+doc = "Measured shortfall on the requested owners before expert redistribution."
+
+[[field]]
 path = "$defs/enginePlan/effective_expert_split"
 optional = true
 kind = "string"

@@ -8,8 +8,12 @@
 With no stated cache size, an expert-tiered model that can lend cache space keeps every expert resident when it fits.
 If a rank falls short and the ranks own whole experts, `expert-split-fit: spill` tries one redistribution in pairs.
 It keeps the new split only if fewer experts need host memory or the same number fit with more cache tokens.
-`fixed` keeps the original owners. Both modes reserve the mover's spare slots and at least one prompt chunk or the
-stated model length, whichever is larger. Helper layouts, stated pools and `kv-cache-priority: kv-first` skip redistribution.
+`fixed` keeps the original owners. Both modes reserve mover slots and try to keep a prompt chunk per session
+or the stated model length, whichever is larger. With no stated length, if that floor cannot fit, the engine
+retries with one chunk for the whole cache and warns about the reduced context.
+Quality runs and standalone engine starts size eligible ranks separately too. Only a measuring start through
+`bc-serve` can compare a new split. Helper layouts keep the previous all-or-nothing rule. Stated pools and
+`kv-cache-priority: kv-first` skip redistribution.
 
 ## Outcome
 

@@ -432,6 +432,7 @@ rad0011's measured memory plan, plan_version 1 (spec §5). C++ `EnginePlan`.
 
 | Path | Type | Required | Class | Radiance | Description |
 |---|---|---|---|---|---|
+| `$defs/enginePlan/expert_split_reason` | string, length ≥ 1 |  | derived |  | Measured shortfall on the requested owners before expert redistribution. |
 | `$defs/enginePlan/effective_expert_split` | string, length ≥ 1 |  | derived |  | Measured ownership override in the original rank order. Omitted when ownership is unchanged. |
 | `$defs/enginePlan/plan_version` | exactly `1` | yes | derived |  | Plan format; exactly 1. |
 | `$defs/enginePlan/producer` | exactly `"radiance --plan-memory (rad0011)"` | yes | derived |  | Plan producer; exactly `radiance --plan-memory (rad0011)`. |

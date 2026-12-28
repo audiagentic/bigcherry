@@ -224,7 +224,7 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
         }
         if (!excluded && cfg_.requested_expert_split.empty() && cfg_.effective_expert_split.empty())
             cfg_.requested_expert_split = declared;
-        if (bc_plan::mode() != bc_plan::Mode::none && !broker_ && cfg_.kv_cache_tokens <= 0 &&
+        if ((bc_plan::mode() != bc_plan::Mode::none || !excluded) && !broker_ && cfg_.kv_cache_tokens <= 0 &&
             cfg_.placement == "expert_tiered" && !facts.empty() && bc_kv_probes.size() == facts.size() &&
             wfs.size() == facts.size()) {
             const int64_t MiB = int64_t{1} << 20;
@@ -257,8 +257,16 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
                         minimum.push_back(mib < 0 ? -1 : std::max(mib, (f.kv_fixed + MiB - 1) / MiB) * MiB);
                     }
                     for (size_t i = 0; i < facts.size(); ++i) facts[i].expert_count = wfs[i].owned_per_layer;
-                    bc_first = vram_partial_fit(cfg_, all, minimum, (int64_t)cfg_.max_seqs * ctx,
-                        [&](size_t i, int64_t mib) { return bc_kv_probes[i]->paged_tokens(mib * MiB); }, &facts);
+                    const auto trial = [&](const std::vector<int64_t>& floor) {
+                        return vram_partial_fit(cfg_, all, floor, (int64_t)cfg_.max_seqs * ctx,
+                            [&](size_t i, int64_t mib) { return bc_kv_probes[i]->paged_tokens(mib * MiB); }, &facts);
+                    };
+                    // Reserve a chunk per session first. Only an unstated length may fall to one chunk.
+                    bc_first = trial(least);
+                    if (!stated && (bc_first.short_rank >= 0 || bc_first.tokens < tokens)) {
+                        bc_first = trial(minimum);
+                        bc_first.detail += " WARNING only one prompt chunk reserved";
+                    }
                     if (bc_first.short_rank >= 0 || bc_first.tokens < need) {
                         RAD_ERR("expert split refused: rank %lld needs %lld tokens (%s)",
                                 (long long)(bc_first.short_rank >= 0 ? bc_first.short_rank : bc_first.limiting_rank),
@@ -268,7 +276,7 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
                     if (!bc_first.proposal.empty()) {
                         const auto why = rad_expert_split_kernel_refusal(meta_.n_expert, cfg_.tp, meta_.n_expert_used,
                             2, bc_first.proposal.c_str(), kRadExpertLimitsGroupedGemm);
-                        if (why.empty()) bc_plan_memory_propose(bc_first.proposal);
+                        if (why.empty()) bc_plan_memory_propose(bc_first.proposal, bc_first.detail);
                         else bc_first.detail += " move refused: " + why;
                     }
                 }
@@ -295,7 +303,7 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
              '            bool applies = tokens > 0 && cfg_.kv_cache_priority != "kv-first";\n',
          'cfg_.kv_cache_priority != "kv-first"'),
     edit("decision", "            /* The pools are final here: the rank receipt says what they cache (NCK27). */",
-         r"""            if (bc_plan::mode() == bc_plan::Mode::check) {
+         r"""            if (bc_plan::mode() != bc_plan::Mode::measure) {
                 const bool short_ctx = !excluded && cfg_.ctx_derived && pool < cfg_.ctx_wanted;
                 const auto& requested = cfg_.requested_expert_split;
                 RAD_INFO("expert split %s -> %s (%s): %s%s%s, cache %lld tokens, session %lld",
@@ -303,7 +311,7 @@ ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description=
                          excluded ? cfg_.expert_split.c_str() : declared.c_str(), cfg_.expert_split_fit.c_str(),
                          excluded ? excluded : bc_first.partial ? "spilled" :
                          cfg_.effective_expert_split.empty() ? "fits as stated" : "moved",
-                         bc_first.detail.c_str(), short_ctx ? " WARNING short context" : "",
+                         (cfg_.expert_split_reason + bc_first.detail).c_str(), short_ctx ? " WARNING short context" : "",
                          (long long)pool, (long long)(cfg_.ctx_derived ? cfg_.ctx_wanted : ctx));
             }
             /* The pools are final here: the rank receipt says what they cache (NCK27). */""",
@@ -544,7 +552,7 @@ CONFIG = FilePatch(path="core/rad_core.h", language="none", description="NCK27: 
     edit("a2-field", '    std::string per_card_budget = "off";\n',
              '    std::string per_card_budget = "off";\n'
              '    bool expert_helpers = false;\n'
-             '    std::string expert_split_fit = "spill", effective_expert_split, requested_expert_split; /* NCK23: authored mode and measured override */\n'
+             '    std::string expert_split_fit = "spill", effective_expert_split, requested_expert_split, expert_split_reason; /* NCK23: authored mode and measured override */\n'
              '    std::string kv_cache_priority = "experts-first"; /* NCK27: who gets the card when no cache size is stated */\n',
          'std::string kv_cache_priority = "experts-first";'),
 ))

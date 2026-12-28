@@ -2972,6 +2972,11 @@
         "host_pool_mib"
       ],
       "properties": {
+        "expert_split_reason": {
+          "description": "Measured shortfall on the requested owners before expert redistribution.",
+          "type": "string",
+          "minLength": 1
+        },
         "effective_expert_split": {
           "description": "Measured ownership override in the original rank order. Omitted when ownership is unchanged.",
           "type": "string",

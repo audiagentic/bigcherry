@@ -45,7 +45,7 @@ void bc_plan_memory_helper_cap(int64_t bytes);
 /* Publish rank demand only after the rank split, before configuring pools. */
 void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const std::vector<int>& actual_rank_devices);
 /* The tokens the final per-rank split caches (0: not known); the rank receipt carries them. */
-void bc_plan_memory_propose(const std::string& split);
+void bc_plan_memory_propose(const std::string& split, const std::string& reason);
 void bc_plan_memory_note_cache(int64_t tokens);
 
 /* After plan(): with --plan-memory, writes the plan and exits (status 0, or 2 when nothing was recorded or FILE cannot be
@@ -89,7 +89,7 @@ std::vector<int64_t> g_rank_expert_unit_bytes;
 std::vector<int64_t> g_rank_expert_bytes, g_rank_expert_all_bytes;   // NCK27: each rank's experts, and holding all
 std::vector<int64_t> g_zero_pool_need;   // NCK27: statics + all experts of each rank, when the split must prove them held
 int64_t g_rank_helper_cap = -1;
-std::string g_proposed_split;
+std::string g_proposed_split, g_shortage;
 int64_t g_missing_slots = 0;
 int64_t g_rank_cache_tokens = 0;
 int64_t g_rank_stage = 0;
@@ -198,6 +198,7 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     p.plan_version = 1;
     p.producer = "radiance --plan-memory (rad0011)";
     if (!cfg.effective_expert_split.empty()) p.effective_expert_split = cfg.effective_expert_split;
+    if (!cfg.expert_split_reason.empty()) p.expert_split_reason = cfg.expert_split_reason;
     if (cfg.ngram_resolved == TablePlacement::Ram && ngram_bytes > 0)
         p.host.push_back(consumer("ngram_table", ngram_bytes, "engine plan (rad0011: weight_footprint, resolve_table_placement)",
                                   "set engine.ngram_placement = \"disk\""));
@@ -277,7 +278,10 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
     g_noted = true;
 }
 
-void bc_plan_memory_propose(const std::string& split) { g_proposed_split = split; }
+void bc_plan_memory_propose(const std::string& split, const std::string& reason) {
+    g_proposed_split = split;
+    g_shortage = reason;
+}
 void bc_plan_memory_note_cache(int64_t tokens) { g_rank_cache_tokens = tokens; }
 
 extern "C" int bc_serving_remote_settings(int64_t*, uint32_t*, uint32_t*, uint32_t*);
@@ -391,7 +395,7 @@ int bc_plan_memory_done() {
     // Advisory only. It never enters a sealed receipt until a second measurement wins.
     if (!g_proposed_split.empty() || g_plan.effective_expert_split) {
         std::ofstream proposal(out_path + ".proposal");
-        proposal << nlohmann::json{{"split", g_proposed_split}, {"missing_slots", g_missing_slots}};
+        proposal << nlohmann::json{{"split", g_proposed_split}, {"reason", g_shortage}, {"missing_slots", g_missing_slots}};
         proposal.close();
         if (!proposal) return 2;
     }

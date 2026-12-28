@@ -30,6 +30,7 @@ Json engine_admission_to_json(const EngineAdmission& a) {
     return {{"kind", "bigcherry.engine-admission/v1"},
             {"measuring", a.measuring},
             {"effective_expert_split", a.effective_expert_split},
+            {"expert_split_reason", a.expert_split_reason},
             {"bdfs", a.bdfs},
             {"rank_devices", a.rank_devices ? Json(*a.rank_devices) : Json(nullptr)},
             {"kernels", a.kernels},
@@ -64,6 +65,7 @@ v2::Result<EngineAdmission> engine_admission_from_json(const Json& j) {
             return out;
         };
         a.effective_expert_split = w.text("effective_expert_split");
+        a.expert_split_reason = w.text("expert_split_reason");
         a.bdfs = strings(w.at("bdfs"), w.path("bdfs"));
         if (a.bdfs.empty()) throw Fault{v2::ConfigErrorCode::invalid_value, w.path("bdfs"), "no engine device"};
         if (const Json& r = w.at("rank_devices"); !r.is_null()) a.rank_devices = strings(r, w.path("rank_devices"));
@@ -186,6 +188,7 @@ v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m
         a.kv_backing_floor_ppm = view.value().kv_backing_floor_ppm;
         // A quality run scores the trunk's own rows: no serving plan describes it, so none is armed.
         a.effective_expert_split = view.value().memory.expected.effective_expert_split.value_or("");
+        a.expert_split_reason = view.value().memory.expected.expert_split_reason.value_or("");
         if (!a.quality) a.expected = v2::encode(view.value().memory.expected);
     }
     if (spec.handoff) {

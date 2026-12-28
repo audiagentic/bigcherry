@@ -76,6 +76,7 @@ int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet) {
         if (cfg.expert_split_fit != "spill" || a.handoff)
             return refuse("measured expert ownership requires spill mode without helpers");
         cfg.effective_expert_split = a.effective_expert_split;
+        cfg.expert_split_reason = a.expert_split_reason;
     }
     if (static_cast<size_t>(std::max(cfg.tp, 1)) != a.bdfs.size())
         return refuse("tp " + std::to_string(cfg.tp) + " differs from the " + std::to_string(a.bdfs.size()) + " admitted engine devices");
