@@ -1,0 +1,13 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_014815_bc-serve-records-migrate-conve_1127",
+  "files": [
+    "engines/radiance/components/serving/records_migrate.cpp",
+    "engines/radiance/components/serving/records_migrate_test.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "records-migrate also converts stored manifests with the removed helper placement.balance settings, runtime.queue_warm, a single plugin_file (now plugins) and a heat file without heat_form (declared hot-first). A dry run on the lab host's store: 35 to convert, 0 failing (before: 35 failing).",
+  "timestamp-utc": "2026-12-28T01:48:15.635523Z",
+  "user-summary-candidate": "bc-serve records-migrate converts older stored measurements that it previously rejected."
+}
