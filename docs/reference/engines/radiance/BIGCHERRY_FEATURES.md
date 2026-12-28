@@ -19,7 +19,7 @@ Keys: `server.kernels`, `placement`, `ngram-placement`, `x-bigcherry.kernels.att
 | qwen4 | yes | no recorded test yet |
 
 ```yaml
-server: {kernels: 'libr4d-bc,libr4d,libr3moe,libref'}
+server: {kernels: 'libr4d-bc,libr4d,libr3moe,spechub,libref'}
 models:
   flashnext: {placement: expert_tiered}
 ```
@@ -212,7 +212,7 @@ Keys: `x-bigcherry.handoff.prequeue`, `x-bigcherry.handoff.small-lanes`. Works w
 ```yaml
 x-bigcherry:
   handoff:
-    small-lanes: [4, 32]
+    small-lanes: [5, 32]
 ```
 
 ## Experts that move while serving
@@ -343,7 +343,7 @@ Keys: `num-speculative-tokens`, `draft-window`, `draft-short-from`, `draft-verif
 
 ```yaml
 models:
-  nemochonk: {num-speculative-tokens: 3, draft-window: adaptive, draft-verify: block}
+  glimmer: {num-speculative-tokens: 7, draft-short-from: 2, draft-verify: block}
 ```
 
 ## Drafting with the model's own draft head

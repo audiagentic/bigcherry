@@ -8,7 +8,6 @@ flashnext-2xtx-rdna2-tail
 flashnext-2xtx-rdna2-tail-combine
 flashnext-4gpu
 flashnext-4gpu-bf16i8
-flashnext-4gpu-load
 flashnext-4gpu-no-tail
 flashnext-r9700
 qwen4-r9700-iq4r

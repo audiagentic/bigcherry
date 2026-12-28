@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_223522_periodic-histogram-writes-no-l_9276",
+  "files": [
+    "engines/radiance/components/moe-remote/heat_publication.h",
+    "engines/radiance/components/moe-remote/hook_retire_test.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_hook.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Capture ready ranks\u2019 counts and publication inputs under the hook mutex and publish periodic route histograms after releasing it. Exercise a blocked writer and verify the copy survives concurrent updates.",
+  "timestamp-utc": "2026-12-28T22:35:22.090368Z",
+  "user-summary-candidate": "Periodic histogram writes no longer hold the request path\u2019s shared lock during file I/O."
+}

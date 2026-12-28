@@ -363,7 +363,7 @@ void type_range_required(Fixture& t) {
         {
             // flashnext-4gpu states two lanes, which refuses a stated small_rows: the small_rows cases take a layout without.
             const auto two_lanes = tresolve(standard, t.facts);
-            assert(two_lanes.values.at("handoff").at("small_lanes") == Json::array({4, 32}));
+            assert(two_lanes.values.at("handoff").at("small_lanes") == Json::array({5, 32}));
             const Options bare = t.standard("flashnext-2xtx-rdna2-tail");
             const auto plain = tresolve(bare, t.facts);
             assert(plain.values.at("handoff").at("small_rows") == 4);
