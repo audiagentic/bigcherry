@@ -47,7 +47,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.variant-of` | `flashnext-2xtx-rdna2-tail` |
 | `x-bigcherry.recommended` | `true` |
 | `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.handoff.small-lanes, x-bigcherry.helper.combine, models.flashnext.draft-depth, models.flashnext.draft-depth-load, models.flashnext.draft-verify, models.flashnext.num-speculative-tokens, server.kernels, x-bigcherry.min-release` |
-| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 5, 32` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-rum57.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 5, 32` |
 | `x-bigcherry.helper` | `combine true` |
 
 ## Stock and BigCherry parts
