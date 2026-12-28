@@ -2,7 +2,7 @@
 id: ENG23
 order: 0
 plan: tuning-radiance-engine
-state: deferred
+state: pending
 created-at: '2026-12-27T01:31:25.428734+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ work: M
 # Shorter gaps between steps: the host prepares the next step while the cards still work
 
 ## Description
+
+**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
 
 The owner asked for more work that can run side by side. Two code surveys on 27 December found two places where the cards stand idle while the host collects a step, commits it and builds the next one. Both are in upstream's engine, both reach every tensor-parallel layout, and neither has been measured.
 
@@ -102,3 +104,4 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 - 2026-12-27T01:31:25.428734+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T01:32:14.518161+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-27T12:20:52.858327+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.444228+00:00 (state-transition): State: deferred → pending

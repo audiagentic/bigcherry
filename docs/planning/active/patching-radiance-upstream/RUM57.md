@@ -2,7 +2,7 @@
 id: RUM57
 order: 0
 plan: patching-radiance-upstream
-state: deferred
+state: pending
 created-at: '2026-12-19T15:16:19.428526+00:00'
 breadth: ''
 skill: ''
@@ -14,6 +14,8 @@ work: M
 # Make live expert moves pay: no slower than the static start, with a gain when hot experts shift
 
 ## Description
+
+**Later.** Set aside on 25 December 2026: live moves stay in the code, off by default. Resume with the one card run named in the notes, when the owner wants live moves looked at again. Open, but nobody works on it now.
 
 Owner 2026-12-22 (AEDT): switch live moves off, but this is still a feature to optimise. They are off by default (x-bigcherry.handoff.live_moves); code, records and calibration tools stay.
 
@@ -324,3 +326,4 @@ The reservation did not take: the reserved measurement held 0 of the 737 and the
 - 2026-12-23T03:50:22.437364+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-25T10:19:12.136479+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.321449+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.339917+00:00 (state-transition): State: deferred → pending

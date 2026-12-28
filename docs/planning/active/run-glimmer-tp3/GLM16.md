@@ -2,7 +2,7 @@
 id: GLM16
 order: 0
 plan: run-glimmer-tp3
-state: deferred
+state: pending
 created-at: '2026-12-27T11:54:34.347278+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ work: M
 # Glimmer on three cards: faster decode steps at many clients
 
 ## Description
+
+**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
 
 Three-card Glimmer with the 16/8 cache is in production ([GLM15](../../completed/run-glimmer-tp3/GLM15.md)). It holds 55 % more shared cache than two cards, and at four and eight busy clients it is slower: 59.5 against 53.6 ms a step at eight. What could still make it faster was open when GLM15 closed and continues here. The owner's order is three cards ahead of two; any repeatable gain ships.
 
@@ -107,3 +109,4 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - 2026-12-27T11:55:00.521782+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-27T11:55:27.303935+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:notes
 - 2026-12-27T12:20:41.638023+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.074661+00:00 (state-transition): State: deferred → pending

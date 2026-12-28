@@ -2,7 +2,7 @@
 id: RSC65
 order: 0
 plan: run-serving-configuration
-state: deferred
+state: pending
 created-at: '2026-12-27T15:11:14.567281+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Deferred by owner, 2026-12-28.** Reopen when the start hang is seen again.
+**Later.** Set aside by the owner on 28 December 2026. Resume when the start hang is seen again. Open, but nobody works on it now.
 
 Gate E of bc-radiance 2130.6.0 (27 December 2026) hung on `nemochonk-tp3-xtx`: the engine was ready, the first request (6 prompt
 tokens) produced nothing for 90 s and the start canary aborted it. The other five layouts passed. 2130.5.0 passed Gate E, but it served an
@@ -74,3 +74,4 @@ The cause is identified with a fix, or the owner closes the item.
 
 - 2026-12-27T15:11:14.567281+00:00 (created-by): Created by bigcherry-2
 - 2026-12-28T00:26:05.975648+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.797272+00:00 (state-transition): State: deferred → pending

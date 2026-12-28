@@ -2,7 +2,7 @@
 id: RUM72
 order: 15
 plan: patching-radiance-upstream
-state: deferred
+state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Deferred by owner, 2026-12-28.** Reopen when the owner asks for the deployment work (image, compose files, quick start) again.
+**Later.** Set aside by the owner on 28 December 2026. Resume when the owner asks for the deployment work (image, compose files, quick start) again. Open, but nobody works on it now.
 
 Owner, 2026-12-24:
 
@@ -407,3 +407,4 @@ Risks:
 - 2026-12-25T11:08:26.822608+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
 - 2026-12-25T11:11:59.423654+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-28T00:26:05.841791+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.654875+00:00 (state-transition): State: deferred → pending

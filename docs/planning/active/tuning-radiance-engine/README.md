@@ -1,6 +1,6 @@
 # Tuning Radiance Engine
 
-**28 December 2026: one open item, [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed and ENG23 is deferred as speed work. The ranking below is history.
+**28 December 2026: one open item, [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed. [ENG23](ENG23.md) is open for later (speed work). The ranking below is history.
 
 ## Priorities from the 22 December 2026 roster
 
@@ -16,4 +16,4 @@ NCK13 quality gates Nano promotion independently. Use the existing leased trials
 
 ENG18 absorbed ENG02 speculation work. Keep deferred ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
 
-[ENG23](../../completed/tuning-radiance-engine/ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.
+[ENG23](../../active/tuning-radiance-engine/ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.

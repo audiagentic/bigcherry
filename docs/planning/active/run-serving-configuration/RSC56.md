@@ -2,7 +2,7 @@
 id: RSC56
 order: 0
 plan: run-serving-configuration
-state: deferred
+state: pending
 created-at: '2026-12-24T11:33:50.499528+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ work: L
 # Flash-Next on two XTX with the R9700 and RX 6900 XT as helpers: make it faster than flashnext-4gpu
 
 ## Description
+
+**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
 
 Owner, 2026-12-24: "We should be trying dual xtx with the other cards as helpers and optimizing for performance". Second direction the same day, through the lead: much more is expected from the two XTX with helpers, so no prompt speed counts as a ceiling unless we can say what sets it.
 
@@ -798,3 +800,4 @@ The card run gets one more case: two small lanes stated and one start with the n
 lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused together with `small-rows`; the planner's lane
 memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.
 - 2026-12-27T12:20:52.643722+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:24.945798+00:00 (state-transition): State: deferred → pending

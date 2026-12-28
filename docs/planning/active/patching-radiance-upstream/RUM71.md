@@ -2,7 +2,7 @@
 id: RUM71
 order: 0
 plan: patching-radiance-upstream
-state: deferred
+state: pending
 created-at: '2026-12-23T05:32:47.284361+00:00'
 breadth: ''
 skill: ''
@@ -14,6 +14,8 @@ work: M
 # Assess every active downstream Radiance fork against upstream and BC
 
 ## Description
+
+**Later.** Set aside on 25 December 2026 after the [first pass](../../../evidence/2026-12-23-radiance-fork-assessment/README.md). Resume with the branch heads that pass marked as not yet read, before the next upstream bump or when kernel work needs ideas. Open, but nobody works on it now.
 
 Complete the incomplete 2026-12-23 discovery pass. Read-only audit; independent of RUM70 (BC owns source, fork is generated publication).
 
@@ -60,3 +62,4 @@ Source refs for every finding; distinguish measured and claimed gains. No GPU/bu
 
 - 2026-12-23T05:32:47.284361+00:00 (created-by): Created by gpt
 - 2026-12-25T10:31:00.955755+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:20:28.041017+00:00 (state-transition): State: deferred → pending

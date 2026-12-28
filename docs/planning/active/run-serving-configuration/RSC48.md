@@ -2,7 +2,7 @@
 id: RSC48
 order: 0
 plan: run-serving-configuration
-state: deferred
+state: pending
 created-at: '2026-12-23T09:55:30+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ priority: P2
 # A smaller score table, for more room at the maximum session length
 
 ## Description
+
+**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. The notes say how to pick up the parked branch. Open, but nobody works on it now.
 
 Owner, 2026-12-23 (second decision): every layout serves 8 sessions, each up to the model's maximum, extended length included, over one shared cache. The cache need not hold more than one full session. A session is never shortened to keep experts on the cards. This replaces the earlier rule of the same day, "experts before context".
 
@@ -216,3 +218,4 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 - 2026-12-25T11:10:39.058285+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T18:52:41.405856+00:00 (updated-by): Updated: section:notes
 - 2026-12-27T12:20:52.746079+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.244421+00:00 (state-transition): State: deferred → pending

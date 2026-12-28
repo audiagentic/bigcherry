@@ -2,7 +2,7 @@
 id: NCK19
 order: 0
 plan: run-nemochonk-tp3
-state: deferred
+state: pending
 created-at: '2026-12-21T19:10:12.298116+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ work: L
 # Profile and optimize Nano sparse indexer, top-2048 selection and shared KV on R9700
 
 ## Description
+
+**Later.** Set aside on 24 December 2026. Resume if a profile of long prompts shows scoring or selection as the largest cost. Open, but nobody works on it now.
 
 Measure the existing four-head score and Nano selection rows before porting another radix algorithm. Isolate context-dependent cost without repeatedly filling a million-token model.
 
@@ -64,3 +66,4 @@ Include grouped expert prefill from NCK15 only if profiling shows that a whole e
 - 2026-12-22T07:19:00.491426+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T08:27:28.887219+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T08:11:48.875590+00:00 (state-transition): State: pending → deferred
+- 2026-12-28T03:19:25.544756+00:00 (state-transition): State: deferred → pending
