@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
+**Active again.** Set aside on 27 December 2026 as speed work; the owner's order of 28 December ([#4001](https://github.com/audiagentic/bigcherry/pull/4001)) queues the open plans again, speed work after the rest (as relayed by the lead, 29 December).
 
 Since 28 December 2026 this item also holds, at the end of the notes: clients sharing the helpers, prompt pieces and overlap, smaller results, where results are combined, spare engine memory, the precision planner and three-bit experts.
 
@@ -539,7 +539,7 @@ after the planner counts each lane's program memory.
 
 ### 16. What main does on 29 December, and what to build next (design, for review)
 
-Taken up on the lead's assignment of 29 December, design only; the description's 'set aside as speed work' is the owner's to lift for code.
+Taken up on the lead's assignment of 29 December, design first.
 
 **On main**
 
