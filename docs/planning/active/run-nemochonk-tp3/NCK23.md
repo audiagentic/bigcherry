@@ -382,6 +382,29 @@ Open work for layouts with helper cards remains separate. They retain the existi
 
 Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy (8,192 chunks, no pass cap) and compare with the hand split, known answers and top log probabilities.
 
+### Placement results, 28 December 2026
+
+Radiance stock lane `770bc3a82131413279d755f562908a40`, source `d1b5b5eb1`, two XTX cards and one R9700.
+Three fresh measurements and starts, no pass cap. The 8,192 cases also set the checkpoint interval to 8,192.
+
+| Prompt chunk | Requested → effective | Weights per rank (MiB) | KV per rank (MiB) | Shared tokens |
+|---|---|---|---|---:|
+| 2,048 | 214/214/84 → unchanged | 21620/21620/9141 | 181/181/21715 | 2,674,912 |
+| 8,192 | 214/214/84 → 208/208/96 | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+| 8,192 | 208/208/96 → unchanged | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+
+Both shipped `plan.json` files matched the earlier W2A8 run byte for byte (SHA-256 prefixes
+`6b08faa21155` and `a300b16076a2`). At 8,192 the planner measured a 401 MiB shortage per XTX
+beside the reserved cache and mover slots. It preferred zero missing slots and 2,349,616 tokens
+over 266 missing slots and 2,486,688 tokens. The split survived the host pool refit from 8,192 MiB
+to zero. All three starts kept all experts resident.
+
+Greedy completions of “The capital of France is”, and the same for Italy and Japan, gave Paris, Rome
+and Tokyo on every start. The automatic and manual 8,192 runs returned identical text and top-five
+log probabilities at all 24 generated positions (three choice records, SHA-256
+`dda65796cf82bfba361bef39a67c84ced69ce681d8cb7a93f89f327179114db1`).
+These starts tested placement and correctness only. The throughput figures below belong to the earlier hand split.
+
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
 **Hand split 208/208/96, 8,192-token chunks, test copy.** All experts resident, cache 2,349,616 tokens (214/214/84:
