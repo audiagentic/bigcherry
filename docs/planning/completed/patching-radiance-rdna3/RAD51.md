@@ -2,7 +2,7 @@
 id: RAD51
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-11-08T22:20:00+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for the safety tests of [HL02](../run-radiance-host-link/HL02.md) and a measured gain in the results. Open, but nobody works on it now.
+**Merged into [HL02](../../active/run-radiance-host-link/HL02.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 **MoE combined-result serving integration only; still pending/blocked, not a TP3 CPU-reduction implementation.** RAD50's XTX CPU-only DMA-BUF path and corrected `wall_clock64()` pre-armed live-ready proof passed; later R9700 DMA-BUF serial/live results were also positive. The earlier 768-row `clock64()` timeout was a false watchdog deadline, not demonstrated memory corruption. Remaining blockers: real MoE critical path versus the shipped chunk overlap, crash/restart/FD lifetime, captured BF16/KL, multi-rank once-only and matched inference performance. HL04's measured CPU-combine no-go still applies unless new critical-path evidence justifies reconsideration. HL02 measures generic contention/push, RAD50 supplies safety, VTP38 alone owns the TP3 transport. Historical design follows.
 
@@ -351,3 +351,4 @@ The previous RAD50 768-row GPU-live failure was traced to a GFX11-incompatible `
 - 2026-11-30T03:32:47.561653+00:00 (state-transition): State: pending → deferred
 - 2026-11-30T03:35:24.179162+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T03:24:16.692693+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.788752+00:00 (state-transition): State: pending → superseded

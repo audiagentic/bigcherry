@@ -2,7 +2,7 @@
 id: RWQ05
 order: 5
 plan: patching-radiance-wire-quality
-state: pending
+state: superseded
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for RWQ01 and for the owner to accept a wire format other than exact. Open, but nobody works on it now.
+**Merged into [RWQ01](../../active/patching-radiance-wire-quality/RWQ01.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 One wire candidate and qualification owner, absorbs RWQ02/03/06. RWQ01 owns current issued-site exact reference and attribution; ENG01 must establish exposed multi-rank transfer cost. Preserve independent Flash-Next and dense controls. WHT8 and selective precision are conditional alternatives, not required features. Existing exact path wins if no candidate passes. Use native graph/declared handles, RAD08 numerical methodology, RCS27 device oracle, MEN17/MEN24 release and native YAML; no new transport framework or calibration store.
 
@@ -143,3 +143,4 @@ High GPU-time and confounding risk: helper remote results, MTP, quantised KV and
 - 2026-11-30T04:18:15.516126+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:24:03.166977+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:18.425516+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.248983+00:00 (state-transition): State: pending → superseded

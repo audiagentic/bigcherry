@@ -2,7 +2,7 @@
 id: RUM68
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-22T14:14:12.245353+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Later.** Marked superseded on 25 December 2026 in favour of RSC59, but RSC59 does not cover the limit on pauses, so this item is open again. Waits for running replies to stall noticeably during long prompts, or for scheduling work. Open, but nobody works on it now.
+**Merged into [ENG23](../../active/tuning-radiance-engine/ENG23.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Keep long prompts moving while preserving four active replies. Check total throughput through eight sessions. Off by default.
 
@@ -135,3 +135,4 @@ Stop on a changed disabled trace, starvation, invalid cap or a repeatable loss a
 - 2026-12-25T10:19:10.560603+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:33.691257+00:00 (state-transition): State: pending → superseded
 - 2026-12-28T03:24:19.216464+00:00 (state-transition): State: superseded → pending
+- 2026-12-28T05:59:20.801996+00:00 (state-transition): State: pending → superseded

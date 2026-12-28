@@ -652,6 +652,14 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 
 **The table above describes the first candidate.** After the [paired serving checks](../../../evidence/2026-12-28-glm11-upstream/README.md), use upstream for 15, 17, 27, 35–37, 43, 44, 52, 58–60, 70 and 71. Keep the upstream HC implementation at 47 and the proposed limits on 2 and 26. Keep 0, 7, 9, 38 and 46 over their original ranges. Chained prefetch recovered Qwen4 solo step time (11.20 ms). Restoring the small gated IQ8R calls brought Glimmer back to 64 steps from 68. The 27B draft with both changes accepted 156 tokens over 95 steps on one client, against 155–159 over 97, with 752 extra cache tokens. At eight clients a single late request affected both versions. The final 64-row library gave NemoChonk 636/602 against 624/621 tokens/s at eight clients. The two orders disagree, so keep the original MoE rows as a group. GLM11 stays open for the native rewrites.
 
+## Taken over on 28 December 2026: ideas for the W4 row kernel ([RUM51](../../completed/patching-radiance-upstream/RUM51.md))
+
+This adds no step and no condition to the work above. Use it when the 4-bit expert unit is rewritten.
+
+- **Try, in this order:** a bench on each card first (gate and up 1280 x 2560, down 2560 x 640, 1, 4 and 8 live rows, output hashes). The fast tile grid addressed directly, without a division for each block. Round counts fixed from K and the wave size: one round for down, three for gate and up. Copying the activation beside the expert lookup, with one barrier. Separate shapes for gate/up and down, then down kept in registers. Expert-local interleaving only if captured routes repeat experts.
+- **Gates:** equal bits, no row count and no card slower, one engine A/B for a batch of changes.
+- **Closed, do not repeat:** a persistent grid, recorded passes for each size, a work list on the card, a hardware stream wait, a light polling front.
+
 ## Change Log
 
 - 2026-12-21T06:59:33.502703+00:00 (created-by): Created by bigcherry-2
@@ -681,3 +689,4 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 - 2026-12-28T02:45:31.850568+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T03:08:37.638415+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T04:23:05.056396+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T05:58:32.378478+00:00 (updated-by): Updated: section:notes

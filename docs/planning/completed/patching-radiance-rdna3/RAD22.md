@@ -2,7 +2,7 @@
 id: RAD22
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-23T05:23:14.763211+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for live expert moves to pay ([RUM57](../patching-radiance-upstream/RUM57.md) decides) and for a measured imbalance between the helpers. Open, but nobody works on it now.
+**Merged into [RUM57](../../active/patching-radiance-upstream/RUM57.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Per-step helper imbalance in the Flash-Next helper layout (2026-10-23 trace, combine off, 2 runs x 2 arms): the busier helper gets +16% routes over the mean on the median step, and the slower helper's GPU time exceeds the per-step mean by ~9-10% (prefill 525 vs 480 ms, decode 5,400 vs 4,870 ms over the bench). Totals are balanced (1.38M vs 1.46M routes), so the skew is per-step variance that static ownership (R3_MOE_WORKER_BALANCE, already shelved) cannot fix. Tensor-splitting every expert across both XTX was assessed and shelved (see the model page). The hot experts are already on the XTX cards (hottest-first ownership), but each is owned by exactly one card. This item: give a small set of high-variance hot experts a second copy, so each is resident on both helpers and send each route to the replica on the less-loaded helper that step, keeping full-width GEMMs.
 
@@ -85,3 +85,4 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - 2026-11-30T03:27:34.272381+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:32:24.954794+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.734285+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.387570+00:00 (state-transition): State: pending → superseded

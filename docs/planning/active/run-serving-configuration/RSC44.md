@@ -17,6 +17,8 @@ priority: P1
 
 **Later.** Set aside on 25 December 2026. Waits for one comparison of `overlap` with copy-all on Flash-Next. Open, but nobody works on it now.
 
+Since 28 December 2026 this item also holds, at the end of the notes: three recall prompts of the soak, and a cache larger than card memory.
+
 Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VRAM has evicted, plus a rolling window copied ahead so VRAM evicts at once. Recent conversations must stay usable, also with a small RAM tier. Features, ranking and proofs: docs/design/radiance-kv-cache.md. Method lead: codex-rum64-212. Engine and rollout: bigcherry-3. NemoChonk: codex-nck13.
 
 ## Steps
@@ -205,6 +207,19 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 
 2026-12-27: the replay harness and its tables, with an unfinished keep-recent method, are in [cache replay](../../../evidence/2026-12-22-cache-replay/README.md).
 
+## Taken over on 28 December 2026: two items around the same cache
+
+Neither holds up the comparison that decides this item.
+
+### Three recall prompts of the soak ([RSC32](../../completed/run-serving-configuration/RSC32.md)), with the next RAM-cache soak
+- **Left:** segment 2, conversation 3: the value was 26 and the model said 2026, cold and restored; ask the question in another way or in chat form. Segment 2, conversation 0 and segment 3, conversation 9: the answers 48 and 14 were right, then the model went on and the scorer marked them down; cut the answer at the first role marker or special token and ask for the answer only. Put the scorer into the lab driver with a test for each case.
+- **Done when:** the three are right under a justified scorer, or recorded as a limit of the model. None is an error of the cache: cold and restored gave the same text.
+
+### A cache larger than card memory for one running conversation ([ENG10](../../completed/tuning-radiance-engine/ENG10.md))
+- **Left:** first a real request that fits neither in card memory nor with the RAM cache; without one, close with no. Then the bound: missing bytes a step against the measured host rate of each card with everything else running. Agree the least speed, first token and capacity before any prototype. If it holds, a separate opt-in item, first on one card.
+- **Known:** three-card 27B holds 1.44 to 1.60 million tokens on the cards. Upstream has the parts (`core/kvstream`), but the dense model does not offer them; a dense model reads every page each step, so better eviction does not lower the traffic. The outside work that suggested it is pinned in the page.
+- **Resume:** such a workload exists.
+
 ## Change Log
 
 - 2026-12-22T10:05:39.775310+00:00 (created-by): Created by bigcherry-3
@@ -222,3 +237,4 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 - 2026-12-25T10:19:11.106347+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.659754+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.048893+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.693681+00:00 (updated-by): Updated: section:notes

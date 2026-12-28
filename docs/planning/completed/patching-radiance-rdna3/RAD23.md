@@ -2,7 +2,7 @@
 id: RAD23
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-23T10:48:18.492687+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Waits for a visible combine cost above about 0.3 ms, or for a layout without the CPU combine. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 RAD23 owns moe-remote runtime topology cardinality and combine-method selection: independent engine-rank/helper axes, shared-memory layout/generation, per-rank results, and supported off/cpu/gpu/auto method behavior. The original fixed-two source inventory is historical. Runtime slots/up-to-four-helper CPU combine are delivered (#485/#488); protocol v25 adds engine-rank support. Reconcile exact current source rather than reimplement. GPU combine, negotiated method activation and measured auto selection remain unproven and must stay explicit residuals. Do not absorb RAD42 chunk combine, RAD41 result encoding or RAD51 CPU BAR destination.
 
@@ -623,3 +623,4 @@ the R9700's 16-20 W idle (ASPM, root). Stage A of hot placement is in place reco
 - 2026-12-19T07:41:44.786322+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:03.241519+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:16.242009+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.705156+00:00 (state-transition): State: pending → superseded

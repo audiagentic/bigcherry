@@ -2,7 +2,7 @@
 id: RHP11
 order: 10
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 15 December 2026. Waits for live expert moves to pay ([RUM57](../patching-radiance-upstream/RUM57.md) decides); they are off by default. Open, but nobody works on it now.
+**Merged into [RUM57](../../active/patching-radiance-upstream/RUM57.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 One owner for delivered helper-to-helper live migration and remaining safety/eligibility work (absorbs RHP06, RHP20 mechanics and RHP03 generation/snapshot recovery). Existing coordinator, journal, admission ledger, slot lifecycle and immutable owner maps remain authoritative; no rebuild of v23 or slice G. Engine-local ownership remains fixed. RHP09 owns policy/calibration, RHP12 independent acceptance, RHP15 media admission. Owner hold remains until explicitly resumed.
 
@@ -169,3 +169,4 @@ Historical notes saying no real move had run are stale: live migration shipped i
 - 2026-12-15T12:48:57.916108+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-18T08:41:31.625985+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.411664+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.219493+00:00 (state-transition): State: pending → superseded

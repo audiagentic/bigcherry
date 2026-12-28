@@ -11,11 +11,13 @@ priority: P2
 work: M
 ---
 
-# Shorter gaps between steps: the host prepares the next step while the cards still work
+# Scheduler: shorter gaps between steps, and shorter pauses while a long prompt is read
 
 ## Description
 
 **Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: pauses during long prompts.
 
 The owner asked for more work that can run side by side. Two code surveys on 27 December found two places where the cards stand idle while the host collects a step, commits it and builds the next one. Both are in upstream's engine, both reach every tensor-parallel layout, and neither has been measured.
 
@@ -99,9 +101,21 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
+## Taken over on 28 December 2026: pauses during long prompts ([RUM68](../../completed/patching-radiance-upstream/RUM68.md))
+
+Same scheduler file and the same step times from the log. The rule, the pseudocode and the tests are on its page (design review of 23 December; the older target there is replaced).
+
+- **Left:** from recorded step times take, for each layout, the decode step D, and for a prompt chunk its fixed cost o and its cost a row c. Two chunk sizes on one build are enough; step 2 above can record them. Only if o is below a quarter of D on a shipped layout: run the simulator, then a card run at 1, 4 and 8 clients.
+- **The rule:** one setting, `mixed-step-target-ms: auto`, off by default. It picks the shortest pause whose cost stays within the share that `prefill-interleave` already gives to running replies. An explicit number wins.
+- **Known:** a smaller chunk never finishes the prompt sooner; it only shortens the longest pause. Older Glimmer figures give o of about 0.2 s, five decode steps, and then the rule keeps today's way. The 95th percentile hides these pauses; compare tokens a second while the prompt is read, the longest pause and the first token.
+- **Stop:** o above a quarter of D on every shipped layout. Then the table of o, c and D is the result.
+- **Gates:** four clients keep their speed, eight gain over four, first token and prompt speed within the spread, nobody starves.
+- **Resume:** running replies stall noticeably during long prompts, or this item starts.
+
 ## Change Log
 
 - 2026-12-27T01:31:25.428734+00:00 (created-by): Created by bigcherry-3
 - 2026-12-27T01:32:14.518161+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:acceptance_criteria
 - 2026-12-27T12:20:52.858327+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.444228+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.896758+00:00 (updated-by): Updated: section:title, section:notes

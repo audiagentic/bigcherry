@@ -2,7 +2,7 @@
 id: RAD26
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-27T02:15:24.188732+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for a measured CPU energy or latency cost of the present wait loop. Open, but nobody works on it now.
+**Merged into [PWR03](../../active/run-power-efficiency/PWR03.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 The large lane yield-spins on its request word during bursts because the engine publishes from GPU code, which cannot wake a futex. Measure candidate wake paths in a two-process harness without model load: hipLaunchHostFunc -> eventfd, hipGraphAddHostNode -> eventfd, HSA interrupt signal, against the current spin. Large requests are few (prefill steps of 256+ rows), so tens of microseconds may be acceptable; per-request small-lane callbacks are rejected (engine stream stall per MoE layer).
 
@@ -85,3 +85,4 @@ BACKLOG TRIAGE 2026-11-04 (revalidated against main 6eb31a708): the proposed dis
 - 2026-11-30T03:27:42.218340+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:32:32.379028+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:16.389742+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.166617+00:00 (state-transition): State: pending → superseded

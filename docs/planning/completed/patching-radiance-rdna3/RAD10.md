@@ -2,7 +2,7 @@
 id: RAD10
 order: 10
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-18T13:15:19.382833+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 15 December 2026, when speed with one client came first. Resume when Flash-Next is to serve several clients at once; the fast hand-off beyond four rows ([RSC56](../run-serving-configuration/RSC56.md)) is part of the same question. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 All helper work so far is single-stream. Radiance has vLLM-style concurrency (--max-num-seqs, paged attention, --max-num-batched-tokens) but we have not measured it, on 1.7 or 1.8. Measure, then fix what concurrency breaks: correctness first (rows from different sessions in one helper request, per-session ordering, no cross-talk, cancellation and session end mid-request), then throughput (aggregate tok/s and per-stream latency at 1, 2, 4, 6 streams).
 
@@ -88,3 +88,4 @@ RUM19 native shared expert execution migration: retain multistream transport, la
 - 2026-12-15T12:52:33.529594+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-18T08:41:04.648809+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.427348+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.343979+00:00 (state-transition): State: pending → superseded

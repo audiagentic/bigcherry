@@ -2,7 +2,7 @@
 id: PWR11
 order: 0
 plan: run-power-efficiency
-state: pending
+state: superseded
 created-at: '2026-11-25T01:08:44.064289+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 27 November 2026. Waits for a measured idle cost and the owner's permission to change the host. Open, but nobody works on it now.
+**Merged into [PWR03](../../active/run-power-efficiency/PWR03.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Identify safe reductions in unloaded and loaded-idle wall power across GPU runtime PM, PCIe links, NVMe, DRAM and peripherals. Board cap does not reduce idle (PWR10). PWR01 owns baseline, PWR03 CPU, PWR06 R9700 GFXOFF/BACO, BHK01 kernel recovery, BHK02/03 memory timings; do not duplicate them. Read-only feasibility first, then authorized host experiments.
 
@@ -67,3 +67,4 @@ New distinct platform scope from 2026-11-25 power audit. Does not block first na
 - 2026-11-26T23:16:49.466715+00:00 (updated-by): Updated: section:notes
 - 2026-11-26T23:19:40.754216+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:18.912575+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.008040+00:00 (state-transition): State: pending → superseded

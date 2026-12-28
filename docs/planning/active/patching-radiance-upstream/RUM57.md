@@ -17,6 +17,8 @@ work: M
 
 **Later.** Set aside on 25 December 2026: live moves stay in the code, off by default. Resume with the one card run named in the notes, when the owner wants live moves looked at again. Open, but nobody works on it now.
 
+Since 28 December 2026 this item also holds, at the end of the notes: safety of a move, costs and policy, second copies of hot experts, and one allocator for all cards.
+
 Owner 2026-12-22 (AEDT): switch live moves off, but this is still a feature to optimise. They are off by default (x-bigcherry.handoff.live_moves); code, records and calibration tools stay.
 
 With a saved record and moves on, Flash-Next decode took about 39 ms per step against 20 ms without, and no move was committed (docs/evidence/RUM64/README.md). The helper does not take its native prequeue with a placement policy (r3_moe_worker.cpp, the `qualifies` test). How much of the cost is the lost prequeue and how much the policy's own work is not separated.
@@ -305,6 +307,31 @@ Pass rule: coding agent and prose at 1, 4 and 8 streams, none below the current 
 - KV capacity: 1,429,204 tokens (20.69 GiB) / 1,536,948 (22.12 GiB) / same as fix
 The reservation did not take: the reserved measurement held 0 of the 737 and the start fell back to the single-pass plan (room_shrank), so the third arm is a second copy of the fix and the hypothesis is untested. The rule proposed above cannot work as written: a reservation request alone does not move KV VRAM to experts. Agent loss on these prompts is about 1.5 percent (smaller than the 4 percent of the first check), prose 8 gains 3.5 percent, KV capacity rises 7.5 percent. Waiting for the lead's decision.
 
+## Taken over on 28 December 2026: everything that waits for live moves to pay
+
+Owner: consolidate the plans. These four items waited for this one. They start only after the card run named above shows that moves pay, in this order. The linked pages keep the full contracts, and their gates still apply.
+
+### 1. Safety of a move ([RHP11](../../completed/patching-radiance-heat-placement/RHP11.md); includes RHP06, RHP20 mechanics and RHP03)
+- **Left:** which layouts, card types and formats may move, with the reason where not, and the receiver checks it again. The fault cases that have no test yet: no spare slot (the whole exchange is refused), a missing plane, a late answer from a rank, a reader that is still busy after the commit, a lost or repeated answer, a helper that dies before or after the commit. At least 1,000 forced moves over all allowed pairs, near full memory and with a 42K prompt. One coherent status with a small checked snapshot; the snapshot never counts as proof of what is on a card.
+- **Known:** helper-to-helper moves are built and off. 1,002 of 1,002 forced moves committed on 29 November, all in layer 0. The step-time gate **failed** while moving: 95th percentile +31.1 % against a limit of 5 %, median +3.4 % against 2 %, at about four moves a second. Not known: the same at the real rate of the policy, and whether replies change. `worker_epoch.h` refuses moves between engine and helper; that stays until part 4.
+- **Resume:** a measured case for moves. The gate is then met, or measured at the policy's real rate.
+
+### 2. Costs and policy ([RHP09](../../completed/patching-radiance-heat-placement/RHP09.md); includes RHP16, RHP07 and RCS10)
+- **Left:** one measured cost model for cards, links and kernels in the existing calibration store. It predicts a layer's time as the serial part plus the slowest card, and must come within 10 % (median) and 20 % (95th percentile) on steps it has not seen, and name the last helper in at least 80 % of clear cases. Moves only when the cautious gain is above the cost of the move and the noise. No hand-picked number: a value is measured, or a stated override. It only observes until calibrated. A known set of cards starts in under 0.5 s. Then a workload shift in both orders and a two-hour mixed soak without moving experts back and forth.
+- **Also:** lane sizes derived from the model, device and settings; a change of lanes only at idle and only after a bit-exact check.
+- **Known:** today's objective in `worker_heat.h` is a share of heat, not time. Adding up times of single experts is wrong where work overlaps. Calibration records stay as shipped.
+- **Resume:** a layout where placement by heat is measured to matter.
+
+### 3. Second copies of hot experts ([RAD22](../../completed/patching-radiance-rdna3/RAD22.md))
+- **Left:** a simulation first: 8 to 128 copied experts on both XTX, routed to the less loaded card, with the cost of the experts they push out; median, 95th and 99th percentile. Choose by how much an expert's load varies, not by its mean. It needs an exception from the rule that one card owns an expert, and is judged by KL, not by equal bits. It must not assume two helpers.
+- **Known:** at most about 10 % of helper time, 2 to 3 % of the whole.
+- **Resume:** moves pay, and the imbalance between helpers is measured.
+
+### 4. One allocator for engine, host and helpers ([RHP13](../../completed/patching-radiance-heat-placement/RHP13.md); includes the host tier of RHP07)
+- **Left:** experts move between engine and helper. The owner's direction of 1 November stands: one placement by heat in every case. Order: inventory without moves; reservations that count old plus new memory, cache and work-memory loans; loading a chosen expert for all ranks or for one helper, byte-exact; ready, abort and retire on the engine side; forced moves both ways with faults at each stage; then the policy from part 2; shared background copies and a host or CPU tier only on a measured need. Each stage is its own PR.
+- **Known:** the engine's own mover handles host to card, helpers have theirs; a second table of addresses is not allowed. An exchange without room for old and new is refused. A step that has committed goes forward, never back.
+- **Resume:** measured need for memory or time, after parts 1 and 2, with the owner's approval.
+
 ## Change Log
 
 - 2026-12-19T15:16:19.428526+00:00 (created-by): Created by agent
@@ -327,3 +354,4 @@ The reservation did not take: the reserved measurement held 0 of the 737 and the
 - 2026-12-25T10:19:12.136479+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.321449+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.339917+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.016026+00:00 (updated-by): Updated: section:notes

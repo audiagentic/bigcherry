@@ -169,12 +169,12 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 6 | [RSC55](../../completed/run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
 | 7 | [RUM75](../../completed/patching-radiance-upstream/RUM75.md) | Done (#3964) | S |
 | 8 | [NCK27](../../completed/run-nemochonk-tp3/NCK27.md) | Done (#3963) | M |
-| 9 | [RUM70](../patching-radiance-upstream/RUM70.md) | early warning and the service, GitHub only | M |
+| 9 | [RUM70](../../active/patching-radiance-upstream/RUM70.md) | early warning and the service, GitHub only | M |
 | 10 | [RUM74](../../completed/patching-radiance-upstream/RUM74.md) | long anchors, tests, automatic triage of a new upstream release | M |
 | 11 | [RSC38](../run-serving-configuration/RSC38.md) | several models behind one port | M |
 | 12 | KSR05 | this item | L |
 | 13 | [KSR13](../../completed/tuning-kernel-specialisation/KSR13.md) | the exchange library, under way | L |
-| 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
+| 14 | [GLM11](../../active/run-glimmer-tp3/GLM11.md) | units still built through the shim | L |
 | 15 | [RUM72](../../active/patching-radiance-upstream/RUM72.md) | container image; needs a machine that can build one | L |
 
 The number says who gets a free branch, card or reviewer first. Items that do not wait for each other run side by side, and work that has begun goes on. Deferred as speed work until these are done: RSC48, RSC56, NCK23, ENG23 and GLM16. No new speed pull request starts before.

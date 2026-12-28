@@ -2,7 +2,7 @@
 id: RHP26
 order: 0
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-12-09T09:48:40.108487+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 15 December 2026. Waits for a layout where whole layers can stay local; the one measured was slower with helpers. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 On an MoE model the engine's VRAM budget decides which experts are local. Remote experts cost helper latency in proportion to how often they are picked (heat), and every layer that holds any remote expert also keeps its mailbox graph nodes (about 1.7 ms a step over 35 pruned layers on Qwen4, 8.6% decode with the histogram on). Today placement (expert_tiered, heat file) picks experts by heat only, ignoring which layers they fall in, and precision is one format for the whole model. Choose layout and precision together: per layer a precision tier and a local expert set, to minimise remote heat mass plus a per-layer cost for layers with any remote expert, within the derived VRAM budget and a measured quality limit.
 
@@ -83,3 +83,4 @@ Input from the Qwen4 IQ8R window: a layer in which a helper owns any expert paid
 - 2026-12-16T14:06:57.833723+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T08:41:42.307436+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:17.175336+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.910173+00:00 (state-transition): State: pending → superseded
