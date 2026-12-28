@@ -654,7 +654,7 @@ void kept_cache_saved_before_stop() {
     struct Run { bool asked, shutdown_done; std::string saved; };
     const auto run = [](const std::string& name, const Json& behaviour, bool disk) {
         Case c(name);
-        c.extra_sets = {"memory.host_kv_mib=64"};
+        c.extra_decisions = {{"memory.host_kv_mib", 64}};
         c.behaviour = behaviour;
         c.behaviour["stop_marker"] = (c.run / "shutdown-done").string();
         const fs::path dir = c.run / "kept";
