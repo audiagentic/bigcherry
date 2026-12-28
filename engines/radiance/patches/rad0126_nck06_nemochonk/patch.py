@@ -68,6 +68,13 @@ MAIN = plugin(
         "m.mtp_sdsa.step_kv_only(c, batch);",
         "if (!m.g.attn_zero) m.mtp_sdsa.step_kv_only(c, batch);",
     ),
+    # One routed pass at most 2,048 rows, as qwen4exp_fp8 and flint take it: the expert planes are
+    # rows x top_k, so a pass the size of a long prompt chunk grows every card's activation arena.
+    edit(
+        "moe-pass",
+        "bool probed_first_moe = false;",
+        "m.moe_cfg.rows = m.g.max_tok < 2048 ? m.g.max_tok : 2048;\n    bool probed_first_moe = false;",
+    ),
     edit(
         "mtp-tail",
         "if (!m.mtp.w.calib && batch->draft_pass < 0 && batch->n_draft_out == 1",
