@@ -77,7 +77,7 @@ The limits, in order:
 
 | Step | What it adds | State |
 |---|---|---|
-| Decode 2 | The helper's lanes queue ahead (#3832), key `small-lanes` (#3842) | Merged; the key in review; then 12 fresh starts, no timing |
+| Decode 2 | The helper's lanes queue ahead (#3832), key `small-lanes` (#3842) | Merged, with the key; 12 fresh starts done (RSC57). No layout states two lanes (section 16) |
 | P5 | Engine and helper code: two pieces of a prompt at once | Next, codex-rum64-212 |
 | P2, P7 | Owner planner: the coldest experts on the RX 6900 XT, more work on the R9700. Needs decode 3's recording | Deferred |
 | P6 | Faster `hc_read` and dense matrix kernels on the XTX | Deferred |
@@ -537,6 +537,43 @@ list, same number of requests queued ahead; `lane_in_use_test` holds the queue r
 the replies). A second lane is off unless `small_lanes` states it. The derived list comes after the card figures and
 after the planner counts each lane's program memory.
 
+### 16. What main does on 29 December, and what to build next (design, for review)
+
+Taken up on the lead's assignment of 29 December, design only; the description's 'set aside as speed work' is the owner's to lift for code.
+
+**On main**
+
+| Part | State | Where |
+|---|---|---|
+| Lane in use queues ahead, side lanes on arrival, release inside a burst (step B) | merged (#3832), card run passed | `lane_in_use.h`, `worker_lanes.h` |
+| `x-bigcherry.handoff.small-lanes` | merged (#3842) | `manifest_writer.cpp`, `helper_profile.yaml` (unstated: one lane) |
+| Reload of a stopped lane queue, 12 fresh starts with two lanes | merged, RSC57 closed (#3854) | `lane_reload.h` |
+| Helper reads experts ahead with direct reads; combine | merged (#3891) | - |
+| Derived second lane (step 2 b) | not built | - |
+| Lane program memory in the planner | not built | `worker_footprint.h` counts the lanes' work buffers only |
+| Prompts in two pieces (P5) | not built; replay never run; on hold | `docs/design/flashnext-tp2-prompt-pipeline.md` |
+
+So **every layout runs one small lane today**, `small-rows` = draft depth + 1 (4 on Flash-Next), and no production layout states `small-lanes`. The measured gain that is switched off (step B card run, `flashnext-4gpu`, ms a step, words / code): 2 clients 43.2 / 40.4 to 23.3 / 24.4, 4 clients 44.1 / 48.3 to 28.9 / 29.2, 8 clients 55.3 / 65.7 to 42.3 / 43.4, 1 client unchanged.
+
+**Two corrections to the plan for step 2 b**
+
+1. The side lane is not limited by `256 / top_k`. 256 is the limit of the optional sort inside the prequeue front (`ext_scatter_`, `native_helper_executor.h`: rows x top_k <= 256); a larger lane uses the block's own sort and pre-queues all the same. At ten routes a row the old rule gives 25 rows, while the lane measured and passed had 32.
+2. 'Planner memory includes the lane programs' needs a figure the planner does not have: the program's scratch is sized by the kernel plugin in the helper (`w.scratch`), and `bc-serve` loads no plugin. Section 15 measured about 0.1 MiB a row, and one start failed for 1.4 MB on a full RX 6900 XT.
+
+**Next code, in two PRs**
+
+**A. Count the program memory (no behaviour change for one lane).** The worker logs, for each lane, rows and program bytes (`lane_bytes(w)` less the work buffers, plus the prequeue tables). A calibration record holds bytes per lane row by helper architecture, taken from such a log, with the model shape it was read on as its input. The planner adds rows x bytes for every small lane **after the first** to the helper's fixed bytes, where it derives the budget. With one lane nothing changes, to the byte. No record for an architecture: no allowance, and B does not derive a second lane there.
+
+**B. Derive the second lane, only on a key.** New value `x-bigcherry.handoff.small-lanes: auto` gives `[base]` or `[base, side]`: `base` = the derived `small-rows`; `side` = min(base x max-num-seqs, 32), 32 being the largest lane ever measured. Conditions, else one lane and a start line with the reason: native W4 helper, prequeue not off, `small-rows` not stated, helper budgets derived, a memory record for every helper architecture, side > base. Unstated keeps one lane, so no layout changes by itself. Making `auto` the default is the owner's decision, as recorded with #3842; it would change `flashnext-4gpu`.
+
+**Not proposed now**
+
+- P5 and the other prompt steps: nothing card-free is left that a measurement does not have to decide first, and the test layout they belong to is on hold. Condition to resume: the owner takes up two-XTX prompts again; then run the replay of #3738 first.
+- Steps 12 and 13 (hand-off kernel order, side-by-side completion checks): kernel tests on saved requests, on a card; their listed owner is no longer in the team, so they are free.
+- RAD10 (several clients through helpers, correctness): the step B run held replies at 1 to 8 clients; its stricter screen (cancel mid-request, 100 start and stop cycles) is a card run, worth doing before `auto` becomes a default.
+
+**Questions for the reviewer:** is the calibration record the right home for a kernel's program memory, or should the helper instead drop its side lane when it does not fit (it cannot today: the first helper publishes the lane list and the others must match it, `r3_moe_worker.cpp`)? Is 32 an acceptable cap, or should `side` be stated by the user above 8 sessions?
+
 ## Code Samples & Guidance
 
 ```text
@@ -626,6 +663,32 @@ release(L):                       # inside a burst; request_sequence is never wr
     claim.resume(); publish_limit = MAX
     L.next = fin + 1
 ```
+
+```text
+# 16 A, worker (moe_remote_gpu.h, after prepare_lanes and prequeue preparation)
+for each small lane l: log "lane l rows R program_bytes P"     # P = scratch + prequeue tables
+
+# 16 A, record (engines/radiance/calibration.yaml)
+helper.lane_program_bytes_per_row: {gfx1201: .., gfx1100: .., gfx1030: ..}
+    inputs: hidden, intermediate, top_k of the model it was read on; other shapes: no record
+
+# 16 A, planner (serving.cpp, where fixed_bytes is taken; the same function in serving/v2 measurement)
+extra = 0
+for c in 1 .. lanes.small_count - 1:                            # the first lane: as today
+    if record(arch, shape): extra += lanes.small_rows[c] * record(arch, shape)
+fixed = fp::fixed_bytes(shape, lanes, stride) + extra
+
+# 16 B, derivation (serving.cpp, beside the derived small_rows)
+if handoff.small_lanes == "auto":
+    base = small_rows (derived)
+    side = min(base * max_num_seqs, 32, handoff.max_rows)
+    why = first of: not native W4; prequeue off; small-rows stated; a helper budget stated;
+                    no record for a helper's arch or the shape; side <= base
+    small_lanes = [base] if why else [base, side]
+    provenance: derived, inputs = the above; start line: "small lanes 4,32" or "small lanes 4: <why>"
+```
+
+Tests: card-free. A: budgets byte-identical with one lane; two lanes lower each derived budget by the record x side rows; no record, no allowance. B: the lists for 1, 2, 6, 8 and 16 sessions at depths 3 and 4; each reason for one lane; unstated resolves as today (the manifest digest of every production layout unchanged). On cards, one start: the logged program bytes against the record, then `flashnext-4gpu` with `auto` against the step B figures, replies identical at one client.
 
 ## Files
 
@@ -855,3 +918,4 @@ memory counts it. Unstated stays one lane, so no layout changes. A derived defau
 - 2026-12-28T03:19:24.945798+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:31.907491+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.333231+00:00 (updated-by): Updated: order=13
+- 2026-12-28T18:21:15.696722+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
