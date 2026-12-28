@@ -827,9 +827,15 @@ void test_a_root_that_cannot_be_written() {
     Fixture f(d.path);
     const auto a = f.make("bc-radiance-1170.51.0");
     const auto b = f.make("bc-radiance-1170.52.0");
+    const mode_t before = ::umask(022);
     bc::release::install(a);
+    ::umask(before);
     bc::release::install(b);
     const auto lock = b.root / ".bc-release.lock";
+    // Another user must be able to read the lock to take it.
+    check(fs::status(lock).permissions() == (fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read |
+                                             fs::perms::others_read),
+          "a fresh install's lock is not 0644");
     fs::permissions(lock, fs::perms::owner_read, fs::perm_options::replace);
 
     check(bc::release::verify(b.root, b.sdk)["current"] == b.tag, "verify with a read-only lock");

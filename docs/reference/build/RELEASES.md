@@ -93,7 +93,9 @@ their native `install.json` receipts, and an atomically replaced
 corrupt current or previous prefix prevents switching or rollback.
 Every operation takes one lock on the root (`.bc-release.lock`). `verify` and the start check also take it on a root
 they may not write (a read-only mount, another user's install), through a read-only descriptor, so the file must be
-readable to them; `install` and `rollback` need it writable.
+readable to them; `install` and `rollback` need it writable, so only the owner changes a release (a reader can hold
+the lock, which only delays others). The file is created 0644; a root installed by an earlier release has it 0600
+and needs `chmod 0644` once.
 Native `install` refuses an older semantic version (or an equal numeric version with a distinct exact tag) before extraction unless the operator explicitly passes `--allow-downgrade true`. The installer compares decimal version components numerically, not lexically. Authorized installs still retain the displaced verified current as `previous`; `rollback` is an independently explicit verified switch that needs no downgrade flag.
 
 Interrupted `.staging-*` trees cannot become a current release or be

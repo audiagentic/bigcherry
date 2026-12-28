@@ -58,7 +58,7 @@ class RootLock final {
     RootLock(const fs::path& root, Use use) {
         ensure_directory(root);
         const auto lock = root / ".bc-release.lock";
-        fd_ = ::open(lock.c_str(), O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+        fd_ = ::open(lock.c_str(), O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0644);   // readable: see above
         if (fd_ < 0 && use == Use::read && (errno == EACCES || errno == EROFS))
             fd_ = ::open(lock.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
         require(fd_ >= 0, ErrorCode::io, "cannot open release root lock");
