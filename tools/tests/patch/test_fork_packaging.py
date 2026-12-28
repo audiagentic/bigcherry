@@ -55,7 +55,7 @@ class Pinned(unittest.TestCase):
         cls.files = packaging.packaged(upstream, EDITS)
 
     def test_every_edit_applies_to_the_pin(self):
-        self.assertEqual(set(self.files), {"Dockerfile", "docker/build.sh", "build.sh"})
+        self.assertEqual(set(self.files), {"Dockerfile", "docker/build.sh", "docker/licenses.sh", "build.sh"})
 
     def test_the_image_installs_the_release_and_strips_nothing(self):
         text = self.files["Dockerfile"]
@@ -69,6 +69,24 @@ class Pinned(unittest.TestCase):
             self.assertNotIn(absent, code)
         self.assertIn("bc-release install", code)
         self.assertIn('ENTRYPOINT ["bc-serve", "front"]', code)
+
+    def stage(self, name):
+        (body,) = re.findall(rf"^FROM \S+ AS {name}\n(.*?)(?=^FROM |\Z)", self.files["Dockerfile"], re.M | re.S)
+        return body
+
+    def test_the_image_can_start_as_its_own_user(self):
+        rootfs, runtime = self.stage("rootfs"), self.stage("runtime")
+        # bc-serve opens the release lock for writing at every start; the install left it root's alone.
+        self.assertIn("chmod 0666 $R/opt/bc/.bc-release.lock", rootfs)
+        self.assertIn("chroot --userspec=65532:65532 $R /opt/radiance/radiance_home/bin/bc-release verify", rootfs)
+        # A folder that already exists keeps root as its owner: /work comes only from the step that owns it.
+        self.assertNotIn("$R/work", rootfs)
+        self.assertIn("COPY --from=rootfs --chown=65532:65532 /work-owned /work", runtime)
+
+    def test_the_build_has_a_folder_and_the_libraries_are_named(self):
+        build = self.stage("build")
+        self.assertLess(build.index("WORKDIR /src"), build.index("COPY . ."))
+        self.assertIn("libnuma1 libgomp1", self.stage("base"))
 
     def test_every_run_step_is_valid_shell(self):
         steps = re.findall(r"^RUN (?:--\S+ )*((?:.*\\\n)*.*)\n", self.files["Dockerfile"], re.M)
@@ -110,6 +128,13 @@ class Pinned(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertIn(f"--build-context release-files={(tmp / 'release').resolve()}", done.stdout)
             self.assertIn("-t bigcherry-radiance:1.2.3", done.stdout)
+            self.assertIn("--build-arg VERSION=1.2.3", done.stdout)
+            self.assertIn("--build-arg UPSTREAM_VERSION=2.13.0", done.stdout)
+            for stage in ("release", "rootfs", "runtime"):
+                staged = build("--target", stage, "-R", str(tmp / "release"))
+                self.assertEqual(staged.returncode, 0, staged.stderr)
+                self.assertIn("--build-context release-files=", staged.stdout)
+                self.assertIn(f"-t bigcherry-radiance-{stage} --target {stage}", staged.stdout)
             compare = build("--target", "build")
             self.assertEqual(compare.returncode, 0, compare.stderr)
             self.assertNotIn("release-files", compare.stdout)
