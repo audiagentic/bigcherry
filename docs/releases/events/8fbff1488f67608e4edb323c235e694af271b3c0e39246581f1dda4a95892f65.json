@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_070414_patch-tests-can-move-and-be-ar_5137",
+  "files": [
+    "conftest.py",
+    "pytest.ini",
+    "tools/bigcherry/patch/package_tests.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/release/patch_promote.py",
+    "tools/tests/support/_vtp_promotion_support.py",
+    ".github/workflows/patch-offline-validation.yml"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A patch's tests can live in engines/<engine>/patches/<id>/tests; the bump check and patch promotion find them there and run them with pytest.",
+  "timestamp-utc": "2026-12-28T07:04:14.501904Z",
+  "user-summary-candidate": "Patch tests can move and be archived with their patch."
+}

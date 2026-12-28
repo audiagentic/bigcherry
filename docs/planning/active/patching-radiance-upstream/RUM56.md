@@ -19,8 +19,8 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 
 ## Steps
 
-1. [ ] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers importable; CI paths.
-2. [ ] Move the single-patch tests into their packages, a few mechanical PRs.
+1. [x] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers in `tools/tests/support`; CI paths. Four tests of three patches moved as proof.
+2. [ ] Move the other single-patch tests into their packages, a few mechanical PRs.
 3. [ ] Tests naming several patches: drop restated order, `requires` and membership asserts; fixtures for borrowed examples.
 4. [ ] Hygiene check over `tools/tests` and package tests.
 5. [ ] Unit-sharing and naming exceptions from the packages.
@@ -127,3 +127,4 @@ Replaced by the design of 28 December.
 - 2026-12-28T06:54:52.805489+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T06:54:52.918464+00:00 (state-transition): State: pending → in_progress
 - 2026-12-28T06:56:06.156676+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:acceptance_criteria, section:slices_2026_12_19, section:step_2_design_the_package_declares_generators_assemble, section:step_3_design_tests_to_fixtures
+- 2026-12-28T07:04:10.359934+00:00 (updated-by): Updated: section:steps
