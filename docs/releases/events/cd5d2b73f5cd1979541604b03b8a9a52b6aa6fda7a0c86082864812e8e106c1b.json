@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_205043_a-fresh-start-of-a-layout-with_9005",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper budget derivation iterated a member of a temporary helper_common_settings() value, so it saw no small-lane list and counted one lane; with two stated lanes (flashnext-4gpu) the derived budget was 1 MiB above what the measured-plan check allows and a fresh plan was refused. Introduced by #4023, unreleased.",
+  "timestamp-utc": "2026-12-28T20:50:43.507917Z",
+  "user-summary-candidate": "A fresh start of a layout with two helper lanes no longer refuses over 1 MiB of card memory."
+}

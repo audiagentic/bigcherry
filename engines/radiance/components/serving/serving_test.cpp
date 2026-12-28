@@ -435,6 +435,9 @@ void type_range_required(Fixture& t) {
                     assert(tresolve(o, t.facts, &yaml).values.at("handoff").at("small_lanes") == lanes_of);
                 }
             }
+            // The lanes the budget is derived with are the stated ones: #4023 derived it with the single default lane.
+            assert(sv::helper_lane_list(lanes.values) == "4,32");
+            assert(sv::helper_lane_list(plain.values) == "4");
             Options both = two;
             both.decisions.push_back({"handoff.small_rows", 6});
             fail(both, t.facts, "not both");
