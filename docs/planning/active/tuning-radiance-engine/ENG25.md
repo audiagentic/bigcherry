@@ -22,7 +22,7 @@ Planning and offline counts only. No engine, layout or default change. These are
 ## Steps
 
 1. Inventory calibration and replay recorded counts per layer. Keep the current Qwen4 and NemoChonk splits for the reasons below.
-2. Bound tail savings offline on RUM57 L1 and L2. Only if worthwhile request a window for one sweep of the existing share setting. Consider stored timings and derived order last.
+2. Keep 25% and skip the share sweep. Widen the training recording at a Flash-Next start needed anyway. Freeze the ranking before one held-out evaluation.
 3. Inspect residency from logs for all five layouts without a new start. Test decode profiles and bounded pinning only on verified spills that delay normal steps, under separate review and authorization.
 
 ## Detailed Solution & Technical Design
@@ -37,9 +37,30 @@ Checked the production work root and the seed on 29 December. The active `live-p
 
 The native reader currently requires a head or tail placement on each group. Keep helpers opt-in. Omitting the helper list must continue to mean engine-only. Keep architecture, count, device eligibility, explicit group order, tiers, shares and stated budgets binding. Allow an explicitly requested helper set with placement unspecified to ask for measured ordering. Never infer new devices. For partial declarations preserve all stated positions and refuse contradictions. Missing or stale evidence must leave existing layouts on their current path. If a new implicit order cannot be resolved safely, request explicit placement before launch.
 
-Only Flash-Next currently requests helpers and it specifies their order. Its old 25% setting came from one lane, the old ranking and stock power. With the new ranking the 6900 XT's prose share fell from 5.64% to 3.06%. First use RUM57 L1 and L2 offline. Count how often the tail completes last by layer and row band. Bound the saving by its lead over the next finisher on those layers. For increases as well as decreases, reconstruct each owner map, reassign the displaced routes and recompute the maximum including the engine. Report excluded layers, fit error and the repeat spread. Do not count an inclusive engine wait twice.
+### Tail screen and recording decision, 29 December
 
-Only if the estimated net saving clears repeat spread and fit error, propose one counterbalanced sweep of the existing tail fraction around the current value with order, ranking, power and lanes fixed. Stop if held-out gains disappear. Stored service times and automatic order for future layouts follow that decision.
+**Keep the 25% share. No sweep.** RUM57 L1/L2 had the 6900 XT's longest GPU service in 144/572 and 147/572 full prose layer observations, zero on code. The devices lack a shared finish stamp. Comparing durations assumes aligned starts. Even removing the entire tail delay over the longer XTX would save only about 320 ms of 7.65 s, roughly 4% on this uncovered text. This is a helper-only ceiling.
+
+Projecting the 317 hottest tail units back to the engine (about 20% tail budget) saved about 148 ms in that model, 1.9% on prose, zero on code and under 2 ms per eight-client round. Increasing to about 30% lost about 160 ms on prose. These estimates apply per-layer fractions from mixed end histograms to observed route totals, using the other start's marginal service fit. They cannot isolate added engine work. Shrinking would need about 767 MiB more engine slots.
+
+Layers 3, 15, 18 and 19 account for 73% of the gap. On each, five experts carry 57–77% of tail routes in L1's cumulative histogram. The same sets take at most about 0.1% of their layer's routes in each of the original eight phases. Mean tail share on those phases was at most 0.4%, versus 3.06% on one novel in the screen. Both combined prose passages came from that novel. Test wider coverage before changing capacity.
+
+### Next recording and fixed decision rule
+
+Use [the text list](../../../../tools/lab/radiance/eng25_texts.json) and [recorder](../../../../tools/lab/radiance/eng25_record.py). Ten independent pairs cover fiction, historical news, science, Spanish, French, German, technical documentation, English and Japanese encyclopedias and synthetic tool sessions. The news issues share a publication and subject. Historical sources and synthetic transcripts limit generalization. Austen is excluded.
+
+Run `python3 tools/lab/radiance/eng25_record.py BOOKS` offline first. Use the listed Project Gutenberg IDs as ID.txt, CPython 3.13 documentation as stdtypes.txt and functions.txt, and HTML from the specified Wikipedia contributors' revisions as ID.html. Retain source licence information with local inputs ([Wikimedia terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use), [Python licence](https://docs.python.org/3/license.html)). Digests cover normalized UTF-8 text, article paragraphs or generated transcripts. No source texts are checked in.
+
+Only during a needed isolated Flash-Next start with periodic rank 0 counting, after warmup and outside timed rounds, append `--record NEW_DIR --heat HISTOGRAM --port PORT`. Save the build, model, current ranking digest and owner map beside the result. Require a settled baseline and no other requests. Each raw prompt has its own first token, 12,288 uncached tokens and one output token. Require exact deltas of ten routes per input token per trunk layer. Reject incomplete sets without the complete marker. Keep training and held-out directories separate.
+
+1. Scale each training kind to unit total over routed trunk layers. Merge the original four A phases and ten new training kinds with equal mass per kind. Keep protected layers, order and capacity fixed. Compare with the current ranking on code_A and agent_A **before** inspecting any held-out counts. Measure tail share as mean across the 44 eligible layers and as worst layer.
+2. If either metric on either training control rises by more than 0.1 percentage point, use half the mass for the four original kinds and half for the ten new kinds, equally within each group. Otherwise retain equal weighting. Freeze the ranking. No further weighting.
+3. Score once on the ten held-out texts and original B phases. Require lower tail share on uncovered kinds and no increase above 0.1 percentage point on code_B or agent_B for either mean or worst layer. Report all kinds. Failure retains the present ranking.
+4. Only after an offline pass and separate authorization, compare one pair on two held-out long prompts plus agent and easy at eight clients. Keep the 2% throughput regression limit. Preserve capacity and quality gates. No production edit.
+
+### Later helper calibration
+
+Only Flash-Next currently requests helpers and its order is explicit. Defer a derived order to layouts without one.
 
 For each eligible physical card measure service by kernel, format, width band and lane using the same routed rows and representative active-expert counts. Rotate order and repeat with the intended power, prequeue, combine, links and peers. Separate prompt, mixed and decode. Include transfer and waits once when scoring exposed cost. The current small-class service summaries give means. Verify the producer before relying on the large-lane fit mentioned in `tail_budget.h`. Pair actual completed requests with routes and timing, as in the [RUM57 traces](../../../evidence/RUM57/README.md). Do not read counters from a reused mailbox slot.
 
@@ -144,3 +165,5 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 
 - RV9889
 - 2026-12-28T23:44:39.892692+00:00 (updated-by): Updated: order=5, section:steps, section:detailed_solution, section:acceptance_criteria
+- RV9890
+- 2026-12-28T23:55:22.488540+00:00 (updated-by): Updated: section:steps, section:detailed_solution

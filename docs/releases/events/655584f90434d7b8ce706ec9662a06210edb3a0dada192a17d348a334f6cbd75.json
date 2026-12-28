@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_235530_add-a-lab-check-for-how-well-e_1324",
+  "files": [
+    "tools/lab/radiance/eng25_record.py",
+    "tools/lab/radiance/eng25_texts.json",
+    "tools/tests/lab/test_eng25_record.py"
+  ],
+  "plan-item-ids": [
+    "ENG25"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Prepare disjoint Flash-Next prompts with fixed source hashes and collect per-text histogram deltas from an existing isolated session. Reject shared starts, cached input and incorrect route totals.",
+  "timestamp-utc": "2026-12-28T23:55:30.855645Z",
+  "user-summary-candidate": "Add a lab check for how well expert rankings cover unseen texts. Serving defaults are unchanged."
+}

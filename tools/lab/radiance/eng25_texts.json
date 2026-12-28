@@ -1,0 +1,162 @@
+[
+  {
+    "split": "train",
+    "kind": "fiction",
+    "id": 98,
+    "title": "A Tale of Two Cities",
+    "sha256": "1171fbcf7f54ec7cde5bc83b64361b4e9ed8bfd060ccac183711f03331025296",
+    "source": "https://www.gutenberg.org/cache/epub/98/pg98.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "fiction",
+    "id": 345,
+    "title": "Dracula",
+    "sha256": "9516dd7e092027e700b179c8f6d35499da43f4bb495c33184b655610aa2d17fe",
+    "source": "https://www.gutenberg.org/cache/epub/345/pg345.txt"
+  },
+  {
+    "split": "train",
+    "kind": "news",
+    "id": 13635,
+    "title": "New York Times Current History: The European War, Vol 1, No. 1",
+    "sha256": "2ae7b4c3004e8b113b8a1802216a3d68d08ad5dcc29a9c61c3c2c8a30346c1d3",
+    "source": "https://www.gutenberg.org/cache/epub/13635/pg13635.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "news",
+    "id": 15478,
+    "title": "New York Times Current History: The European War, Vol 2, No. 1, April, 1915",
+    "sha256": "0d812eba08b29e3579aaac2473d5f5e0ffb8d51734820e0cd5dd11c29a264909",
+    "source": "https://www.gutenberg.org/cache/epub/15478/pg15478.txt"
+  },
+  {
+    "split": "train",
+    "kind": "science",
+    "id": 1228,
+    "title": "On the Origin of Species By Means of Natural Selection",
+    "sha256": "f10ed81dec402b212054edee999f65ca760b07346bf411dab1b51676987cc471",
+    "source": "https://www.gutenberg.org/cache/epub/1228/pg1228.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "science",
+    "id": 37729,
+    "title": "A Discourse Presented to the Most Serene Don Cosimo II., Great Duke of Tuscany, Concerning the Natation of Bodies Vpon, and Submersion In, the Water.",
+    "sha256": "be9b48c66486a038081f4895e262b57ea62c84724eedc8da0b01d443457014c3",
+    "source": "https://www.gutenberg.org/cache/epub/37729/pg37729.txt"
+  },
+  {
+    "split": "train",
+    "kind": "es",
+    "id": 2000,
+    "title": "Don Quijote",
+    "sha256": "fcdb243d4a470502dc13096531c9a1df1f98d09710639005d310bd995874209a",
+    "source": "https://www.gutenberg.org/cache/epub/2000/pg2000.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "es",
+    "id": 15532,
+    "title": "Novelas Cortas",
+    "sha256": "332c272a6aaad62c1da512d19ed114b4a73ea35b0e91c02484e3c7591d92766b",
+    "source": "https://www.gutenberg.org/cache/epub/15532/pg15532.txt"
+  },
+  {
+    "split": "train",
+    "kind": "fr",
+    "id": 17489,
+    "title": "Les misérables Tome I: Fantine",
+    "sha256": "f28b3bb1ba7d3e6b76002cfcbecbf229f397be1a90d90e1fe7193d56c89780eb",
+    "source": "https://www.gutenberg.org/cache/epub/17489/pg17489.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "fr",
+    "id": 17989,
+    "title": "Le comte de Monte-Cristo, Tome I",
+    "sha256": "e73d948a761172857fd85293498f86d53bee648e73b9ead1f7f2ec3e8b5a3118",
+    "source": "https://www.gutenberg.org/cache/epub/17989/pg17989.txt"
+  },
+  {
+    "split": "train",
+    "kind": "de",
+    "id": 7205,
+    "title": "Also sprach Zarathustra: Ein Buch für Alle und Keinen",
+    "sha256": "76c49ab82f0a350c21c43765c704dfddbe654b2ac72e455f07f4c8a791ebd5d6",
+    "source": "https://www.gutenberg.org/cache/epub/7205/pg7205.txt"
+  },
+  {
+    "split": "heldout",
+    "kind": "de",
+    "id": 2229,
+    "title": "Faust: Der Tragödie erster Teil",
+    "sha256": "6d1dcea78714a704e2b9f16bd2b7b93eba8ef8eb32b9a8381fef6ff532d54970",
+    "source": "https://www.gutenberg.org/cache/epub/2229/pg2229.txt"
+  },
+  {
+    "id": "stdtypes",
+    "title": "stdtypes",
+    "split": "train",
+    "kind": "docs",
+    "source": "https://raw.githubusercontent.com/python/cpython/v3.13.0/Doc/library/stdtypes.rst",
+    "sha256": "ef274ad4b973be774d5538617e1539237443206c636b31efb85873ca8a2654f2"
+  },
+  {
+    "id": "earth",
+    "title": "earth",
+    "split": "train",
+    "kind": "wiki-en",
+    "source": "https://en.wikipedia.org/w/index.php?oldid=1393442971",
+    "sha256": "ac3acb7c6bfcee85fb02d2dc1b399984475d893c39f768e91b7852263594497d"
+  },
+  {
+    "id": "japan",
+    "title": "japan",
+    "split": "train",
+    "kind": "wiki-ja",
+    "source": "https://ja.wikipedia.org/w/index.php?oldid=112287257",
+    "sha256": "ec4fa974310bae4e9568244459c44d1450ad826a3d81d8b91592364c8dc3e59b"
+  },
+  {
+    "id": "stock",
+    "title": "stock",
+    "split": "train",
+    "kind": "tools",
+    "source": "eng25_record.transcript",
+    "sha256": "ff13aa0a7c7b4f855638cfd5eafae25d9497b3fd070f4b9fb601988d162284b7"
+  },
+  {
+    "id": "functions",
+    "title": "functions",
+    "split": "heldout",
+    "kind": "docs",
+    "source": "https://raw.githubusercontent.com/python/cpython/v3.13.0/Doc/library/functions.rst",
+    "sha256": "88e8415ec08dad5a20354ab5a024a950c0b35b9f49ca86865ccebc69bc64881e"
+  },
+  {
+    "id": "mars",
+    "title": "mars",
+    "split": "heldout",
+    "kind": "wiki-en",
+    "source": "https://en.wikipedia.org/w/index.php?oldid=1392803379",
+    "sha256": "da5d78ecad91f412b4e7cc201dda6a7360e124115394441581c72822c4bf8be8"
+  },
+  {
+    "id": "tokyo",
+    "title": "tokyo",
+    "split": "heldout",
+    "kind": "wiki-ja",
+    "source": "https://ja.wikipedia.org/w/index.php?oldid=112135908",
+    "sha256": "76effa34948183f77feaa513b9ea37e9a514287af831e88df68506c56c3e203a"
+  },
+  {
+    "id": "buoys",
+    "title": "buoys",
+    "split": "heldout",
+    "kind": "tools",
+    "source": "eng25_record.transcript",
+    "sha256": "506b48eddb7dc113f30f7a9727fbaac75a4dda252126a23a89ee245ace926d02"
+  }
+]
