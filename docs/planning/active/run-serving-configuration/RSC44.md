@@ -312,9 +312,9 @@ Require host restores on real returns beyond VRAM, at least the baseline reuse, 
 
 | Model | Baseline | Fixed overlap | RAM restore and swap | Decision |
 | --- | --- | --- | --- | --- |
-| Flash-Next | E1, 72 slots, 139 fill and 30 return waits | F2, 72 slots, zero waits, 36 correct, both reused 111,616 | D2 restored 191,340 with 158 slots before the fix. Combined check pending | Open |
-| 27B | Q27A overlap, 80 slots, 0 long hits | Q27C 260 slots, 3 long and 3 inside hits, zero waits | Reduced switch passed via disk, production exceeds folder | Open |
-| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Pending | Reduced switch passed in RAM | Open |
+| Flash-Next | E1, 72 slots, 139 fill and 30 return waits | H1, 158 slots, 36 correct, zero waits, 302,976 reused | 229,224 restored live. Newest conversation missed after switch | Step 8 required |
+| 27B | Q27A overlap, 80 slots, 0 long hits | Q27C 260 slots, 3 long and 3 inside hits, zero waits | Full size passed, 3 × 38,336 restored, zero waits. Reduced switch passed via disk, production exceeds folder | Live tier passed |
+| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Q4B, 186 slots, 58 correct, zero waits | 3 long, 3 inside and 3 between hits. Reduced switch passed in RAM | Reduced passed |
 | NemoChonk | Copy-all with resumable | Pending | Reduced switch passed in RAM | Open |
 | Glimmer | Copy-all | Pending | Reduced switch passed in RAM | Open |
 
@@ -332,6 +332,17 @@ Fill averaged 16,160 and 16,339 ms. Decode at one and eight clients was
 were missing after RAM filled. Q4A at the same cap had 524,400 device
 and 786,612 host tokens, no RAM restores, no waits, 5,995 ms fill,
 6,019 ms long return and 384/1,347 tokens/s.
+
+Q4B and H1 used 4e34d9ed5 (build 2a08d857). At the same 524,288 cap
+Q4B averaged 5,916 ms per fill and 68 ms per long return, with 383/1,354
+tokens/s. Long, inside and between restored 114,948, 113,988 and 113,604
+tokens. Between was 0.99M tokens back, within 1.18M capacity. On 27B it
+was 1.18–1.34M back. All three outside controls missed on Q4B.
+
+Flash-Next H1 averaged 10,568 ms per fill and 203 ms per return against
+10,560 and 6,706 ms for shipped A1. Decode reached 205 and 485 tokens/s
+at one and eight clients. F2 with 72 slots had zero waits and reused
+111,616 tokens, as many as E1.
 
 Rank removable ends by whether a request returned in the last host capacity
 of departures, then last use, then reverse depth. Count refused departures
@@ -381,7 +392,7 @@ complete file. A disk save took 12.0 plus 10.5 seconds.
 | Qwen4 | 38,336 / 63 | 16.99 + 6.89 | Yes |
 | NemoChonk | 34,816 / 159 | 31.70 + 29.24 | No |
 | Glimmer | 32,768 / 767 | 51.87 + 10.38 | No |
-| Flash-Next | Pending | 12.00 + 7.91 | Yes |
+| Flash-Next | 0 / 10,677 after switch | 12.00 + 7.91 | Yes |
 
 Capacity figures come from the shipped Gate E starts. The folder check
 also needs free host memory. These sizes do not predict the size under
@@ -392,6 +403,13 @@ pinned 127.5 GiB (64.80 + 62.70), 50 GiB more than the shipped 77.5 GiB. No full
 
 **Problem.** A start keeps the cache over a swap only when the folder has room for the cache's full capacity plus every snapshot slot. The 27B needs about 77.5 GiB with the shipped snapshot store; `/dev/shm` commonly has 32 GiB. So it keeps nothing, even when the cache is nearly empty.
 A stop also writes the file twice: first the entries that already have a host copy, then everything. The time allowed for the second write comes from the first, which can be much smaller.
+
+In H1 the pre-stop save wrote 29.37 GiB in 11.0 s. The final save
+needed a second file before rename and failed for lack of space in the
+32 GiB folder. Qwen4 started alongside the first file. Flash-Next loaded
+904,328 tokens and 158 snapshots in 10.7 s on return, yet the newest
+38,355-token prompt had zero cached tokens. The answer was correct.
+A successful initial save or load alone cannot prove reuse.
 
 **Rule.** Keep as much as fits, newest conversation first. Refuse only when not one resumable piece fits. Always log what was kept, what was left out and which limit applied.
 
@@ -441,7 +459,8 @@ The stop's grace is extended by progress of the running save (bytes written sinc
 4. No room for any cut: no file, one log line with the figures.
 5. The previous file is removed only when it is needed for room.
 6. Counter unchanged: one write. A request finished after the first write: a second write that has it.
-7. Resumable and window snapshots (27B, Glimmer shapes) and a model without snapshots.
+7. Give the folder room for 1.5 files. Verify a single write fits. Force a final write failure and require both a session event and an explicit failure in the bc-serve stop output, even if an earlier save succeeded.
+8. Resumable and window snapshots (27B, Glimmer shapes) and a model without snapshots.
 8. A stalled write is cut off; a slow one that progresses is not.
 
 **On cards, one start pair**
@@ -507,3 +526,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T11:35:31.923918+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:38:02.615479+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:46.576116+00:00 (updated-by): Updated: order=1, priority='P0'
+- 2026-12-28T12:02:29.024562+00:00 (updated-by): Updated: section:notes
