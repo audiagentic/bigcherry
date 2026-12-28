@@ -2,7 +2,7 @@
 id: RSC52
 order: 4
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-23T22:59:13.567095+00:00'
 breadth: ''
 skill: advanced
@@ -34,12 +34,12 @@ Which layouts exist and which are production is RSC50.
 
 One PR each. Owners are proposals.
 
-1. **Move the files.** bigcherry-4. #3632 and #3680 are merged, so it can start. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
-2. **Engine tests stop depending on committed copies of layouts.** bigcherry-4, in the same PR if it stays readable. S.
-3. **bc-model and image** (dashboard repository). Agentbox owns the dashboard changes. The installation and handoff checks are in Notes. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
-4. **Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. The archive check refuses a bundle with a layout or heat file; the fork's copy step (RUM70 step 4) uses the same function. M.
-5. **CI and Gate E** check the production layouts against each release, and each layout change against the latest release. codex-rum64-212. M.
-6. **First release without layouts**, merged by hand after step 3 is in the running image. Lead. It is also the first release whose bundle is copied to the public fork.
+- [x] **1. Move the files.** bigcherry-4. #3632 and #3680 are merged, so it can start. `layouts/radiance/` as below, all readers in the repository changed, heat marker renamed. The packer still packs from the new place, so nothing changes for users yet. M.
+- [x] **2. Engine tests stop depending on committed copies of layouts.** bigcherry-4, in the same PR if it stays readable. S.
+- [x] **3. bc-model and image** (dashboard repository). Agentbox owns the dashboard changes. The installation and handoff checks are in Notes. bc-model reads the layouts folder, starts any layout by name, checks the minimum release and updates the folder. Works with the current release too. M.
+- [x] **4. Release without layouts.** codex-rum64-212. Packer, archive check, installer, release key and bc-serve's lookup. The archive check refuses a bundle with a layout or heat file; the fork's copy step (RUM70 step 4) uses the same function. M.
+- [x] **5. CI and Gate E** check the production layouts against each release, and each layout change against the latest release. codex-rum64-212. M.
+- [x] **6. First release without layouts**, merged by hand after step 3 is in the running image. Lead. It is also the first release whose bundle is copied to the public fork.
 
 Step 6 must not come before step 3: today's bc-model needs layouts inside the release.
 
@@ -53,7 +53,13 @@ Both are ended here:
 - `layouts/radiance` leaves the path lists of the engine build, except `graphs.json`. That file records which kernels each layout selects, and only built libraries can confirm it.
 - The layout check now also builds and runs the serving tests that read layouts (`tools/bigcherry/release/layout_tests.py`). They need the engine's headers only, no kernel and no engine build. One test that reads layouts stays with the engine build, because it links the engine: the helper groups of the Flash-Next layouts in moe-remote.
 
-Open: read "plan reused" in the record of the next normal start of each saved launch. No start only for this. Gate E on 2130.6.0 carried the stored plan over for all six layouts and measured none.
+Closed on 28 December with the installed release 2130.7.0 and the layouts of 5cf8c06d2:
+
+- All five saved launches started. The launcher's store held no plan for any of them, so each measured once.
+- Two further starts of `qwen27b-tp3-long-q8` both reported the stored plan as reused. The second start of the other four was not
+  tried; the reuse does not depend on the layout.
+- Gate E on 2130.6.0, the first release without layouts, carried the stored plans over for all six layouts and measured none.
+- Gate E on 2130.7.0 passed for all six; its result names the release and the layouts commit.
 
 The `kernels` lists leave the layouts under KSR05.
 
@@ -263,3 +269,4 @@ Here `$sealed` contains the resolved copy for the installed version. This proves
 - 2026-12-24T03:25:57.879584+00:00 (updated-by): Updated: section:notes
 - 2026-12-24T03:26:17.303489+00:00 (updated-by): Updated: section:steps
 - 2026-12-24T10:49:05.382749+00:00 (updated-by): Updated: priority='P0', section:notes
+- 2026-12-28T02:18:12.576550+00:00 (state-transition): State: pending → completed

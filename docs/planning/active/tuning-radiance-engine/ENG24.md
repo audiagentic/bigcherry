@@ -39,10 +39,11 @@ Other requests wait too: a pass runs between steps, and a 2048 x 2048 image is o
 
 Nothing is built before the owner says so. One pull request each.
 
-- [ ] **0. Two readings on the cards** (S, about 20 minutes, no code). NemoChonk with the tower on the cards: cache tokens, experts moved to RAM, prompt and reply speed against the tower in RAM. Encoder time of one image on each card type, from a debug trace. They decide whether step 1 alone is enough.
+- [ ] **0. Two readings on the cards** (S, about 20 minutes, no code). NemoChonk with the tower on the cards: cache tokens, experts moved to RAM, prompt and reply speed against the tower in RAM. Encoder time of one image on each card type, from a debug trace. On the 6900 XT: the tower's products and attention with the kernel bench, at both models' sizes (no engine code). They decide between one rank, the 6900 XT and the swap.
 - [ ] **1. One card runs the tower** (M). For both present settings. The planner puts the tower only on the chosen rank. The other ranks skip the pass.
-- [ ] **2. `vision-tower-placement: swap`** (M). The tower stays in pinned RAM, is copied into free cache blocks when an image arrives, and is given back when the cache needs them.
-- [ ] **3. Layout and documentation** (S). Test layouts with `swap`, the settings page and the measured table. Only the owner changes a production layout.
+- [ ] **2. An image card outside the rank group** (M). First if step 0 confirms the estimate. A layout names the card by its type, as it does for helpers. NemoChonk also needs its attention row for RDNA2 (S; a fast form is separate work, M).
+- [ ] **3. `vision-tower-placement: swap`** (M). Only if a layout still needs it after step 2. The tower stays in pinned RAM, is copied into free cache blocks when an image arrives, and is given back when the cache needs them.
+- [ ] **4. Layout and documentation** (S). Test layouts with the chosen placement, the settings page and the measured table. Only the owner changes a production layout.
 
 ## Detailed Solution & Technical Design
 
@@ -88,6 +89,50 @@ The loan is counted in cache blocks and is equal on every card. On the chosen ca
 
 Where the cache already lends blocks to experts (Qwen4 today), experts take the top of the loan and the tower the part next to the cache. A growing cache then takes the tower's part first, which costs one change of addresses.
 
+### Option: the RX 6900 XT as the image card
+
+The owner asked whether this card would help. **Yes, for the layouts that leave it idle: NemoChonk, Glimmer, 27B and Qwen4.** Only Flash-Next uses it, for experts. The tower would stay on it all the time, so these layouts need no swap, no loan and no engine memory at all.
+
+**Can the tower run on a card that is not a rank?** Upstream has no such path, but nothing in the design prevents it:
+
+- The tower uses no exchange between cards, no cache and no expert. It is the same graph for one card as for three.
+- Its input (image patches) and its output (finished rows) already pass through host memory. At most some tens of MiB an image, so the card's slow link (3.3 GiB/s measured) costs milliseconds.
+- The scheduler already holds back only the request that waits for its image.
+- Our engine already runs ranks on different card types, each with its own kernels.
+
+**What it takes:** one more device context in the engine process, outside the rank group. It builds the model's graph for one card, loads only the weights marked "read once per request", reserves memory for an image pass only, and has its own thread. The engine thread hands it an image and goes on with its steps; finished rows are marked done as today. A separate helper process would work too, but needs its own protocol and gains nothing here.
+
+That thread brings a second gain: **running replies no longer stop during an image.** With every other option they do.
+
+**Kernels.** The RDNA2 build of upstream's shared kernels and upstream's RDNA2 library are already part of our release.
+
+| Tower | Matrix products | Attention | Missing for the 6900 XT |
+|---|---|---|---|
+| NemoChonk (head width 128) | RDNA2 library | `embed_attn`, only for cards with matrix units | one small kernel row over the RDNA2 attention for width 128 |
+| Glimmer (head width 96) | RDNA2 library | shared kernel, the one the other cards use today | nothing found |
+| 27B, Qwen4, Flash-Next | RDNA2 library | RDNA2 library, a fast form for widths 64 and 72 | nothing found |
+
+"Nothing found" is from the source. The start check for missing kernels on the card is the proof.
+
+**Speed, estimated and not measured.** Arithmetic of one pass, and upstream's rates for an RX 6700 XT scaled by 1.75 to the 6900 XT (about 15 TFLOP/s for products; attention 1.4 with the plain kernel and 5 with the fast form):
+
+| Image | Products | Attention | 6900 XT, encoder only | Today, tower in RAM | Tower on the engine's cards |
+|---|---:|---:|---:|---:|---:|
+| NemoChonk 640 x 288 | 3.6 TFLOP | 0.3 | 0.3 to 0.5 s | 4.4 s | 0.77 s |
+| NemoChonk 2048 x 2048 | 40 TFLOP | 36 | 10 to 28 s | 55 s | 12.6 s |
+| Glimmer 640 x 288 | 5.2 TFLOP | 0.2 | 0.4 to 0.6 s | about 19 s | 0.66 s |
+| Glimmer 2048 x 2048 | 61 TFLOP | 21 | 8 to 19 s | over 120 s | 16 s |
+
+The last two columns are measured times to the first token and include reading the prompt. So small images should be about as fast as on the engine's cards. Large ones depend on attention: NemoChonk needs a fast form for width 128 to match them. The present fast form keeps a whole head in one thread's registers, and width 128 does not fit that way, so it is new kernel work. The plain form is already better than RAM.
+
+**Cost.** 3.1 to 3.2 GiB for the tower and an estimated 1 GiB of working memory, of 16 GiB. The rest stays free, for example for a small coordinator model, which would then slow down during an image. The pinned copy of the tower in RAM can be dropped after loading. The card draws power during a pass.
+
+**Flash-Next is different.** Its helper on this card had 13.3 GiB of experts planned of a 14.95 GiB budget. The tower (0.84 GiB) and its working memory might just fit. But almost every step waits for that helper's experts, and a dispatch of the tower cannot be interrupted, so replies would wait behind it. Passing the card on after each layer limits the wait to one layer, tens to hundreds of milliseconds for a large image. Recommendation: keep Flash-Next's tower on the R9700.
+
+**Compared with the swap:** no copy, no cache lost, no shared loan and no risk to conversations, and replies continue. It needs a free card, and its large images may be slower. It also uses part 1's work, since "which card runs the tower" then includes cards outside the rank group. **Recommendation: measure it first (step 0), build it before the swap, and build the swap only if a layout still needs it.**
+
+If the card is absent, busy or lacks a kernel, the engine says so at start and uses the next placement (one rank, or RAM).
+
 ### Cost of a copy, estimated
 
 From earlier copy measurements on this host: 12.4 GiB/s to an XTX, 6.3 GiB/s to the R9700, and about half of that on the R9700 while the first x8 card reads host memory.
@@ -119,7 +164,7 @@ So several images in one request and requests in a row use one copy. If there ar
 - **No room:** the pass reads in place, as `ram` does today. A request never fails or waits for room.
 - **Several requests with images:** upstream already queues them, does not repeat an image whose rows are done, and skips one that a cached prompt covers.
 - **Drafting, pipelined prefill, work issued ahead:** a pass starts only when no step is issued ahead. This is upstream's rule and does not change.
-- **Helpers and their prequeue:** the tower is never on a helper card. Helpers wait during a pass, as today.
+- **Helpers and their prequeue:** helpers wait during a pass on a rank, as today. A tower on a helper's own card is possible but not recommended; see the 6900 XT option.
 - **Live expert moves:** off for Flash-Next. They use the experts' own memory, not the loan. If they are on, both share the card's transfer queue, one piece at a time.
 - **Recorded passes:** a pass that names a weight by address is recorded again after a move. Only image passes name tower weights.
 - **Audio:** the same mark, the same path. If a model has both encoders, only the one the pass needs is copied.
@@ -145,7 +190,7 @@ Only the first two are image problems. The others are a small gain in memory and
 | images often | `vram` on one card | no first copy, and no fallback when the cache is full |
 | images now and then | `swap` | full cache for text, the first image waits for the copy |
 
-Recommendation: `swap` as the one setting for a layout, if step 2 shows no loss for text. A separate text config then saves RAM only. A separate image config makes sense only where the cache is nearly always full. Both would be test layouts first; the owner decides on production ones.
+Recommendation: with the 6900 XT as image card one config serves both uses, since text loses nothing. Without it: `swap` as the one setting for a layout, if step 3 shows no loss for text. A separate text config then saves RAM only. A separate image config makes sense only where the cache is nearly always full. Both would be test layouts first; the owner decides on production ones.
 
 ## Code Samples & Guidance
 
@@ -229,7 +274,7 @@ Stop rules: a cache block changes while lent back; a request fails for lack of r
 
 ## Effort & Risk
 
-Step 0: S. Step 1: M. Step 2: M, the main work is the shared loan. Step 3: S.
+Step 0: S. Step 1: M. Step 2: M. Step 3: M, the main work is the shared loan. Step 4: S.
 
 - **A wrong address after a reclaim** would let the tower's copy overwrite a conversation, or the encoder read cache data. Hence one owner of the state, changes only between steps, and the fault test.
 - **Two users of one loan** (experts and tower). Models whose cache lends nothing today (NemoChonk, Glimmer, 27B) do not have this case. Do them first.
@@ -247,6 +292,7 @@ Step 0: S. Step 1: M. Step 2: M, the main work is the shared loan. Step 3: S.
 ## Acceptance Criteria
 
 - The tower is held and run by one card, and image answers are as before.
+- With an image card outside the rank group: text has the same cache, experts and speed as with `ram`, running replies continue during an image, and both image sizes are faster than with `ram`.
 - With `swap`, a text-only server has the same cache, the same experts on the cards and the same speed as with `ram`.
 - The first image costs at most the copy more than with the tower on the card; further images cost nothing extra while the memory is idle.
 - With a full cache an image is still answered, and no conversation without a RAM copy is dropped.
@@ -263,3 +309,5 @@ The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table
 
 - 2026-12-28T02:36:44.710368+00:00 (created-by): Created by bigcherry-3
 - 2026-12-28T02:37:38.506451+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
+
+2026-12-28: the owner asked for the RX 6900 XT as an option. Judged from the source; its speed is an estimate until step 0.

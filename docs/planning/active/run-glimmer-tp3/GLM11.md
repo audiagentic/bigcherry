@@ -26,6 +26,8 @@ The item stays open until no unit includes a compatibility header (Acceptance Cr
 1. Done: rows 22 and 23, the 27B's prefill and decode with the 16/8 cache (#3965, #3961).
 2. Done with this change: upstream's RDNA3 kernels replace ours where they cover the shape and are no slower overall. It removes
    units. It does not close the item.
+   The same pull request takes the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
+   [its closing page](../../../evidence/2026-12-28-ksr05-closing/README.md). One served comparison per changed layout covers them all.
 3. **Rewrite the units that stay as native code for their card, one pull request each.** Order below: first what the 27B and
    Flash-Next use.
 4. The item closes when the last header in `engines/radiance/shim` that imitates another card's instructions is deleted.

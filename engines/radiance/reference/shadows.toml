@@ -5,6 +5,7 @@
 # bound. A row kept although slower records the measured number here. `slice` is the planned review (kernel-layout design).
 # kept-list-order: the row is upstream's own unit built into our library, because the layouts list libgeneric_gfx11 before libr3d; it
 # leaves when libgeneric_gfx11's row for that band is no slower or the list order changes.
+# kept-no-upstream: upstream has the name but not the stored format. to-upstream: judged, upstream's row takes over; GLM11 deletes ours.
 
 [[shadow]]
 library = "libr3d-bc"
@@ -19,7 +20,8 @@ library = "libr3d-bc"
 row = "moe_gemm_iqr_bc"
 upstream = "libr3d"
 slice = 2
-status = "unmeasured"
+status = "kept-accuracy"
+evidence = "docs/evidence/2026-12-28-ksr05-closing: the owned IQR set of 22 December, which this row belongs to; only XTX helpers of the IQ4R layouts load it"
 
 [[shadow]]
 library = "libr3d-bc"
@@ -242,21 +244,24 @@ library = "libr3d-bc"
 row = "moe_gemm_w4a8_bc"
 upstream = "libr3d"
 slice = 2
-status = "unmeasured"
+status = "kept-no-upstream"
+evidence = "docs/evidence/2026-12-28-ksr05-closing: the helpers' stored format w4nl64a8h has no upstream row"
 
 [[shadow]]
 library = "libr4d-bc"
 row = "bc_gemm_iqr_nt_m64"
 upstream = "libr4d"
 slice = 1
-status = "unmeasured"
+status = "kept-accuracy"
+evidence = "docs/evidence/2026-12-28-ksr05-closing: lower KL and likelihood loss than upstream on the R9700, 22 December"
 
 [[shadow]]
 library = "libr4d-bc"
 row = "bc_gemm_iqr_tiled"
 upstream = "libr4d"
 slice = 1
-status = "unmeasured"
+status = "kept-accuracy"
+evidence = "docs/evidence/2026-12-28-ksr05-closing: lower KL and likelihood loss than upstream on the R9700, 22 December"
 
 # Additional libr3d shadows in Radiance 2.12. Review INT8 GEMMs in KSR05 slice 2 and the remaining rows in slice 3.
 
@@ -273,39 +278,45 @@ library = "libr3d-bc"
 row = "moe_gemm_mxfp4a8_bc"
 upstream = "libr3d"
 slice = 2
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: the down product at 8 to 32 rows, 2 to 4 times; upstream is never slower on the up product, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "gdp_gate_norm_had_quant_i8g_bc"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at every size, 1.05 to 1.84 times; 1.13 at one row on 2.13 (docs/evidence/2026-12-28-ksr05-closing)"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "relu2_clamped_quant_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster from 64 rows, 1.67 times at 4,096; upstream 0.4 us faster to 32 rows, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "relu2_clamped_had_quant_i8g_bc"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster in total, 1.5 times and more at most sizes from 256 rows; level at one row on 2.13 (docs/evidence/2026-12-28-ksr05-closing)"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "quant_act_fp8_g32_bc"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at 256, 512, 2,048 and 4,096 rows; upstream 0.4 us faster to 128, which GLM11 gives to upstream (docs/evidence/2026-12-28-ksr05-closing)"
 
 [[shadow]]
 library = "libr3d-bc"
 row = "wres_read_had_quant_i8g_bc"
 upstream = "libr3d"
 slice = 3
-status = "unmeasured"
+status = "kept-faster"
+evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at every size, 1.08 to 1.29 times; 1.27 at one row on 2.13 (docs/evidence/2026-12-28-ksr05-closing)"
