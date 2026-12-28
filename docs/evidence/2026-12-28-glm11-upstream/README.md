@@ -27,3 +27,17 @@ The baseline is Radiance 2130.7.0 on an RX 7900 XTX. Indices refer to the origin
 [First order](product-ab.tsv) and [reverse order](product-ba.tsv) give geometry, M, local relative error and upstream relative error against the stored product. Short-band mean error fell from 1.861e-5 to 1.754e-5 in 42 cases. Tiled mean error rose from 1.620e-5 to 2.820e-5 in 14 cases, with the peak rising from 2.77e-5 to 5.58e-5.
 
 The four-document verifier control scored 8,240 positions. Top choices agreed throughout, mean KL was zero and both perplexities were 7.1918955. This control disabled drafting. It cannot measure the IQR changes. The declared graphs without drafting contain only group-256 products on the verifier. With drafting enabled the two XTX ranks selected 82 short and 22 tiled group-128 bands in the baseline and upstream IQR in the candidate. The R9700 kept its original rows. The number of bands differs because upstream subdivides the ranges.
+
+## Paired serving checks
+
+[Run data](serving.tsv) lists each start in execution order within its comparison. A uses the original library. B uses the trial library. Both run the same engine with the separate exchange libraries and the production layout. Each start warms up once, measures three cold 8,192-token prompts with the same seeds, saves a fixed greedy response and decodes 256 tokens per client from cached 512-token prompts. The two lines per start repeat the first-token times and response hash. Scratch is the rank-zero graph allocation. Draft counts come from the engine's cumulative counters around each decode. The number of concurrent steps can vary substantially, so a shorter step alone is insufficient to show higher throughput.
+
+The initial trial (`live`) removed 15 registrations at once. For 27B, another GPU job used host CPU during A1 and B1. Discard those samples. B2 and A2 ran after that job stopped, then A1 and B1 were repeated in a second quiet window. The resulting order was B A A B.
+
+* 27B long delivered 112.6–112.8 tokens/s on one client with A and 108.9–109.0 with B. Draft acceptance per step was 1.60–1.64 and 1.59–1.60 respectively. With eight clients B needed 97 and 180 steps, A needed 91 and 97. The text matched and cache capacity grew by 752 tokens. The single-client loss warrants separating the two IQR bands.
+* Qwen4's median cold first-token time per start fell from 1.283 s to 1.259–1.264 s. One client fell from 341–342 to 321 tokens/s with 192 of 198 draft tokens accepted on every start. Check the loss of chained prefetch first.
+* Glimmer kept 2,428,464 tokens and the same greedy output. With one client it accepted 199 of 441 draft tokens in both baseline starts and 191 of 469 in both trials. Step time rose slightly from 28.22–28.26 to 28.33–28.41 ms. Completing the request took 68 steps instead of 64. At eight clients the throughput ranges overlap. The rank-zero graph selects row 44 at M 9–16 and changes the gated quantizer at M 1–16 in all 52 layers.
+
+### Separating the changes
+
+In the `iqr` comparison B keeps both local IQR rows while changing the other rows as in the initial trial. The 27B cache returned to 930,752 tokens and scratch to 133,120,000 bytes. Single-client speed stayed below the baseline at 107.3–107.8 versus 112.7 tokens/s. Keeping these two rows alone did not fix the slowdown.

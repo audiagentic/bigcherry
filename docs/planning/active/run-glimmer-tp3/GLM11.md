@@ -19,13 +19,47 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 
 ## Steps
 
-### What is left, in the owner's order: place 6 of 6 (28 December)
+### What is left (28 December)
 
-Never more than one branch at a time.
-1. Done: row 22, the 27B's prefill with the 16/8 cache (#3965), and row 23, its decode (#3961).
-2. The table of our XTX kernels against upstream's, unit by unit: coverage and time at the sizes the layouts use (codex-nck13). It decides which of ours stay, by the rule below.
-3. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
-4. The item closes when no unit includes one.
+The item stays open until no unit includes a compatibility header (Acceptance Criteria, unchanged). One branch at a time.
+
+1. Done: rows 22 and 23, the 27B's prefill and decode with the 16/8 cache (#3965, #3961).
+2. Done with this change: upstream's RDNA3 kernels replace ours where they cover the shape and are no slower overall. It removes
+   units. It does not close the item.
+3. **Rewrite the units that stay as native code for their card, one pull request each.** Order below: first what the 27B and
+   Flash-Next use.
+4. The item closes when the last header in `engines/radiance/shim` that imitates another card's instructions is deleted.
+
+| Order | Unit | Rows (numbers of the inventory below) and who uses them | Note |
+|---|---|---|---|
+| a | dead includes, one small pull request | The gfx1100 branch in `libr4d-bc/had_quant_act_fp8.hip` is unreachable on its sole target, gfx1201. Check the owned IQR source against the final 27B draft decision before removing any gfx1100 path. | Remove, do not rewrite. Built kernels identical, so no card run |
+| b | `i8a8` | 16: 27B and Glimmer. 14: Qwen4, NemoChonk | Matrix products of the decode step |
+| c | `moe` on the XTX | 33, 66: Flash-Next helpers. 2, 4, 19, 20, 31, 32: NemoChonk, Qwen4 | Keep the shared run maps that `moe_iqr` calls |
+| d | MoE unit of libr2d-bc (`r3_compat.h`) | Flash-Next's helper on the 6900 XT | See the RX 6900 XT section |
+| e | `attn_h128_gqa4` | 24: the 27B's draft | Upstream has the shape and is slower |
+| f | `s09_gemm_w2a8` | 45: 27B, Qwen4, NemoChonk, Glimmer | Compare upstream's W2A8 rows first; if they win, delete ours |
+| g | exchange units, ten wrappers | 27B, Glimmer, NemoChonk, Qwen4 | KSR13 is closed, so they belong here. Eight show no matrix or conversion call: test removing the includes first. All ranks change together |
+| h | `grouped_r4d_moe_mxfp4`, `grouped_r4d_gdp`, `grouped_r4d_router_sigmoid` | 0, 1, 5, 3: NemoChonk | |
+| i | `attn` (21, 53), `attn_h128_gqa8` (50), `moe_iqr` (18) | test layouts only | Judge deletion again before any rewrite |
+
+Keep `attn_window` for a separate native rewrite. Its object supplies both `bc_rad_attn_window_h128_gqa16_b16i8` and the scratch callback for the packed window row.
+
+Before b starts, check the order of b to f with launches per step times isolated kernel time, from the graphs and timings already
+saved. No new card run for that. Units of libr3d-exp are experimental: rewrite one only if it is promoted, otherwise delete it with its
+experiment.
+
+**Each unit is kept only if it is correct and no slower:**
+
+```text
+native form of the unit, wrapper and its includes removed in the same pull request
+output on every shape the layouts launch: byte-identical, or an error against the reference no larger than before
+time: total over those shapes, each counted as often as it is launched, no higher
+scratch, group memory, chain and row order: unchanged, or the change is explained
+one served A B B A of the layouts that use it, unless the device code is identical
+fails: the old unit stays on main, the attempt and its numbers go in the notes, next unit
+```
+
+A unit that fails keeps the item open. It is tried again in another form; the acceptance is not lowered for it.
 
 ### Which kernel stays on the XTX (owner, 28 December)
 
@@ -641,3 +675,4 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 - 2026-12-27T23:08:43.839920+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T00:48:16.447267+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T02:45:31.850568+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T03:08:37.638415+00:00 (updated-by): Updated: section:steps
