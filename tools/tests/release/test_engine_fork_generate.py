@@ -1,5 +1,6 @@
 """Local Git object and publication checks. No remotes or GPU."""
 
+import inspect
 import tempfile
 import tomllib
 import unittest
@@ -7,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from bigcherry.release import engine_fork as fork
+from bigcherry.release import engine_fork_sync
 
 
 class Generator(unittest.TestCase):
@@ -106,6 +108,25 @@ class Generator(unittest.TestCase):
         with self.assertRaisesRegex(fork.PublicationError, "changed other files"):
             fork.check_packaging(self.repo, base, altered("build.sh", b"#!/bin/sh\none\n", "100755"), edits,
                                  "bigcherry", front)
+
+    def test_a_default_generate_adds_no_packaging(self):
+        """The publisher takes the default: no packaging commit, no README section, no publication.json key."""
+        base, edits = self.packaged_base()
+        declared = 'x/fork/packaging.toml'
+        (self.root / "x/fork").mkdir(parents=True)
+        (self.root / declared).write_text('[[edit]]\nfile = "build.sh"\nname = "bc"\nold = "one\\n"\nnew = "two\\n"\n')
+        fork.git(self.root, "add", declared)
+        release = fork.commit(self.root, fork.oid(self.root, "write-tree"), [], "1700000000", "tool")
+        step = lambda asked: fork.packaging_step(self.root, self.repo, release, "x", base, base, asked)
+        self.assertEqual(step(False), ([], base, "", {}))
+        found, head, note, info = step(True)
+        self.assertEqual((found, fork.oid(self.repo, "show", "-s", "--format=%P %s", head)),
+                         (edits, f"{base} BigCherry packaging"))
+        self.assertIn("`build.sh`", note)
+        self.assertEqual(info["packaging"]["commit"], head)
+        self.assertRegex(info["packaging"]["sha256"], "^[0-9a-f]{64}$")
+        self.assertIs(inspect.signature(fork.generate).parameters["packaging"].default, False)
+        self.assertNotIn("packaging", inspect.getsource(engine_fork_sync))
 
     def test_front_page_goes_above_upstreams_readme_only(self):
         (self.repo / "README.md").write_text("upstream words\n")

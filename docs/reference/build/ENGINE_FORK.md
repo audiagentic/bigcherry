@@ -93,7 +93,8 @@ for BigCherry's image; `tools/bigcherry/release/engine_fork_packaging.py` applie
 `tools/tests/patch/test_fork_packaging.py` checks them against the pinned upstream. `engine-fork generate --packaging`
 adds them as one commit, "BigCherry packaging", between the patch commits and the release commit, and then checks
 that outside `bigcherry/` the tree differs from the patched engine by exactly these edits and the README front page
-(bytes and file modes). `reconcile` does not ask for them, so the published fork does not have them, and no image has
+(bytes and file modes). `publication.json` then holds `packaging` (that commit and the sha256 of `packaging.toml`);
+`source_tree_oid` stays the patched engine. `reconcile` does not ask for them, so the published fork does not have them, and no image has
 been built. PR preview CI generates with the flag.
 
 - The image installs a published release with `bc-release install` (folder given as `docker/build.sh -R DIR`); nothing

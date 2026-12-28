@@ -1,5 +1,6 @@
 """Generate a BC Radiance release in a local repository. No remote writes."""
 
+import hashlib
 import json
 import os
 import posixpath
@@ -154,6 +155,23 @@ def check_packaging(repo, patched, tree, edits, prefix, front):
         was, now = (git(repo, "ls-tree", ref, "--", path).split()[0] for ref in (patched, tree))
         if was != now or git(repo, "show", f"{tree}:{path}") != text.encode():
             raise PublicationError(f"packaged file differs from its declaration: {path}")
+
+
+def packaging_step(root, repo, release, engine_dir, upstream, patched, packaging):
+    """(edits, head of the engine's history, README section, publication.json entries). Without `packaging` the head
+    is the patched engine and nothing is added."""
+    if not packaging:
+        return [], patched, "", {}
+    declared = f"{engine_dir}/fork/packaging.toml"
+    if not git(root, "ls-tree", release, "--", declared):
+        raise PublicationError("release has no packaging edits")
+    text = git(root, "show", f"{release}:{declared}")
+    edits = engine_fork_packaging.load(text.decode())
+    head = packaging_commit(root, repo, patched, edits, oid(repo, "show", "-s", "--format=%ct", upstream))
+    note = "\n\n## Packaging files edited for BigCherry's image\n\n" + "\n".join(
+        f"- `{path}`" for path in sorted({edit["file"] for edit in edits}))
+    # source_tree_oid stays the patched engine; this says why the published tree differs from it.
+    return edits, head, note, {"packaging": {"commit": head, "sha256": hashlib.sha256(text).hexdigest()}}
 
 
 def release_components(root, release, declaration):
@@ -495,16 +513,8 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=(), p
                 repo, "rev-parse", f"{patched}:{name}"
             ):
                 raise PublicationError("upstream license or notice changed")
-        edits, packaged_head, packaged_note = [], patched, ""
-        if packaging:
-            declared = f"{engine_dir}/fork/packaging.toml"
-            if not git(root, "ls-tree", release, "--", declared):
-                raise PublicationError("release has no packaging edits")
-            edits = engine_fork_packaging.load(git(root, "show", f"{release}:{declared}").decode())
-            date = oid(repo, "show", "-s", "--format=%ct", upstream)
-            packaged_head = packaging_commit(root, repo, patched, edits, date)
-            packaged_note = "\n\n## Packaging files edited for BigCherry's image\n\n" + "\n".join(
-                f"- `{path}`" for path in sorted({edit["file"] for edit in edits}))
+        edits, packaged_head, packaged_note, packaged_info = packaging_step(
+            root, repo, release, engine_dir, upstream, patched, packaging)
         info = {
             "release": tag,
             "commit": release,
@@ -518,6 +528,7 @@ def generate(context, output, tag, github, title, receipt=None, *, skipped=(), p
             "bundle_name": bundle,
             "bundle_sha256": sha256,
         }
+        info.update(packaged_info)
         if skipped:
             info["skipped"] = list(skipped)
         page = public_page(root, release, context.engine, tag)
