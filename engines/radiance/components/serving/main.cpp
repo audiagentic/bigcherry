@@ -93,13 +93,14 @@ void usage() {
            "  front --run-dir DIR --work-root DIR --model-root DIR [--configs DIR] [--host IPv4] [--port PORT]\n"
            "        [--api-key-env NAME] [--default KEY=CONFIG] [--hold PREFIX] [--allow-power-apply]\n"
            "        [--swap-wait DURATION] [--idle-stop DURATION]   (s, m, h; default listener 127.0.0.1:8080)\n"
-           "        [--keep-cache ram|off]   keep each model's RAM cache over a swap (default ram, in /dev/shm)\n"
+           "        [--keep-cache ram|disk|off] [--keep-cache-overflow drop|disk] (defaults ram and drop)\n"
            "  serve CONFIG --run-dir DIR [--configs FILE|DIR] [--site FILE] [--profile FILE] [--model-root "
            "DIR] "
            "[--set k=v]\n"
            "         [--engine-binary PATH] [--allow-power-apply]\n"
            "         [--keep-cache-dir DIR]   keep the RAM cache in DIR over a stop and load it at the next start (not for\n"
-           "                     resumable checkpoints); older files there are dropped when a start needs the memory\n"
+           "                     resumable checkpoints); older files give way when a start needs the memory\n"
+           "         [--keep-cache-disk-dir DIR]   use disk alone or for overflow with --keep-cache-dir\n"
            "         [--lab-experiment FILE]  lab run, foreground serve only: apply FILE's forced placement schedule (as\n"
            "                     for quality) while serving, on a lab-profile plan measured afresh and never stored, with\n"
            "                     no power apply; at stop every step must have committed or the exit is nonzero. Or FILE holds only\n"
@@ -248,7 +249,7 @@ void default_calibration_store(bc::serving::Options& opts, const std::filesystem
 int session_command(const std::string& cmd, int argc, char** argv) {
     namespace ss = bc::serving::session;
     Options opts;
-    fs::path run_dir, engine_binary, native_config, work_root, lab_experiment_file, keep_cache_dir;
+    fs::path run_dir, engine_binary, native_config, work_root, lab_experiment_file, keep_cache_dir, keep_cache_disk_dir;
     std::string config_name;
     std::optional<ss::QualityScore> quality;
     if (cmd == "quality") quality.emplace();
@@ -310,6 +311,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             quality->output = need();
         } else if (arg == "--keep-cache-dir" && (cmd == "serve" || cmd == "start") && keep_cache_dir.empty()) {
             keep_cache_dir = need();
+        } else if (arg == "--keep-cache-disk-dir" && (cmd == "serve" || cmd == "start") && keep_cache_disk_dir.empty()) {
+            keep_cache_disk_dir = need();
         } else if (arg == "--lab-experiment" && (quality || cmd == "serve") && lab_experiment_file.empty()) {
             lab_experiment_file = need();
         } else if (arg == "--kld-record" && quality && quality->reference.empty()) {
@@ -602,14 +605,18 @@ int session_command(const std::string& cmd, int argc, char** argv) {
     };
     session.runtime_watch = [guards] { return guards->poll(); };
     session.run_dir = run_dir;
-    if (!keep_cache_dir.empty() && !lab_serve) {
+    if ((!keep_cache_dir.empty() || !keep_cache_disk_dir.empty()) && !lab_serve) {
         const std::string name = config_name.empty() ? native_config.stem().string() : fs::path(config_name).filename().string();
         if (bc::serving::calibrated_resumable_checkpoints(
                 bc::serving::resolve(opts, bc::serving::detect(opts.sys_root)), opts.calibration_cache))
             std::cerr << "bc-serve: conversations of this config are not kept: its resumable checkpoints are too much to "
                          "save within the stop grace\n";
-        else
-            session.keep_cache_file = fs::absolute(keep_cache_dir) / (name + ".kv");
+        else {
+            if (!keep_cache_dir.empty())
+                session.keep_cache_file = fs::absolute(keep_cache_dir) / (name + ".kv");
+            if (!keep_cache_disk_dir.empty())
+                session.keep_cache_disk_file = fs::absolute(keep_cache_disk_dir) / (name + ".kv");
+        }
     }
     session.card_sys_root = opts.sys_root;
     session.quality = std::move(quality);

@@ -290,8 +290,8 @@ struct Session {
     bool lab_run = false;
     std::filesystem::path run_dir;
     // RSC38: the file this config's RAM cache is kept in over a swap (`serve --keep-cache-dir`), in a folder shared by
-    // the models of one front; empty keeps nothing.
-    std::filesystem::path keep_cache_file;
+    // the models of one front. Empty paths disable the corresponding tier.
+    std::filesystem::path keep_cache_file, keep_cache_disk_file;
     // Production owners publish the admitted manifest's native feature snapshot.
     // Fake-engine lifecycle tests explicitly opt in with a v2-shaped fixture.
     bool publish_feature_states = false;

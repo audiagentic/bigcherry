@@ -515,7 +515,23 @@ the stop grace), or when the folder or host cannot hold the file beside the
 start. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
-the same with `--keep-cache-dir DIR`; without it nothing changes.
+the same with `--keep-cache-dir DIR`.
+
+To keep files on disk instead, use `front --keep-cache disk`. For RAM first,
+add `--keep-cache-overflow disk` to the default RAM policy. Overflow normally
+drops files. The disk folder is `WORK/cache/kept/bc-front-UID-ID`. It can
+contain conversation data. Use a private work root and keep it stable for
+the same run directory. Switching back to RAM with drop clears retained
+disk files there. Turning keeping off clears both folders.
+
+A standalone `serve` takes `--keep-cache-disk-dir DIR` alone for disk or
+alongside `--keep-cache-dir DIR` for overflow. Use distinct private folders
+(mode 0700) dedicated to one owner. With neither option it keeps nothing.
+Only RAM files count toward memory the owner can recover. Disk transfers
+must leave at least the file size free after copying. A failed transfer or
+two conflicting copies discard the saved conversation. The log reports
+bytes and seconds for each move. The engine checks length and checksum
+before reuse. A crash can lose this disposable cache.
 
 Without a key the front accepts only a loopback bind. Use a TLS terminator
 for network access. The child must bind 127.0.0.1 on a different port.

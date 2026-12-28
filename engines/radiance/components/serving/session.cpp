@@ -1,7 +1,7 @@
 #include "session.h"
 #include "effective.h"
 #include "effective_features.h"
-#include "keep_cache.h"
+#include "keep_disk.h"
 #include "learned_placement.h"
 #include "power_transaction.h"
 
@@ -2224,9 +2224,13 @@ class Owner {
 
     // RSC38. The kept files of the folder, read once; a folder that cannot be trusted turns keeping off for this run.
     std::vector<keep::Kept>& kept_files() {
-        if (!kept_read_ && !s_.keep_cache_file.empty()) {
+        if (!kept_read_ && (!s_.keep_cache_file.empty() || !s_.keep_cache_disk_file.empty())) {
             try {
-                kept_ = keep::open_folder(s_.keep_cache_file.parent_path(), s_.keep_cache_file);
+                if (!s_.keep_cache_disk_file.empty())
+                    keep::open_folder(s_.keep_cache_disk_file.parent_path(), s_.keep_cache_disk_file);
+                // Only the RAM folder can give memory back to this start.
+                if (!s_.keep_cache_file.empty())
+                    kept_ = keep::open_folder(s_.keep_cache_file.parent_path(), s_.keep_cache_file);
                 keeping_ = true;
             } catch (const std::exception& error) {
                 std::cerr << "bc-serve: conversations are not kept: " << error.what() << "\n";
@@ -2235,8 +2239,12 @@ class Owner {
         }
         return kept_;
     }
-    // The only way a kept file leaves for lack of memory (the disk option turns it into a move).
+    // Spill the oldest RAM file when permitted, otherwise discard it.
     void drop_kept(const keep::Kept& file) {
+        if (!s_.keep_cache_disk_file.empty()) {
+            keep::spill(file.path, s_.keep_cache_disk_file.parent_path());
+            return;
+        }
         std::error_code error;
         if (!fs::remove(file.path, error) || error)
             throw PlanFailed("cannot drop the kept cache " + file.path.string() + ": " + error.message());
@@ -2249,6 +2257,20 @@ class Owner {
         keep_file_.clear();
         if (!keeping_) return;
         std::error_code error;
+        if (!s_.keep_cache_disk_file.empty()) {
+            const auto slots = static_cast<uint64_t>(host.checkpoint_slots.value_or(0));
+            const auto mib = static_cast<uint64_t>(host.kv_mib);
+            uint64_t bytes = 0;
+            if (mib && mib <= UINT64_MAX / (1024 * 1024) && demand && *demand >= 0) {
+                const auto kv = mib * (1024 * 1024);
+                if (!slots || slot_bytes <= (UINT64_MAX - kv) / slots) bytes = kv + slot_bytes * slots;
+            }
+            keep_file_ = keep::place(s_.keep_cache_file, s_.keep_cache_disk_file, free,
+                                     bytes ? static_cast<uint64_t>(*demand) : 0, bytes);
+            if (keep_file_.empty())
+                std::cerr << "bc-serve: cache disabled or insufficient room for a safe save\n";
+            return;
+        }
         const auto size = fs::file_size(s_.keep_cache_file, error);
         const uint64_t own = error ? 0 : size;
         std::string why;

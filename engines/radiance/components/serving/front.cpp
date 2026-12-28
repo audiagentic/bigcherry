@@ -1,7 +1,7 @@
 #include "callback_boundary.h"
 #include "front.h"
 #include "front_catalog.h"
-#include "keep_cache.h"
+#include "keep_disk.h"
 #include "session_control.h"
 #include "session_limits.h"
 
@@ -53,7 +53,7 @@ struct Options {
     std::map<std::string, std::string> defaults;
     std::string host = "127.0.0.1", key_env;
     int port = 8080;
-    bool power = false, keep = true;
+    bool power = false, keep = true, disk = false, overflow = false;
     std::chrono::milliseconds wait = Timing{}.health_timeout, idle{};
 
     Options(int argc, char** argv) {
@@ -72,8 +72,14 @@ struct Options {
             else if (arg == "--configs") dirs.push_back(fs::absolute(v));
             else if (arg == "--swap-wait") wait = duration(v);
             else if (arg == "--keep-cache") {
-                if (v != "ram" && v != "off") throw std::invalid_argument("front: --keep-cache is ram or off");
+                if (v != "ram" && v != "disk" && v != "off")
+                    throw std::invalid_argument("front: --keep-cache is ram, disk or off");
                 keep = v == "ram";
+                disk = v == "disk";
+            } else if (arg == "--keep-cache-overflow") {
+                if (v != "disk" && v != "drop")
+                    throw std::invalid_argument("front: --keep-cache-overflow is disk or drop");
+                overflow = v == "disk";
             }
             else if (arg == "--idle-stop") idle = duration(v);
             else if (arg == "--hold") {
@@ -86,6 +92,7 @@ struct Options {
                     throw std::invalid_argument("front: expected unique model=config");
             } else throw std::invalid_argument("front: unknown option " + arg);
         }
+        if (overflow && !keep) throw std::invalid_argument("front: disk overflow requires --keep-cache ram");
         if (run.empty() || work.empty() || !fs::is_directory(root))
             throw std::invalid_argument("front: need --run-dir, --work-root and --model-root");
     }
@@ -97,6 +104,8 @@ struct Options {
         name << "bc-front-" << getuid() << '-' << std::hex << std::hash<std::string>{}(run.string());
         return fs::path("/dev/shm") / name.str();
     }
+
+    fs::path disk_folder() const { return work / "cache" / "kept" / kept().filename(); }
 
     Access access() const {
         in_addr addr{};
@@ -350,6 +359,8 @@ class Front {
                                    "--work-root", opt.work, "--model-root", opt.root});
         for (const auto& dir : opt.dirs) words.insert(words.end(), {"--configs", dir.string()});
         if (opt.power) words.push_back("--allow-power-apply");
+        if (opt.disk || opt.overflow)
+            words.insert(words.end(), {"--keep-cache-disk-dir", opt.disk_folder().string()});
         if (opt.keep) words.insert(words.end(), {"--keep-cache-dir", opt.kept().string()});
         std::vector<char*> argv;
         for (auto& w : words) argv.push_back(w.data());
@@ -445,9 +456,7 @@ public:
         if (flock(lockfd.fd, LOCK_EX | LOCK_NB)) throw std::runtime_error("front already running");
         if (session::control(opt.run, "status", 2s))
             throw std::runtime_error("front: session already running, run bc-serve stop --run-dir " + opt.run.string());
-        // Keeping turned off: what an earlier front kept must not come back with a later one.
-        if (!opt.keep && fs::exists(opt.kept()))
-            for (const auto& file : keep::open_folder(opt.kept(), {})) fs::remove(file.path);
+        keep::prepare(opt.kept(), opt.disk_folder(), opt.keep, opt.disk || opt.overflow);
         Descriptor changes(inotify_init1(IN_CLOEXEC | IN_NONBLOCK));
         if (inotify_add_watch(changes.fd, opt.run.c_str(), IN_MOVED_TO) < 0)
             throw std::runtime_error("front: cannot watch run directory");
