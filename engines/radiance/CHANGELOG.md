@@ -1,5 +1,20 @@
 # Changelog
 
+## [2130.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.8.0...bc-radiance-2130.9.0) (2026-12-28)
+
+
+### New and changed
+
+* **radiance:** move routed experts to ranks with spare VRAM ([#3998](https://github.com/audiagentic/bigcherry/issues/3998)) ([318b7a4](https://github.com/audiagentic/bigcherry/commit/318b7a44c57987bd0048df79fc922f09f15ca5af))
+* **serving:** choose the size of the RAM cache overlap (RSC44) ([#3987](https://github.com/audiagentic/bigcherry/issues/3987)) ([dc19e37](https://github.com/audiagentic/bigcherry/commit/dc19e37c3bc3448198dee5fa99c7a04da14623a4))
+* **serving:** keep recent conversations, copy ahead of prompts, and save the RAM cache before a stop (RSC44) ([#3999](https://github.com/audiagentic/bigcherry/issues/3999)) ([68e35d8](https://github.com/audiagentic/bigcherry/commit/68e35d8427103e2da6740fdb32612d22bb23d8ac))
+
+
+### Fixes
+
+* **radiance:** a request a helper brought down names the helper (RUM31) ([#4009](https://github.com/audiagentic/bigcherry/issues/4009)) ([bf4316f](https://github.com/audiagentic/bigcherry/commit/bf4316f55c223484bb5ce7a6e64ffa84aec0b470))
+* **radiance:** share rank zero's picks before advancing multi-card sequences ([#4011](https://github.com/audiagentic/bigcherry/issues/4011)) ([6f8cea1](https://github.com/audiagentic/bigcherry/commit/6f8cea1101569f8f7d81943ccea283ed2ab80212))
+
 ## [2130.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.7.0...bc-radiance-2130.8.0) (2026-12-28)
 
 
