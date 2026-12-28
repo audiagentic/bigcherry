@@ -2,7 +2,7 @@
 id: RUM56
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-19T10:59:15.365345+00:00'
 breadth: ''
 skill: advanced
@@ -28,7 +28,26 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 
 ## Detailed Solution & Technical Design
 
+### Design of 28 December: tests first (replaces the order of R1 to R7; for review)
 
+Measured on origin/main 76ce16393, 71 live patches, `tools/tests` only:
+
+| reference | refs | files |
+|---|---|---|
+| full name of a live patch | 151 | 59 (45 patches) |
+| bare number of a live patch (comments, docstrings) | 102 | 37 |
+| made-up fixture name (`rad0001_x`, `rad0099_demo`) | 92 | 10 |
+| archived name | 24 | 9 |
+
+Only the first row ties a test to a patch. 33 of the 59 files name one patch (20 of them are also named for it), 26 name several; 25 open a package folder and 28 assert an order, `requires` or set membership. Cost seen so far: the KSR13 archive commit changed 26 test lines naming a patch, the 2.13 bump 7.
+
+**Slice 1: a patch's own tests live in its package.** `engines/radiance/patches/<id>/tests/test_*.py`, found relative to the file (`Path(__file__).parents[1]`), so no id in them. Archiving moves them; `archive/` is not collected. A tests folder changes no patch digest (`patch.py` and the validation files are what is hashed). Collection: `pytest.ini` `testpaths` gains `engines/radiance/patches` with `archive` in `norecursedirs`; the patch CI job and the workflow path filter get the same path; the `BC_WORK_ROOT` fallback of `tools/tests/conftest.py` moves to a root `conftest.py` if a moved test needs it. File names stay unique (pytest imports them by name). Then the single-patch files move, in a few mechanical PRs. Check: the collected test count and results are the same before and after each.
+
+**Slice 2: the tests that name several patches.** Delete assertions that only restate `patch.toml` or `recipes.toml` (order, `requires`, membership, `chosen[-3:] == [...]`) and keep one test that reads every set and checks that each patch's `requires` come before it. A test of a tool or mechanism that borrows a live patch as its example gets a made-up fixture package.
+
+**Slice 3: keep it so.** A hygiene test: no file under `tools/tests` contains a live patch's full name, except a short list with a reason a line (real tests across two packages). Bare numbers in prose are left alone.
+
+**After that, the central lists** (the earlier R2 to R4): unit-sharing and naming exceptions from the packages. `serving.toml` stays central (it is the public contract of the serving settings), so the acceptance line becomes: archiving a patch with no dependents needs no hand edit of a test; its remaining edits are the recipes and the lists that still name it. Symbol dependency chains (R7) are not needed for this.
 
 ## Code Samples & Guidance
 
@@ -221,3 +240,5 @@ Tests that use a live patch as an *example* of a mechanism (anchor, guard, compo
 - 2026-12-19T11:46:12.519584+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:30:55.804145+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.982862+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T06:54:52.805489+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T06:54:52.918464+00:00 (state-transition): State: pending → in_progress
