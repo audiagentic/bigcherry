@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_052946_glimmer-on-three-cards-decodes_1160",
+  "files": [
+    "engines/radiance/components/libr4d-bc/attn_h128_gqa16_b16.inc",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM71"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr4d-bc adds attn_decode_h128_gqa16w_b16i8kv_bc: sliding-window decode and verify at q_len <= 16 on the matrix cores for the 16/8 cache (gfx1201), after ErikBAndersen/radiance 18998ce49 (Apache-2.0).",
+  "timestamp-utc": "2026-12-28T05:29:46.295982Z",
+  "user-summary-candidate": "Glimmer on three cards decodes about 2.5% faster on one stream."
+}
