@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_163944_planning-only-no-behaviour-ch_2663",
+  "files": [
+    "docs/planning/active/run-radiance-host-link/HL02.md"
+  ],
+  "plan-item-ids": [
+    "HL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "HL02: card-free design of the CPU push transport: what main does now, transfer tests left, safety rules, order of the four uses and pseudocode for the three-card exchange.",
+  "timestamp-utc": "2026-12-28T16:39:44.513789Z",
+  "user-summary-candidate": "Planning only; no behaviour change."
+}
