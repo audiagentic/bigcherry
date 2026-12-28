@@ -776,6 +776,11 @@ The card run gets one more case: two small lanes stated and one start with the n
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
+2026-12-28, two ideas from closed items, kept here instead of opening those again:
+
+- **Send the activation to the helpers before the routes** ([ENG21](../../completed/tuning-radiance-engine/ENG21.md), step 3): when the gated-residual read ends, the activation goes out, and the routes follow. Not designed. On flashnext-4gpu the wait was 90.9 microseconds a layer, most of it the helpers' own work.
+- **Overlap transfer and compute on the RX 6900 XT** in two halves of the tokens ([PIPE01](../../completed/run-radiance-host-link/PIPE01.md)). At most about 0.65 ms, and only where that card is the slowest. On flashnext-4gpu it was not. On two XTX it is in 28 of 48 layers, so look at it with the expert split.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
