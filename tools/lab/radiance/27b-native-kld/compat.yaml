@@ -2,7 +2,6 @@ cards: [0, 1]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   qwen27b:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
@@ -48,6 +47,7 @@ models:
     max-model-len: 8192
 x-bigcherry:
   schema: 1
+  min-release: "2130.7.0"
   description: "Qwen3.8-27B IQ8R, two RDNA3 engine ranks with host-memory wht6 all-reduce"
   ranks:
     - {arch: "gfx1100", count: 2}

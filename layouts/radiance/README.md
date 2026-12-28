@@ -27,7 +27,6 @@ cards: [0, 1, 2]                    # Radiance: rank visibility order (a managed
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref   # optional: archs.yaml composes one
 models:
   qwen27b:                          # exactly one model
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
@@ -38,6 +37,7 @@ models:
     tp-ownership: "kv=1,1,2;ffn=6656,6656,4096;lk=6,6,4;lv=18,18,12"
 x-bigcherry:                        # what BigCherry owns and Radiance has no option for
   schema: 1
+  min-release: "2130.7.0"           # bc-serve composes server.kernels from archs.yaml
   description: "..."
   variant-of: qwen27b-tp3-long-q8      # optional: provenance of a variant, with differs
   differs: [models.qwen27b.rope-scaling]

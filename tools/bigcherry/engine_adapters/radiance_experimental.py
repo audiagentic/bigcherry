@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from .. import serving_layouts
 from .radiance_kernel_reach import Band, device_bands
 
 
@@ -140,7 +141,7 @@ def write_configs(layout: Path, library: str, model_root: Path, out: Path,
 
     library = Path(library).name.removesuffix(".so")
     data = yaml.safe_load(layout.read_text(encoding="utf-8"))
-    kernels = data["server"]["kernels"]
+    kernels = serving_layouts.kernel_list(data)
     for model in data["models"].values():
         model["debug-graph"] = True
         model["rank-devices"] = ",".join(cards)

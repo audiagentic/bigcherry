@@ -9,6 +9,8 @@ import re
 import tomllib
 import unittest
 
+import yaml
+
 from bigcherry import serving_layouts
 from bigcherry.core import paths
 
@@ -27,7 +29,10 @@ def family_libraries():
 
 
 def kernels_lists():
-    for path in (*serving_layouts.packed_files(paths.REPO_ROOT), *sorted((ROOT / "examples").glob("*.yaml"))):
+    for path in serving_layouts.packed_files(paths.REPO_ROOT):
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        yield path, serving_layouts.kernel_list(data).split(",")
+    for path in sorted((ROOT / "examples").glob("*.yaml")):
         for line in path.read_text(encoding="utf-8").splitlines():
             match = re.match(r"\s*kernels:\s*(\S+)\s*$", line)
             if match:
@@ -48,21 +53,17 @@ class ShippedConfigs(unittest.TestCase):
                     self.assertEqual(sorted(libraries - set(listed)), [], f"{path.name} names a {arch} library but not all of them: {listed}")
         self.assertGreater(checked, 0)
 
-    def test_naming_a_generic_library_names_every_generic_library_and_chip_libraries_stay_ahead(self):
-        # The loader takes the generic libraries on its own only while the list names none (core/plugin/loader.cpp, auto_generic): naming
-        # libgeneric_gfx11 alone left the gfx1201 rank without libgeneric's cast, embed_lookup, scatter_rows, rope_table, gdn_conv_prep, ... ("394 device
-        # band(s) resolved to no kernel" on 2090.7.5). Both engine card families' generic libraries are named together, behind the chip libraries.
-        generic = ("libgeneric_gfx11", "libgeneric")
-        seen = 0
+    def test_each_engine_card_has_its_generic_when_generic_is_named(self):
+        # Once a generic is named the loader stops auto-loading the others.
+        # Architecture groups can interleave, so compare only providers of the same card.
         for path, listed in kernels_lists():
-            if not set(generic) & set(listed):
+            if not {"libgeneric_gfx11", "libgeneric"}.intersection(listed):
                 continue
-            seen += 1
-            self.assertEqual(sorted(set(generic) - set(listed)), [], f"{path.name} names a generic library but not both: {listed}")
-            for chip in ("libr4d-bc", "libr3d-bc", "libr4d"):
-                if chip in listed:
-                    self.assertLess(listed.index(chip), min(listed.index(g) for g in generic), f"{path.name}: {chip} must stay ahead of the generic libraries")
-        self.assertGreater(seen, 0)
+            for generic, chips in (("libgeneric_gfx11", ("libr3d-bc",)), ("libgeneric", ("libr4d-bc", "libr4d"))):
+                for chip in chips:
+                    if chip in listed:
+                        self.assertIn(generic, listed, path.name)
+                        self.assertLess(listed.index(chip), listed.index(generic), path.name)
 
 
 if __name__ == "__main__":

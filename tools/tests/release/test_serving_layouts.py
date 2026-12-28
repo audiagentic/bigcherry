@@ -30,7 +30,7 @@ def problems(production: dict, test: dict, index: dict, experimental: set) -> li
         elif entry["state"] in ("eligible", "rejected") and not entry.get("evidence"):
             found.append(f"{name}: {entry['state']} without evidence")
     for name, data in production.items():
-        libraries = {k.strip() for k in str(data.get("server", {}).get("kernels", "")).split(",")}
+        libraries = {k.strip() for k in str(serving_layouts.kernel_list(data)).split(",")}
         found += [f"{name}: production names the experimental library {lib}" for lib in sorted(libraries & experimental)]
     return found
 

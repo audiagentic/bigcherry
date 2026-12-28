@@ -48,5 +48,8 @@ library of each card type (two or more ranks), each card type's `engine-plugins`
 then `libref`. A rank passes over a library without code for its card. The engine prints the composed list when it takes it.
 
 `python -m bigcherry.analysis.kernel_lists <build>/radiance_home` (run by the Radiance build in CI) holds the composed list
-against every layout's stated one: per card, operation and domain, the rows must come in the same order. The layouts that would
-change are named in that file and keep their lists.
+against the remaining explicit release lists. It checks provider availability and compares ordered rows per card, operation
+and domain. The layouts in `kernel_lists_keep.txt` keep explicit lists because composition would add fallback rows.
+The Flash-Next TP2 BF16/I8 experiment keeps `libr3d-exp`, which release builds omit.
+
+Layouts that rely on composition require Radiance 2130.7.0 or later. Earlier launchers can select a different default list.
