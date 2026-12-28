@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0148_rsc65_stall_names_ranks"
+order = 148
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC65"]
+requires = []
+conflicts = []
+tags = ["diagnostics"]
+architectures = []
+units = []
