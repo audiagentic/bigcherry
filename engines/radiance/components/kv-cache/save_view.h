@@ -40,7 +40,7 @@ inline bool bounded_view(const rad::PrefixCache::SaveSnapshot& source, uint64_t 
             rows.back().chain.push_back(h);
         }
     }
-    auto plan = select_save(rows,cuts,budget-header,entry,snapshot,slots));
+    auto plan = select_save(rows, cuts, budget - header, entry, snapshot, slots);
     if (plan.entries.empty()) return false;
     view.id = source.id;
     view.slot_bytes = source.slot_bytes;
