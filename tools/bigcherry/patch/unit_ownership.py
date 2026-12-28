@@ -22,6 +22,7 @@ import tomllib
 from pathlib import Path
 
 from ..core import paths
+from .registry import ARCHIVE_DIR
 
 UNIT_FILE = re.compile(r"^libr4d/([A-Za-z0-9_]+)\.hip$")
 ARCH_FILE = re.compile(r"^arch/([A-Za-z0-9_]+)/")
@@ -291,19 +292,25 @@ def suffix_ok(layer: str, name: str, rules_: dict) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------------- problems
-def compare(derived, declared, shared, sharing, introduced_names_, allowed, rules_) -> list[str]:
-    """The checks over plain data (the fixtures' entry point)."""
+def compare(derived, declared, shared, sharing, introduced_names_, allowed, rules_, archived=()) -> list[str]:
+    """The checks over plain data (the fixtures' entry point).
+
+    An entry that names an archived patch is not stale, so archiving a patch needs no edit of these lists (RUM56); it
+    does not cover a layer it does not name."""
+    gone = {f"patch:{patch_id}" for patch_id in archived}
     out = []
     for patch_id in sorted(derived):
         if tuple(derived[patch_id]) != tuple(declared.get(patch_id, ())):
             out.append(f"{patch_id}: patch.toml units {list(declared.get(patch_id, ()))} must equal the units its edits touch "
                        f"{list(derived[patch_id])}")
     for unit, ls in shared.items():
-        if unit not in sharing:
+        entry = sharing.get(unit)
+        # An entry kept for an archived patch records that overlap only, not a new layer's.
+        if entry is None or (gone.intersection(entry.get("layers", ())) and not set(ls) <= set(entry.get("layers", ()))):
             out.append(f"unit {unit} is edited by {len(ls)} layers ({', '.join(ls)}): record it, with the reason, in "
                        f"patches/{SHARING_FILE} or move one edit")
     for unit in sharing:
-        if unit not in shared:
+        if unit not in shared and not gone.intersection(sharing[unit].get("layers", ())):
             out.append(f"{SHARING_FILE}: unit {unit} is no longer shared; remove the entry")
     seen = set()
     for layer, source, name in introduced_names_:
@@ -312,12 +319,18 @@ def compare(derived, declared, shared, sharing, introduced_names_, allowed, rule
             out.append(f"{layer}: {name} (introduced in {source}) lacks a layer suffix (patches/naming-rules.toml); rename it or record the "
                        f"exception in patches/{EXCEPTIONS_FILE}")
     for layer, name in sorted(set(allowed) - seen):
-        out.append(f"{EXCEPTIONS_FILE}: {layer} {name} is no longer introduced; remove the entry")
+        if layer not in gone:
+            out.append(f"{EXCEPTIONS_FILE}: {layer} {name} is no longer introduced; remove the entry")
     return out
+
+
+def archived_patches(engine: str) -> set[str]:
+    return {manifest.parent.name for manifest in (_patches_root(engine) / ARCHIVE_DIR).glob("*/patch.toml")}
 
 
 def problems(engine: str) -> list[str]:
     allowed = {(e["layer"], e["name"]) for e in _data(engine, EXCEPTIONS_FILE).get("exception", [])}
     return compare(patch_units(engine), declared_units(engine), shared_units(engine),
-                   _data(engine, SHARING_FILE).get("unit", {}), introduced(engine), allowed, rules(engine)) + \
+                   _data(engine, SHARING_FILE).get("unit", {}), introduced(engine), allowed, rules(engine),
+                   archived_patches(engine)) + \
         architecture_problems(patch_architectures(engine), declared_architectures(engine))
