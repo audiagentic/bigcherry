@@ -242,11 +242,11 @@ The six requests that waited with overlap spent a median 8.286 s in flushes, p95
 
 **Cause.** Copies start early. Before pressure, 14–15 background batches of 294 entries land per prompt. Each 2,048-token step can consume 512 four-token entries. On the shared compute stream rad0143 caps writeback at one 16 MiB staging batch and a tick can miss an issue while a previous copy is pending. Once the clean front runs out, room making synchronizes the queued copy, then covers the shortfall. Request 26 issued 3,052 flush entries, exactly 14 × (512 − 294). Across requests 24–29, 54,996 entries landed in 208 batches with zero host drops. A full host and one-victim batches cannot explain this case. Copy-all flushed 74,088 entries in 1.418 s. Even charging that rate for all 54,996 entries gives about 1.05 s. This is a scale estimate, not a device timer.
 
-**Trial.** In the existing tier tick under the scheduler lock, use only admitted prefill remaining after prefix reuse. Widen only the overlap method on the step stream during a known prefill without concurrent decoders. Express outstanding tokens as entries, cap at two step budgets to cover the issue tick and one missed poll, and never exceed the existing four-batch staging limit. Leave the host retention window, flush demand, transfer queue, restore protection, copy-all, idle, mixed and decode paths unchanged. No extra waits, allocations or settings.
+**Trial.** In the existing tier tick under the scheduler lock, use only admitted prefill remaining after prefix reuse. Widen overlap and copy-all on the step stream during a known prefill without concurrent decoders. Express outstanding tokens as entries, cap at two step budgets to cover the issue tick and one missed poll, and never exceed the existing four-batch staging limit. Leave the host retention window, flush demand, transfer queue, restore protection, idle, mixed and decode paths unchanged. No extra waits, allocations or settings.
 
 ```
 limit = max_beside
-if prefill_only and overlap and max_beside < max_copy:
+if prefill_only and max_beside < max_copy:
     remaining = sum of admitted uncomputed prompt tokens, saturating at INT64_MAX
     target = round_up(ceil(2 * max_tok / entry_tokens), max_beside)
     limit = max(limit, min(max_copy, target, ceil(remaining / entry_tokens)))
@@ -270,7 +270,7 @@ The trial must bring 24–29 back to the other requests’ spread. Count eligibl
 Target zero blocking reclaims at unchanged or higher reuse. Keep the blocking fallback for correctness. Count every successful reclaim as today and also check flush attempts, evictions, host drops, copy failures, correct answers and first-token latency. Moving the same delay into admission fails. Compare the same request sequence with fresh counters after each request, including returns that require a restore. Measure requests 24–29 separately on the original Flash-Next run. For each change compare fill, short and long returns and decode. Reject repeatable losses. Measure after each step and skip the next only on paths with no remaining waits.
 
 1. **Prefill budget.** Test the bounded asynchronous copies above with both scheduler fixtures and a carousel that skips every other poll. Measure the remaining waits on the cards. The budget changes neither mixed steps nor decodes.
-2. **At admission.** After restoring the protected chain and finding its actual reusable prefix, estimate the new pages for the admitted uncached suffix using the planner's page count. Subtract free, reclaimable clean and already scheduled pages once. Under the scheduler lock mark that much copy demand, capped by capacity. Issue the first available batch on the step thread before queuing compute, reusing the existing pump and its ownership checks. No waiting or copying in a request handler. Refresh demand from live requests and clear it on cancel, completion or a shorter suffix. Never evict a return's own pages.
+2. **At admission.** After restoring the protected chain and finding its actual reusable prefix, estimate the new pages for the admitted uncached suffix using the planner's page count. Subtract free, reclaimable clean and already scheduled pages once. Only if waits remain and the forecast exceeds the window, combine this with step 4. Under the scheduler lock keep the larger goal separately from set_demand, which replaces the ordinary goal and is cleared by flush. Issue the first available batch on the step thread before queuing compute, reusing the existing pump and its ownership checks. No waiting or copying in a request handler. Refresh demand from live requests and clear it on cancel, completion or a shorter suffix. Never evict a return's own pages.
 3. **Separate queue, only after design review.** If a copy still waits behind compute, test a dedicated prefill transfer queue only where all ranks can provide one. RSC61 found contention with expert prefetch during decode. Keep that path unchanged. Per rank wait on the last writer of the source, record completion after the copy, and release pages only after every rank completes. Exclude exports, restores and active staging slots. Bound queue depth by current staging. If ordering requires waiting behind all prompt work or there is no independent queue, retain the current path. Test cancellation, stop, reuse and decode under pressure before considering this change.
 4. **Spare RAM.** If the upcoming clean front still runs out, temporarily extend it into otherwise free host slots. Preserve permanent history, protect restores and do not displace host-only entries to speculate. Stop at the first of forecast demand, available host slots and staging capacity. Fall back to the ordinary retention rule when pressure returns. Check capacity at the distance separating overlap from copy-all.
 5. **Copy-all.** In the first run request 22 ended with 513,348 of 524,288 tokens occupied. Request 23 triggered one 1,418 ms reclaim with 74,088 entries newly issued by flush. Unlike overlap, the ordinary copy-all planner does not clip to the shortfall. The 64-round loop can land an in-flight batch and 63 more of 1,176 each. Test the prefill and admission budgets with copy-all so copies finish before eviction. If a shortfall remains, stop each ordinary pressure flush once enough clean pages exist and resume the backlog asynchronously. Leave save, restore and shutdown drains intact. A shorter wait still fails the zero-wait target.
@@ -279,7 +279,7 @@ Target zero blocking reclaims at unchanged or higher reuse. Keep the blocking fa
 on_admit: forecast = pages_for(uncached_suffix)
 before_issue:
     missing = max(0, forecast - free - clean_reclaimable - pending_usable)
-    if safe_to_issue and missing > 0: schedule(min(missing, staging_room))
+    if forecast > window and safe_to_issue and missing > 0: schedule(min(missing, staging_room))
     if approved_queue and prefill_only: order_after_producers_per_rank()
     if spare_slots: extend_clean_front_without_new_victims()
 on_completion: settle_finished_copies_then_recompute_forecast()
@@ -287,6 +287,19 @@ on_pressure: trim_clean_first_then_flush_only_if_required()
 ```
 
 Flash-Next snapshot control, same 36 requests. With 158 slots instead of 72 both methods reused 302,976 of 304,623 return tokens instead of 111,616. Copy-all and overlap averaged 194 and 260 ms to first token on returns. Overlap restored 191,340 tokens from RAM and recorded 150 reclaims totalling 41.73 s. The copy-all return counters were cached for the full eight returns, so only its fill wait of 1.41 s is established. Use `/sessions?fresh=1` for all subsequent measurements.
+
+### Keeping resumable snapshots over a model swap
+
+For a managed kept file with resumable checkpoints, retain the existing RAM, folder, pinned memory and shared-memory admission checks. Include every snapshot slot in the byte estimate. If RAM is short, spill to disk only if configured and safe, otherwise explain the refusal with sizes. Keep the unmanaged explicit prefix-cache-save refusal until its shutdown timeout has been checked.
+
+```
+if clean_stop and kept_file and (disk or resumable):
+    save_before_stop() and add its measured duration to shutdown grace
+    if no write begins within grace: fall back to bounded stop
+on_start: load the matching file before admitting requests
+```
+
+Test a slow write, a save that never begins, insufficient room with and without overflow and loading the file again. Check one real swap and report save time separately from request latency. For the five production layouts use private copies, freeze the request sequence per layout, compare three untouched returns per distance including the gap between the methods' capacities and after host eviction. Record actual card and host capacity, overlap, snapshot slots, pinned room, fill and return waits separately, reuse, first-token time, five decode samples and final eight-client performance.
 
 ## Taken over on 28 December 2026: two items around the same cache
 
@@ -324,3 +337,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T08:21:17.051371+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:49:22.351985+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:49:52.704781+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:52:37.386588+00:00 (updated-by): Updated: section:notes

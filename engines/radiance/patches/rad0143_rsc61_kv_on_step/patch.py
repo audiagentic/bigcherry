@@ -129,7 +129,7 @@ TICK = FilePatch(path="core/engine.cpp", language="none", description="only the 
     edit("tick",
          "                    lead.prefix.plan_writeback(P.max_copy, &P.copy,\n",
          """                    int64_t limit = P.max_beside;
-                    if (limit < P.max_copy && next == NextStep::Prefill && lead.tiers.method().name() == "overlap")
+                    if (limit < P.max_copy && next == NextStep::Prefill)
                         limit = sched_.prefill_copy_limit_held(limit, P.max_copy, lead.prefix.block_size());
                     lead.prefix.plan_writeback(limit, &P.copy,
 """,

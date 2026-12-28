@@ -14,7 +14,7 @@ Validated on the promotion evidence below.
 
 ### Prompt writeback
 
-With overlap on the compute stream, a known prompt step without a running decoder can stage up to two
+With overlap or copy-all on the compute stream, a known prompt step without a running decoder can stage up to two
 steps of remaining admitted input, rounded up to whole staging batches and capped by the remaining
 input and existing staging capacity. A pending transfer may still occupy the next poll. Rounding up
 lets copies catch up even then. The normal single batch remains the minimum budget. Mixed, unknown
