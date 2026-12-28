@@ -312,12 +312,48 @@ Require host restores on real returns beyond VRAM, at least the baseline reuse, 
 | Model | Baseline | Fixed overlap | RAM restore and swap | Decision |
 | --- | --- | --- | --- | --- |
 | Flash-Next | E1, 72 slots, 139 fill and 30 return waits | F2, 72 slots, zero waits, 36 correct, both reused 111,616 | D2 restored 191,340 with 158 slots before the fix. Combined check pending | Open |
-| 27B | Overlap | Pending | Pending | Open |
-| Qwen4 | Copy-all | Pending | Pending | Open |
+| 27B | Q27A overlap, 80 slots, 0 long hits | Q27B 260 slots, 3 long hits, 0 inside after pressure | Restores confirmed, recent retention failed, swap pending | Open |
+| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Pending | Pending | Open |
 | NemoChonk | Copy-all with resumable | Pending | Pending | Open |
 | Glimmer | Copy-all | Pending | Pending | Open |
 
 E1 used build 8be2365a, F2 used 21730c5b. Prefill issued 104,377 and 199,916 entries respectively. Flush issued 17,004 and zero. The 49.786 seconds recorded inside reclaims in E1 include time that the cards spent working. F2 shared the host with builds and establishes counter changes only. Steps 2–4 are unnecessary on this 36-request path.
+
+### Recent conversations under pressure
+
+Reduced 524,288-token cap. Q27A and Q27B used 524,304 device tokens,
+786,464 host tokens and a 131,072-token overlap. Even the baseline had
+80 slots against 72 over a larger production pool. Both answered 58/58
+correctly with zero fill and return waits. The three long returns went
+from zero to 115,008 restored tokens and 16,163 to 250 ms mean first token.
+Fill averaged 16,160 and 16,339 ms. Decode at one and eight clients was
+373/882 and 373/880 tokens/s. Older files 12–14 survived but files 22–24
+were missing after RAM filled. Q4A at the same cap had 524,400 device
+and 786,612 host tokens, no RAM restores, no waits, 5,995 ms fill,
+6,019 ms long return and 384/1,347 tokens/s.
+
+Rank removable ends by whether a request returned in the last host capacity
+of departures, then last use, then reverse depth. Count refused departures
+so a full tier of returns ages. A parent with children keeps its place.
+Check the index against a scan after random operations. The 40-file
+host replay must restore files 22–24 and may lose files 12–14.
+
+Host carousel, fully reused returns over the final two cycles of four,
+64 entries per conversation and 32 conversations of usable capacity.
+
+| Loop | Older first | Recent first | Copy-all |
+| --- | ---: | ---: | ---: |
+| 26 | 52/52 | 52/52 | 0/52 |
+| 32 | 64/64 | 64/64 | 2/64 |
+| 35 | 53/70 | 0/70 | 6/70 |
+| 40 | 53/80 | 0/80 | 0/80 |
+| 48 | 20/96 | 0/96 | 0/96 |
+
+Recent first loses all reuse in an oversized strict rotation. With a hot
+set and intervening competitors the older, recent and copy-all methods
+reused 112,704, 102,400 and 105,728 tokens respectively. A lab-only split
+adjusted by displaced and refused keys returning reused 106,624 but did
+not recover any oversized loop. Keep the split out of the default.
 
 ## Taken over on 28 December 2026: two items around the same cache
 
@@ -358,3 +394,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T08:52:37.386588+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T09:16:27.158355+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T09:51:49.071273+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-28T10:35:18.453405+00:00 (updated-by): Updated: section:notes
