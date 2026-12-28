@@ -718,12 +718,14 @@ def run_patch_tests(repo_root: Path, engine: str) -> list[str]:
     finally:
         if scratch is not None:
             shutil.rmtree(scratch, ignore_errors=True)
+    if completed.returncode == 0:
+        return []   # the exit code decides; captured log text may hold lines that look like failures
     failing = [
         line.split(" ", 1)[1].strip()
         for line in (completed.stdout + completed.stderr).splitlines()
         if line.startswith(("FAILED ", "ERROR "))
     ]
-    if completed.returncode != 0 and not failing:
+    if not failing:
         last = (completed.stderr or completed.stdout or "").strip().splitlines()[-1:]
         failing = [f"patch test suite exited {completed.returncode} without a parsable failure"
                    + "".join(f": {line}" for line in last)]

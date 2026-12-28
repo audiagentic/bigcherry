@@ -3,20 +3,17 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patch import patchset  # noqa: E402
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import CANDIDATE_COMMIT, PATCHES, load_patch_files, seed_pinned_paths  # noqa: E402
 from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
-PACKAGE = "rad0074_session_beyond_pool"
+PACKAGE = Path(__file__).resolve().parents[1].name
 TARGET = "core/engine_bringup.cpp"
 
 

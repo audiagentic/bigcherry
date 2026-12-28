@@ -12,14 +12,12 @@ from pathlib import Path
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files  # noqa: E402
 from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
-PACKAGE = "rad0063_vhead_world_ranks"
+PACKAGE = Path(__file__).resolve().parents[1].name
 WIDTHS = [4, 5, 6, 7]
 K = 16
 

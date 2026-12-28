@@ -8,8 +8,8 @@ import unittest
 from bigcherry.patcher import apply_all
 from bigcherry.patch.pinned_source import pinned_checkout
 
-ROOT = Path(__file__).resolve().parents[3]
-NAME = 'rad0094_f1c_iq8r_host_test'
+ROOT = Path(__file__).resolve().parents[5]
+NAME = Path(__file__).resolve().parents[1].name
 PACKAGE = ROOT / 'engines/radiance/patches' / NAME
 spec = importlib.util.spec_from_file_location(NAME, PACKAGE / 'patch.py')
 mod = importlib.util.module_from_spec(spec)

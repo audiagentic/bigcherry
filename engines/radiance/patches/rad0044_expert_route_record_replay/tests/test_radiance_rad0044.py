@@ -8,11 +8,9 @@ import difflib
 import importlib.util
 from pathlib import Path
 import shutil
-import sys
 import tempfile
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all  # noqa: E402
 from bigcherry.patch.pinned_source import pinned_checkout  # noqa: E402
 
@@ -20,7 +18,7 @@ CHECKED = ("core/runtime/ctx.h", "core/runtime/ctx.cpp", "core/engine.cpp")   # 
 DRAIN_ANCHOR = "        const int rf = route_flush();\n        if (rf < 0 && step_status_ >= 0) step_status_ = rf;\n    }\n"
 
 
-NAMES = ("rad0044_expert_route_record_replay",)
+NAMES = (Path(__file__).resolve().parents[1].name,)
 
 
 def _patches(name: str):

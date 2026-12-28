@@ -8,18 +8,15 @@ from __future__ import annotations
 import difflib
 import importlib.util
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import CANDIDATE_COMMIT, seed_pinned_paths  # noqa: E402
 from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
-PACKAGE = REPO / "engines/radiance/patches/rad0043_expert_stats_protected"
+PACKAGE = Path(__file__).resolve().parents[1]
 REL = "core/engine.cpp"
 ANCHOR = "            for (int32_t& v : row) if (v == kUnset || v < 0) v = -1;\n"
 
