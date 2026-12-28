@@ -6,15 +6,16 @@
 // verified on the card with data that changes every iteration. Lab only; needs a lease on every visible card.
 //
 // Build: hipcc -O2 -mavx2 --offload-arch=gfx1100 --offload-arch=gfx1201 twoshot_push.hip -o twoshot_push -lpthread -lhsa-runtime64
-// Usage: twoshot_push --shares 64,64,0 [--alt 32,96,0 --alt 0,128,0] [--push 0] [--ready slot|host]
+// Usage: twoshot_push --shares 64,64,0 [--alt 32,96,0 --alt 0,128,0] [--push 0] [--ready host|slot]
 //        [--sizes 1048576,10485760] [--pieces 4] [--blocks 4] [--iters 30] [--cpu 0] [--reverse]
 //        twoshot_push --plan --shares 64,64,0      (byte counts only, touches no device)
 // --shares: each card's part of the sum in 128ths, one value a card. Take them from the engine log of the layout.
 // --push: the HIP ordinal whose reads slow the others, found by measurement (host_attributes, run_matrix.py).
 //
 // Arms: pull at --shares, push into card --push at --shares, pull at each --alt.
-// Not proven by this file: that CPU writes are visible in time. They are flushed as core/device/aql.cpp does it (store
-// fence, the HDP register, a read back). A stale read shows as a wrong word or a timeout, and the run stops.
+// CPU writes into the slot are flushed as core/device/aql.cpp does it (store fence, the HDP register, a read back), and
+// only then is the ready word written, in host memory. A ready word in the slot (--ready slot) is kept as a check: on
+// 29 December 2026 the CPU wrote it and the waiting kernel never saw it. A stale read of data shows as a wrong word.
 #include <hip/hip_runtime.h>
 #include <hsa/hsa.h>
 #include <hsa/hsa_ext_amd.h>
@@ -349,7 +350,7 @@ int main(int argc, char** argv) {
   std::vector<size_t> sizes{1048576, 10485760};
   std::vector<uint32_t> shares;
   std::vector<std::vector<uint32_t>> alts;
-  int iters = 30, pieces = 4, blocks = 4, push_card = 0, cpu = 0; bool reverse = false, plan = false, ready_in_slot = true;
+  int iters = 30, pieces = 4, blocks = 4, push_card = 0, cpu = 0; bool reverse = false, plan = false, ready_in_slot = false;
   auto list = [](const std::string& s) { std::vector<long long> v; size_t p = 0; while (p < s.size()) { size_t q = s.find(',', p); if (q == std::string::npos) q = s.size(); v.push_back(atoll(s.substr(p, q - p).c_str())); p = q + 1; } return v; };
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -505,6 +506,17 @@ int main(int argc, char** argv) {
         if (push.joinable()) push.join();
         if (*abort_flag) {
           fprintf(stderr, "FAIL arm %s size %zu iter %d: a wait ran out of time\n", arm.name.c_str(), S, it);
+          // Who waited for what: the steps each source published to the pushed card, and the ready words as the CPU
+          // reads them. A ready word that is there and was not seen by the kernel is a visibility failure.
+          if (arm.push) {
+            const unsigned* ready = ready_in_slot ? reinterpret_cast<const unsigned*>(slot.cpu + slot.ready()) : cards[push_card].host_ready;
+            for (int b = 0; b < blocks; ++b) for (int r = 0; r < nd; ++r) {
+              if (r == push_card) continue;
+              const unsigned f = cards[push_card].flags[b * MAXD + r], y = ready[b * MAXD + r];
+              fprintf(stderr, "  block %d source %d: published step %d, ready step %d of %d\n", b, r,
+                      f > base ? (int)(f - base) : 0, y > base ? (int)(y - base) : 0, pieces + 1);
+            }
+          }
           return 3;
         }
         unsigned total = 0;

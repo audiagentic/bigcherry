@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_174216_lab-measurement-only-no-behav_7012",
+  "files": [
+    "docs/evidence/2026-12-29-hl02-t1/README.md",
+    "docs/evidence/2026-12-29-hl02-t1/sessions.csv",
+    "docs/planning/active/run-radiance-host-link/HL02.md"
+  ],
+  "plan-item-ids": [
+    "HL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "HL02 T1 measured: a CPU push saves nothing in the three-card two-shot and is 16-18 % slower on two cards; the two exchange uses stop. A CPU-written ready word in card memory was not seen by a polling kernel.",
+  "timestamp-utc": "2026-12-28T17:42:16.299164Z",
+  "user-summary-candidate": "Lab measurement only; no behaviour change."
+}

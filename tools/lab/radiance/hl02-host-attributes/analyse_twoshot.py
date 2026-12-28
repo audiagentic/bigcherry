@@ -20,19 +20,17 @@ def load(path):
 
 
 def check_settings(sessions):
-    """One set of settings across every row, and the ready words in the slot: anything else is not a result."""
+    """One set of settings across every row: anything else is not a result."""
     seen = {(r["pieces"], r["blocks"], r["ready"], r["push_card"], r["cards_named"]) for rows in sessions for r in rows}
     if len(seen) != 1:
         sys.exit(f"mixed settings: {sorted(seen)}")
     pieces, blocks, ready, push_card, names = seen.pop()
-    if ready != "slot":
-        sys.exit("--ready host is a diagnostic, not a result")
     shares = {}
     for rows in sessions:
         for r in rows:
             if shares.setdefault(r["arm"], r["shares"]) != r["shares"]:
                 sys.exit(f"arm {r['arm']}: mixed shares")
-    return f"pieces {pieces}, blocks {blocks}, ready in the slot, push card {push_card}; cards: {names}"
+    return f"pieces {pieces}, blocks {blocks}, ready word in {ready}, push card {push_card}; cards: {names}"
 
 
 def summarise(sessions):

@@ -139,7 +139,8 @@ in two phases in the production exchange's order: a card writes its part into th
 writes its reduced shard once, one handshake a step, one thread a peer polls, and piece p+1 goes out and piece p-1
 comes in as one loop before piece p is summed. `--blocks 4 --pieces 4` as the 27B and NemoChonk layouts (Glimmer: 8
 pieces). Arms: pull at the layout's shares, push into one card at the same shares, and pull at other shares. Every result word
-is verified on the card, with data that changes each iteration. Every GPU wait ends after 100 ms. Not run on cards yet.
+is verified on the card, with data that changes each iteration. Every GPU wait ends after 100 ms. Run on 29 December
+2026: `docs/evidence/2026-12-29-hl02-t1/`.
 
 Check before believing an arm: the pull arm at the layout's shares must be within 15 % of the production exchange's
 own time for the same bytes (the timeline option or `--profile-ops`).
@@ -158,5 +159,5 @@ python3 tools/lab/radiance/hl02-host-attributes/analyse_twoshot.py OUTDIR/sessio
 # the two-card pair (use C): --shares 64,64 under a lease on those two cards
 ```
 
-`--ready host` puts the ready words in host memory instead of the slot: use it only to tell a late ready word from
-late data, not for a result.
+The ready words are in host memory, written after the data flush and its read back. `--ready slot` puts them in the
+card's memory: the waiting kernel did not see them there (29 December 2026), so it fails with a timeout.
