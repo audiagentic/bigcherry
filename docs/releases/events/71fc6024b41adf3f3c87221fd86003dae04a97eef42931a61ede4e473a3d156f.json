@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_024918_switching-models-on-the-front_7475",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/keep_cache.cpp",
+    "engines/radiance/components/serving/keep_disk.cpp",
+    "engines/radiance/components/serving/front.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/serving.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve keeps a model's RAM prefix cache over a stop: the front passes a private folder to serve (--keep-cache ram|disk|off, --keep-cache-overflow disk), the session owner sizes starts with kept files counted as free, drops or spills them oldest first when memory is short, and hands the engine one file through the engine admission.",
+  "timestamp-utc": "2026-12-28T02:49:18.470848Z",
+  "user-summary-candidate": "Switching models on the front no longer loses conversations: each model's RAM cache is kept over the swap, in RAM or on disk by option."
+}
