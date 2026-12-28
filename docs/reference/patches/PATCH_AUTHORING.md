@@ -370,7 +370,9 @@ temporary checkout. Cover at least:
 A patch's tests live in `<package>/tests/test_*.py` and find the package from their own path
 (`Path(__file__).resolve().parents[1]`), so archiving the patch moves them with it. Such a test names only its own
 patch and what it `requires`. A test under `tools/tests` names no live patch: use a made-up id (`rad0000_example`),
-or add the file with its reason to the list in `tools/tests/hygiene/test_patch_ids_in_tests.py`, which checks both.
+or add the file with its reason to the list in `tools/tests/hygiene/test_patch_ids_in_tests.py`, which checks both for
+the Radiance patches. Archiving also needs no edit of `unit-sharing.toml` or `naming-exceptions.toml`: an entry that
+names an archived patch is left alone.
 
 Run the repository gates while iterating:
 
