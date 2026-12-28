@@ -20,7 +20,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _vtp_promotion_support import CANDIDATE_COMMIT, apply_all, load_patch_files, recipe as read_recipe
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 PARENT, NAME = "rad0120_glm03_kvfirst", "rad0121_glm04_museglimmer_owned"
 SPEC = "kv=1,1,1;kvfirst=0,0,1;q=8,8,16;ffn=7424,7424,5120"

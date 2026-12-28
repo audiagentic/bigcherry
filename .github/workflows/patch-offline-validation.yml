@@ -12,6 +12,9 @@ on:
       - 'layouts/**'
       - 'engines/*/engine.toml'
       - 'tools/tests/patch/**'
+      - 'tools/tests/support/**'
+      - 'conftest.py'
+      - 'pytest.ini'
       - 'tools/tests/tuning/**'
       - 'tools/tests/overlaid_llama.py'
       - 'tools/tests/build/test_generated_layout.py'
@@ -88,7 +91,8 @@ jobs:
           python-version: '3.12'
 
       - name: Install test dependencies
-        run: python -m pip install --quiet pyyaml==6.0.3
+        # pytest: the release tests run the bump check, which runs the patch tests with it (RUM56).
+        run: python -m pip install --quiet pytest pyyaml==6.0.3
 
       - name: Compile validation harness
         run: python -m py_compile tools/bigcherry/patch/offline_check.py
@@ -296,7 +300,8 @@ jobs:
           PYTHONPATH: tools
           RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
         # pytest, not unittest discover: several patch tests are plain `def test_` functions, which discover does not collect.
-        run: python -m pytest -q -p no:cacheprovider tools/tests/patch
+        # A patch keeps its own tests in engines/radiance/patches/<id>/tests (RUM56).
+        run: python -m pytest -q -p no:cacheprovider tools/tests/patch engines/radiance/patches
 
       - name: Run tuning and catalog tests
         env:

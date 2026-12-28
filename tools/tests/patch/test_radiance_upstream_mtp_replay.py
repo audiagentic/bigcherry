@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _vtp_promotion_support import CANDIDATE_COMMIT  # noqa: E402
-from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
+from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
 REL = "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
 #: what the callback compiles against and what the host invariants read

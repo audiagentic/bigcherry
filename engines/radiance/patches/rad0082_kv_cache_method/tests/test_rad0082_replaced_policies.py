@@ -8,9 +8,9 @@ import tomllib
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 COMPONENT = ROOT / "engines/radiance/components/kv-cache"
-PATCH = ROOT / "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+PATCH = Path(__file__).resolve().parents[1] / "patch.py"
 
 
 class Rad0082ReplacedPoliciesTests(unittest.TestCase):

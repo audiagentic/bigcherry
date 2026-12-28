@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files  # noqa: E402
-from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
+from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
 PACKAGE = "rad0063_vhead_world_ranks"
 WIDTHS = [4, 5, 6, 7]

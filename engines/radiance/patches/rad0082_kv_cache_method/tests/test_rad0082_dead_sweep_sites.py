@@ -7,7 +7,7 @@ import re
 import unittest
 from pathlib import Path
 
-PATCH = Path(__file__).resolve().parents[3] / "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+PATCH = Path(__file__).resolve().parents[1] / "patch.py"
 
 
 class Rad0082DeadSweepSitesTests(unittest.TestCase):

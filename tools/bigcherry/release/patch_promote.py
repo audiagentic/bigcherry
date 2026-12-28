@@ -17,6 +17,7 @@ from typing import Iterable
 
 from ..core import engines
 from ..patch import profile_evidence
+from ..patch.package_tests import package_test_files
 from ..patch.registry import is_reserved_part
 from . import notes as release_notes
 from . import pin_release
@@ -471,9 +472,11 @@ def _check_command(root: Path, args: list[str], label: str) -> None:
 
 def _run_checks(root: Path, layout: engines.EngineLayout, infos: tuple[PatchInfo, ...], *, diagnostic: bool = False) -> None:
     for info in infos:
-        package_test = root / "tools" / "tests" / "patch" / f"test_{info.patch_id}.py"
-        if package_test.is_file():
-            _check_command(root, [sys.executable, str(package_test)], f"{info.patch_id} tests")
+        central = root / "tools" / "tests" / "patch" / f"test_{info.patch_id}.py"
+        tests = [path for path in (central,) if path.is_file()] + package_test_files(root, layout.name, info.patch_id)
+        if tests:
+            _check_command(root, [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *map(str, tests)],
+                           f"{info.patch_id} tests")
         if not diagnostic:
             _check_command(
             root,
@@ -598,7 +601,7 @@ def _preflight(root: Path, layout: engines.EngineLayout, infos: tuple[PatchInfo,
                 tests_root / f"test_{layout.name}_patch_packages.py",
                 tests_root / f"test_{layout.name}_{info.patch_id.split('_', 1)[0]}.py",
                 tests_root / f"test_{info.patch_id}.py",
-            ) if path.is_file())
+            ) if path.is_file()) + tuple(package_test_files(root, layout.name, info.patch_id))
             if not mechanics_tests:
                 raise PatchPromoteError(f"{info.patch_id}: diagnostic mechanics test is missing")
             _check_command(

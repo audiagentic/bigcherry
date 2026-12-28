@@ -4,11 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all  # noqa: E402
 from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files, seed_pinned_paths  # noqa: E402
-from test_vtp14_n1_rank_code_selection import radiance_checkout  # noqa: E402
+from _vtp_promotion_support import radiance_checkout  # noqa: E402
 
 
 class BandGate(unittest.TestCase):
@@ -16,7 +14,7 @@ class BandGate(unittest.TestCase):
         checkout = radiance_checkout()
         if not checkout:
             self.skipTest("set RADIANCE_SRC to the pinned checkout")
-        files = load_patch_files("rad0134_device_band_gate")
+        files = load_patch_files(Path(__file__).resolve().parents[1].name)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             seed_pinned_paths(checkout, root, files, CANDIDATE_COMMIT)

@@ -103,6 +103,9 @@ jobs:
           !engines/radiance/components/**/*.md
           engines/*/engine.toml
           tools/tests/patch/**
+          tools/tests/support/**
+          conftest.py
+          pytest.ini
           tools/tests/tuning/**
           tools/tests/overlaid_llama.py
           tools/tests/build/test_generated_layout.py

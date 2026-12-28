@@ -22,7 +22,8 @@ sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import (CANDIDATE_COMMIT, assert_focal_guards_unique, assert_promoted_recipe,
-                                   load_patch_files, patched_pinned_source)
+                                   load_patch_files, patched_pinned_source,
+                                   radiance_checkout)
 
 PACKAGE = REPO / "engines/radiance/patches/rad0016_vtp14_rank_code_selection"
 PIN = CANDIDATE_COMMIT
@@ -35,23 +36,6 @@ def patch_files():
 def original_literal(edit):
     # Every upstream edit anchors exact upstream text (re.escape).
     return re.sub(r"\\(.)", r"\1", edit.anchor, flags=re.DOTALL)
-
-
-def radiance_checkout() -> Path | None:
-    candidates = [os.environ.get("RADIANCE_SRC")]
-    for parent in REPO.parents:
-        candidates.append(str(parent / "vendor" / "radiance"))
-    for c in candidates:
-        if not c:
-            continue
-        path = Path(c)
-        if not ((path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir())):
-            continue
-        r = subprocess.run(["git", "-C", c, "rev-parse", "--verify", "-q", PIN + "^{commit}"],
-                           capture_output=True, text=True)
-        if r.returncode == 0:
-            return Path(c)
-    return None
 
 
 class NativeRankCodeEligibilityTests(unittest.TestCase):

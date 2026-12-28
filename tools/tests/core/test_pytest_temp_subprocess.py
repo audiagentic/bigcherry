@@ -37,7 +37,7 @@ class RealPytestLifecycleTests(unittest.TestCase):
             test_file = suite / "test_result.py"
             env = os.environ.copy()
             env["BC_WORK_ROOT"] = str(workspace)
-            env["PYTHONPATH"] = os.pathsep.join((str(root), str(TESTS), str(TOOLS)))
+            env["PYTHONPATH"] = os.pathsep.join((str(root), str(TOOLS.parent), str(TOOLS)))  # the repository conftest.py
             env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
             for passes in (True, False):
                 with self.subTest(passes=passes):
