@@ -27,14 +27,14 @@ Found on main a6980fad1, card-free:
 
 ### What is left, in the owner's order: place 3 of 6 (28 December)
 
-1. Done, 28 December: pull request 1, the libraries make their own exchange source and four patches are in the archive.
-2. Pull request 2 (S, bigcherry-3): the eight-rank row. Then the item closes.
+Nothing. Both parts are in #3966: the libraries make their own exchange source, four patches are in the archive, and the
+eight-rank row is gone.
 
 ### All steps
 
 1. - [x] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
 2. - [x] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
-3. - [ ] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
+3. - [x] libr4d returns to upstream's exchange text: the kernel part of the five patches is archived, the engine part (shared slot) stays. Drop the eight-rank row. The rendezvous key carries the library's protocol version.
 Not part of this item: peer-to-peer rows (a new item, when a host reports peer access; nothing unreachable ships). New exchange kernels are written here and nowhere else, under the item that asks for them.
 
 ### Detail of the open steps (28 December)
@@ -119,6 +119,12 @@ of the multi-card production layouts and of the two-card test layouts:
 
 Then the `shadows.toml` lines: `libexchange` stays `kept-list-order`. The reason for `libexchange_gfx11` is now a fixed one,
 not "unmeasured": libr3d's own rows use another protocol and cannot meet an R9700 rank.
+
+**Result, 28 December.** The graphs differ only in the exchange's size bands, and on every rank alike: the bands up to 8,192
+and from there to 524,288 elements become one. The engine cuts bands only at the limits of libraries that serve one, so
+upstream's own eight-rank rows do not bring the cut back. The same kernel served both bands with the same settings. Device
+code of both libraries is unchanged (1,946 symbols each). One start of qwen27b-tp3-long-q8: right answer at
+15,329 prompt tokens, 520 exchange bands on every rank (779 before), no faults.
 
 #### Closing
 
