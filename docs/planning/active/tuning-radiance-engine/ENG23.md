@@ -90,7 +90,7 @@ A is small in code. Its risk is a hidden use of the drain, which would show as w
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../completed/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 
 **A, step 1 done, 27 December: parked.** Our starts have one model each, so the engine does not already release a step early every time. The change would reach prompt chunks. It stops at the import of a saved checkpoint: a slot can be handed out again while an earlier transfer on another card is still using it, and nothing waits for that transfer. No fault was seen; the rule cannot be proven safe. The bound was 0.6 % of prompt time.

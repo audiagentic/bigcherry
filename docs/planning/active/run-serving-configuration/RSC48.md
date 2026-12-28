@@ -192,7 +192,7 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. New work here starts after that; the order is in [KSR05](../../completed/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-25. One remaining step: build the patch of part A and run its card check; bigcherry-2 after RSC60 PR 2 (proposed, the lead assigns). It has gained weight: with a full cache qwen4-tp2-xtx-iq8r lacks room for 527 to 687 experts a card, and prompts read about 30 % more slowly when other sessions hold two thirds of the cache (6.27 against 8.99 s for 34,814 tokens). This patch frees about 1.8 GiB a card, about 600 experts, and needs no helper card.
 
