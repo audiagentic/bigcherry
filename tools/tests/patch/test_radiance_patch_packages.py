@@ -320,7 +320,7 @@ class TestRadiancePatchPackages(unittest.TestCase):
                 if not p.create and not p.path.startswith("tests/")
             }
             self.assertEqual(set(core_edits), set(RAD0002_CORE_FILES))
-            self.assertEqual(sum(core_edits.values()), 40)
+            self.assertEqual(sum(core_edits.values()), 41)
             self.assertFalse(any(p.create for p in patches))
             self.assertTrue(all(result.ok for result in apply_all(list(patches), root)))
             for relative in RAD0002_CORE_FILES:

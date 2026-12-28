@@ -394,6 +394,16 @@ PATCHES = (
                 rationale="The fault stop interrupts the admission and completion waiters immediately.",
             ),
             Edit(
+                id="bc-remote-fault-reason",
+                anchor=r"^    sched_\.shutdown\(.*st < 0 \? st : RAD_E_STATE\);$",
+                mode="replace",
+                text=('    const char* bc_remote_why = bc_remote_admission_.stop_reason(st, "the engine stopped on an error and is not serving");\n'
+                      '    sched_.shutdown(bc_remote_why, st < 0 ? st : RAD_E_STATE);'),
+                guard=r"bc_remote_why",
+                expect_matches=1,
+                rationale="The requests' error names the failed helper instead of the generic engine stop (RUM31).",
+            ),
+            Edit(
                 id="bc-remote-finish-issued-ahead",
                 anchor=r"^    while \(!stopping_\.load\(std::memory_order_acquire\)\) \{\n        step_watch\.progress\(\);$",
                 mode="replace",

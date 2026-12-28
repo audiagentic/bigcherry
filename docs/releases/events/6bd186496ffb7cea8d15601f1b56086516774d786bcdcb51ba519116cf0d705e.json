@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_141204_when-a-remote-moe-helper-dies_1233",
+  "files": [
+    "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h",
+    "engines/radiance/components/moe-remote",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/front.cpp",
+    "engines/radiance/components/serving/serving_fault.h",
+    "engines/radiance/patches/rad0002_moe_remote_handoff/patch.py",
+    "tools/lab/radiance/mailbox-publish-bench.hip"
+  ],
+  "plan-item-ids": [
+    "RUM31"
+  ],
+  "status": "unreleased",
+  "technical-summary": "helper_fault records the first cause (engine or helper i); the engine's failure path fails requests with the failed or refusing helper named; for a kill during a step, where the engine exits on a queue fault, the bc-serve owner records the causing child and the front appends it to the client's error. No runtime route check: the publish kernel is checked on the cards instead and the parked lab is deleted.",
+  "timestamp-utc": "2026-12-28T14:12:04.900864Z",
+  "user-summary-candidate": "When a remote MoE helper dies, the error now says which helper it was."
+}

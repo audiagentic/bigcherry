@@ -31,6 +31,8 @@
 #include "v2/s8_rules.h"
 #include "experts.h"
 #include "serving_codec.h"
+#include "serving_fault.h"
+#include "moe_remote_shm.h"
 #include "v2/strict_json.h"
 #include "start_rates.h"
 
@@ -1609,7 +1611,7 @@ class Owner {
                     if (s_.runtime_watch)
                         require_callback(s_.runtime_watch.invoke("session.runtime_watch"),
                                          "live heat/policy guard");
-                    if (const auto gone = exited_child()) {
+                    if (const auto gone = served_child_gone()) {
                         failures.push_back(*gone + " exited while serving");
                         code = 1;
                         throw Failed{};
@@ -2778,6 +2780,75 @@ class Owner {
         return {};
     }
 
+    static std::string child_line(const Child& c, int st) {
+        const std::string how = WIFEXITED(st)     ? "exit " + std::to_string(WEXITSTATUS(st))
+                                : WIFSIGNALED(st) ? "signal " + std::to_string(WTERMSIG(st))
+                                                  : "gone";
+        return c.role + " (pid " + std::to_string(c.pid) + ", " + how + ", log " + c.log.string() + ")";
+    }
+
+    // What the mailbox says about a stopped engine (RUM31): the helper helper_fault names (-1: none) and a refused
+    // request. Nothing when it cannot be read. The helpers live until the teardown, and so does the segment.
+    struct Mailbox {
+        int named = -1;
+        std::optional<Refused> refused;
+    };
+    Mailbox read_mailbox() const {
+        namespace shm = r3::moe_shm;
+        Mailbox said;
+        if (handoff_shm_.empty()) return said;
+        const int fd = ::shm_open(handoff_shm_.c_str(), O_RDONLY | O_CLOEXEC, 0);
+        if (fd < 0) return said;
+        struct stat info{};
+        const size_t bytes = ::fstat(fd, &info) == 0 && info.st_size >= off_t(sizeof(shm::Header)) ? size_t(info.st_size) : 0;
+        void* map = bytes ? ::mmap(nullptr, bytes, PROT_READ, MAP_SHARED, fd, 0) : MAP_FAILED;
+        ::close(fd);
+        if (map == MAP_FAILED) return said;
+        auto* h = static_cast<shm::Header*>(map);
+        if (h->magic == shm::kMagic && h->version == shm::kVersion) {
+            const uint32_t cause = __atomic_load_n(&h->helper_fault, __ATOMIC_ACQUIRE);
+            if (cause >= shm::fault_by_helper(0)) said.named = int(cause - shm::fault_by_helper(0));
+            bool whole = h->slot_count && h->rank_count;
+            for (const auto& region : h->regions)
+                whole = whole && region.offset <= bytes && region.bytes <= bytes - region.offset;
+            if (shm::RefusedRequest refused{}; whole && shm::refused_request(map, &refused))
+                said.refused = Refused{refused.helper, refused.status};
+        }
+        ::munmap(map, bytes);
+        return said;
+    }
+
+    // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
+    // front reads it from the record as soon as the engine's connection drops, so it is written before the teardown.
+    std::optional<std::string> served_child_gone() {
+        std::vector<ChildExit> exits;
+        std::vector<std::string> lines;
+        std::vector<pid_t> seen;
+        const auto collect = [&] {
+            for (const auto& c : children_) {
+                int st = 0;
+                if (std::find(seen.begin(), seen.end(), c.pid) != seen.end() || running(c.pid, &st)) continue;
+                seen.push_back(c.pid);
+                exits.push_back({c.role, st});
+                lines.push_back(child_line(c, st));
+            }
+        };
+        collect();
+        if (exits.empty()) return std::nullopt;
+        for (const auto until = Clock::now() + 1s; exits.size() < children_.size() && Clock::now() < until; collect())
+            std::this_thread::sleep_for(10ms);
+        const Mailbox said = read_mailbox();
+        const Refused* refused = said.refused ? &*said.refused : nullptr;
+        const size_t at = exit_cause(exits, said.named);
+        const std::string cause = cause_text(exits, said.named, refused);
+        if (refused && blamed_helper(exits, said.named) == exits.size())
+            std::cerr << "bc-serve: " << cause << '\n';
+        // An event without a state of its own: the session is still "running" until the teardown says otherwise.
+        record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", cause}});
+        save();
+        return lines[at];
+    }
+
     std::optional<std::string> exited_child() {
         for (const auto& c : children_) {
             int st = 0;
@@ -2786,10 +2857,7 @@ class Owner {
                     engine_refused_room_ = true;
                 if (c.role == "engine" && WIFEXITED(st) && WEXITSTATUS(st) == kEngineConfigRefusalExit)
                     engine_config_refused_ = true;
-                std::string how = WIFEXITED(st)     ? "exit " + std::to_string(WEXITSTATUS(st))
-                                  : WIFSIGNALED(st) ? "signal " + std::to_string(WTERMSIG(st))
-                                                    : "gone";
-                return c.role + " (pid " + std::to_string(c.pid) + ", " + how + ", log " + c.log.string() + ")";
+                return child_line(c, st);
             }
         }
         return std::nullopt;
