@@ -521,7 +521,10 @@ container's is often 32 GiB, less than a 27B model's cache): set
 snapshots, not what it holds now (the 27B's automatic cache is about 65 GiB),
 and a refusal logs both figures. The save and its `fsync` must also end within the
 stop grace (60 s by default), or the engine is killed and the conversations are
-lost: a full 65 GiB cache would need about 1.1 GiB/s. A full folder refuses the newer file and leaves the
+lost: a full 65 GiB cache would need about 1.1 GiB/s. Measured on one host, a
+2.4 GiB file took 6.8 and 13.3 s to disk (0.18 to 0.35 GiB/s), so only about 11
+to 20 GiB of conversations would fit the 60 s there; raise the config's
+`x-bigcherry.limits.stop-grace-s` where the cache holds more. A full folder refuses the newer file and leaves the
 older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
