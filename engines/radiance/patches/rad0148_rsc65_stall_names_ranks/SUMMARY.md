@@ -1,4 +1,7 @@
-# A step stall report names the rank threads (RSC65)
+# rad0148_rsc65_stall_names_ranks
+
+**Status:** untested
+**Plan item:** RSC65
 
 ## Summary
 
