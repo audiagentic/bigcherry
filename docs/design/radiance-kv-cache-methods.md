@@ -187,7 +187,9 @@ of four cycles gave the following fully reused returns.
 | 40 | 53/80 | 0/80 | 0/80 |
 | 48 | 20/96 | 0/96 | 0/96 |
 
-Above capacity, the next conversation can be precisely the one just evicted.
+At and below capacity recent-first overlap served all 116 whole returns,
+while copy-all served two. Above capacity, the next conversation can be
+precisely the one just evicted.
 Copy-all can still serve partial prefixes because it refuses a copy that would
 cost a more valuable prefix. With 40 conversations of 80 entries and an
 intervening competitor after each visit it reused 53,472 tokens but only six
