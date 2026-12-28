@@ -37,7 +37,7 @@ Design of steps 1 to 3: [native rows for two and three cards](../../../design/gl
 3. [x] 16/8 on three cards (#3886); the production layout since #3914. codex-rum64-212.
 4. [x] Report step time and tokens a step with 8 clients in Gate E's load (#3672). bigcherry-4.
 5. [x] Remaining shim rows this model uses: moved to [GLM11](../../active/run-glimmer-tp3/GLM11.md), which has their order.
-6. [x] Three cards ahead of two at eight clients, steps 6a to 6g in [the section below](#three-cards-ahead-of-two-at-eight-clients). Done: 6a (#3887), 6b (#3886), 6c (#3912, off by default), 6g. Parked: 6e. Open and moved to [GLM16](GLM16.md): 6c2, 6d, 6f, and switching 6c on. Three cards are still behind two at four and eight clients.
+6. [x] Three cards ahead of two at eight clients, steps 6a to 6g in [the section below](#three-cards-ahead-of-two-at-eight-clients). Done: 6a (#3887), 6b (#3886), 6c (#3912, off by default), 6g. Parked: 6e. Open and moved to [GLM16](../../active/run-glimmer-tp3/GLM16.md): 6c2, 6d, 6f, and switching 6c on. Three cards are still behind two at four and eight clients.
 7. [x] Benchmark the local junction after the exchange. The chained benchmark in #3873 matched output bytes on both cards. At 8, 32 and 64 rows, 104 junctions saved −56, 78 and −42 µs per step.
 
 ## Detailed Solution & Technical Design
@@ -408,7 +408,7 @@ So it gains where prompts and replies mix, and costs nothing elsewhere. It does 
 
 
 
-**Closed, 27 December.** 16/8 works on two and three cards, and three cards are in production with 2,428,464 shared tokens. The owner accepted the lower speed at four and eight clients for the cache. What could still shorten the step is in [GLM16](GLM16.md).
+**Closed, 27 December.** 16/8 works on two and three cards, and three cards are in production with 2,428,464 shared tokens. The owner accepted the lower speed at four and eight clients for the cache. What could still shorten the step is in [GLM16](../../active/run-glimmer-tp3/GLM16.md).
 
 ## Change Log
 
