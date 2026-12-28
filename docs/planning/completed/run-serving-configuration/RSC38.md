@@ -2,7 +2,7 @@
 id: RSC38
 order: 4
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-21T11:01:44.067970+00:00'
 breadth: ''
 skill: advanced
@@ -22,18 +22,18 @@ Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream fu
 ### What is left, in the owner's order: place 4 of 6 (28 December)
 
 1. Pull request 1, the front, is on main (#3960). A live swap from the 27B to Glimmer and back passed.
-2. Pull request 2 (M, bigcherry-4, after NCK27): conversations stay in RAM over a swap, with its card window (3c and 3d).
-3. Pull request 3 (S to M): the disk option. Then the item closes.
+2. Pull requests 2 and 3 went in as one (bigcherry-4, the disk part by codex-rum64-212): conversations kept over a swap in RAM or on disk, with the
+   card window. Results under Validation. The item is closed with it.
 
 ### All steps
 
 1. [x] Study of bc-serve and upstream's fleet, 2026-12-22. The split design was rejected by the owner the same day.
 2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.
-3. [ ] `bc-serve front`.
+3. [x] `bc-serve front`.
    - [x] 3a. Code in #3720: relay, swap queue, model list, API key, failed start, idle stop, tests with a fake child. Reviewed, GO at bee739476. The later commit only merges main.
    - [x] 3b. The code of #3720 is on main in a new pull request (PR 1 below), 28 December. A swap still loses the conversations; its text and the README say so. bigcherry-3. S.
-   - [ ] 3c. **Conversations are kept over a swap** (design: PR 2 below). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
-   - [ ] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge the new pull request.
+   - [x] 3c. **Conversations are kept over a swap** (design: PR 2 below). No layout sets `prefix-cache-save`, so today every swap loses them, against the owner's rule. No cards to write it. bigcherry-4. M.
+   - [x] 3d. Live swaps, one card window of about 25 minutes (see Validation). bigcherry-4. Then merge the new pull request.
 
 ### Detail of the open steps (28 December)
 
@@ -359,6 +359,23 @@ For each swap record the seconds from the request to the first token, split into
 
 **Already tested without cards in #3720:** queue order, limits, streaming, cancel, failed start, idle stop, API key.
 
+### Results, 28 December 2026 (AEDT): kept caches and step 3d
+
+Without cards: component tests of the serving component pass (keep and disk units, session cases with a fake engine including the real `bc-serve serve --keep-cache-dir` command, front HTTP test). Full host suites at ee5365f0a: 7253 passed, 122 skipped, 1 failure (undeclared flags), fixed and that test rerun.
+
+Live swaps through `bc-serve front --keep-cache-overflow disk`, production layouts, whole `gpu` lease, stock power: 12 of 12 checks.
+- Request without a key refused. 27B conversation of 24,000 tokens, two turns. Flash-Next asked for while a 27B reply ran: the reply ended complete (1,500 tokens), the waiting stream got 59 comments then its answer (120 s, first start of that layout). NemoChonk, Glimmer and Qwen4 answered; no helper process left after Flash-Next.
+- 27B again, after four other models: 24,000 of 24,042 prompt tokens cached. Its file: 2.39 GiB on disk (its 65 GiB RAM cache cannot go to the 32 GiB `/dev/shm`), saved in 6.8 s and 13.3 s at two stops, loaded in 0.8 s.
+- Flash-Next and Qwen4 files stayed in RAM. NemoChonk keeps none (resumable checkpoints). A waiting request whose client left caused no swap. Front stop: no GPU process left, card memory released.
+- Helpers' shared segment with Flash-Next loaded: 111 MiB of a 32 GiB `/dev/shm`. No share of the mount is reserved for it.
+
+The first two runs found two faults, both fixed: every start through the front exited 2 (the command resolved the config before reading it), and the disk rule asked for twice the cache's capacity, so the 27B was never kept.
+
+**Limits and what was not checked.**
+- Save time to disk is 0.18 to 0.35 GiB/s here (RSC44 saw 0.38), so about 11 to 20 GiB fit the 60 s stop grace; a larger cache is killed and lost. `x-bigcherry.limits.stop-grace-s` raises it. A full cache was not saved.
+- Qwen4, Glimmer and Flash-Next were not asked to resume a conversation; only the 27B was.
+- Power profiles were not applied (no `--allow-power-apply`), decode speed per model was not compared, and drain, stop, load and first token were not timed apart.
+
 ## Effort & Risk
 
 
@@ -427,3 +444,5 @@ Shutdown drain built and card-tested (node/rsc38-drain, Qwen3.6 27B tp3 q8, over
 - 2026-12-25T11:26:31.403276+00:00 (updated-by): Updated: section:code_samples
 - 2026-12-25T11:26:31.536769+00:00 (updated-by): Updated: section:validation
 - 2026-12-25T11:27:02.927285+00:00 (updated-by): Updated: section:validation
+- 2026-12-28T04:58:36.217242+00:00 (updated-by): Updated: section:validation
+- 2026-12-28T04:58:38.600433+00:00 (state-transition): State: pending → completed

@@ -634,6 +634,8 @@ uint64_t pval(const Json& j, const std::string& k, const fs::path& file) {
     return j.at(k).get<uint64_t>();
 }
 
+uint64_t reclaimable_host_mib = 0;   // set by ReclaimableHostMemory; the owner plans in one thread
+
 Json parse_meminfo(const fs::path& file) {
     Json data = Json::object();
     std::istringstream input(read_text(file));
@@ -922,6 +924,8 @@ Json detect(const fs::path& root) {
             {"max_link_speed", read_text(pci / "max_link_speed")},
             {"max_link_width", read_uint(pci / "max_link_width")}
         };
+        // A node with CPU cores of its own shares memory with the CPU. Stated only then, so other facts stay as they were.
+        if (props.count("cpu_cores_count") && pval(props, "cpu_cores_count", path) > 0) gpu["shares_host_memory"] = true;
         const auto numa_s = read_text(pci / "numa_node");
         int numa = -1;
         try { numa = std::stoi(numa_s); }
@@ -940,6 +944,13 @@ Json detect(const fs::path& root) {
         gpus.push_back(std::move(gpu));
     }
     auto mem = parse_meminfo(root / "proc/meminfo");
+    Json cgroups = memory_cgroups(root);
+    if (reclaimable_host_mib) {
+        const auto more = [](const Json& value) { return value.get<uint64_t>() + reclaimable_host_mib; };
+        mem["MemAvailable"] = std::min(more(mem.at("MemAvailable")), mem.at("MemTotal").get<uint64_t>());
+        for (auto& group : cgroups)
+            if (group.contains("room_mib")) group["room_mib"] = more(group.at("room_mib"));
+    }
     struct statvfs st {};
     const auto shm = root / "dev/shm";
     if (::statvfs(shm.c_str(), &st))
@@ -955,12 +966,15 @@ Json detect(const fs::path& root) {
             {"shm_total_mib", (uint64_t(st.f_blocks) * st.f_frsize) / 1048576},
             {"shm_available_mib", (uint64_t(st.f_bavail) * st.f_frsize) / 1048576},
             {"cpu_count", available_cpus()},
-            {"memory_cgroups", memory_cgroups(root)},
+            {"memory_cgroups", cgroups},
             {"memlock", memlock(root)},
             {"amdgpu_pin", amdgpu_pin_cap(root, mem.at("MemTotal_kB").get<uint64_t>())}
         }}
     };
 }
+
+ReclaimableHostMemory::ReclaimableHostMemory(uint64_t bytes) { reclaimable_host_mib = bytes / 1048576; }
+ReclaimableHostMemory::~ReclaimableHostMemory() { reclaimable_host_mib = 0; }
 
 Json schema_defaults() {
     Json out = Json::object();

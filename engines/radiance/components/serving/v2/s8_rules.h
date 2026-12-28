@@ -145,6 +145,12 @@ Status require_measured_host_room(const HostResources &host, int64_t engine_rank
                                   int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs,
                                   uint64_t helper_resident_mib);
 
+// The host bytes that check holds against the room (RSC38 counts them when it decides what to keep over a swap);
+// nullopt for inputs the check calls invalid.
+std::optional<int64_t> measured_host_demand(const HostResources &host, int64_t engine_ranks,
+                                            int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs,
+                                            uint64_t helper_resident_mib);
+
 // Reusable engine VRAM admission: no hidden tolerance (including the observed
 // 2026-11 R9700 1,036,288-byte shortfall).
 Status require_measured_vram(int64_t required_bytes, int64_t claimable_bytes,

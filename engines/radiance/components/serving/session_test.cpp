@@ -126,6 +126,8 @@ struct Case {
     // real plan step (inspect, measure, seal) over the native host, with the fake engine's behaviour in its
     // environment. The owner then launches that sealed plan. Helpers (card-free fakes) are added to it in the owner.
     Json x_bigcherry_sections = Json::object();
+    std::vector<std::string> extra_sets;   // further settings of the plan
+    ss::Hooks plan_hooks = bc::test::standalone_plan_hooks();
 
     void prepare() {
         if (planned)
@@ -141,8 +143,9 @@ struct Case {
             for (const auto& [key, value] : x_bigcherry_sections.items()) described[key] = value;
             env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = described.dump();
         }
+        native.inputs.options.sets.insert(native.inputs.options.sets.end(), extra_sets.begin(), extra_sets.end());
         fs::create_directories(run / "plan");
-        prepared = ss::plan_engine_only(native.inputs, run / "plan", bc::test::standalone_plan_hooks());
+        prepared = ss::plan_engine_only(native.inputs, run / "plan", plan_hooks);
     }
 
     // the owner in its own process, as `bc-serve serve` runs
@@ -477,6 +480,163 @@ void typed_diagnostics_reach_the_engine_at_exec() {
     const auto stopped = ss::control(c.run, "stop", 10s);
     assert(stopped && stopped->value("ok", false));
     assert(exit_code(owner) == 0);
+}
+
+// RSC38: a model's RAM cache kept over a stop. The owner hands the engine one file, removes one the engine did not
+// take, gives kept files up oldest first before it refuses a start, and hands over nothing it could not stand behind.
+void kept_ram_cache() {
+    const auto file = [](const fs::path& path, const std::string& body) {
+        std::ofstream(path) << body;
+        ::chmod(path.c_str(), 0600);
+    };
+    const auto folder = [](const Case& c) {
+        const fs::path dir = c.run / "kept";
+        fs::create_directory(dir);
+        ::chmod(dir.c_str(), 0700);
+        return dir;
+    };
+    struct Run { int code; std::string handed, log; };
+    const auto run = [](Case& c, const fs::path& dir, bool serves, auto&& planned) {
+        c.capture_owner_log = true;
+        c.session.keep_cache_file = dir / "mine.kv";
+        c.behaviour["keep_dump"] = (c.run / "kept-path").string();
+        c.prepare();
+        planned();
+        const pid_t owner = c.owner();
+        if (serves) {
+            c.wait_state({"running"});
+            assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+        }
+        const int code = exit_code(owner);
+        return Run{code, fs::exists(c.run / "kept-path") ? text(c.run / "kept-path") : std::string(),
+                   text(c.run / "owner.log")};
+    };
+    {
+        Case c("kept-handed");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        file(dir / "other.kv", "other");
+        // RSC38: the plan sees the kept files' bytes as free, so another model's files never shrink this start's cache.
+        fs::resize_file(dir / "other.kv", 512ull << 20);
+        const auto available = [] { return bc::serving::detect(g_host).at("host").at("mem_available_mib").get<uint64_t>(); };
+        const uint64_t before = available();
+        const auto plan = c.session.plan;
+        c.session.plan = [&, plan](const fs::path& rd, const ss::Hooks& hooks) {
+            std::ofstream(c.run / "planned-with") << available();
+            return plan.require("session.test.kept_plan", rd, hooks);
+        };
+        const Run r = run(c, dir, true, [] {});
+        const uint64_t planned = std::stoull(text(c.run / "planned-with"));
+        assert(planned >= before + 512 && planned <= before + 513 && available() == before);
+        assert(r.code == 0 && r.handed == (dir / "mine.kv").string());
+        assert(!fs::exists(dir / "mine.kv") && fs::exists(dir / "other.kv"));   // untaken: removed; others stay
+        assert(r.log.find("did not match") != std::string::npos);
+    }
+    {
+        Case c("kept-off");
+        c.extra_sets = {"memory.host_kv_mib=0"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        const Run r = run(c, dir, true, [] {});
+        assert(r.code == 0 && r.handed.empty() && !fs::exists(dir / "mine.kv"));
+        assert(r.log.find("the RAM cache is off") != std::string::npos);
+    }
+    {
+        Case c("kept-untrusted");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "mine.kv", "own");
+        ::chmod(dir.c_str(), 0770);
+        const Run r = run(c, dir, true, [] {});
+        assert(r.code == 0 && r.handed.empty() && fs::exists(dir / "mine.kv"));
+        assert(r.log.find("conversations are not kept") != std::string::npos);
+    }
+    const fs::path meminfo = g_host / "proc/meminfo";
+    const std::string full = text(meminfo);
+    const auto short_of_memory = [&] {
+        std::ofstream(meminfo) << std::regex_replace(full, std::regex("MemAvailable:\\s+\\d+"), "MemAvailable: 1024");
+    };
+    // A measuring pass: the planner asks for room before it launches anything, and the owner drops files only when
+    // they are what stands in the way.
+    for (const bool tight : {false, true}) {
+        Case c(tight ? "kept-measure-tight" : "kept-measure-room");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        c.session.card_sys_root = g_host;
+        const fs::path dir = folder(c);
+        file(dir / "older.kv", "aaaa");
+        fs::resize_file(dir / "older.kv", 200ull << 30);   // sparse: more than the pool needs
+        std::optional<bc::serving::v2::Manifest> draft;
+        c.plan_hooks.make_room = [&](const bc::serving::v2::Manifest& manifest, const fs::path&) { draft = manifest; };
+        c.prepare();
+        assert(draft);
+        const auto plan = c.session.plan;
+        c.session.plan = [&, plan](const fs::path& rd, const ss::Hooks& hooks) {
+            if (tight) short_of_memory();
+            assert(!hooks.make_room.invoke("session.test.make_room", *draft, g_host));
+            std::ofstream(c.run / "after-room") << (fs::exists(dir / "older.kv") ? "kept" : "dropped");
+            std::ofstream(meminfo) << full;
+            return plan.require("session.test.room_plan", rd, hooks);
+        };
+        const Run r = run(c, dir, true, [] {});
+        std::ofstream(meminfo) << full;
+        assert(r.code == 0 && text(c.run / "after-room") == (tight ? "dropped" : "kept"));
+    }
+    for (const bool disk : {false, true}) {
+        Case c(disk ? "kept-spilled" : "kept-dropped");
+        c.extra_sets = {"memory.host_kv_mib=64"};
+        const fs::path dir = folder(c);
+        file(dir / "newer.kv", "bbbb");
+        file(dir / "older.kv", "aaaa");
+        fs::last_write_time(dir / "older.kv", fs::last_write_time(dir / "newer.kv") - 1h);
+        file(dir / "mine.kv", "own");
+        const fs::path spill = c.run / "kept-disk";
+        if (disk) c.session.keep_cache_disk_file = spill / "mine.kv";
+        // the plan was made with the host's full memory; the owner reads what is free now
+        const Run r = run(c, dir, false, short_of_memory);
+        std::ofstream(meminfo) << full;
+        assert(r.code == 97 && r.handed.empty());
+        for (const char* name : {"older.kv", "newer.kv", "mine.kv"})
+            assert(!fs::exists(dir / name) && fs::exists(spill / name) == disk);
+        const auto older = r.log.find("older.kv"), newer = r.log.find("newer.kv"), mine = r.log.find("mine.kv");
+        assert(older != std::string::npos && older < newer && newer < mine);
+    }
+}
+
+// RSC38: the `bc-serve serve` command itself with the options the front passes. The other cases set the session's
+// fields, so only this one sees what the command line does with them before the config has been read.
+void serve_command_keeps_the_cache() {
+    Case c("kept-command");
+    c.behaviour["keep_dump"] = (c.run / "kept-path").string();
+    c.prepare();   // writes the site file and the fake host for this port
+    const auto native = bc::test::native_session_inputs(g_host, c.run / "cli", c.port, c.behaviour);
+    auto overrides = native.inputs.native_admission->runtime_overrides;
+    Json settings = Json::parse(overrides.at("TEST_NATIVE_INSPECT_SETTINGS"));
+    settings["speculative_tokens"] = 1;   // the command also guards draft replay, which the fake engine does not do
+    overrides["TEST_NATIVE_INSPECT_SETTINGS"] = settings.dump();
+    for (const auto& [key, value] : overrides) ::setenv(key.c_str(), value.c_str(), 1);
+    const fs::path dir = c.run / "kept";
+    std::vector<std::string> words = {BC_SERVE_EXE, "serve", "qwen27b-tp3-long-q8", "--run-dir", c.run.string(),
+        "--configs", BC_CONFIGS_DIR, "--native-config", native.yaml.string(), "--site", native.inputs.options.site.string(),
+        "--sys-root", g_host.string(),
+        "--model-root", native.yaml.parent_path().string(), "--engine-binary", BC_FAKE_ENGINE,
+        "--set", "service.max_context=8192", "--set", "memory.host_pool_mib=1024", "--set", "memory.host_kv_mib=64",
+        "--keep-cache-dir", dir.string()};
+    std::vector<char*> argv;
+    for (auto& w : words) argv.push_back(w.data());
+    argv.push_back(nullptr);
+    std::cout.flush();
+    const pid_t pid = ::fork();
+    if (pid == 0) {
+        ::execv(BC_SERVE_EXE, argv.data());
+        std::_Exit(127);
+    }
+    g_owners.push_back(pid);
+    c.wait_state({"running"});
+    assert(ss::control(c.run, "stop", 10s)->value("ok", false));
+    assert(exit_code(pid) == 0);
+    for (const auto& [key, value] : overrides) ::unsetenv(key.c_str());
+    assert(text(c.run / "kept-path") == (dir / "qwen27b-tp3-long-q8.kv").string());
 }
 
 void serve_status_stop() {
@@ -3295,7 +3455,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_ram_cache, serve_command_keeps_the_cache, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
