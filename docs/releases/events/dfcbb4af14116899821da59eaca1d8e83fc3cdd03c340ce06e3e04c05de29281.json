@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_130412_prepare-drafting-comparisons-f_6881",
+  "files": [
+    "tools/lab/radiance/eng22-arm.sh",
+    "tools/lab/radiance/eng22-arms.md",
+    "tools/tests/lab/test_eng22_baseline.py"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Render Glimmer with draft-short-from 2 and Flash-Next with load-aware depth at ceiling four. Compare each rendered layout with its stock control.",
+  "timestamp-utc": "2026-12-28T13:04:12.950706Z",
+  "user-summary-candidate": "Prepare drafting comparisons for Glimmer and Flash-Next without changing production settings."
+}

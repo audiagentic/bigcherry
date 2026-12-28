@@ -2,7 +2,7 @@
 
 ## Summary
 
-Where one rank's expert prefetch is open, the KV tiers copy on the compute stream, one batch beside a step (a flush or a save keeps its size), and open no queue of their own.
+Where one rank's expert prefetch is open, the KV tiers copy on the compute stream, normally one batch beside a step (a flush or a save keeps its size), and open no queue of their own.
 With both queues open the decode step was about 4 % slower on qwen4-r9700-iq4r at four requests. Tensor-parallel ranks and engines that hand KV
 to another keep their queue. Replies do not change.
 
@@ -11,6 +11,19 @@ to another keep their queue. Replies do not change.
 Validated on the promotion evidence below.
 
 ## Detail
+
+### Prompt writeback
+
+With overlap or copy-all on the compute stream, a known prompt step without a running decoder can stage up to two
+steps of remaining admitted input, rounded up to whole staging batches and capped by the remaining
+input and existing staging capacity. A pending transfer may still occupy the next poll. Rounding up
+lets copies catch up even then. The normal single batch remains the minimum budget. Mixed, unknown
+and decode steps keep that budget. No extra stream, cache allocation or configuration is needed.
+
+Run `bc_kv_cache_carousel lookahead` to compare the two budgets with every other prompt poll unavailable.
+At 512 entries per step and 294 per staging batch the four-batch limit is 1,176 entries. In the host
+simulation the number of waits fell from 171 to zero with 1,216,000 reused tokens in both runs.
+The simulation models entry counts and omits recurrent snapshots. It cannot predict user latency.
 
 ### Promotion record
 

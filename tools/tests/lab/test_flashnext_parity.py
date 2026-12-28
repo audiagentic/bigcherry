@@ -127,12 +127,23 @@ class ProvenanceTests(unittest.TestCase):
         args = ["run-info", str(self.out), "--build", str(build), "--launches", "1", "--port", "18450"]
         self.assertEqual(fp.main(args), 0)
         record = json.loads((self.out / "run.json").read_text())
+        self.assertEqual(record["build_origin"], "release-bundle")
         self.assertEqual(record["radiance_pin"], {
             "pinned": "v1.17.0", "pinned_version": "1.17.0", "source": "source-bundle.json",
         })
         self.write("old/bin/radiance", b"unrelated engine")
         with self.assertRaisesRegex(fp.ParityError, "published source does not identify"):
             fp.measured_radiance_pin(build, hashlib.sha256(b"unrelated engine").hexdigest())
+
+    def test_run_info_distinguishes_build_tree_from_unknown_runtime(self):
+        build = self.write("tree/bin/radiance", b"engine").parents[1]
+        for origin in ("unknown", "build-tree"):
+            if origin == "build-tree":
+                self.write("tree/CMakeCache.txt", b"")
+                self.write("tree/build.ninja", b"")
+            self.assertEqual(fp.main(["run-info", str(self.out), "--build", str(build),
+                                      "--launches", "1", "--port", "18450"]), 0)
+            self.assertEqual(json.loads((self.out / "run.json").read_text())["build_origin"], origin)
 
     def test_pin_requires_matching_candidate_source_and_engine(self):
         binary = hashlib.sha256(b"candidate").hexdigest()
@@ -397,6 +408,9 @@ class RunRecordsTests(unittest.TestCase):
 
         base = self.run_fixture("base", [1.0, 1.04])
         now = self.run_fixture("now", [1.30, 1.30])
+        for folder, origin in ((base, "release-bundle"), (now, "build-tree")):
+            path = folder / "run.json"
+            path.write_text(json.dumps({**json.loads(path.read_text()), "build_origin": origin}))
         with patch.dict(os.environ, {"BC_WORK_ROOT": str(self.root)}):
             base_ids = [
                 fp.publish_launch_record(base, base / f"launch-{i}")
@@ -444,6 +458,8 @@ class RunRecordsTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             report = json.loads(stdout.getvalue())
             self.assertTrue(report["failed"])
+            self.assertTrue(any("baseline release-bundle, candidate build-tree" in warning
+                                for warning in report["warnings"]))
             self.assertEqual(report["metrics"]["decode.decode6_ms_per_step"]["verdict"], "REGRESSION")
             self.assertEqual(report["metrics"]["ttft.cold_ttft_s"]["verdict"], "REGRESSION")
             self.assertEqual(report["metrics"]["decode.decode1_acceptance"]["verdict"], "info")

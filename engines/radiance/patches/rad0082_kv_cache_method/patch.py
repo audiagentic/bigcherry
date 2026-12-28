@@ -297,7 +297,7 @@ CORE_SCHED_SCHEDULER_H = FilePatch(path="core/sched/scheduler.h", language="none
           '    /* A step gives it prompt rows: prompt left, or output left to recompute after a preemption. */'),
     _edit('kv-cache-scheduler-h-3',
           '    SchedMetrics         observed_metrics() const;\n',
-          '    SchedMetrics         observed_metrics() const;\n    /* What the step a tier copy planned now runs beside will carry, as step() would plan it (NextStep). The\n     * caller holds hold(), so that the answer and the plan made from it see the same queues. */\n    NextStep             next_step_held() const;\n    NextStep             next_step() const {\n        std::lock_guard<std::mutex> lk(mu_);\n        return next_step_held();\n    }\n',
+          '    SchedMetrics         observed_metrics() const;\n    /* What the step a tier copy planned now runs beside will carry, as step() would plan it (NextStep). The\n     * caller holds hold(), so that the answer and the plan made from it see the same queues. */\n    NextStep             next_step_held() const;\n    int64_t prefill_copy_limit_held(int64_t beside, int64_t capacity, int64_t entry_tokens) const;\n    NextStep             next_step() const {\n        std::lock_guard<std::mutex> lk(mu_);\n        return next_step_held();\n    }\n',
           '    /* What the step a tier copy planned now runs beside will carry, as step() would plan it (NextStep). The'),
     _edit('kv-cache-scheduler-h-4',
           '    bool     next_open_ = false;\n',

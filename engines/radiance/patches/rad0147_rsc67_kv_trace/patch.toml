@@ -1,0 +1,11 @@
+schema = 1
+id = "rad0147_rsc67_kv_trace"
+order = 147
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC67"]
+requires = ["rad0082_kv_cache_method"]
+conflicts = []
+tags = []

@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_093320_the-managed-server-can-keep-re_4722",
+  "files": [
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use the managed pre-stop save for resumable checkpoints in RAM as well as disk. Keep room and shared-memory checks and the explicit unmanaged save restriction. Test a delayed write, stalled save and a second owner reading the saved file.",
+  "timestamp-utc": "2026-12-28T09:33:20.896641Z",
+  "user-summary-candidate": "The managed server can keep resumable conversation caches across stops when enough room is available."
+}
