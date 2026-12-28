@@ -648,6 +648,37 @@ void serve_command_keeps_the_cache() {
     assert(text(c.run / "kept-path") == (dir / "qwen27b-tp3-long-q8.kv").string());
 }
 
+// RSC66: a kept file on disk can take longer to write than the stop grace (1 s here). It is saved while the engine
+// serves, and the shutdown gets that long on top; an engine that cannot save is stopped as before.
+void kept_cache_saved_before_stop() {
+    struct Run { bool asked, shutdown_done; std::string saved; };
+    const auto run = [](const std::string& name, const Json& behaviour, bool disk) {
+        Case c(name);
+        c.extra_decisions = {{"memory.host_kv_mib", 64}};
+        c.behaviour = behaviour;
+        c.behaviour["stop_marker"] = (c.run / "shutdown-done").string();
+        const fs::path dir = c.run / "kept";
+        if (disk) c.session.keep_cache_disk_file = dir / "mine.kv";
+        else c.session.keep_cache_file = dir / "mine.kv";
+        const pid_t owner = c.owner();
+        c.wait_state({"running"});
+        assert(ss::control(c.run, "stop", 20s)->value("ok", false));
+        assert(exit_code(owner) == 0);
+        bool asked = false;
+        const Json record = c.record();
+        for (const auto& e : record.at("events")) asked = asked || e.at("kind") == "saving_cache";
+        assert(!ss::saving_cache(record));   // over: `stop` waits no longer
+        return Run{asked, fs::exists(c.run / "shutdown-done"),
+                   fs::exists(dir / "mine.kv") ? text(dir / "mine.kv") : std::string()};
+    };
+    const Run slow = run("save-slow", {{"save_ms", 1500}, {"stop_ms", 1800}}, true);
+    assert(slow.asked && slow.shutdown_done && slow.saved == "saved");
+    const Run never = run("save-never", {{"save_never", true}}, true);
+    assert(never.asked && never.saved.empty());
+    const Run ram = run("save-ram", {{"save_ms", 100}}, false);
+    assert(!ram.asked && ram.saved.empty());
+}
+
 void serve_status_stop() {
     Case c("serve");
     c.behaviour["env_dump"] = (c.run / "engine.env").string();
@@ -3460,7 +3491,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_ram_cache, serve_command_keeps_the_cache, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, kept_cache_saved_before_stop, kept_ram_cache, serve_command_keeps_the_cache, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

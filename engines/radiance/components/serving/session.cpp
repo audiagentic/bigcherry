@@ -54,6 +54,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <thread>
+#include <future>
 
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -1002,6 +1003,15 @@ std::optional<uint64_t> start_time(pid_t pid) {
     return p->start;
 }
 
+bool saving_cache(const Json& record) {
+    const auto state = record.value("state", std::string());
+    const pid_t owner = record.value("owner_pid", 0);
+    if (state == "stopped" || state == "failed" || owner <= 0 || ::kill(owner, 0) != 0) return false;
+    for (const auto& event : record.value("events", Json::array()))
+        if (event.value("kind", std::string()) == "saving_cache") return true;
+    return false;
+}
+
 std::vector<Json> alive_recorded(const Json& record) {
     std::vector<Json> alive;
     for (const auto& p : record.value("processes", Json::array())) {
@@ -1575,6 +1585,7 @@ class Owner {
                 }
                 recorder_ready_ = true;
                 record_["recorder"] = recorder_capture::unavailable("capture_incomplete");
+                served_ = true;
                 if (event("running")) remember_start();
                 // The engine takes the file when it loads it. One still here did not match and must not come back.
                 if (!keep_file_.empty()) {
@@ -1655,13 +1666,19 @@ class Owner {
         // Missing end totals are evidence of absence, never a zero-filled snapshot.
         if (recorder_ready_)
             capture_final_recorder();
+        // RSC66: a kept cache on disk can take longer to write than the stop grace. Write it now, then allow the
+        // shutdown's own write that long on top.
+        std::chrono::milliseconds save_time{0};
+        if (served_ && code == 0 && failures.empty() && !keep_file_.empty() && keep_file_ == s_.keep_cache_disk_file)
+            save_time = save_before_stop();
         // Stop every child, the engine first, each bounded; a survivor is never reported stopped.
         bool exited = true;
         if (!children_.empty()) {
             event("stopping");
             for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
                 if (!stop_child(it->pid, SIGINT,
-                                it->role.rfind("helper", 0) == 0 ? timing_.helper_stop() : timing_.stop_grace)) {
+                                it->role.rfind("helper", 0) == 0 ? timing_.helper_stop()
+                                                                 : timing_.stop_grace + save_time)) {
                     exited = false;
                     failures.push_back(
                         it->role + " (pid " + std::to_string(it->pid) +
@@ -1810,6 +1827,8 @@ class Owner {
     std::optional<ReclaimableHostMemory> kept_credit_;  // their bytes count as free while a plan is made
     bool kept_read_ = false, keeping_ = false;
     fs::path keep_file_;                                // what this serving start hands the engine; empty = nothing
+    bool served_ = false;                               // the engine reached running
+    std::future<std::optional<HttpReply>> saving_;      // the save asked for before the stop
     std::shared_ptr<PinnedManifest> kept_admission_;    // held until the engine child is gone
     Json record_;
     Json effective_;
@@ -2106,6 +2125,45 @@ class Owner {
         raise("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total(helpers));
         phases_ += allowed;
         publish_waits(true);
+    }
+
+    // RSC66: ask the engine to write its kept cache while it still serves, with no stop deadline running, and say how
+    // long that took: this file's size over the rate it was written at. Given up only where no file starts to appear
+    // within the stop grace (an engine that cannot save); zero then, and on any refusal.
+    std::chrono::milliseconds save_before_stop() {
+        const fs::path tmp = keep_file_.string() + ".tmp";
+        const auto seen = [&] {
+            std::error_code a, b;
+            return std::pair{fs::file_size(tmp, a), fs::file_size(keep_file_, b)};
+        };
+        const auto before = seen();
+        const auto start = Clock::now();
+        event("saving_cache");
+        // Held by the owner: a given-up request ends when the engine, stopped below, closes its socket.
+        saving_ = std::async(std::launch::async, [port = plan_.port] {
+            return http(port, "POST", "/admin/prefix-cache/save", "{}", std::chrono::hours(24));
+        });
+        bool writing = false;
+        while (saving_.wait_for(50ms) != std::future_status::ready) {
+            writing = writing || seen() != before;
+            if (exited_child() || (!writing && Clock::now() - start > timing_.stop_grace)) {
+                std::cerr << "bc-serve: the engine did not save the cache before the stop; its shutdown has the stop "
+                             "grace only\n";
+                return {};
+            }
+        }
+        const auto reply = saving_.get();
+        const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - start);
+        if (!reply || reply->status != 200) {
+            std::cerr << "bc-serve: the engine refused to save the cache before the stop\n";
+            return {};
+        }
+        const auto seconds = std::chrono::ceil<std::chrono::seconds>(took).count();
+        std::cerr << "bc-serve: cache saved before the stop in " << seconds << " s; the engine's stop gets that long "
+                  << "on top of its grace\n";
+        record_["stop_wait_s"] = record_.value("stop_wait_s", int64_t{0}) + seconds;
+        event("cache_saved", {{"seconds", seconds}});
+        return took;
     }
 
     bool event(const std::string& kind, const Json& detail = Json::object()) {

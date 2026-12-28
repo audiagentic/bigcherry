@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_060220_a-large-kept-cache-is-no-longe_9192",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC66"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A requested stop with a disk kept cache saves it through the engine's admin endpoint first and adds that time to the engine's stop grace.",
+  "timestamp-utc": "2026-12-28T06:02:20.189385Z",
+  "user-summary-candidate": "A large kept cache is no longer lost when stopping takes longer than the stop grace."
+}

@@ -27,6 +27,7 @@
 #include "v2/manifest.h"
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
+#include <thread>
 #include <algorithm>
 #include <charconv>
 #include <cerrno>
@@ -363,7 +364,14 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         std::chrono::milliseconds wait = bc::serving::Timing{}.stop_total(0);
         if (const auto r = ss::read_record(run_dir); r && r->contains("stop_wait_s"))
             wait = std::chrono::seconds(r->at("stop_wait_s").get<int64_t>());
-        const auto reply = ss::control(run_dir, "stop", wait);
+        auto reply = ss::control(run_dir, "stop", wait);
+        // RSC66: an owner writing a large kept cache records it, and takes longer than the wait it stated at its start.
+        while (!reply) {
+            const auto r = ss::read_record(run_dir);
+            if (!r || !ss::saving_cache(*r)) break;
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            reply = ss::control(run_dir, "stop", wait);
+        }
         if (!reply) {
             // No owner: nothing is stopped by a recorded PID (it can be reused). A process of the last session
             // that is still the same process (PID and start time) means its owner died without stopping it: not
