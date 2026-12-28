@@ -1,6 +1,6 @@
 ---
 id: RUM71
-order: 7
+order: 20
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T05:32:47.284361+00:00'
@@ -96,3 +96,4 @@ measured point is slower, and a served Glimmer step is correct and no slower.
 Result, 28 December: all three held ([measurements](../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md)).
 - 2026-12-28T07:01:51.947568+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:47.822924+00:00 (updated-by): Updated: order=7
+- 2026-12-28T23:40:37.501761+00:00 (updated-by): Updated: order=20

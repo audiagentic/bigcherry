@@ -1,6 +1,6 @@
 ---
 id: RSC67
-order: 0
+order: 4
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-28T10:33:31.579051+00:00'
@@ -59,3 +59,4 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 
 - 2026-12-28T10:33:31.579051+00:00 (created-by): Created by bigcherry-2
 - 2026-12-28T10:33:39.913505+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
+- 2026-12-28T23:40:35.823571+00:00 (updated-by): Updated: order=4

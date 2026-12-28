@@ -1,6 +1,6 @@
 ---
 id: VTP36
-order: 15
+order: 7
 plan: run-dense-27b-virtual-tp
 state: pending
 created-at: '2026-11-12T22:44:13.590288+00:00'
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 25 December 2026. Waits for one comparison of the present split with the one named in the notes, on the three-card 27B layout. Open, but nobody works on it now.
+**Queued, 29 December 2026.** One card run is left: the present split against the one named in the notes, on the three-card 27B layout. No gain closes the item. ENG25 looks at the split of experts between engine cards; this item keeps the 27B.
 
 Qwen3.8 27B IQ8R runs on two RX 7900 XTX (PCIe Gen4 x8) and one R9700 (Gen4 x4). The cards cannot reach each other's memory, so every sum across cards goes through host memory. This item asks where a decode step and a prefill chunk wait today, and whether another split of the work between the cards removes waiting.
 
@@ -525,3 +525,4 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-12-25T10:19:34.560163+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:12.755622+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:48.574828+00:00 (updated-by): Updated: order=15, priority='P2'
+- 2026-12-28T23:40:36.004033+00:00 (updated-by): Updated: order=7
