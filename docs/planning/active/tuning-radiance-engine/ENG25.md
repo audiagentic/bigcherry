@@ -58,7 +58,7 @@ For each routed trunk layer sum selections in the current half-open expert range
 | Same decode, current 214/214/84 | 1,001,864 | 999,148 | 386,268 |
 | NCK22 prefill, current | 57,995 | 57,426 | 20,939 |
 
-**Qwen4.** RSC58 `counts/heat.after-words` (SHA-256 prefix `8ce2a313e582`, identical to final rank 0) is a cumulative 128 × 256 little-endian uint32 histogram with 40 active layers. Subtract successive snapshots after start, code, documents, chat and words. Rank 0 takes 51.97%, 51.45%, 49.44% and 49.84%, respectively, or 51.07% pooled. This is TP1 IQ4R with helpers and mixed phases. It projects the boundaries of the two-XTX IQ8R layout but cannot qualify it. The 5 December Qwen4 start (`14b73aaba398`) has byte-identical TP2 files. Use one copy and the first 40 layers, excluding the extra layer. It is a short, older candidate. The [checked-in rank 0](../../../../layouts/radiance/heat/README.md) and the streambench 128/128 cache entry `2937f1d21411` have no second-half coverage. Exclude both from the balance decision.
+**Qwen4.** RSC58 `counts/heat.after-words` (SHA-256 prefix `8ce2a313e582`, identical to final rank 0) is a cumulative 128 × 256 little-endian uint32 histogram with 40 active layers. Subtract successive snapshots after start, code, documents, chat and words. Rank 0 takes 51.97%, 51.45%, 49.44% and 49.84%, respectively, or 51.07% in the final snapshot including 15,680 startup selections. The documents delta has 49,152 fewer selections at layer 39 than at each other layer. Cause unknown. Even assigning that entire gap to either rank would put the pooled first-rank share between 51.059% and 51.072%. Keep the observed counts. This is TP1 IQ4R with helpers and mixed phases. It projects the boundaries of the two-XTX IQ8R layout but cannot qualify it. The 5 December Qwen4 start (`14b73aaba398`) has byte-identical TP2 files. Use one copy and the first 40 layers, excluding the extra layer. It is a short, older candidate. The [checked-in rank 0](../../../../layouts/radiance/heat/README.md) and the streambench 128/128 cache entry `2937f1d21411` have no second-half coverage. Exclude both from the balance decision.
 
 **NemoChonk.** [NCK22 test H](../../../evidence/2026-12-23-nck22-heat/README.md) already estimated only 1.98% and 2.42% less slowest-rank work at four and sixteen rows. Cold prefill gained 1.81% but greedy solo lost 2.35%. Use the original global `radiance-expert-stats/1` recording `heat.json` (`df5b81f8bf83`, 20 prompts, zero dropped or unmapped) before permutation. Sum the 28 active trunk layers below 72, excluding the draft layer. Current decode route shares of 41.97/41.85/16.18% are near the expert shares of 41.80/41.80/16.41%. On RSC53's separate code, languages, long and prose `routes.bin` recordings, re-bin the ten IDs per row by the same boundaries. Rank 0 ranges from 39.97% to 42.67%, rank 1 from 41.00% to 43.04% and rank 2 from 15.92% to 16.99%. The recordings used the older split. They do not capture how new placement changes generated text.
 
@@ -112,6 +112,9 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 
 ## Notes
 
+
+
 ## Change Log
 
 - 2026-12-28T23:38:51.519256+00:00 (created-by): Created by agent
+- 2026-12-28T23:40:36.924110+00:00 (updated-by): Updated: section:detailed_solution
