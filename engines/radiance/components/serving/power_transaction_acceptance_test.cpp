@@ -607,6 +607,27 @@ void unoffered_voltage_offset() {
     expect(!session.finish(), "restore without an offered voltage offset");
     expect(card.shader == shader && card.cap == cap && no_offset_written(), "originals back, offset never written");
 
+    // Recovery from a stored journal, which keeps no ranges: what the card offers now decides. A card with a range has
+    // its zero offset written back as before; one without has nothing written.
+    for (const bool ranged : {true, false}) {
+        card.voltage_range = ranged;
+        card.voltage = 0;
+        Temporary t4;
+        DiskRecords stored(t4.root / "j", t4.root / "r");
+        const std::string run = ranged ? "recover-ranged" : "recover-unoffered";
+        SessionPower crashed(plan, run, hardware, stored, [] { return true; }, [] { return true; });
+        expect(!crashed.begin(), "apply before recovery");
+        const auto before_recovery = hardware.issued.size();
+        expect(!bc::serving::power::recover(stored.journal_path(run), hardware, stored,
+               [] { return true; }, [] { return true; }), "recovery from the stored journal");
+        const bool wrote_offset = std::any_of(
+            hardware.issued.begin() + static_cast<std::ptrdiff_t>(before_recovery), hardware.issued.end(),
+            [](const PowerCommand& command) { return std::holds_alternative<VoltageOffset>(command.value); });
+        expect(wrote_offset == ranged && card.shader == shader && card.cap == cap, "recovery writes what the card offers");
+    }
+    card.voltage_range = false;
+    card.voltage = 0;
+
     // A nonzero offset without a range cannot be kept or restored, and an offset asked of such a card cannot be checked.
     const auto writes = hardware.issued.size();
     card.voltage = -25;
