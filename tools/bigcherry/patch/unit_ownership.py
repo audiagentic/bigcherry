@@ -295,7 +295,8 @@ def suffix_ok(layer: str, name: str, rules_: dict) -> bool:
 def compare(derived, declared, shared, sharing, introduced_names_, allowed, rules_, archived=()) -> list[str]:
     """The checks over plain data (the fixtures' entry point).
 
-    An entry that names an archived patch is left alone, so archiving a patch needs no edit of these lists (RUM56)."""
+    An entry that names an archived patch is not stale, so archiving a patch needs no edit of these lists (RUM56); it
+    does not cover a layer it does not name."""
     gone = {f"patch:{patch_id}" for patch_id in archived}
     out = []
     for patch_id in sorted(derived):
@@ -303,7 +304,9 @@ def compare(derived, declared, shared, sharing, introduced_names_, allowed, rule
             out.append(f"{patch_id}: patch.toml units {list(declared.get(patch_id, ()))} must equal the units its edits touch "
                        f"{list(derived[patch_id])}")
     for unit, ls in shared.items():
-        if unit not in sharing:
+        entry = sharing.get(unit)
+        # An entry kept for an archived patch records that overlap only, not a new layer's.
+        if entry is None or (gone.intersection(entry.get("layers", ())) and not set(ls) <= set(entry.get("layers", ()))):
             out.append(f"unit {unit} is edited by {len(ls)} layers ({', '.join(ls)}): record it, with the reason, in "
                        f"patches/{SHARING_FILE} or move one edit")
     for unit in sharing:
