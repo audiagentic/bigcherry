@@ -31,7 +31,7 @@ See [pipelined prefill](../../../../engines/radiance/patches/rad0020_vtp14_tp3_p
 
 ## Concurrent requests
 
-When several requests arrive together, prompt scheduling controls which ones begin processing and in what order. This can reduce contention between short and long prompts. It does not guarantee a particular response time.
+When several requests arrive together, prompt scheduling controls which ones begin processing and in what order. This can reduce contention between short and long prompts. It does not guarantee a particular response time. From bundle 2130.8.0 the serving front can select layouts on one port by model name, swapping the running model when needed. Eligible RAM or disk conversation caches can be retained across swaps; storage and layout restrictions apply. See the [serving component](../../../../engines/radiance/components/serving/README.md).
 
 See [prefill scheduling](../../../../engines/radiance/patches/rad0036_prefill_governor/SUMMARY.md).
 
