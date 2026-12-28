@@ -36,6 +36,16 @@ bool in_range(const Capability& cap, int64_t value) {
            value <= *cap.maximum;
 }
 
+// Whether the transaction leaves the voltage offset out. A card can show the offset without offering it: gfx1030 prints the
+// OD_VDDGFX_OFFSET row and lists no range for it in OD_RANGE, so no value of it can be checked or written. A profile that
+// asks for no offset then neither writes it nor needs a range to restore it, and the readback still holds it to the
+// original. Only an original of zero is left alone: a commit of the other rows must not have anything to lose.
+bool voltage_left_alone(const Tuning& tuning, const CardSnapshot& before) {
+    const auto& voltage = before.at(ControlId::voltage);
+    return !tuning.voltage_offset && !voltage.minimum && !voltage.maximum && voltage.current.value_or(0) == 0 &&
+           !before.at(ControlId::shader_offset).current;
+}
+
 Status original_can_restore(const SavedDevice& saved, const CardSnapshot& current) {
     const auto& before = saved.before;
     const auto& tuning = saved.policy.tuning;
@@ -63,8 +73,9 @@ Status original_can_restore(const SavedDevice& saved, const CardSnapshot& curren
     // An OverDrive commit is coupled: SCLK and the voltage offset must both
     // be restored even when a profile requests only one of them.
     if (tuning.changes_overdrive()) {
-        if (auto error = check(ControlId::voltage, "voltage offset"))
-            return error;
+        if (!voltage_left_alone(tuning, before))
+            if (auto error = check(ControlId::voltage, "voltage offset"))
+                return error;
         const bool absolute = before.at(ControlId::shader).current.has_value();
         if (absolute == signed_shader || (signed_shader && tuning.shader_ceiling) ||
             (!signed_shader && tuning.shader_offset) ||
@@ -370,7 +381,7 @@ v2::Result<std::vector<PowerCommand>> commands_for(const DevicePolicy& policy, c
                 return previous.error();
             issue(MemoryClock{Megahertz{previous.value()}});
         }
-        if (tuning.changes_overdrive()) {
+        if (tuning.changes_overdrive() && !voltage_left_alone(tuning, before)) {
             auto previous = original(ControlId::voltage);
             if (!previous)
                 return previous.error();
@@ -383,7 +394,7 @@ v2::Result<std::vector<PowerCommand>> commands_for(const DevicePolicy& policy, c
             issue(MemoryClock{*tuning.memory_ceiling});
         if (tuning.voltage_offset) {
             issue(VoltageOffset{*tuning.voltage_offset});
-        } else if (tuning.shader_ceiling || tuning.memory_ceiling) {
+        } else if ((tuning.shader_ceiling || tuning.memory_ceiling) && !voltage_left_alone(tuning, before)) {
             auto previous = original(ControlId::voltage);
             if (!previous)
                 return previous.error();

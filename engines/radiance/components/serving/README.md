@@ -88,7 +88,9 @@ The power profile is the config's `x-bigcherry.power.profile`, `default` when ab
 is applied at start; one that observes applies only with the opt-in `--allow-power-apply`; a profile without settings
 never writes, whatever its name. The S10 plan makes that decision once. Every write requires settings inside the card's
 probed ranges, the gfx1100 pairing rule (a VDDGFX offset needs an SCLK maximum) and the work root's power owner lock
-(below); the transaction reads every write back, journals it and restores the originals at stop. Scheduling who may use
+(below); the transaction reads every write back, journals it and restores the originals at stop. A card that shows a
+voltage offset of zero and lists no range for it (the RX 6900 XT) takes clock and cap settings; its offset is not
+written and must still read zero. Scheduling who may use
 the cards is the host platform's business: bc-serve reads no lease or scheduler record.
 The capability probe is the transaction's own read of the card. The S10 output (the typed manifest) goes straight to the
 power transaction; power is admitted once, before any measuring child, and the final serving manifest must carry the same
