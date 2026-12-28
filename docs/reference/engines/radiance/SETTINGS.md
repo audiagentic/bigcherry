@@ -27,6 +27,7 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 | Key | Meaning | Values | Left out | Set it when |
 |---|---|---|---|---|
 | `kv-cache-tokens` | Cache size in tokens over all sequences; more than the cards hold is lowered to what fits | integer, 0 | the largest that fits | the cache must leave room for experts |
+| `expert-split-fit` | Move expert pairs to a card with room when the requested ownership overflows | `spill`, `fixed` | `spill` | use `fixed` to preserve ownership even if some experts must run from host memory |
 | `kv-cache-priority` | Who gets the card on a routed model with no cache size | `experts-first`, `kv-first` | `experts-first` | the cache matters more than resident experts |
 | `kv-cache-dtype` | Cache number format | `bf16`, `bf16_i8`, `i8`, `i6r`, `i4r`, `fp8` | `bf16` | more context in the same memory |
 | `max-model-len` | Longest context; above the cache it is lowered to it | integer, 0 | the model's trained or YaRN length, lowered to what one sequence finds in the cache | to cap below that |

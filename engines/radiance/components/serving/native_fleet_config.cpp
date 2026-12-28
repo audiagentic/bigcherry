@@ -266,6 +266,7 @@ std::optional<int> inspect_native_fleet_config_command(int argc, char** argv) {
                                       {"prefill_governor", stated("--prefill-governor", cfg.prefill_governor)},
                                       {"tp_ownership", stated("--tp-ownership", cfg.tp_ownership)},
                                       {"expert_split", stated("--expert-split", cfg.expert_split)},
+                                      {"expert_split_fit", stated("--expert-split-fit", cfg.expert_split_fit)},
                                       {"busy_prefill_chunk", stated("--busy-prefill-chunk",
                                           cfg.busy_prefill_chunk < 0 ? "auto" : cfg.busy_prefill_chunk == 0 ? "off" :
                                           std::to_string(cfg.busy_prefill_chunk))},
