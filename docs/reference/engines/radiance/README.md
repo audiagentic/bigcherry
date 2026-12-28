@@ -22,7 +22,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 76 current patch packages (59 validated, 12 untested and five diagnostic) and ten components, excluding archived patches. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 71 current patch packages (55 validated, 11 untested and five diagnostic) and 12 components, excluding archived patches. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
@@ -32,26 +32,16 @@ for GPU layouts, weight formats, and configured context and session limits.
 Those limits are not a measurement of how many sessions can reach full context
 at once.
 
-Published bundle [2130.6.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.6.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](../../../evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `90b9e75e`) on its second run: the first failed when NemoChonk hung on its first request, seen once in 13 starts, deferred until it recurs ([RSC65](../../../../docs/planning/active/run-serving-configuration/RSC65.md)). The [2130.1.0 measurements](../../../evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../evidence/2026-11-24-gate-e-runs/README.md).
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 206.9 | 2726 | 153.8 | 564.1 | 70.5 |
-| flashnext-4gpu | 170.8 | 3870 | 140.9 | 257.5 | 32.2 |
-| qwen4-tp2-xtx-iq8r | 299.1 | 6461 | 243.5 | 718.5 | 89.8 |
-| glimmer15-tp3-iq8r-bf16i8 | 306.6 | 2549 | 136.5 | 369.2 | 46.2 |
-| glimmer15-tp3-iq8r (test layout) | 290.0 | 2309 | 126.6 | 358.3 | 44.8 |
-| nemochonk-tp3-xtx | 198.0 | 3889 | 182.6 | 574.1 | 71.8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| qwen27b-tp3-long-q8 | 194.7 | 2359 | 160.0 | 531.7 | 66.5 |
+| flashnext-4gpu | 170.0 | 3845 | 139.5 | 248.4 | 31.1 |
 
-* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
+* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
 
-The release measured the layouts it carried. Two of today's layouts are newer:
-
-- `nemochonk-tp3-xtx` now splits its experts 214/214/84 and keeps a 16/8 cache. That holds 2,674,912 tokens
-  instead of 1,048,640, and is about 7 to 10 % slower in the [paired runs](../../../evidence/2026-12-27-nck25/README.md): 183, 387 and
-  583 tokens/s at 1, 4 and 8 clients against 198, 422 and 637.
-- `glimmer15-tp3-iq8r-bf16i8` is `glimmer15-tp3-iq8r` with a 16/8 cache. The step times are level: 23.3, 38.1 and 59.5 ms
-  at 1, 4 and 8 clients against 23.5, 38.3 and 59.9 ([GLM15](../../../planning/completed/run-glimmer-tp3/GLM15.md)).
+The runtime release does not package layouts. Use the matching configuration files; earlier [NemoChonk](../../../evidence/2026-12-27-nck25/README.md) and [Glimmer](../../../evidence/2026-12-27-glimmer-production/README.md) layout comparisons are historical evidence, not current-release throughput.
 
 For measured workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/metrics/qwen4-35b-a3b.md), [Muse Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md).
 
@@ -72,7 +62,7 @@ For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
 
 ## Release validation
 
-The 2130.5.0 release includes [direct reads for the n-gram table](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) and the [remote expert helper](../../../../engines/radiance/components/moe-remote/README.md), [expert-first cache sizing](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md), [idle expert-prefetch suppression](../../../../engines/radiance/patches/rad0140_rsc61_xp_idle/SUMMARY.md) and [KV-tier copy scheduling](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md). The three-card 16/8 Glimmer layout became the production layout after this release. No model-level speed gain is claimed without a matching release measurement.
+Bundle 2130.8.0 adds matrix-core sliding-window decode for Glimmer's 16/8 cache on R9700, native XTX prefill for packed GQA6 attention, and a zero host expert pool when every rank can hold its experts. The serving front can select a model by request name and retain eligible conversation caches across swaps in RAM or on disk; large disk saves are attempted before stopping. See the [Glimmer kernel evidence](../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md), [XTX prefill evidence](../../../evidence/2026-12-28-glm11-prefill-gqa6/README.md), [expert memory evidence](../../../evidence/2026-12-27-nck27/README.md) and [serving component](../../../../engines/radiance/components/serving/README.md). These changes do not establish full strict loader and manifest qualification or a model-level speedup on this release.
 
 Find the current Radiance bundle in [BigCherry releases](https://github.com/audiagentic/bigcherry/releases).
 The [release test log](../../../evidence/2026-11-24-gate-e-runs/README.md)

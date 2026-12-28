@@ -28,7 +28,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,428,464 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 | [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | `nemochonk-tp3-xtx` | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 2,674,912 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 
-These are the production layouts, one for each model. Every one allows 8 sessions, and they share the cache. Qwen4 also
+These are the repository's production layouts, one for each model. Layouts are separate from the runtime release. Every one allows 8 sessions, and they share the cache. Qwen4 also
 has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/reference/engines/radiance/models/configs/qwen4-tp2-xtx-iq4r.md) and on
 [one R9700](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md).
 
@@ -39,21 +39,16 @@ The cache sizes are what a start reported ([sources](docs/reference/engines/radi
 
 ### Current-release measurements
 
-Published bundle [2130.6.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.6.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). [Gate E](docs/evidence/2026-11-24-gate-e-runs/README.md) passed for the listed presets (archive `90b9e75e`) on its second run: the first failed when NemoChonk hung on its first request, seen once in 13 starts, deferred until it recurs ([RSC65](docs/planning/active/run-serving-configuration/RSC65.md)). The [2130.1.0 measurements](docs/evidence/2026-12-25-radiance-2130.1.0/README.md) remain historical evidence.
+Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](docs/evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](docs/evidence/2026-11-24-gate-e-runs/README.md).
 
 | Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 206.9 | 2726 | 153.8 | 564.1 | 70.5 |
-| flashnext-4gpu | 170.8 | 3870 | 140.9 | 257.5 | 32.2 |
-| qwen4-tp2-xtx-iq8r | 299.1 | 6461 | 243.5 | 718.5 | 89.8 |
-| glimmer15-tp3-iq8r-bf16i8 | 306.6 | 2549 | 136.5 | 369.2 | 46.2 |
-| glimmer15-tp3-iq8r (test layout) | 290.0 | 2309 | 126.6 | 358.3 | 44.8 |
-| nemochonk-tp3-xtx | 198.0 | 3889 | 182.6 | 574.1 | 71.8 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| qwen27b-tp3-long-q8 | 194.7 | 2359 | 160.0 | 531.7 | 66.5 |
+| flashnext-4gpu | 170.0 | 3845 | 139.5 | 248.4 | 31.1 |
 
-* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Real and repetitive loads are separate workloads. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session capacity remain unqualified.
+* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
 
-NemoChonk's split of 214/214/84 experts with a 16/8 cache holds 2,674,912 tokens instead of 1,048,640, and is
-about 7 to 10 % slower than the earlier split in the [paired runs](docs/evidence/2026-12-27-nck25/README.md).
+The [earlier NemoChonk layout comparison](docs/evidence/2026-12-27-nck25/README.md) records the capacity and speed trade-off; it is not a current-release result.
 
 ## Get started
 
