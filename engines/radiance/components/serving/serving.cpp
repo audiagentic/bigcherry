@@ -1079,7 +1079,9 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     // lane is written as an empty list, which is the small_rows lane.
     if (exists(values, "handoff.small_lanes") && value_at(values, "handoff.small_lanes") == "auto") {
         const uint64_t base = value_at(values, "handoff.small_rows").get<uint64_t>();
-        const uint64_t sessions = value_at(values, "service.max_sessions").get<uint64_t>();
+        // The YAML's max-num-seqs reaches service.max_sessions only further down, so read it from the YAML's settings here.
+        const uint64_t sessions = native ? uint64_t(native->max_sequences)
+                                         : value_at(values, "service.max_sessions").get<uint64_t>();
         const uint64_t side = std::min<uint64_t>({base * sessions, kMeasuredSideLaneRows,
                                                   value_at(values, "handoff.max_rows").get<uint64_t>()});
         const std::string rows_by = provenance.at("handoff.small_rows").at("origin").get<std::string>();

@@ -419,6 +419,22 @@ void type_range_required(Fixture& t) {
             refused("handoff.live_moves", "on", "live_moves is on");
             refused("handoff.small_rows", 6, "small_rows is set by cli");
             refused("memory.helper_budgets_mib", Json::array({1024, 1024, 1024}), "budget is stated");
+            // The session count of a YAML arrives with the native settings, not as a decision.
+            {
+                std::vector<std::string> kernels;
+                std::stringstream listed(plain.values.at("engine").at("kernels").get<std::string>());
+                for (std::string kernel; std::getline(listed, kernel, ',');) kernels.push_back(kernel);
+                sv::NativeEngineSettings yaml{36081, 262144, 8, 2048, 4096, 3, kernels, "expert_tiered", "ram", "bf16_i8",
+                                              "none", "nearest", true, false, std::nullopt, {}, "copy-all"};
+                Options o = bare;
+                o.decisions.push_back({"handoff.small_lanes", "auto"});
+                const std::pair<uint32_t, Json> cases[] = {
+                    {1, Json::array()}, {2, Json::array({4, 8})}, {16, Json::array({4, 32})}};
+                for (const auto& [sessions, lanes_of] : cases) {
+                    yaml.max_sequences = sessions;
+                    assert(tresolve(o, t.facts, &yaml).values.at("handoff").at("small_lanes") == lanes_of);
+                }
+            }
             Options both = two;
             both.decisions.push_back({"handoff.small_rows", 6});
             fail(both, t.facts, "not both");
