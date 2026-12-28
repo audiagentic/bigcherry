@@ -9,6 +9,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,12 +19,26 @@ from bigcherry.core.context import ProjectContext
 from bigcherry.core import process
 from bigcherry.release import pin_bump
 
-CRASH = ("FAILED: [code=1] CMakeFiles/libr3.dir/units/r4d_vit_bf16.hip.o \n"
+CRASH = ("FAILED: [code=1] CMakeFiles/libr3.dir/units/fake_unit_of_retry_test.hip.o \n"
          "clang++: error: unable to execute command: Segmentation fault (core dumped)\n"
          "clang++: error: clang frontend command failed due to signal (use -v to see invocation)\n")
 COMPILE_ERROR = "FAILED: [code=1] CMakeFiles/x.dir/a.cpp.o \na.cpp:3:5: error: expected ';' after expression\n"
 INTERRUPT = "FAILED: [code=1] CMakeFiles/x.dir/a.cpp.o \nclang++: error: unable to execute command: Interrupt\n"
 GCC_CRASH = "FAILED: [code=1] CMakeFiles/s.dir/session.cpp.o \ng++: internal compiler error: Segmentation fault signal terminated program cc1plus\n"
+
+
+@contextlib.contextmanager
+def silenced_stdout():
+    """File descriptor 1 itself points at nothing, for what a child process writes."""
+    sys.stdout.flush()
+    saved = os.dup(1)
+    with open(os.devnull, "w") as null:
+        os.dup2(null.fileno(), 1)
+        try:
+            yield
+        finally:
+            os.dup2(saved, 1)
+            os.close(saved)
 
 
 class BuildRetryTests(unittest.TestCase):
@@ -84,7 +99,7 @@ class BuildRetryTests(unittest.TestCase):
         self.assertEqual(["crash", "retry"], [r["event"] for r in mine])
         crash = mine[0]
         self.assertEqual(("SIGSEGV", 1), (crash["signal"], crash["attempt"]))
-        self.assertEqual("CMakeFiles/libr3.dir/units/r4d_vit_bf16.hip.o", crash["unit"])
+        self.assertEqual("CMakeFiles/libr3.dir/units/fake_unit_of_retry_test.hip.o", crash["unit"])
         self.assertEqual(str(self.build), crash["build_dir"])
         self.assertEqual(("ok", 2), (mine[1]["result"], mine[1]["attempt"]))
 
@@ -120,7 +135,9 @@ class BuildRetryTests(unittest.TestCase):
 
     def test_other_commands_never_retry(self) -> None:
         self.fake_cmake((CRASH, 1), ("ok\n", 0))
-        with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(subprocess.CalledProcessError):
+        # Not a build: the command writes to the process's own stdout, which redirect_stdout does not reach, and a fake
+        # crash left in a CI log reads as a real one.
+        with silenced_stdout(), self.assertRaises(subprocess.CalledProcessError):
             process.run_checked(["cmake", "--install", str(self.build)], self.root)
         self.assertEqual(1, self.n_calls())
 

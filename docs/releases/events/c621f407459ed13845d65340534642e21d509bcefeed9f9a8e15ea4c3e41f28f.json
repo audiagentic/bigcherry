@@ -1,0 +1,14 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_222610_ci-logs-no-longer-show-a-fake_8950",
+  "files": [
+    "tools/tests/core/test_build_compile_retry.py"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The compile-retry test no longer writes its fake clang segfault (named after a real libr3 unit) into CI logs, where it was read as a real compiler crash: stdout is silenced at the file descriptor for the non-build case and the fake unit is renamed.",
+  "timestamp-utc": "2026-12-28T22:26:10.338142Z",
+  "user-summary-candidate": "CI logs no longer show a fake compiler crash from a unit test."
+}
