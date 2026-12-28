@@ -623,6 +623,7 @@ void serve_command_keeps_the_cache() {
     env["TEST_NATIVE_INSPECT_SETTINGS"] = settings.dump();
     auto section = Json::parse(env.at("TEST_NATIVE_INSPECT_XBIGCHERRY"));
     section["memory"]["host-pool-mib"] = 1024;
+    section["memory"]["host-kv-mib"] = 64;
     env["TEST_NATIVE_INSPECT_XBIGCHERRY"] = section.dump();
     for (const auto& [key, value] : env) ::setenv(key.c_str(), value.c_str(), 1);
     const fs::path dir = c.run / "kept";
