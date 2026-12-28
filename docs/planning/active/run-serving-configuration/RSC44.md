@@ -377,7 +377,7 @@ complete file. A disk save took 12.0 plus 10.5 seconds.
 
 | Model | Reduced restore, tokens / ms | Shipped host KV + snapshots in GiB | Fits empty 32 GiB folder |
 | --- | --- | --- | --- |
-| 27B | 38,336 / 230 | 65.29 + 12.20 | No |
+| 27B | 38,336 / 230 | 65.29 + 12.20 | No. Full-size live tier passed with 3 × 38,336 restored and zero waits. |
 | Qwen4 | 38,336 / 63 | 16.99 + 6.89 | Yes |
 | NemoChonk | 34,816 / 159 | 31.70 + 29.24 | No |
 | Glimmer | 32,768 / 767 | 51.87 + 10.38 | No |
@@ -386,7 +386,7 @@ complete file. A disk save took 12.0 plus 10.5 seconds.
 Capacity figures come from the shipped Gate E starts. The folder check
 also needs free host memory. These sizes do not predict the size under
 a different snapshot policy. With 370 resumable slots the full 27B trial
-needed 64.80 + 62.70 GiB. No full-size kept file was requested.
+pinned 127.5 GiB (64.80 + 62.70), 50 GiB more than the shipped 77.5 GiB. No full-size kept file was requested.
 
 ### Save what fits (planned after #3999)
 
@@ -445,7 +445,7 @@ The stop's grace is extended by progress of the running save (bytes written sinc
 8. A stalled write is cut off; a slow one that progresses is not.
 
 **On cards, one start pair**
-27B at production size, cache filled past 32 GiB, swap to Qwen4 and back: the three newest conversations return from RAM with right answers and 0 waits; record kept tokens of held tokens, save time, GiB/s and total stop time. Then the same with the disk folder, for the rate only.
+27B at production size, cache filled past 32 GiB, swap to Qwen4 and back: the three newest conversations return from RAM with right answers and 0 waits; record kept tokens of held tokens, save time, GiB/s and total stop time. Check that the kept Qwen4 file survives the 27B start or the log explains its removal to make room for pinned memory. Repeat with the disk folder for the rate only.
 
 **Acceptance:** a returning recent conversation is restored after a swap on every production layout with the default folder, each stop writes once when nothing changed, and the serving README states the new rule in place of the capacity check and the double write.
 
@@ -505,3 +505,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T10:35:18.453405+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:30:46.317740+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-28T11:35:31.923918+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:38:02.615479+00:00 (updated-by): Updated: section:notes
