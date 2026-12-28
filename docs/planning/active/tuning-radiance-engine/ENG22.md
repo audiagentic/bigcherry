@@ -147,6 +147,21 @@ The same fresh lane and 24-round workload on `flashnext-4gpu` returned 104 compl
 
 The ENG22 load arm requested a ceiling of four with adaptive depth, load control and traversal verification. The measuring engine refused startup before any request. No loaded kernel plugin declared `mtp_couple_propose`. The model uses the qwen4exp_fp8 plugin. The configured `server.kernels` list omits `spechub`, which exports the coupling operation. The engine listed that library as available and unloaded. A separate private pair needs the same provider on both sides. Keep the shipped setting. This refusal gives no timing or depth evidence for the load controller.
 
+### Glimmer reverse pair · 29 December 2026
+
+B2 then A2 finished 24/24 rounds each with the same settings and budgets. Across A1, B1, B2 and A2 the engine reported no rank disagreement or GPU fault in 96 rounds and 416 streams. The table uses the same sampled medians as the first pair, reported in stock / short order.
+
+| Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step | Greedy hashes equal |
+|---|---|---:|---:|---:|---:|
+| 4 | Pattern | 335.4 / 359.0 | 35.60 / 26.91 | 10.51 / 7.83 | 1/4 |
+| 4 | Creative | 316.6 / 342.0 | 35.51 / 26.85 | 9.70 / 7.20 | 0/4 |
+| 1 | Pattern | 146.9 / 146.8 | 22.74 / 22.77 | 2.74 / 2.74 | 1/1 |
+| 1 | Creative | 144.9 / 144.9 | 22.76 / 22.80 | 2.61 / 2.61 | 1/1 |
+| 8 | Pattern | 444.0 / 500.2 | 53.79 / 35.43 | 22.57 / 15.29 | 1/8 |
+| 8 | Creative | 407.6 / 474.8 | 52.82 / 35.78 | 18.90 / 14.15 | 0/8 |
+
+The eight-client gains repeated at 12.7% and 16.5%. At four clients both pairs improved, with some gains inside the seed range. Solo throughput moved by less than 0.2%. At eight clients the two stock runs matched on 12/16 greedy streams and the two short runs on 11/16, against 1/16 across settings in each pair. At four clients each within-setting comparison matched on 3/8. Both solo streams matched throughout. The eight-client differences across settings need an output distribution check before any rollout.
+
 ## Code Samples & Guidance
 
 ```
@@ -237,3 +252,4 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T15:54:27.164196+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T16:51:57.259174+00:00 (updated-by): Updated: section:description, section:detailed_solution
 - 2026-12-28T17:04:39.122531+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:11:22.876067+00:00 (updated-by): Updated: section:detailed_solution
