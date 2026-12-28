@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_102451_recorded-why-nemochonk-keeps-2_5249",
+  "files": [
+    "docs/planning/active/run-nemochonk-tp3/NCK23.md"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23: NemoChonk arena breakdown, routed pass cap measured and not taken (saves 0.82 GiB but reads 5-8 % slower than 8,192 uncapped), placement spill requirements and implementation design.",
+  "timestamp-utc": "2026-12-28T10:24:51.415399Z",
+  "user-summary-candidate": "Recorded why NemoChonk keeps 2,048-token prompt chunks and how expert spill is to work."
+}
