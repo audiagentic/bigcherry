@@ -1,6 +1,6 @@
 ---
 id: ENG22
-order: 0
+order: 9
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-22T14:37:54.132438+00:00'
@@ -94,7 +94,7 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 
 2026-12-25, parked. Steps 1 and 2 are done and the scripts exist (#3721). One remaining step: the first screen, the adaptive window on the 27B against its present setting at 1, 4 and 8 clients; bigcherry-4. No gain on the 27B closes the item with today's settings as the choice for each model. Glimmer's shorter drafts are measured in GLM15.
 
-## Taken over on 28 December 2026: drafting the next step during verification ([GLM13](../../completed/run-glimmer-tp3/GLM13.md))
+## Taken over on 28 December 2026: drafting the next step during verification (GLM13)
 
 - **Idea:** on two-card Glimmer the idle R9700 drafts the next block while the XTX cards still verify this one.
 - **Known:** with perfect overlap the gain is 12.6, 13.1 and 12.9 % at one, four and eight clients. All seven drafts are accepted in 50 to 53 % of the blocks, and one of the three most common lengths fits in 79 to 83 %. The drafter needs five inner states of the model for each accepted token, and those do not exist before verification ends. So nothing can be built today.
@@ -111,3 +111,4 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 - 2026-12-25T10:19:34.395492+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:12.914026+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.585013+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:47.969682+00:00 (updated-by): Updated: order=9

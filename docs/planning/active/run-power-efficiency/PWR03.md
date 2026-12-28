@@ -1,13 +1,13 @@
 ---
 id: PWR03
-order: 0
+order: 19
 plan: run-power-efficiency
 state: pending
 created-at: '2026-10-27T02:15:48.543469+00:00'
 breadth: ''
 skill: basic
 created-by: agent
-priority: P3
+priority: P2
 work: S
 ---
 
@@ -116,3 +116,4 @@ Owner: consolidate the plans. All three need the same baseline and the same perm
 - 2026-12-28T03:24:18.563634+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.281568+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T05:58:50.974687+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:48.905678+00:00 (updated-by): Updated: order=19, priority='P2'

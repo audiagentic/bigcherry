@@ -1,13 +1,13 @@
 ---
 id: NCK23
-order: 0
+order: 2
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P2
+priority: P0
 work: L
 ---
 
@@ -232,7 +232,9 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
-## Taken over on 28 December 2026: scoring and selection in long prompts ([NCK19](../../completed/run-nemochonk-tp3/NCK19.md))
+Owner order, 28 December 2026: finish the placement spill (PR #3998) now; the remaining decode work then waits with the model-specific speed work (beside GLM16).
+
+## Taken over on 28 December 2026: scoring and selection in long prompts (NCK19)
 
 - **Left:** test cases at 2,047, 2,048, 2,049, 32K, 128K, 262K and 1M scored rows with ties, signed zero, padding and causal limits, against a CPU reference. Replay `dsa_token_score_fp8_h4` and `dsa_token_select_nemo_i32` on the R9700, with scoring, selection and attention timed apart. Only for a proven limit: several blocks against one, a radix of 11, 11 and 10 bits, fused projections, a shared cache read, a split prompt pass. Grouped experts in prompts (NCK15) only if a whole expert block dominates.
 - **Gates:** quality as in NCK07 and no loss of cache. The mixed cache stays with NCK04.
@@ -374,11 +376,37 @@ and four ranks), one log line for each condition, and a recording-builder test t
 
 ### Placement implementation and validation (codex-nck13, reviewed GO by bigcherry-3)
 
-Compute an ownership proposal from a complete fixed measurement. At the experts-first decision use each rank's own measured arena, statics, reservations, mover spares and routed weight footprint including device-resident draft experts. Reserve per-sequence state and the requested minimum (explicit length or one chunk). Keep at least the even top-k ownership minimum. Where not all experts fit, keep as many as possible on each card and give remaining room to KV. Use actual KV probes. Report the shortfall by rank and refuse an unsatisfied stated length or a cache smaller than one prompt chunk. Log the reason when the rule is excluded.
+Compute an ownership proposal from a complete fixed measurement. At the experts-first decision use each rank's own measured arena, statics, reservations, mover spares and routed weight footprint including device-resident draft experts. Reserve per-sequence state and try one prompt chunk per session or the explicit length, whichever is larger. With no stated length, retry with a single chunk only when the per-session floor cannot fit. Warn when this reduces context. Keep at least the even top-k ownership minimum. Where not all experts fit, keep as many as possible on each card and give remaining room to KV. Use actual KV probes. Report the shortfall by rank and refuse an unsatisfied stated length or a cache smaller than one prompt chunk. Log the reason when the rule is excluded.
 
-Keep the authored expert split in the native snapshot and key it with the fit mode. Store a distinct effective split for admission. Pair cards using the original split before applying the effective decision on every launch, including replay. With spill enabled and spare capacity elsewhere, transfer pairs to the largest spare in rank order, preserving total ownership. Validate the candidate against kernel restrictions. Retain both the first receipt and its inputs. Re-declare through one more measuring process, independently of the pool-change allowance. Compare (non-resident expert count, negative cache tokens) lexicographically. Keep the first receipt on a tie or loss and never measure a third split. Only then size the host pool. Report the final decision, counts and context once per start.
+Keep the authored expert split in the native snapshot and key it with the fit mode. Store a distinct effective split for admission. Pair cards using the original split before applying the effective decision on every launch, including replay. With spill enabled and spare capacity elsewhere, transfer pairs to the largest spare in rank order, preserving total ownership. Validate the candidate against kernel restrictions. Retain both the first receipt and its inputs. Wait for the cards to return to the original VRAM baseline, announce another measurement and re-declare once, independently of the pool-change allowance. If the second process or receipt fails validation, warn and keep the first measurement. Honour a stop request immediately. Compare (non-resident expert count, negative cache tokens) lexicographically. Keep the first receipt on a tie or loss and never measure a third split. Only then size the host pool. Print both scores when comparing plans. Store the original shortage alongside the effective split and report the decision, counts and context on each start, including replay. Quality runs apply the same per-card budget without arming a serving plan.
+
+Open work for layouts with helper cards remains separate. They retain the existing all-or-nothing rule and log why redistribution was skipped.
 
 Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy (8,192 chunks, no pass cap) and compare with the hand split, known answers and top log probabilities.
+
+### Placement results, 28 December 2026
+
+Radiance stock lane `770bc3a82131413279d755f562908a40`, source `d1b5b5eb1`, two XTX cards and one R9700.
+Three fresh measurements and starts, no pass cap. The 8,192 cases also set the checkpoint interval to 8,192.
+
+| Prompt chunk | Requested → effective | Weights per rank (MiB) | KV per rank (MiB) | Shared tokens |
+|---|---|---|---|---:|
+| 2,048 | 214/214/84 → unchanged | 21620/21620/9141 | 181/181/21715 | 2,674,912 |
+| 8,192 | 214/214/84 → 208/208/96 | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+| 8,192 | 208/208/96 → unchanged | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+
+Both shipped `plan.json` files matched the earlier W2A8 run byte for byte (SHA-256 prefixes
+`6b08faa21155` and `a300b16076a2`). At 8,192 the planner measured a 401 MiB shortage per XTX
+beside the reserved cache and mover slots. It preferred zero missing slots and 2,349,616 tokens
+over 266 missing slots and 2,486,688 tokens. The split survived the host pool refit from 8,192 MiB
+to zero. All three starts kept all experts resident.
+
+Greedy completions of “The capital of France is”, and the same for Italy and Japan, gave Paris, Rome
+and Tokyo on every start. The automatic and manual 8,192 runs returned identical text and top-five
+log probabilities at all 24 generated positions (three choice records, SHA-256
+`dda65796cf82bfba361bef39a67c84ced69ce681d8cb7a93f89f327179114db1`).
+The next NemoChonk KL quality run must check the `expert split` log line and verify full residency.
+The host tests cover quality admission. These three starts used normal serving and tested placement and correctness only. The throughput figures below belong to the earlier hand split.
 
 ### Hand split at 8,192 and the arena breakdown (28 December)
 
@@ -457,3 +485,4 @@ The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB)
 - 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:46.744534+00:00 (updated-by): Updated: order=2, priority='P0', section:notes

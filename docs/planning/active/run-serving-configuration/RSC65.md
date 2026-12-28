@@ -1,6 +1,6 @@
 ---
 id: RSC65
-order: 0
+order: 5
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-27T15:11:14.567281+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: bigcherry-2
 work: S
-priority: P2
+priority: P1
 ---
 
 # NemoChonk three-card start can hang on its first step (seen once, Gate E 2130.6.0)
@@ -70,8 +70,11 @@ The cause is identified with a fix, or the owner closes the item.
 
 ## Notes
 
+
+
 ## Change Log
 
 - 2026-12-27T15:11:14.567281+00:00 (created-by): Created by bigcherry-2
 - 2026-12-28T00:26:05.975648+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.797272+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:47.634318+00:00 (updated-by): Updated: order=5, priority='P1'

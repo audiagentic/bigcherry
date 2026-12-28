@@ -1,16 +1,19 @@
 # Experts first: the KV cache takes what every expert leaves
 
 **Status:** validated
-**Plan item:** RSC53/NCK27
+**Plan item:** RSC53/NCK27/NCK23
 
 ## Summary
 
-For a `bc-serve` start of an expert-tiered layout with no stated `kv-cache-tokens` and a lending cache: when every expert, with the
-mover's spare slots, fits beside one batch a session (or one stated `max-model-len`), the plan keeps them all on the cards and the cache
-takes the rest. When they do not fit, the experts come first and the cache keeps one session. Ranks with equal experts and cache cost are
-decided by the common split. Ranks that differ (`expert-split`) are sized each on its own card, and every rank gets all its experts and a
-cache for the same token count (NCK27). `kv-cache-priority: kv-first` turns the rule off. A stated `kv-cache-tokens`, a fleet claim and an
-engine started without `bc-serve` are as before.
+With no stated cache size, an expert-tiered model that can lend cache space keeps every expert resident when it fits.
+If a rank falls short and the ranks own whole experts, `expert-split-fit: spill` tries one redistribution in pairs.
+It keeps the new split only if fewer experts need host memory or the same number fit with more cache tokens.
+`fixed` keeps the original owners. Both modes reserve mover slots and try to keep a prompt chunk per session
+or the stated model length, whichever is larger. With no stated length, if that floor cannot fit, the engine
+retries with one chunk for the whole cache and warns about the reduced context.
+Quality runs and standalone engine starts size eligible ranks separately too. Only a measuring start through
+`bc-serve` can compare a new split. Helper layouts keep the previous all-or-nothing rule. Stated pools and
+`kv-cache-priority: kv-first` skip redistribution.
 
 ## Outcome
 
@@ -18,4 +21,6 @@ Three starts without `kv-cache-tokens`: `qwen4-tp2-xtx-iq8r` keeps 5120 experts 
 
 ## Detail
 
-No shipped layout changes: those with experts state their cache size, and the others have no experts. When the experts do not fit beside one session, they come first and the cache keeps one session.
+The stored plan is keyed by the configured split and mode. A winning override is recorded separately.
+The engine pairs cards before applying that override and verifies the resulting counts against the declared weights.
+A replay uses the chosen ownership without repeating the comparison. The host pool is sized after the split settles.

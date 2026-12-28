@@ -10,10 +10,16 @@ struct Config {
     std::string placement = "expert_tiered", tp_ownership = "explicit";
     int64_t max_seqs = 4, vram_kv_mib = 7, vram_weights_mib = 15;
     int64_t vram_claim = 0, gpu_memory_mib = 0;
+    std::string expert_split_fit = "spill", effective_expert_split, kv_cache_priority = "experts-first";
+    bool expert_helpers = false;
+    int64_t kv_cache_tokens = 0;
+    std::vector<int> devices;
     bool copyless_residents = false, weights_disk_tier = false, kv_streams = false;
 };
 struct Fact {
     int64_t statics = kMiB, experts = 13 * kMiB, arena = kMiB;
+    int64_t expert_count = 2, expert_least = 2, expert_spare = 0, kv_one = 0, expert_floor = 0;
+    bool lends = true;
     bool unified = false;
     int64_t weights = 15*kMiB, kv = 7*kMiB, unusable = 0;
 };
@@ -33,6 +39,7 @@ int64_t vram_budget_rank_spare_mib(const Config&, const std::vector<Fact>&, int 
     return i == 2 ? 8 : 0;
 }
 struct Footprint {
+    int64_t owned_per_layer = 2;
     int64_t experts, spare;
     Footprint(int64_t payload = 0, int64_t extra = 0) : experts(payload), spare(extra) {}
 };
@@ -40,6 +47,19 @@ int64_t expert_vram_floor(Footprint n, int64_t host) {
     assert(host == 0);
     return n.experts + n.spare;
 }
+using VramFacts = Fact;
+struct VramBudget { int64_t claimable; };
+constexpr int RAD_OK = 0;
+int vram_budget_trial(const Config&, const std::vector<Fact>& facts, VramBudget* b) {
+    const auto& f = facts.front();
+    b->claimable = f.weights + f.kv + f.unusable;
+    return RAD_OK;
+}
+int64_t vram_budget_suggested_experts(int64_t room, int64_t bytes, int64_t) {
+    return (room / bytes) & ~int64_t{1};
+}
+// NCK23_RULE
+
 #define RAD_INFO(...) ((void)0)
 namespace bc_plan {
 std::string path;
@@ -66,7 +86,7 @@ int main() {
     bc_plan_memory_helper_cap(-1);
     assert(g_rank_helper_cap==0);
     for (int mode=0;mode<=37;++mode) {
-        struct { const char *arch_id = "mistrallarge5"; } meta_;
+        struct { const char *arch_id = "mistrallarge5"; int n_expert = 6; } meta_;
         Config cfg_;
         bool broker_ = false;
         std::vector<int> ranks_(3), cheaper{0,1};
@@ -129,6 +149,37 @@ int main() {
         if (mode==35) vb.unusable=0;
         if (mode==36) --vb.unusable;
         g_rank_helper_cap = -1;
+        // The general rule takes each card's actual room. Unlike the old TP3
+        // special case it needs neither an architecture name nor tp-ownership.
+        if (mode < 18) {
+            cfg_.vram_weights_mib = cfg_.vram_kv_mib = 0;
+            auto bc_kv_probes = probes;
+            if (!probes[2]) bc_kv_probes.clear();
+            // NCK23_GUARDS
+            if (excluded) {
+                assert((mode >= 1 && mode <= 6) || mode == 10 || mode == 11 || mode == 13 || mode == 17);
+                continue;
+            }
+            for (int i = 0; i < 3; ++i) {
+                facts[i].weights = vb.weights;
+                facts[i].unusable = vb.unusable + (i == 2 ? 8 * kMiB : 0);
+            }
+            const auto r = vram_partial_fit(cfg_, {wfs[0].experts, wfs[1].experts, wfs[2].experts},
+                {kMiB,kMiB,7*kMiB}, std::max(T, ctx*cfg_.max_seqs),
+                [&](size_t i, int64_t mib) { return probes[i]->paged_tokens(mib*kMiB); }, &facts);
+            assert(r.per_rank);
+            if (mode == 7 || mode == 8 || mode == 16) {
+                assert(r.partial && !r.fit);
+                assert(r.tokens >= 700);
+                assert(r.weights_mib[mode == 7 ? 2 : 1] == (mode == 7 ? 23 : 21));
+            } else {
+                assert(r.fit);
+                assert(r.tokens == (mode == 14 ? 1100 : 1024));
+                assert(r.weights_mib[0] == 19 && r.weights_mib[1] == (mode == 15 ? 22 : 19));
+                assert(r.weights_mib[2] == 17);
+            }
+            continue;
+        }
         // NCK08_BODY
         if (mode==18) assert(g_rank_helper_cap==13*kMiB);
         else if (mode==35 || mode==36) assert(g_rank_helper_cap==12*kMiB);
@@ -140,16 +191,6 @@ int main() {
         } else if (mode==34) {
             assert(rank_cfg_[0].vram_weights_mib==17 && rank_cfg_[1].vram_weights_mib==16);
             for(const Config& r:rank_cfg_) assert(r.vram_kv_mib==7);
-        } else if (mode==15) {
-            assert(kv_planned_tokens_==1024);
-            assert(rank_cfg_[1].vram_weights_mib==22 && rank_cfg_[1].vram_kv_mib==1);
-            assert(rank_cfg_[2].vram_weights_mib==17 && rank_cfg_[2].vram_kv_mib==11);
-        } else if (mode==0 || mode==14) {
-            assert(kv_planned_tokens_==(mode ? 1100 : 1024));
-            for(int i=0;i<3;++i) {
-                assert(rank_cfg_[i].vram_weights_mib==(i==2 ? 17 : 19));
-                assert(rank_cfg_[i].vram_kv_mib==(i==2 ? 11 : 1));
-            }
         } else {
             assert(kv_planned_tokens_==700);
             for(const Config& r:rank_cfg_)

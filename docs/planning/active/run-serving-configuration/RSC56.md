@@ -1,6 +1,6 @@
 ---
 id: RSC56
-order: 0
+order: 13
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-24T11:33:50.499528+00:00'
@@ -854,3 +854,4 @@ memory counts it. Unstated stays one lane, so no layout changes. A derived defau
 - 2026-12-27T12:20:52.643722+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:24.945798+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:31.907491+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T11:53:48.333231+00:00 (updated-by): Updated: order=13
