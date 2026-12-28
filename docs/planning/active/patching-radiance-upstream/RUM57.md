@@ -15,14 +15,14 @@ work: M
 
 ## Description
 
-**29 December 2026.** Live helper-to-helper moves remain off. The [replay and cold prompt screen](../../../evidence/RUM57/README.md) passed review. Mixed static placement accelerated prose but missed the solo control. RV9888 records the corrected cost model and the follow-up. The four inherited work areas remain open.
+**29 December 2026.** The [mixed ranking](../../../evidence/RUM57/README.md) passed the independent 128-prompt speed check and the KL quality check after an initial solo control failed. Neither check showed a clear loss. Live moves are parked on Flash-Next and remain off by default. RUM57 stays open. Revisit moves if real prompts under the new ranking put clearly more than 3% of routes on the 6900 XT. The four inherited work areas remain open.
 
 The immediate goal is to preserve the static start's speed while the policy watches. Move only when a persistent change in traffic can repay the full cost before it ends. Compare against the best safe static placement, including a learned start where it helps. No production layout or default change is proposed.
 
 ## Steps
 
-1. The design, replay and cold prompt screen have been reviewed. Keep the separation experiment and the reason tally below as historical evidence.
-2. Use the [ranking controls](../../../evidence/RUM57/README.md) and the independent one-client decision before choosing a starting map. Keep live moves off.
+1. Keep live moves off on Flash-Next. The reviewed static ranking is available for tests. The owner decides any production change.
+2. Reopen the live-move investigation on this layout only if real prompts send clearly more than 3% of routes to the 6900 XT with the mixed ranking. The measured prose share was 3.06% over 44 traced layers. Steps 3 and 4 apply only after this trigger.
 3. Before enabling moves, reproduce and resolve the fifth-swap stop and output discrepancy. Prove the transaction and both prequeue lanes safe on the card-free harness first. Measure the cost of watching with zero moves.
 4. Validate the cost predictor and admission rule in observation only. Then test one idle placement plan, sustained shifts in both orders and the mixed soak. Each stage can stop independently. Second copies and engine-to-helper allocation remain separate later decisions.
 
@@ -191,6 +191,8 @@ All steps below are proposed after review. The 22 December separation and 23 Dec
 3. Run the long-prompt screen above first. If warranted, isolate the forced stop using the existing 24 repetitions of the layer-zero auto swap at pace 16. Record the first stop cause, commit epochs against engine steps and last completed lane requests. Compare fixed inputs and replayed routes with no swap, a static alternate placement and swap-back after a verified barrier. Check planes, logits and replies against repeat controls. KL alone cannot separate placement rounding from a wrong expert. Stop on unexplained divergence.
 4. Compare static prequeue on, static off, policy with no proposals and policy with proposals on the same build in reversed pairs. Verify power, capacity, actual lanes and policy state. Include code, agent, prose and mixed traffic, 1, 4 and 8 clients, both shift directions and unchanged controls. Report prefill, decode, queue delay, median and tail step times, throughput, bytes moved, reasons to hold and time to recover cost. Charge every pause. Separate stress from the measured policy rate.
 5. Retain the inherited safety and performance gates below, including 1,000 forced moves across eligible pairs near capacity with a 42K prompt, a two-hour mixed soak and calibrated startup overhead under 0.5 s on known cards.
+
+The [screen and controls](../../../evidence/RUM57/README.md) include both the failed three-prompt control and the additional test fixed after it. Across 128 prompts the paired mean throughput difference was +0.50% (95% interval −0.66% to +1.68%) and median decode time per step rose 0.067%. KL rose 0.00141 (95% interval −0.00484 to +0.01023) against a common no-helper reference. The mixed ranking is isolated in `flashnext-4gpu-ranked`. The histogram lock and replay fixes passed the native blocking-writer test and stored replay tests in #4035. No card evidence attributes the earlier stalls conclusively to the lock.
 
 ## Effort & Risk
 
@@ -396,3 +398,4 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 - 2026-12-28T22:07:58.680491+00:00 (updated-by): Updated: section:detailed_solution
 - RV9888
 - 2026-12-28T22:45:09.757674+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution
+- 2026-12-28T23:12:45.386641+00:00 (updated-by): Updated: section:description, section:steps, section:validation

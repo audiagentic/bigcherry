@@ -262,11 +262,6 @@ snapshot writer held the same mutex needed by requests during file I/O.
 This is a plausible explanation, still unproven. The controls ran with
 that writer disabled. Neither histogram fix was in the measured build.
 
-If the ranking is dropped, the next question is whether an idle plan
-can repay its cost on a sustained shift. The modeled 50 ms per chunk
-requires 61 exchanges on prose. It is a gross opportunity before the
-time to move, the next request's wait and the cost of reversing course.
-RUM57 remains open.
 
 ## Independent one-client check
 
