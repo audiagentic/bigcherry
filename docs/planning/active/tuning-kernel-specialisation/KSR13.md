@@ -1,6 +1,6 @@
 ---
 id: KSR13
-order: 13
+order: 3
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-27T02:33:24.691935+00:00'
@@ -24,6 +24,13 @@ Found on main a6980fad1, card-free:
 - Upstream already keeps both transports in one body: a row is declared for peer access and its host twin is derived from it (other init, `_host` in the name, the fact turned round).
 
 ## Steps
+
+### What is left, in the owner's order: place 3 of 6 (28 December)
+
+1. Pull request 1 (bigcherry-3): the libraries make their own exchange source and four patches go to the archive.
+2. Pull request 2 (S, bigcherry-3): the eight-rank row. Then the item closes.
+
+### All steps
 
 1. - [x] Confirm the three open points by reading and with the stored listings: (a) fusion and chaining work when the exchange row and the kernel before it are in different libraries (moe_gather folded into ar_gather_hc_write; chain answers of ar_hc_write, ar_gather_hc_write, ar_oneshot_3rank_exact); (b) the exact list of multi-rank rows each production and test layout declares on each card; (c) which lines of rad0017, rad0021, rad0024, rad0032, rad0033 belong to the engine and which to the kernels. Stop and report if (a) fails.
 2. - [x] Pure move: components/kernel-shared/exchange holds the source; components/libexchange builds libexchange (gfx1201) and libexchange_gfx11 (gfx1100). Rows leave libr3d-bc. The serving component puts both libraries in front of the kernel list of a start with two or more ranks; no layout names them, because a host may read the layouts of main with an older release (corrected 27 December).
@@ -50,27 +57,27 @@ today; that is the only reason libr4d must be patched.
 
 #### PR 1: the library makes its own exchange source (M)
 
-`kernel-shared/exchange` gets rule files in the format that packed/*.rw already uses, applied at configure time to
-upstream's unpatched files:
+`kernel-shared/exchange` holds block rules in the format of the other libraries, applied at configure time to upstream's
+unpatched files:
 
 ```
-entry.rw      rad_ar_entry.h                  rad0017 hooks, rad0021, rad0024, rad0032, rad0033
-twoshot.rw    r4d_ar_twoshot_Nrank_exact.hip  rad0032, rad0033
-oneshot2.rw   r4d_ar_oneshot_2rank_exact.hip  rad0017 clean-up
-share.h, coded3.h, coded3.inc                 moved, unchanged
-exchange.h    the declarations that the patches add to r4d.h and r4d_args.h
+rad_ar_entry.h.rw                   rad0017 hooks, rad0021, rad0024, rad0032, rad0033
+r4d_ar_twoshot_Nrank_exact.hip.rw   rad0032, rad0033
+r4d_ar_oneshot_2rank_exact.hip.rw   rad0017 clean-up
+share.h, coded3.h, coded3.inc       moved
+exchange.h                          the declarations that the patches added to r4d.h and r4d_args.h
 ```
 
-- Rules, not a copy: a copy would be 4,500 lines of upstream text that no upstream fix reaches. This replaces the item's
-  earlier "it becomes our own file". A rule whose text is not found exactly as often as stated stops the build.
+- Rules, not a copy: a copy would be 4,500 lines of upstream text that no upstream fix reaches. A rule whose text is not
+  found exactly as often as stated stops the build.
 - The rules replace the `RAD_AR_BC_SHARED` switch: this source serves only our two libraries.
-- The generated rad_ar_entry.h must be found before upstream's. r4d_ar_entry.hip includes it by name, so the generated
-  folder comes first in the include path. Check in the dependency file that no unit read upstream's.
-- The four kernel patches go to the archive. rad0017 keeps its engine part and loses its libr4d and kernelcommon files.
-- libr4d is then upstream's text in every exchange file.
+- The generated rad_ar_entry.h stands beside the generated units, so their include finds it before upstream's. The rewrite
+  tool takes it through `# also-source:`, which also puts it under the check of every upstream upgrade.
+- The four kernel patches are archived. rad0017 keeps its engine part. libr4d is upstream's text in every exchange file.
+- The weighted wrapper without pieces (`r4d_ar_twoshot_3rank_exact_w`) had no caller left and is gone.
 
 **Rendezvous key.** `libr4d.ar.rendezvous/v2/group=N` becomes `exchange/v3/group=N` in share.h and in the engine's log
-line: one constant in bc_shared_slot.h, used by both. A library from an older build then cannot meet a new one by accident.
+line: one constant in bc_shared_slot.h (`BC_EXCHANGE_KEY`), used by both. A library from an older build then cannot meet a new one by accident.
 
 **A list without the exchange library.** Under bc-serve this is refused before the engine starts: "kernel list lacks
 topology plugin libexchange" (serving.cpp). Keep that rule in KSR05's step 2. The engine's own check
@@ -136,7 +143,7 @@ for row in table:
         register(row, name, p2p == 1, peer_init)
 ```
 
-The two-shot form is ours by now: four of the five patches rewrite it. It becomes our own file with its origin recorded; the other units stay upstream's, included and not copied. If step 1(c) shows that rad_ar_entry.h needs more than hooks, that is reported before any code is written.
+The two-shot form and rad_ar_entry.h are upstream's text with our block rules (see PR 1); the other units stay upstream's, included and not copied.
 
 Meeting point: the engine's named slot (rad0017) already joins ranks of different libraries. The key becomes `exchange/<protocol version>/group=N`. A rank whose library is missing from the list would take libr4d's or libr3d's row and wait in another slot; the engine therefore refuses a start in which the ranks of one group resolve an exchange from different protocol keys, and names both libraries. No silent fallback.
 

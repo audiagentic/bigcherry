@@ -1,6 +1,6 @@
 ---
 id: RUM75
-order: 7
+order: 2
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-24T08:20:40.313265+00:00'
@@ -28,11 +28,19 @@ So this is a small clean-up, not a redesign. It is worth doing for two reasons. 
 
 ## Steps
 
+### What is left, in the owner's order: place 2 of 6 (28 December)
+
+1. Steps 1 to 3 are on main (#3953).
+2. Step 4, one pull request (codex-rum64-212): fewer call sites in the engine, with one start of `flashnext-4gpu` before the merge.
+3. The item closes with it.
+
+### All steps
+
 One PR for steps 1 to 3, one for step 4. Both after KSR08 PR 4, and not beside KSR13 step 2.
 
-- [ ] 1. **Move the five files** to `engines/radiance/components/moe-remote/engine/`, with rad0106's changes to them applied. Text unchanged otherwise. The build finds them through `native_build.cmake` (below), so no upstream build file is edited.
-- [ ] 2. **Retire rad0106.** Its edits are in those files and in `tests/arch_fakes.h`, which joins step 3. rad0140 also edits two of the files (`bc_moe_remote.cpp`, `bc_moe_remote_engine.h`): those edits go into the moved files, and rad0140 keeps the rest.
-- [ ] 3. **Test fakes** move to `engine/bc_moe_remote_fakes.h`; `arch_fakes.h` keeps one include line. `moe_remote_hook.cpp` includes the real header instead of its own copy of the tables, and the test that compares the two copies goes.
+- [x] 1. **Move the five files** to `engines/radiance/components/moe-remote/engine/`, with rad0106's changes to them applied. Text unchanged otherwise. The build finds them through `native_build.cmake` (below), so no upstream build file is edited.
+- [x] 2. **Retire rad0106.** Its edits are in those files and in `tests/arch_fakes.h`, which joins step 3. rad0140 also edits two of the files (`bc_moe_remote.cpp`, `bc_moe_remote_engine.h`): those edits go into the moved files, and rad0140 keeps the rest.
+- [x] 3. **Test fakes** move to `engine/bc_moe_remote_fakes.h`; `arch_fakes.h` keeps one include line. `moe_remote_hook.cpp` includes the real header instead of its own copy of the tables, and the test that compares the two copies goes.
 - [ ] 4. **Fewer call sites in the engine** (table below). This changes where calls are made, so it needs a card run before the merge.
 
 **Before step 1.** Wait for KSR08 PR 4 and coordinate the CMake source list with KSR13 step 2. Inventory both rad0106 and rad0140 before moving files. Both are still in serving-core. Preserve the effect of the latter on idle workers. A clean compose must demonstrate that no active edit targets a moved file. Recheck the public fork source list and helper build inputs.

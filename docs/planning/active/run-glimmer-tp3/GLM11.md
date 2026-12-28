@@ -1,6 +1,6 @@
 ---
 id: GLM11
-order: 14
+order: 6
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
@@ -18,6 +18,15 @@ work: L
 Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
 
 ## Steps
+
+### What is left, in the owner's order: place 6 of 6 (28 December)
+
+Never more than one branch at a time.
+1. Row 22, the 27B's prefill with the 16/8 cache (codex-nck13): accuracy and kernel time are accepted; a paired start is next. Row 23, its decode, is on main (#3961).
+2. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
+3. The item closes when no unit includes one.
+
+### All steps
 
 1. Inventory (card-free, first): every shimmed unit with its headers, the operations and configs that reach it, and its share of step or prefill time where a profile exists (else 'not measured').
 2. Delete units no shipped or candidate config reaches (restore point recorded).

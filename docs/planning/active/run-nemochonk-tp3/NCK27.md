@@ -1,6 +1,6 @@
 ---
 id: NCK27
-order: 8
+order: 1
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T20:18:45.761730+00:00'
@@ -30,6 +30,13 @@ From one start on bc-radiance 2121.1.x with a cache of 1,048,576 tokens (2026-12
 Found while reviewing the session limits (RSC48). It does not come from that change: the cache size was the same before it.
 
 ## Steps
+
+### What is left, in the owner's order: place 1 of 6 (28 December)
+
+1. Part B, one pull request (bigcherry-4): the RAM cache is sized by the final split between cache and experts. Steps 1 to 3 are written; step 4 is one start against part A with 1 and 8 clients.
+2. The item closes with it.
+
+### All steps
 
 **A. An unstated cache: experts first by default, or KV first by setting (owner, 27 December). First, and on its own.** For every expert model. Design: "Part A" below.
 

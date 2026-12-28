@@ -1,6 +1,6 @@
 ---
 id: KSR05
-order: 12
+order: 5
 plan: tuning-kernel-specialisation
 state: pending
 created-at: '2026-12-22T02:23:36.209259+00:00'
@@ -20,6 +20,14 @@ One plan for the kernel libraries, approved by the lead on 2026-12-22 (AEDT). Go
 Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RUM32), and carries RUM58 as slice 4.
 
 ## Steps
+
+### What is left, in the owner's order: place 5 of 6 (28 December)
+
+1. 2b, after the first release that composes the list: remove `server.kernels` from the layouts that compare equal, and add that comparison to the layout check.
+2. Step 3: the 16 rows without a measurement, one short session on one RX 7900 XTX, then keep or delete.
+3. Step 6: the closing page. Then the item closes.
+
+### All steps
 
 Rewritten on 27 December. The finished slices, and the old text of the open ones, are in the file's history.
 
