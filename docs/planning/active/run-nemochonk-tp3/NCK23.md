@@ -401,10 +401,12 @@ it owns 214 or 84 of 512 experts; the used share was not measured.
 
 **Design: cap the NemoChonk routed pass at 2,048 rows.** `mc.rows = min(max_tok, 2048)` for the main routed block.
 Shipped chunks of 2,048 keep one pass and the same plan. From the shapes, not measured: about 0.7 GiB a card less at
-8,192 and 1.7 GiB at 16,384. Check before building: the latent block's all-reduce runs once a pass or after the last
-(`step_routed_compute` and `step_routed_ar_norm` are separate calls); the route report after the last pass; prompt
-speed, since each pass launches the expert kernels again. Order: this first, then the spill only if a card is still
-short.
+8,192 and 1.7 GiB at 16,384. Order: this first, then the spill only if a card is still short.
+
+**Built 28 December (rad0126 edit `moe-pass`), not yet run on a card.** Read in the composed source: each pass gathers
+its down rows into the chunk-sized latent at its own offset, the all-reduce is asked with the whole chunk, and the
+fused gather and norm runs at 64 tokens or fewer only, so more than one pass is safe. With more passes the route report
+samples the last pass alone, so a long prompt counts less in the expert heat.
 
 ## Change Log
 
