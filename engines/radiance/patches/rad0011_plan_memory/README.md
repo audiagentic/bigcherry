@@ -21,3 +21,9 @@ A/B: runs/rsc08-s3-gate, ABBA x2, temperature 0: 1-stream step 25.10 ms (manifes
 A helper measurement can initially leave few experts on the engine. The reservation must describe what the engine can keep after reassigning experts. Nano rounds the total pool down to whole MiB, preserves the resolved KV pool, then subtracts static weights and the difference between the full expert floor and payload. The resulting byte count can only lower the rank ledger's expert capacity. Apply it only to a single engine rank with helper-owned weights skipped. Shadow, mask-only and ordinary local runs retain their previous calculation.
 
 The composed fixture checks an exact fit, a one-byte rounding boundary, a fully assigned pool and the handoff conditions. For a live check compare the sealed engine reservation with usable slab slots after shadows, and check the mover counters through cold prefill and decode.
+
+### NCK27 resident experts and a zero host pool
+
+The rank receipt reports, from the final split, whether each card holds all of its own experts. When every rank does and there
+are no helpers, the measured host pool is 0. At serving, a zero pool on several ranks is proved again on the final split
+before any weight is read; a failure is a plan mismatch. Card record: see the NCK27 plan.

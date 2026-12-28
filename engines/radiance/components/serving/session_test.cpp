@@ -2432,6 +2432,10 @@ void host_kv_auto_sizes_the_admitted_tier() {
                            Arm{"session-expression", {"memory.host_kv_mib=2x session"}, nullptr},
                            Arm{"kv-expression", {"memory.host_kv_mib=2x kv"}, nullptr},
                            Arm{"fixed-capped", {"memory.host_kv_mib=200000"}, nullptr},
+                           // NCK27: the final split's cache tokens size the tier when the receipt states them, also
+                           // when they are fewer than the plan's common split
+                           Arm{"final-split", {"memory.host_kv_mib=2x kv"}, nullptr},
+                           Arm{"final-split-smaller", {"memory.host_kv_mib=2x kv"}, nullptr},
                            Arm{"large-pool", {}, "1000000000"},
                            Arm{"capped", {}, nullptr, "27799"},
                            Arm{"pin-capped", {}, nullptr, nullptr, 127488 - 3200},
@@ -2448,6 +2452,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         if (std::string(arm.name) == "site-cap")
             std::ofstream(options.site, std::ios::app) << "\n[hard_caps.memory]\nhost_kv_mib = 128\n";
         if (arm.pool_tokens) env["TEST_FAKE_TIER_POOL_TOKENS"] = arm.pool_tokens;
+        if (std::string(arm.name) == "final-split") env["TEST_FAKE_CACHE_TOKENS"] = "8192";
+        if (std::string(arm.name) == "final-split-smaller") env["TEST_FAKE_CACHE_TOKENS"] = "2048";
         if (arm.want_slots) env["TEST_FAKE_WANT_SLOTS"] = arm.want_slots;
         // native_session_inputs zeroes the engine cards' GTT use, so one arm's figure never reaches the next
         const fs::path gtt = g_host / "sys/bus/pci/devices" /
@@ -2479,6 +2485,8 @@ void host_kv_auto_sizes_the_admitted_tier() {
         else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
+        else if (std::string(arm.name) == "final-split") assert(host.kv_mib == 256);
+        else if (std::string(arm.name) == "final-split-smaller") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "fixed-capped") assert(host.kv_mib > 0 && host.kv_mib < 200000);
         else if (std::string(arm.name) == "capped") assert(host.kv_mib > 0 && host.kv_mib < 96);
         else if (arm.gtt_used_mib) {
@@ -2683,6 +2691,41 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     assert(single_pass_plan.at("tail-empty") == single_pass_plan.at("big-card"));
     assert(single_pass_plan.at("remeasure-fails") == single_pass_plan.at("no-facts"));
     assert(single_pass_plan.at("room-shrinks-again") == single_pass_plan.at("no-facts"));
+}
+
+// NCK27: every rank holds all its experts, so the start measures with no host pool. An engine that refuses that budget
+// gets the ordinary pool for the rest of the start, once, and zero is not tried again.
+void zero_pool_that_does_not_hold_falls_back() {
+    // The shared engine-only model is dense; this case needs routed experts for a rank to hold. It is put back after.
+    const fs::path model = g_host / "session-model.rad", dense = g_host / "session-model.dense";
+    if (fs::exists(model)) fs::rename(model, dense);
+    bc::test::write_rad(model, 4, 16, 128, 128, {});
+    for (const bool refuses : {false, true}) {
+        const std::string name = refuses ? "zero-pool-refused" : "zero-pool";
+        auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port(), Json::object(),
+                                                      bc::test::SessionLayout::engine_only);
+        const fs::path log = g_root / (name + ".measures");
+        auto& env = native.inputs.native_admission->runtime_overrides;
+        env["TEST_FAKE_MEASURE_LOG"] = log.string();
+        env["TEST_FAKE_HELD_EXPERTS"] = "1";
+        if (refuses) env["TEST_FAKE_REFUSE_ZERO_POOL"] = "1";
+        const fs::path plan_dir = g_root / (name + "-plan");
+        fs::create_directories(plan_dir);
+        std::ostringstream said;
+        auto* const console = std::cerr.rdbuf(said.rdbuf());
+        const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+        std::cerr.rdbuf(console);
+        std::cerr << said.str();
+        const auto pool = start.admitted->spec.resources.host.pool_mib;
+        const std::string told = said.str();
+        const auto warned = told.find("WARNING a zero host pool does not hold");
+        std::cerr << "test: " << name << " pool=" << pool << std::endl;
+        assert(refuses ? pool > 0 : pool == 0);
+        assert((warned != std::string::npos) == refuses);
+        if (refuses) assert(told.find("WARNING a zero host pool", warned + 1) == std::string::npos);
+    }
+    fs::remove(model);
+    if (fs::exists(dense)) fs::rename(dense, model);
 }
 
 // RSC51: a start whose configuration was measured before begins with the host pool that measurement needed. The first
@@ -3252,7 +3295,7 @@ int test_main(int argc, char** argv) {
     // all. Every test is in exactly one group.
     static const std::vector<std::vector<void (*)()>> groups = {
         {real_session_power_returned_errors, manifest_writer_before_durable_admission, native_config_inspector_before_admission, callback_exception_matrix, power_hook_returned_status_errors, stop_while_waiting_for_health, stop_during_plan, unwritable_record_still_stops},
-        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
+        {typed_diagnostics_reach_the_engine_at_exec, native_only_planning_refusals, stored_plan_follows_the_stated_options, limited_pool_is_fixed_across_measurements, zero_pool_that_does_not_hold_falls_back, automatic_host_kv_never_causes_a_second_measurement, an_omitted_context_length_is_measured_once_and_sealed, stop_waits_for_the_engines_cards, stop_waits_for_a_failed_measuring_engines_cards, power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto, resumable_checkpoint_store_reaches_the_engine, engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round, premeasurement_manifest_hook_integration, serve_status_stop, helpers_order_and_killed, calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails, engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
         {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,

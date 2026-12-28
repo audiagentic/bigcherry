@@ -107,11 +107,15 @@ Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t rank
   return bad(ConfigErrorCode::admission_refused, "spec.resources.host", msg.str());
 }
 
+bool every_expert_resident(const MeasuredResourceInputs &r) {
+  return r.helper_footprints.empty() && r.unowned_expert_resident_bytes && r.unowned_expert_bytes > 0 &&
+         *r.unowned_expert_resident_bytes >= r.unowned_expert_bytes;
+}
+
 std::optional<int64_t> derived_host_pool_mib(const MeasuredResourceInputs &r, int64_t engine_ranks) {
   int64_t margin_bytes, pool_bytes;
   if (engine_ranks <= 0 || r.unowned_expert_bytes < 0) return std::nullopt;
-  if (r.helper_footprints.empty() && r.unowned_expert_resident_bytes && r.unowned_expert_bytes > 0 &&
-      *r.unowned_expert_resident_bytes >= r.unowned_expert_bytes)
+  if (every_expert_resident(r))
     return 0;
   const int64_t shard = r.unowned_expert_bytes / engine_ranks + (r.unowned_expert_bytes % engine_ranks != 0);
   if (!mul(r.host_pool_margin_calibration.mib, kMiB, &margin_bytes) ||

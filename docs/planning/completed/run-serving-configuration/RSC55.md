@@ -22,7 +22,7 @@ Two things follow:
 1. Every start prints one short summary of what is really running, with the source of each value. The same data is in a file and in `bc-serve status`.
 2. A setting that does not fit is lowered to what fits, with a warning. It does not stop the start.
 
-**The case that showed the need.** On 2026-12-24 NemoChonk started with a cache of 1,991,792 tokens, chosen by the launcher. The R9700 then held 121 of its 5,336 experts. A cold 32K prompt took 44.7 s where 9.3 s is normal ([NCK27](../../active/run-nemochonk-tp3/NCK27.md)). The start printed only the cache size and looked healthy.
+**The case that showed the need.** On 2026-12-24 NemoChonk started with a cache of 1,991,792 tokens, chosen by the launcher. The R9700 then held 121 of its 5,336 experts. A cold 32K prompt took 44.7 s where 9.3 s is normal ([NCK27](../../completed/run-nemochonk-tp3/NCK27.md)). The start printed only the cache size and looked healthy.
 
 **Most of the data exists, but nobody sees it.**
 

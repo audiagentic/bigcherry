@@ -1,6 +1,7 @@
 // Card-free exercise of the generated scheduler/rank bridge.
 #include "bc_moe_remote_engine.h"
 #include <cassert>
+#include <cstdlib>
 #include <chrono>
 #include <thread>
 #include <cstdint>
@@ -40,6 +41,8 @@ static int plugin_rank_done(void*, int rank, BcMoeRemoteTicket t, void* stream) 
     terminal.push_back(t.ticket_id);
     return 0;
 }
+void BcMoeRemoteAdmission::stop_timeout(const char*) { std::abort(); }
+static std::vector<int> bursts;
 static int plugin_faults = 0, wait_result = 0;
 static void plugin_fault(void*) { ++plugin_faults; }
 static int plugin_wait_finished(void*, int64_t) { return wait_result; }
@@ -50,6 +53,7 @@ static int plugin_open(const BcMoeRemoteOpenArgs* a, BcMoeRemotePlugin* out) {
     BcMoeRemotePlugin p{};
     p.struct_size = sizeof p;
     p.self = &sequence;
+    p.burst = [](void*, int active) { bursts.push_back(active); };
     p.admit = plugin_admit; p.bind = plugin_bind; p.cancel = plugin_cancel; p.host_done = plugin_host_done;
     p.rank_done = plugin_rank_done; p.finish_admission = plugin_finish_admission; p.close = plugin_close;
     p.fault = plugin_fault; p.wait_finished = plugin_wait_finished;
@@ -122,7 +126,12 @@ int main() {
     assert(bridge.bind_ahead(&next) == 0);
     const auto issued = bridge.issued_ticket().ticket_id;
     const auto steps_before_stop = scheduler.steps;
+    assert(bursts == std::vector<int>{1});
     assert(bridge.finish() && bridge.finishing());
+    // Do not ask a finishing plugin for another ticket, even if it would accept one.
+    finishing = false;
+    assert(!bridge.try_ahead(2) && bridge.ahead_status() == RAD_OK);
+    finishing = true;
     assert(bridge.seal(ranks) == 0 && bridge.host_done() == 0 && host < issued);
     b = &next;
     assert(bridge.step(true, b, scheduler, 2) == 0 && bridge.issued_ticket().ticket_id == issued);
@@ -143,11 +152,14 @@ int main() {
     // proves is clean and never calls the plugin's fault wake.
     assert(!bridge.clean());
     wait_result = -1;
-    assert(bridge.wait_finished(1) < 0 && !bridge.clean() && plugin_faults == 0);
-    bridge.fault();
+    std::atomic<int> loop_status{RAD_OK};
+    auto fail = [&] { bridge.fault(); return RAD_E_STATE; };
+    assert(bridge.drain(loop_status, "fixture", fail) == RAD_E_STATE && !bridge.clean());
+    assert(bursts == std::vector<int>{1});
     assert(plugin_faults == 1);
     wait_result = 0;
-    assert(bridge.wait_finished(1) == 0 && bridge.clean() && plugin_faults == 1);
+    assert(bridge.drain(loop_status, "fixture", fail) == RAD_OK && bridge.clean() && plugin_faults == 1);
+    assert((bursts == std::vector<int>{1, 0}));
 
     // Closing the bridge closes the plugin once, unbinds the engine's slots, and is safe to repeat.
     bridge.close();

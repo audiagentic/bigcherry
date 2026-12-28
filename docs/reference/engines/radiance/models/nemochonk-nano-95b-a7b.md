@@ -31,7 +31,8 @@ The current layout against the earlier one, in tokens/s over all clients at temp
 | 164/164/184, BF16 (2130.5.0) | 1,048,640 | 4068, 4165 | 198, 197 | 422, 438 | 637, 640 |
 
 Since NCK27 the same layout holds [2,674,912 tokens](../../../../evidence/2026-12-27-nck27/README.md), with every expert on
-a card and no expert moved.
+a card and no expert moved. With every expert on a card the start takes no host pool: its host pool buffers are 4.95 GB
+in place of 62.6 GB, and the automatic RAM cache is 32,464 MiB, 1.5x the card cache.
 
 The [development measurements](../../../../evidence/2026-12-22-nemochonk/README.md) and [adaptive window study](../../../../evidence/2026-12-22-nemochonk/adaptive.md) cover earlier drafting, concurrency and retrieval trials. Greedy continuations may differ near a tie; compare log probabilities and final answers. The layout allows eight sessions and uses adaptive MTP up to depth 3, BF16 keys, INT8 values and automatic cache sizing. One request can use up to 1,048,576 tokens, prompt and reply together.
 
