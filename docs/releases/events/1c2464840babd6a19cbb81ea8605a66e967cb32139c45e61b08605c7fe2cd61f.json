@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_075321_record-why-larger-nemochonk-pr_9738",
+  "files": [
+    "docs/planning/active/run-nemochonk-tp3/NCK23.md",
+    "docs/evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23: ideas from tephra/Strata/Carnelian, the 8,192/16,384-token prompt chunk measurement and why the cache falls to one session, designs for spilling experts to the card with room and for skipping zero columns, with the review taken in. One stale not-measured line corrected in the Glimmer windowed decode evidence.",
+  "timestamp-utc": "2026-12-28T07:53:21.357681Z",
+  "user-summary-candidate": "Record why larger NemoChonk prompt chunks cost cache, and the planned fix."
+}
