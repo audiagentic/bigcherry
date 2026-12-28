@@ -1,4 +1,4 @@
-"""RCS29 S09: libr4d's W2A8 GEMM, GDN and prefetch rows are served by libr3d-bc from libr4d's units.
+"""RCS29 S09: libr4d's GDN and prefetch rows are served by libr3d-bc from libr4d's units.
 
 Pinned here: the owned row table against libr4d's descriptors after macro expansion, every field (fixtures/libr4d_dense_gdn_rows.json, extracted from the pinned
 libr4d source; refresh after a pin bump with `PYTHONPATH=tools python tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py --refresh <radiance source tree>`);
@@ -24,8 +24,8 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_dense_gdn_rows.json"
 ROWS = ["gdn_recurrent_update_k128_v128_bf16_fp32state", "gdn_conv_recurrent_update_k128_v128_bf16",
-        "gemm_w2a8_nt", "prefetch"]
-TUNABLES = ("tGemmSkinny", "tPrefetch")
+        "prefetch"]
+TUNABLES = ("tPrefetch",)
 ROW_MAP = {n + "_bc": n for n in ROWS}
 HAVE_SRC = lr.R4D.is_file()
 
@@ -36,23 +36,7 @@ def extract():
     enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
-    return {"rows": rows, "priority_values": prio, "tunables": {a: lr.pp_tunables(text, a) for a in TUNABLES}, "tune_valid": tune_valid(src), **lr.lists(src, ROWS)}
-
-
-def function_text(src, name):
-    """The tokens of the function `name` (comments and `static` aside): identifiers, numbers, string literals (exact, inner whitespace included) and punctuation, so a changed
-    string or constant differs while layout does not."""
-    src = lr._strip_comments(src)
-    m = re.search(r"(?:static\s+)?int\s+" + re.escape(name) + r"\s*\(", src)
-    assert m, name
-    start = src.index("{", m.end())
-    body, _ = lr._balanced(src, start)
-    text = src[m.start():start].replace("static ", "") + "{" + body + "}"
-    return re.findall(r'"(?:\\.|[^"\\])*"|[A-Za-z_]\w*|\d+|\S', text)
-
-
-def tune_valid(src):
-    return function_text(src, "r4d_tune_valid_gemm")
+    return {"rows": rows, "priority_values": prio, "tunables": {a: lr.pp_tunables(text, a) for a in TUNABLES}, **lr.lists(src, ROWS)}
 
 
 def owned_tunables(path, array):
@@ -73,22 +57,18 @@ class DenseGdnRows(unittest.TestCase):
     def test_every_field_class_is_checked(self):
         text = self.path.read_text(encoding="utf-8")
         mutations = {
-            "operation name": ('"gemm_nt_q", "gemm"', '"gemm_nt_x", "gemm"'),
-            "family": ('"gemm_nt_q", "gemm"', '"gemm_nt_q", "misc"'),
-            "priority": ("R4D_PRIO_GEMM_SKINNY, k_gemm_w2a8_nt", "R4D_PRIO_ONLY, k_gemm_w2a8_nt"),
+            "operation name": ('"prefetch", "misc"', '"prefetch_x", "misc"'),
+            "family": ('"prefetch", "misc"', '"prefetch", "other"'),
+            "priority": ("R4D_PRIO_ONLY, k_prefetch", "R4D_PRIO_GEMM_SKINNY, k_prefetch"),
             "exec domain": ("RAD_DOMAIN_DEVICE", "RAD_DOMAIN_HOST"),
-            "constraint count": ('RAD_CDIV("N", 16),', ''),
-            "constraint value": ('RAD_CDIV("K", 128)', 'RAD_CDIV("K", 256)'),
-            "constraint kind": ('RAD_CDIV("N", 16)', 'RAD_CGE("N", 16)'),
-            "constraint dtype": ('RAD_CIN("dtype", "w2a8")', 'RAD_CIN("dtype", "w4a8")'),
-            "declared count": ("(int)(sizeof(k_gemm_w2a8_nt) / sizeof(k_gemm_w2a8_nt[0]))", "2"),
-            "string inner whitespace": ("skinny GEMM with", "skinny  GEMM with"),
-            "launch callback": ("r4d_rad_gemm_w2a8,", "r4d_rad_gemm_w8a8_m64,"),
-            "tunable table": ("tGemmSkinny, (int)", "nullptr, (int)"),
-            "tune_valid callback": ("r4d_tune_valid_gemm, nullptr, nullptr,\n     r4d_rad_gemm_w2a8", "nullptr, nullptr, nullptr,\n     r4d_rad_gemm_w2a8"),
-            "layout hook": ("r4d_rad_layout_w2a8", "r4d_rad_layout_w8a8"),
-            "relayout hook": ("r4d_rad_relayout_w2a8", "r4d_rad_relayout_w8a8"),
-            "operand shape": ("r4d_rad_relayout_w2a8, nullptr", "r4d_rad_relayout_w2a8, r4d_shape_gemm_nt"),
+            "constraint count": ('RAD_CEQ("conv_width", 4),', ''),
+            "constraint value": ('RAD_CGE("bytes", 1)', 'RAD_CGE("bytes", 2)'),
+            "constraint kind": ('RAD_CGE("bytes", 1)', 'RAD_CEQ("bytes", 1)'),
+            "declared count": ("(int)(sizeof(k_prefetch) / sizeof(k_prefetch[0]))", "2"),
+            "string inner whitespace": ("read a weight", "read  a weight"),
+            "launch callback": ("r4d_rad_prefetch,", "r4d_rad_other,"),
+            "tunable table": ("tPrefetch, (int)", "nullptr, (int)"),
+            "layout hook": ("r4d_rad_layout_any", "r4d_rad_other"),
             "fusion hook": ("nullptr, r4d_fuse_gdn_conv_recurrent_update, 0}", "nullptr, nullptr, 0}"),
         }
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
@@ -99,23 +79,22 @@ class DenseGdnRows(unittest.TestCase):
                 with self.assertRaises(AssertionError, msg=what):
                     lr.pp_compare(self, lr.owned_rows(p), self.fx["rows"], ROW_MAP)
 
-    def test_tunable_tables_and_the_geometry_callback_match_libr4d(self):
+    def test_prefetch_tunables_match_libr4d(self):
         for array in TUNABLES:
             got = owned_tunables(self.path, array)
             self.assertEqual(got, self.fx["tunables"][array], array)
             self.assertTrue(all(t["count_matches"] for t in got), array)
         text = self.path.read_text(encoding="utf-8")
-        self.assertEqual(function_text(text, "r4d_tune_valid_gemm"), self.fx["tune_valid"])
-        for what, (old, new) in {"value": ("{ 1, 2, 4 }", "{ 1, 2, 8 }"), "key": ('"npw"', '"np"'), "default": ("(int)(sizeof(kGemmNpw) / sizeof(kGemmNpw[0])), 1,", "(int)(sizeof(kGemmNpw) / sizeof(kGemmNpw[0])), 2,"),
-                                }.items():
+        for what, (old, new) in {
+            "value": ("64, 32, 128", "64, 32, 256"),
+            "key": ('"nb"', '"nx"'),
+            "default": ("64, \"workgroups", "32, \"workgroups"),
+        }.items():
             self.assertIn(old, text, what)
             with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
                 p = Path(td) / "m.cpp"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
                 self.assertNotEqual([owned_tunables(p, a) for a in TUNABLES], [self.fx["tunables"][a] for a in TUNABLES], what)
-        for what, (old, new) in {"string": ("\"bf16x12\"", "\"bf16x13\""), "limit": ("wv * sk * 32 > 1024", "wv * sk * 32 > 2048"), "unit": ("? 16\n", "? 32\n"), "default": ("!dt ? 128", "!dt ? 64")}.items():
-            self.assertIn(old, text, what)
-            self.assertNotEqual(function_text(text.replace(old, new, 1), "r4d_tune_valid_gemm"), self.fx["tune_valid"], what)
 
     def test_prefetch_workgroup_count_hook_takes_libr4ds_default(self):
         cfg = (BC / "r4d_cfg.cpp").read_text(encoding="utf-8")
@@ -155,7 +134,8 @@ class DenseGdnRows(unittest.TestCase):
 
     def test_only_the_e4m3_producer_has_a_native_rule(self):
         cm = component_build_text(BC)
-        for unit in ("r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "r4d_gemm_w2a8_nt", "r4d_prefetch"):
+        self.assertNotIn("r4d_gemm_w2a8_nt.hip", cm)
+        for unit in ("r4d_gdn_recurrent_update_k128_v128_bf16_fp32state", "r4d_prefetch"):
             self.assertIn(unit + ".hip", cm)
             self.assertEqual(sorted(p.name for p in (BC / "native").glob(f"*{unit}*")), [unit + ".hip.rw"] if unit == "r4d_gdn_recurrent_update_k128_v128_bf16_fp32state" else [], unit)
         self.assertIn("${CMAKE_CURRENT_LIST_DIR}/dense_gdn_rows.cpp", cm)

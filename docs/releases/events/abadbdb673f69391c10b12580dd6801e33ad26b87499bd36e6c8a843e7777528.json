@@ -1,0 +1,32 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261228_081604_use-the-faster-upstream-w2a8-d_3530",
+  "files": [
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-build.yml",
+    "docs/planning/active/run-glimmer-tp3/GLM11.md",
+    "docs/reference/engines/radiance/REMOVED_KERNELS.md",
+    "engines/radiance/components/libr3d-bc/component.toml",
+    "engines/radiance/components/libr3d-bc/dense/dense_gdn_rows.cpp",
+    "engines/radiance/components/libr3d-bc/dense/units.cmake",
+    "engines/radiance/components/libr3d-bc/registry.cpp",
+    "engines/radiance/gfx11-not-built.toml",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_dense_gdn_rows.json",
+    "tools/tests/release/fixtures/libr4d_dense_gdn_tune_valid.json",
+    "tools/tests/release/test_dense_gdn_built_hooks.py",
+    "tools/tests/release/test_dense_gdn_rows_in_libr3d_bc.py",
+    "tools/tests/release/test_kernel_library_boundaries.py",
+    "tools/tests/release/test_libr3d_bc_reference_rows.py",
+    "docs/evidence/2026-12-28-glm11-gaps/README.md",
+    "docs/evidence/2026-12-28-glm11-gaps/paired.tsv",
+    "docs/evidence/2026-12-28-glm11-gaps/hashes.tsv"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove the gfx1100 W2A8 draft projection wrapper, registration and private tuning callback. Upstream libr3d covers all 26 measured cases and wins in both library orders.",
+  "timestamp-utc": "2026-12-28T08:16:04.801533Z",
+  "user-summary-candidate": "Use the faster upstream W2A8 draft projection kernel on Radeon RX 7900 XTX."
+}

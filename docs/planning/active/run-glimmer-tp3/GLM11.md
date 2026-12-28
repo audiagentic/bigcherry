@@ -39,10 +39,10 @@ Figures of 23 December are from 2.12.1 ([that run](../../../evidence/2026-12-23-
 | `moe` | 33 | Flash-Next helpers, Qwen4 | Faster: 1.44 times in the median on 23 December, slower at 2,048 rows of one shape |
 | `moe` | 66 | Flash-Next helpers | No upstream version for the stored format `w4nl64a8h` |
 | `moe` | 2 | NemoChonk | Faster up to 256 rows, and limited to them |
-| `moe` | 4 | NemoChonk | **Level** on 23 December (0.93 to 1.20 times). Not measured on 2.13 |
-| `moe` | 20, 31 | W4 experts with INT8 activation, Qwen4 router | **Not compared yet.** Upstream has a version for at least part of the shapes |
+| `moe` | 4 | NemoChonk | Local scatter wins narrowly overall on the recorded 164-expert split. Upstream takes 1.02 times as long in both orders |
+| `moe` | 20 | W4 experts with INT8 activation | On the Flash-Next TP2 fixture, local wins both shapes at eight rows. Upstream wins both at 2048 and takes 0.74–0.75 times as long for up and 0.46–0.47 for down across the five sizes |
+| `moe` | 31 | Qwen4 router | Local wins through 16 rows. Upstream wins at 32 and 64 and takes 1.19 and 1.18 times as long overall |
 | `attn_h128_gqa4` | 24 | the 27B's draft | Faster: upstream takes about 39 times as long at 1, 2 and 4 rows |
-| `s09_gemm_w2a8` | 45 | 27B, Qwen4, NemoChonk, Glimmer | **Not compared yet.** Upstream advertises the shapes |
 | `grouped_r4d_moe_mxfp4` | 0 | NemoChonk | Down product 2 to 4 times as fast at 8 to 32 rows on 23 December. Kept with rows 7 and 9; the served comparison was mixed |
 | `grouped_r4d_moe_mxfp4` | 1 | NemoChonk | No upstream version of the fused product and squared ReLU |
 | `grouped_r4d_gdp` | 5 | NemoChonk | Faster: upstream takes 2.3 times as long and needs 29 MB of scratch |
@@ -54,10 +54,11 @@ Figures of 23 December are from 2.12.1 ([that run](../../../evidence/2026-12-23-
 | `moe_iqr` | 18 | IQ4R test layout, helpers | Accuracy: part of the owned IQR set, [KSR05](../../../evidence/2026-12-28-ksr05-closing/README.md). No speed claim |
 | ten exchange units | libexchange_gfx11 | 27B, Glimmer, NemoChonk, Qwen4 | Every rank must run one protocol. Upstream's rows use another and cannot meet a gfx1201 rank |
 | expert unit of `libr2d-bc` | W4 | Flash-Next's helper on the RX 6900 XT | No upstream version for `w4nl64a8h` |
-| the same unit | gather, INT8 | the same helper, Qwen4 helper trials | **Not compared yet** with libr2d's own rows |
+| the same unit | gather, INT8 | the same helper, Qwen4 helper trials | Local gather wins at every width-2560 size and through 128 rows at width 2048. The two INT8 shapes together favour local |
 
-The rows marked in bold have no measured reason under the owner's rule. Comparing them needs no rewrite: one timing against
-upstream when the cards are free. If upstream wins, ours is deleted.
+[Remaining comparisons](../../../evidence/2026-12-28-glm11-gaps/README.md) on 2130.7.0 cover both library orders. Row 45 (`s09_gemm_w2a8`) leaves the XTX plugin. Upstream won all 26 cases across 27B, Qwen4, Glimmer and NemoChonk. The four sums of upstream time range from 0.48 to 0.56 times local time.
+
+All 26 W2A8 output hashes agreed with valid activation sums and zero points. The 27B accepted 156/658 (23.71%) in the earlier #3976 run, 172/652 (26.38%) on stock 2130.8.0 and 177/666 (26.58%) with the upstream projection. The last two differ by 0.20 percentage points, treated as run variation. NemoChonk accepted 188/207 against the earlier 188/210. Both models answered the Paris canary and reproduced the fixed greedy text. These starts establish no serving speed gain.
 
 ### If the work is taken up again
 
@@ -79,7 +80,6 @@ The item stays open until no unit includes a compatibility header (Acceptance Cr
 | c | `moe` on the XTX | 33, 66: Flash-Next helpers. 2, 4, 19, 20, 31, 32: NemoChonk, Qwen4 | Keep the shared run maps that `moe_iqr` calls |
 | d | MoE unit of libr2d-bc (`r3_compat.h`) | Flash-Next's helper on the 6900 XT | See the RX 6900 XT section |
 | e | `attn_h128_gqa4` | 24: the 27B's draft | Upstream has the shape and is slower |
-| f | `s09_gemm_w2a8` | 45: 27B, Qwen4, NemoChonk, Glimmer | Compare upstream's W2A8 rows first; if they win, delete ours |
 | g | exchange units, ten wrappers | 27B, Glimmer, NemoChonk, Qwen4 | KSR13 is closed, so they belong here. Eight show no matrix or conversion call: test removing the includes first. All ranks change together |
 | h | `grouped_r4d_moe_mxfp4`, `grouped_r4d_gdp`, `grouped_r4d_router_sigmoid` | 0, 1, 5, 3: NemoChonk | |
 | i | `attn` (21, 53), `attn_h128_gqa8` (50), `moe_iqr` (18) | test layouts only | Judge deletion again before any rewrite |
@@ -733,3 +733,5 @@ This adds no step and no condition to the work above. Use it when the 4-bit expe
 - 2026-12-28T04:23:05.056396+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T05:58:32.378478+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T07:01:51.816318+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:15:38.468234+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T08:36:40.666340+00:00 (updated-by): Updated: section:steps

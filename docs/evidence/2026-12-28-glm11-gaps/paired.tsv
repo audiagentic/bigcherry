@@ -1,0 +1,91 @@
+task	N	K	M	geometry	local	upstream	local0	local1	up0	up1
+scatter			1	n_expert=164 top_k=10 expert_base=0 M=1	moe_scatter_inv_bc	moe_scatter_inv_i32	2.89	2.9	2.9	2.9
+scatter			2	n_expert=164 top_k=10 expert_base=0 M=2	moe_scatter_inv_bc	moe_scatter_inv_i32	2.94	2.94	2.95	2.94
+scatter			4	n_expert=164 top_k=10 expert_base=0 M=4	moe_scatter_inv_bc	moe_scatter_inv_i32	3.02	3.02	3.03	3.01
+scatter			8	n_expert=164 top_k=10 expert_base=0 M=8	moe_scatter_inv_bc	moe_scatter_inv_i32	2.99	2.98	3.0	2.98
+scatter			16	n_expert=164 top_k=10 expert_base=0 M=16	moe_scatter_inv_bc	moe_scatter_inv_i32	3.14	3.13	3.14	3.13
+scatter			32	n_expert=164 top_k=10 expert_base=0 M=32	moe_scatter_inv_bc	moe_scatter_inv_i32	4.27	4.26	4.28	4.27
+scatter			64	n_expert=164 top_k=10 expert_base=0 M=64	moe_scatter_inv_bc	moe_scatter_inv_i32	5.74	5.71	5.76	5.77
+scatter			128	n_expert=164 top_k=10 expert_base=0 M=128	moe_scatter_inv_bc	moe_scatter_inv_i32	9.69	9.75	9.38	9.41
+scatter			256	n_expert=164 top_k=10 expert_base=0 M=256	moe_scatter_inv_bc	moe_scatter_inv_i32	10.16	10.27	9.43	9.44
+scatter			512	n_expert=164 top_k=10 expert_base=0 M=512	moe_scatter_inv_bc	moe_scatter_inv_i32	10.52	10.49	10.1	10.03
+scatter			1024	n_expert=164 top_k=10 expert_base=0 M=1024	moe_scatter_inv_bc	moe_scatter_inv_i32	10.88	10.84	10.77	10.72
+scatter			2048	n_expert=164 top_k=10 expert_base=0 M=2048	moe_scatter_inv_bc	moe_scatter_inv_i32	11.65	11.64	12.06	12.06
+scatter			4096	n_expert=164 top_k=10 expert_base=0 M=4096	moe_scatter_inv_bc	moe_scatter_inv_i32	13.18	13.11	15.78	15.77
+dense	124160	2048	1	N=124160 K=2048 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	231.24	218.38	140.18	137.99
+dense	124160	2048	2	N=124160 K=2048 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	225.98	223.75	141.34	137.74
+dense	124160	2048	4	N=124160 K=2048 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	232.88	222.36	145.15	141.45
+dense	124160	2048	8	N=124160 K=2048 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	235.91	231.25	147.6	144.57
+dense	124160	2048	16	N=124160 K=2048 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	237.89	236.24	154.85	148.96
+dense	124160	2048	24	N=124160 K=2048 group=128 dtype=w2a8 M=24 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	580.98	566.02	232.11	241.36
+dense	67456	6656	1	N=67456 K=6656 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	399.92	400.63	235.94	231.27
+dense	67456	6656	2	N=67456 K=6656 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	388.25	400.45	237.03	239.66
+dense	67456	6656	4	N=67456 K=6656 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	397.99	403.22	239.94	241.58
+dense	67456	6656	8	N=67456 K=6656 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	409.09	411.2	243.24	246.7
+dense	67456	6656	16	N=67456 K=6656 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	421.04	422.77	252.31	251.48
+dense	67456	6656	32	N=67456 K=6656 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	862.75	864.6	431.26	430.17
+dense	67456	6656	56	N=67456 K=6656 group=128 dtype=w2a8 M=56 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	1646.21	1672.41	758.76	763.69
+dense	82816	5120	1	N=82816 K=5120 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	374.37	369.31	214.89	214.9
+dense	82816	5120	2	N=82816 K=5120 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	377.47	378.53	226.03	215.52
+dense	82816	5120	4	N=82816 K=5120 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	386.35	375.3	229.58	224.28
+dense	82816	5120	8	N=82816 K=5120 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	387.11	387.23	234.98	230.49
+dense	82816	5120	16	N=82816 K=5120 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	397.74	399.41	240.54	232.94
+dense	82816	5120	32	N=82816 K=5120 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	906.96	899.33	361.09	358.39
+dense	82816	5120	56	N=82816 K=5120 group=128 dtype=w2a8 M=56 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	1734.53	1740.61	719.38	725.77
+dense	87424	3072	1	N=87424 K=3072 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	246.4	237.92	149.64	154.84
+dense	87424	3072	2	N=87424 K=3072 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	236.79	235.36	152.69	149.84
+dense	87424	3072	4	N=87424 K=3072 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	248.6	246.57	158.4	156.29
+dense	87424	3072	8	N=87424 K=3072 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	251.24	253.18	162.82	161.33
+dense	87424	3072	16	N=87424 K=3072 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	259.22	256.52	168.25	163.35
+dense	87424	3072	32	N=87424 K=3072 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	gemm_w2a8_nt_bc	gemm_nt_q_w2a8_halo	598.99	600.99	241.96	244.69
+gather	2048		1	n=2048 top_k=8 dtype=bf16 act=sigmoid M=1	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.5	3.49	4.42	4.36
+gather	2048		2	n=2048 top_k=8 dtype=bf16 act=sigmoid M=2	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.52	3.54	4.43	4.41
+gather	2048		4	n=2048 top_k=8 dtype=bf16 act=sigmoid M=4	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.53	3.49	4.43	4.41
+gather	2048		8	n=2048 top_k=8 dtype=bf16 act=sigmoid M=8	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.55	3.49	4.5	4.49
+gather	2048		16	n=2048 top_k=8 dtype=bf16 act=sigmoid M=16	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.58	3.57	4.75	4.78
+gather	2048		32	n=2048 top_k=8 dtype=bf16 act=sigmoid M=32	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.67	3.68	5.43	5.4
+gather	2048		64	n=2048 top_k=8 dtype=bf16 act=sigmoid M=64	moe_gather_bf16_bc	r2d_moe_gather_bf16	4.24	4.19	8.06	7.98
+gather	2048		128	n=2048 top_k=8 dtype=bf16 act=sigmoid M=128	moe_gather_bf16_bc	r2d_moe_gather_bf16	10.99	10.85	14.95	14.68
+gather	2048		256	n=2048 top_k=8 dtype=bf16 act=sigmoid M=256	moe_gather_bf16_bc	r2d_moe_gather_bf16	46.21	44.33	37.87	37.72
+gather	2048		512	n=2048 top_k=8 dtype=bf16 act=sigmoid M=512	moe_gather_bf16_bc	r2d_moe_gather_bf16	108.66	109.49	68.58	68.13
+gather	2048		1024	n=2048 top_k=8 dtype=bf16 act=sigmoid M=1024	moe_gather_bf16_bc	r2d_moe_gather_bf16	307.41	307.26	131.96	131.32
+gather	2048		2048	n=2048 top_k=8 dtype=bf16 act=sigmoid M=2048	moe_gather_bf16_bc	r2d_moe_gather_bf16	889.04	887.91	270.97	269.66
+gather	2560		1	n=2560 top_k=10 dtype=bf16 act=sigmoid M=1	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.61	3.54	4.7	4.7
+gather	2560		2	n=2560 top_k=10 dtype=bf16 act=sigmoid M=2	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.63	3.63	4.71	4.72
+gather	2560		4	n=2560 top_k=10 dtype=bf16 act=sigmoid M=4	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.62	3.61	4.71	4.74
+gather	2560		8	n=2560 top_k=10 dtype=bf16 act=sigmoid M=8	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.61	3.58	4.82	4.81
+gather	2560		16	n=2560 top_k=10 dtype=bf16 act=sigmoid M=16	moe_gather_bf16_bc	r2d_moe_gather_bf16	3.73	3.68	5.14	5.1
+gather	2560		32	n=2560 top_k=10 dtype=bf16 act=sigmoid M=32	moe_gather_bf16_bc	r2d_moe_gather_bf16	4.12	4.13	9.18	9.19
+gather	2560		64	n=2560 top_k=10 dtype=bf16 act=sigmoid M=64	moe_gather_bf16_bc	r2d_moe_gather_bf16	10.17	10.02	12.84	12.92
+gather	2560		128	n=2560 top_k=10 dtype=bf16 act=sigmoid M=128	moe_gather_bf16_bc	r2d_moe_gather_bf16	12.13	12.11	16.87	16.8
+gather	2560		256	n=2560 top_k=10 dtype=bf16 act=sigmoid M=256	moe_gather_bf16_bc	r2d_moe_gather_bf16	37.23	37.29	45.3	45.31
+gather	2560		512	n=2560 top_k=10 dtype=bf16 act=sigmoid M=512	moe_gather_bf16_bc	r2d_moe_gather_bf16	72.27	73.43	87.71	87.58
+gather	2560		1024	n=2560 top_k=10 dtype=bf16 act=sigmoid M=1024	moe_gather_bf16_bc	r2d_moe_gather_bf16	139.62	139.34	179.64	179.56
+gather	2560		2048	n=2560 top_k=10 dtype=bf16 act=sigmoid M=2048	moe_gather_bf16_bc	r2d_moe_gather_bf16	365.71	368.57	376.23	376.18
+int8	1024	2048	1	N=1024 K=2048 n_expert=128 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=1	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	80.99	83.0	309.56	309.49
+int8	1024	2048	8	N=1024 K=2048 n_expert=128 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=8	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	321.61	317.73	399.65	399.7
+int8	1024	2048	32	N=1024 K=2048 n_expert=128 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=32	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	2042.79	2017.95	651.68	655.18
+int8	1024	2048	128	N=1024 K=2048 n_expert=128 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=128	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	1921.43	1860.07	745.7	747.29
+int8	1024	2048	2048	N=1024 K=2048 n_expert=128 top_k=8 group=128 a_order=token dtype=i8a8h N_odd=1024 K_odd=2048 parts=2 a_group=128 M=2048	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	3785.33	3779.07	4889.49	4892.4
+int8	2048	512	1	N=2048 K=512 n_expert=128 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=1	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	43.56	43.62	602.63	604.85
+int8	2048	512	8	N=2048 K=512 n_expert=128 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=8	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	203.43	203.33	750.21	750.58
+int8	2048	512	32	N=2048 K=512 n_expert=128 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=32	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	526.51	525.62	927.46	927.72
+int8	2048	512	128	N=2048 K=512 n_expert=128 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=128	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	547.46	543.89	971.82	972.14
+int8	2048	512	2048	N=2048 K=512 n_expert=128 top_k=8 group=128 a_order=sorted dtype=i8a8h N_odd=2048 K_odd=512 parts=1 a_group=128 M=2048	moe_gemm_i8a8_bc	r2d_moe_gemm_q_i8	2534.96	2517.0	4564.69	4566.74
+router		2048	1	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=1	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	9.42	9.41	9.98	9.96
+router		2048	2	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=2	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	9.43	9.43	10.33	10.33
+router		2048	4	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=4	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	9.45	9.47	11.33	11.35
+router		2048	8	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=8	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	9.56	9.56	12.89	12.89
+router		2048	16	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=16	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	11.06	11.07	26.06	26.18
+router		2048	32	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=32	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	15.28	15.24	12.22	12.2
+router		2048	64	K=2048 n_expert=256 n_local=128 top_k=8 norm=1 dtype=bf16 expert_base=0 M=64	router_gemm_topk_scatter_bf16_bc	moe_router_gemm_topk_scatter_upto64	18.82	19.61	15.81	15.8
+table	2560	384	1	N=2560 K=384 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=256 parts=1 a_group=128 M=1	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	19.98	19.99	11.49	11.48
+table	2560	384	8	N=2560 K=384 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=256 parts=1 a_group=128 M=8	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	84.42	83.05	90.8	91.59
+table	2560	384	32	N=2560 K=384 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=256 parts=1 a_group=128 M=32	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	252.93	252.93	279.17	281.09
+table	2560	384	128	N=2560 K=384 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=256 parts=1 a_group=128 M=128	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	529.79	535.48	709.4	712.57
+table	2560	384	2048	N=2560 K=384 n_expert=512 top_k=10 group=128 a_order=sorted dtype=w4nl64a8i8h N_odd=2560 K_odd=256 parts=1 a_group=128 M=2048	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	3769.0	3739.61	1083.61	1042.72
+table	768	2560	1	N=768 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=512 K_odd=2560 parts=2 a_group=128 M=1	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	40.13	40.3	41.02	40.99
+table	768	2560	8	N=768 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=512 K_odd=2560 parts=2 a_group=128 M=8	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	159.85	159.14	187.67	191.12
+table	768	2560	32	N=768 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=512 K_odd=2560 parts=2 a_group=128 M=32	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	493.47	489.48	464.02	464.25
+table	768	2560	128	N=768 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=512 K_odd=2560 parts=2 a_group=128 M=128	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	979.5	1008.81	937.25	959.69
+table	768	2560	2048	N=768 K=2560 n_expert=512 top_k=10 group=128 a_order=token dtype=w4nl64a8i8h N_odd=512 K_odd=2560 parts=2 a_group=128 M=2048	moe_gemm_w4a8i8_bc	moe_gemm_w4nl	2603.92	2606.5	1531.98	1566.26
