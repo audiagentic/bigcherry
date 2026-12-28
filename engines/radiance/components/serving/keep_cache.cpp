@@ -19,7 +19,7 @@ std::vector<Kept> open_folder(const fs::path& dir, const fs::path& own) {
     if (::lstat(dir.c_str(), &st) != 0) return refuse(std::strerror(errno));
     if (!S_ISDIR(st.st_mode)) return refuse("it is a link or not a folder");
     if (st.st_uid != ::geteuid()) return refuse("it belongs to another user");
-    if ((st.st_mode & 07777) != 0700) return refuse("its mode is not 0700");
+    if ((st.st_mode & 0777) != 0700) return refuse("its mode is not 0700");
 
     std::vector<Kept> kept;
     for (const auto& entry : fs::directory_iterator(dir)) {

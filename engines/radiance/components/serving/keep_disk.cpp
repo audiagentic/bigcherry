@@ -29,7 +29,7 @@ Tier select(Space ram, Space disk, uint64_t available, uint64_t demand, uint64_t
 struct stat check_dir(int fd) {
     struct stat st{};
     if (fstat(fd, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() ||
-        (st.st_mode & 07777) != 0700) throw std::runtime_error("unsafe cache directory");
+        (st.st_mode & 0777) != 0700) throw std::runtime_error("unsafe cache directory");
     return st;
 }
 
