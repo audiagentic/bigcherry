@@ -1,6 +1,5 @@
 // RUM37, card-free: an encoder pass (b->enc) runs without an admitted ticket; every token-stream pass still needs one.
-// The two lines under test are the PATCHED lines of core/runtime/ctx.cpp (Ctx::run_step) and core/engine.cpp (the rank
-// thread), cut out of the applied tree by the Python test and included verbatim (step_line.inc, issue_line.inc); the
+// The rank dispatch comes directly from the composed engine.cpp. The
 // generation, the bridge and the admission semantics are the generated extension code with a fake helper plugin whose
 // before_pass is as strict as the real one (a zero or retired ticket is refused; arming a ticket is counted).
 #include "bc_moe_remote_engine.h"
@@ -48,95 +47,52 @@ struct Scheduler {
 
 static int run_pass_calls = 0, run_pass_result = RAD_OK;
 struct Ctx {
-    BcMoeRemoteGeneration* bc_remote_ = nullptr;
-    BcMoeRemoteTicket bc_remote_ticket_{};
-    int rank_ = 0;
-    void* stream_ = (void*)uintptr_t(1);
-    int step_status_ = RAD_OK;
-    void bc_moe_remote_issue(BcMoeRemoteGeneration* g, BcMoeRemoteTicket t) { bc_remote_ = g; bc_remote_ticket_ = t; }
-    int run_pass(const Batch*) { ++run_pass_calls; return run_pass_result; }
-    int run_step(const Batch* b) {
-#include "step_line.inc"
-        if (rc < 0 && step_status_ >= 0) step_status_ = rc;
-        return step_status_;
-    }
+    void* stream() const { return (void*)uintptr_t(1); }
+    int run_step(const Batch*) { ++run_pass_calls; return run_pass_result; }
 };
 struct Rank { Ctx ctx; };
-
+enum Issue { kIssueModel, kIssueSampler };
 static BcMoeRemoteAdmission bc_remote_admission_;
 
-// the rank thread's line, as patched: what the rank's Ctx is given for this pass
-static void rank_thread_issue(Rank& r, const Batch* b) {
-#include "issue_line.inc"
-}
-
 struct Result { int rc, passes, before, arms_added; };
-static Result go(Ctx& c, const Batch& b, int pass_result = RAD_OK) {
+static Result go(const Batch& batch, Issue what = kIssueModel, int pass_result = RAD_OK) {
+    Rank r;
+    const Batch* b = &batch;
+    const int index = 0;
     run_pass_calls = 0; run_pass_result = pass_result; before_calls = 0;
     const int arms0 = arms;
-    c.step_status_ = RAD_OK;
-    const int rc = c.run_step(&b);
-    return {rc, run_pass_calls, before_calls, arms - arms0};
+#include "issue_line.inc"
+    return {s, run_pass_calls, before_calls, arms - arms0};
 }
 
 int main() {
     Scheduler sched;
     assert(bc_remote_admission_.open_with(plugin_open, 6, 1, 9) == 0);
-    const Batch* b0 = nullptr;
-    assert(bc_remote_admission_.step(false, b0, sched, 1) == 0 && bc_remote_admission_.issued_ticket().ticket_id == 1);
     Batch text, enc, mm;
     enc.enc = 1;
-    mm.n_mm_rows = 3;   // a multimodal TEXT prefill: enc == 0, it consumes image rows and runs the MoE layers
-    Rank r;
-
-    // text + the parent's valid ticket: runs, armed once
-    rank_thread_issue(r, &text);
-    Result x = go(r.ctx, text);
-    assert(x.rc == RAD_OK && x.passes == 1 && x.before == 1 && x.arms_added == 1);
-    // multimodal text prefill still requires admission: valid runs; the empty ticket is refused and nothing runs
-    rank_thread_issue(r, &mm);
-    x = go(r.ctx, mm);
-    assert(x.rc == RAD_OK && x.passes == 1 && x.before == 1);
-    Ctx empty = r.ctx; empty.bc_remote_ticket_ = {};
-    x = go(empty, mm);
-    assert(x.rc == RAD_E_STATE && x.passes == 0 && x.before == 1);
-    x = go(empty, text);
-    assert(x.rc == RAD_E_STATE && x.passes == 0);
-
-    // an encoder pass while the earlier parent is still pending: the rank thread publishes the EMPTY ticket
-    rank_thread_issue(r, &enc);
-    assert(r.ctx.bc_remote_ticket_.ticket_id == 0 && r.ctx.bc_remote_ == bc_remote_admission_.generation());
-    const size_t live_before = live.size();
-    x = go(r.ctx, enc);
-    assert(x.rc == RAD_OK && x.passes == 1 && x.before == 0 && x.arms_added == 0 && live.size() == live_before);
-    // the next token-stream pass gets its parent's ticket again (the empty one was this pass's only)
-    rank_thread_issue(r, &text);
-    assert(r.ctx.bc_remote_ticket_.ticket_id == 1);
-    x = go(r.ctx, text);
-    assert(x.rc == RAD_OK && x.before == 1 && x.arms_added == 1);
-
-    // the parent retires; a stale ticket: text is refused, an encoder pass runs without re-arming anything
+    mm.n_mm_rows = 3;
+    for (auto b : {text, mm}) {
+        const auto empty = go(b);
+        assert(empty.rc == RAD_E_STATE && empty.passes == 0 && empty.before == 1);
+    }
+    const Batch* b0 = nullptr;
+    assert(bc_remote_admission_.step(false, b0, sched, 1) == 0 && bc_remote_admission_.issued_ticket().ticket_id == 1);
+    for (auto b : {text, mm}) {
+        const auto x = go(b);
+        assert(x.rc == RAD_OK && x.passes == 1 && x.before == 1 && x.arms_added == 1);
+    }
+    const auto sampler = go(text, kIssueSampler);
+    assert(sampler.rc == RAD_OK && sampler.passes == 0 && !sampler.before && !sampler.arms_added);
+    const auto encoder = go(enc);
+    assert(encoder.rc == RAD_OK && encoder.passes == 1 && !encoder.before && !encoder.arms_added && live.count(1));
+    assert(go(text).arms_added == 1);
     live.erase(1);
-    Ctx stale = r.ctx;                                   // still carries ticket 1
-    x = go(stale, text);
-    assert(x.rc == RAD_E_STATE && x.passes == 0);
-    x = go(stale, enc);
-    assert(x.rc == RAD_OK && x.passes == 1 && x.before == 0 && x.arms_added == 0 && live.empty());
-    // an encoder pass after a retired parent, through the rank thread's own issue
-    rank_thread_issue(r, &enc);
-    x = go(r.ctx, enc);
-    assert(x.rc == RAD_OK && x.before == 0 && live.empty());
-
-    // an encoder failure propagates
-    x = go(r.ctx, enc, -5);
-    assert(x.rc == -5 && x.passes == 1 && r.ctx.step_status_ == -5);
-
-    // no hand-off for this engine: everything runs unchanged
-    Ctx none; 
-    x = go(none, text);
-    assert(x.rc == RAD_OK && x.passes == 1);
-    x = go(none, enc);
-    assert(x.rc == RAD_OK && x.passes == 1);
+    const auto stale = go(text);
+    assert(stale.rc == RAD_E_STATE && stale.passes == 0 && !stale.arms_added);
+    assert(go(enc).before == 0);
+    assert(go(enc, kIssueModel, -5).rc == -5);
+    bc_remote_admission_.close();
+    assert(go(text).rc == RAD_OK && go(enc).rc == RAD_OK);
     std::puts("ok");
     return 0;
 }
