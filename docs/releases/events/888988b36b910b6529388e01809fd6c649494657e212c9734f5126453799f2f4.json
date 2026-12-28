@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_125437_experimental-optional-recordi_1992",
+  "files": [
+    "engines/radiance/components/kv-cache/trace_record.cpp",
+    "engines/radiance/components/kv-cache/trace_record.h",
+    "engines/radiance/components/kv-cache/engine/trace_hooks.cpp",
+    "engines/radiance/patches/rad0147_rsc67_kv_trace/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC67"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment kv-trace (rad0147): --kv-trace DIR writes numbers-only request shapes (block chains, lengths, times, hits, snapshot positions) for offline cache replay. Off by default, size-limited; cost not yet measured.",
+  "timestamp-utc": "2026-12-28T12:54:37.260313Z",
+  "user-summary-candidate": "Experimental: optional recording of KV cache traffic, with no prompt content."
+}
