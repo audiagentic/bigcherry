@@ -2305,6 +2305,7 @@ class Owner {
                 };
                 std::cerr << "bc-serve: conversations of this run are not kept: "
                           << (!host.kv_mib ? std::string("the RAM cache is off")
+                              : !bytes     ? std::string("what this start needs is not known")
                                            : "a save can take " + std::to_string(bytes >> 20) + " MiB; RAM folder free " +
                                                  room(s_.keep_cache_file) + ", disk folder free " +
                                                  room(s_.keep_cache_disk_file))

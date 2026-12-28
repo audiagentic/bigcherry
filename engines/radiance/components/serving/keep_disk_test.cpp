@@ -54,7 +54,7 @@ int main() {
     assert(select(off, disk, 20, 20, 8)==Tier::disk);
     assert(select({true, 7, 0}, disk, 40, 20, 8)==Tier::disk);
     assert(select({true, 7, 0}, off, 40, 20, 8)==Tier::none);
-    assert(select(ram, disk, 20, 20, 9)==Tier::none);
+    assert(select(ram, disk, 20, 20, 9)==Tier::disk);    // no host room to grow in RAM; fits the disk once
     assert(select({true, 8, 0}, {true, 8, 8}, 28, 20, 8)==Tier::ram);
     assert(select({true, 8, 0}, {true, 8, 8}, 27, 20, 8)==Tier::disk);
     assert(select({true, 8, 0}, {true, 8, 9}, 40, 20, 8)==Tier::disk);
