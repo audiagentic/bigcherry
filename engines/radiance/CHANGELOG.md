@@ -1,5 +1,26 @@
 # Changelog
 
+## [2130.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.7.0...bc-radiance-2130.8.0) (2026-12-28)
+
+
+### New and changed
+
+* **radiance:** run Glimmer's R9700 windowed decode on the matrix cores with 16/8 (RUM71) ([#3980](https://github.com/audiagentic/bigcherry/issues/3980)) ([d23de94](https://github.com/audiagentic/bigcherry/commit/d23de94275e0ecbc6aa27d0c893286f62f3f08d7))
+* **release:** publish the Radiance fork from CI, mark it as BigCherry's build, build all GPU targets (RUM70) ([#3962](https://github.com/audiagentic/bigcherry/issues/3962)) ([60816c9](https://github.com/audiagentic/bigcherry/commit/60816c9949e65bf3fe25b528e19275f3f33d8c83))
+* **serving:** keep each model's conversations over a swap, in RAM or on disk (RSC38) ([#3978](https://github.com/audiagentic/bigcherry/issues/3978)) ([b61197d](https://github.com/audiagentic/bigcherry/commit/b61197d8a525fd89274b39b9854f716eff1aa54c))
+* **serving:** no host pool when every rank holds its experts (NCK27) ([#3963](https://github.com/audiagentic/bigcherry/issues/3963)) ([34cb616](https://github.com/audiagentic/bigcherry/commit/34cb61645eb543cb7b74adff8c72a8345263f66c))
+
+
+### Fixes
+
+* **radiance:** records-migrate converts the older stored manifests it refused ([#3970](https://github.com/audiagentic/bigcherry/issues/3970)) ([a002759](https://github.com/audiagentic/bigcherry/commit/a002759e6faad040153835b41d278748684884ea))
+* **serving:** save a disk kept cache before the stop, so a large one is not cut off (RSC66) ([#3983](https://github.com/audiagentic/bigcherry/issues/3983)) ([884b698](https://github.com/audiagentic/bigcherry/commit/884b698b199aa8fa8afe18f6fce4726931f0b089))
+
+
+### Performance
+
+* **radiance:** use native XTX prefill for packed GQA6 attention ([#3965](https://github.com/audiagentic/bigcherry/issues/3965)) ([8170fe6](https://github.com/audiagentic/bigcherry/commit/8170fe66ca603a99bb433b73ad6fe57ed19e2674))
+
 ## [2130.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.6.0...bc-radiance-2130.7.0) (2026-12-28)
 
 

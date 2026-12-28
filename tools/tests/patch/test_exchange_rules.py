@@ -14,7 +14,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(REPO), str(REPO / "tools"), str(Path(__file__).resolve().parent)]
 from _vtp_promotion_support import CANDIDATE_COMMIT, PATCHES, load_patch_files, recipe
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 from tools.tests.release import exchange_source
 
 MOVED = ("rad0021_vtp14_weighted_twoshot_3rank", "rad0024_ts3_decode", "rad0032_ts3_duplex", "rad0033_ts3_once")

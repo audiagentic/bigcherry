@@ -6,8 +6,9 @@ from bigcherry.patcher import apply_patch
 
 
 def test_peer_barrier_on_shared_cards_only():
-    root = Path(__file__).resolve().parents[3] / "engines/radiance/patches"
-    entry = registry.load_registry("radiance", root).get("rad0114_chain_beyond_upstream")
+    package = Path(__file__).resolve().parents[1]
+    root = package.parent
+    entry = registry.load_registry("radiance", root).get(package.name)
     patch, = registry.load_implementation("radiance", entry, root=root)
     assert patch.path == "core/device/aql.cpp"
     original = (

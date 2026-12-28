@@ -24,7 +24,7 @@ from _vtp_promotion_support import (
     patched_pinned_source,
 )
 from bigcherry.patcher import apply_all
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 from tools.tests.release import exchange_source
 
 PATCHES = REPO / "engines/radiance/patches"

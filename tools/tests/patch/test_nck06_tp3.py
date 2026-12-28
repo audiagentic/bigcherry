@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(Path(__file__).parent))
 from _vtp_promotion_support import CANDIDATE_COMMIT, apply_all, load_patch_files, recipe
-from test_glm03_kvfirst import GLIMMER, HARNESS
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from glm03_harness import GLIMMER, HARNESS
+from _vtp_promotion_support import radiance_checkout
 
 
 def compile_dot_oracle(root, hip, binary):

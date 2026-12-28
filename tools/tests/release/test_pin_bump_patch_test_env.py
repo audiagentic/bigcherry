@@ -57,7 +57,7 @@ class PatchTestRunTests(unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, "", "OK")
 
         context = type("Context", (), {"work_root": self.root / "work"})()
-        with patch.object(pin_bump, "select_patch_test_modules", return_value=["test_x"]), \
+        with patch.object(pin_bump, "select_patch_tests", return_value=["test_x.py"]), \
                 patch.object(pin_bump.ProjectContext, "resolve", return_value=context), \
                 patch.object(pin_bump, "exec_capable_tempdir", return_value=scratch), \
                 patch.object(pin_bump.subprocess, "run", side_effect=fake_run):

@@ -93,6 +93,8 @@ std::optional<uint64_t> start_time(pid_t pid);
 /* The processes a session record lists that are still the same processes (PID and start time): an owner that
  * died without stopping them leaves them here. */
 std::vector<nlohmann::json> alive_recorded(const nlohmann::json& record);
+// RSC66: the recorded owner lives and is writing its kept cache before or during its stop.
+bool saving_cache(const nlohmann::json& record);
 
 /* --- the engine's HTTP endpoint
  * ---------------------------------------------------------------------------------- */

@@ -15,9 +15,21 @@ work: M
 
 ## Description
 
-**Later.** Set aside on 25 December 2026 after the [first pass](../../../evidence/2026-12-23-radiance-fork-assessment/README.md). Resume with the branch heads that pass marked as not yet read, before the next upstream bump or when kernel work needs ideas. Open, but nobody works on it now.
+**Standing item** (owner, 28 December 2026). It does not close: bigcherry-2 keeps reading the public forks of Radiance for kernels and other
+changes we can use. The [first pass](../../../evidence/2026-12-23-radiance-fork-assessment/README.md) is the starting register.
 
-Complete the incomplete 2026-12-23 discovery pass. Read-only audit; independent of RUM70 (BC owns source, fork is generated publication).
+Each round:
+
+1. Read the branch heads that are new since the last round, then those still marked as not read. Enter commit, licence, files, what it would
+   replace and whether it was read, so that nothing is read twice.
+2. Look first for what [GLM11](../run-glimmer-tp3/GLM11.md) keeps on compatibility headers: a faster RDNA3 or RDNA2 kernel there, or one
+   upstream lacks. Read upstream's own new RDNA3 and RDNA2 kernels at each version bump for the same reason.
+3. A claimed gain is not a result. Propose the smallest comparison on our cards. Fork code is read before it is built or run.
+4. Report only new candidates. A candidate that passes gets its own step in the item that owns the area; a kernel for GLM11 brings that item back.
+
+First result: Glimmer's windowed decode in 16/8, taken from a fork and merged (#3980, below).
+
+Read-only audit. Independent of RUM70 (BigCherry owns its source; the fork is a generated publication).
 
 ## Steps
 
@@ -58,8 +70,28 @@ Source refs for every finding; distinguish measured and claimed gains. No GPU/bu
 
 ## Notes
 
+2026-12-28: standing item by the owner's decision, done by bigcherry-2. It stays open; the acceptance criteria describe each round.
+
 ## Change Log
 
 - 2026-12-23T05:32:47.284361+00:00 (created-by): Created by gpt
 - 2026-12-25T10:31:00.955755+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:20:28.041017+00:00 (state-transition): State: deferred → pending
+
+## Taken from the forks: Glimmer's windowed decode in 16/8 (started 28 December 2026)
+
+One item starts ahead of the rest of this audit: `ErikBAndersen/radiance` branch `pr-glimmer-windecode`
+(18998ce49, Apache-2.0), which runs h128/gqa16 sliding-window layers at `q_len <= 16` on the matrix-core decode kernel.
+On the R9700 its int8 and bf16 forms took 2.5 to 5 times less time a launch than the scalar windowed kernel (32 query
+heads over 2, warm, one sequence). Its rows do not serve the 16/8 cache.
+
+Design: one BC row, `attn_decode_h128_gqa16w_b16i8kv_bc`, in `libr4d-bc` (gfx1201). Only the launcher is new; the
+kernels are the pinned decode templates with `WIN = 1` and the 16/8 layout, which the full layers' row already uses
+with `WIN = 0`. Taken from the fork: the sixteen-wave height, the segment law and the constraint band. Causal only, and
+it ranks above the windowed row, which keeps longer queries. Attribution goes in the unit's header.
+
+Keep it only if, against `attn_window_h128_gqa16_b16i8kv_bc` at one KV head a rank: the reference cases pass, no
+measured point is slower, and a served Glimmer step is correct and no slower.
+
+Result, 28 December: all three held ([measurements](../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md)).
+- 2026-12-28T07:01:51.947568+00:00 (updated-by): Updated: section:notes

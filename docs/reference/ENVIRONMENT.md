@@ -98,7 +98,7 @@ card changes the work being measured.
 
 The container mounts `/tmp` with `noexec`. Some offline tests compile and run binaries or load shared objects in temporary directories, so they need an executable temp filesystem.
 
-The pytest session hook in `tools/tests/conftest.py` checks this automatically when `BC_WORK_ROOT` is configured. If the configured system temp directory does not allow execution, the hook creates one private `$BC_WORK_ROOT/test-tmp/pin-bump-tests-*` directory, records a `.bigcherry-pytest-session.json` marker containing PID/host/start time, and redirects the session's `TMPDIR` and `tempfile.tempdir`. On normal pytest completion **or a normal test failure**, teardown restores the original settings and deletes only that session's owned directory. Replaced paths and unsafe mount conditions are refused instead of recursively deleted.
+The pytest session hook in `conftest.py` at the repository root checks this automatically when `BC_WORK_ROOT` is configured. If the configured system temp directory does not allow execution, the hook creates one private `$BC_WORK_ROOT/test-tmp/pin-bump-tests-*` directory, records a `.bigcherry-pytest-session.json` marker containing PID/host/start time, and redirects the session's `TMPDIR` and `tempfile.tempdir`. On normal pytest completion **or a normal test failure**, teardown restores the original settings and deletes only that session's owned directory. Replaced paths and unsafe mount conditions are refused instead of recursively deleted.
 
 A hard process termination such as `SIGKILL` cannot execute pytest teardown; such directories remain identifiable through the marker for **manual, report-only orphan review**. Do not delete unmatched directories by age or wildcard.
 

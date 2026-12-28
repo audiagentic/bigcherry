@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-CONFIG_PATH = Path(__file__).resolve().parents[1] / "conftest.py"
+CONFIG_PATH = Path(__file__).resolve().parents[3] / "conftest.py"
 SPEC = importlib.util.spec_from_file_location("_bigcherry_pytest_temp_plugin", CONFIG_PATH)
 assert SPEC is not None and SPEC.loader is not None
 plugin = importlib.util.module_from_spec(SPEC)
