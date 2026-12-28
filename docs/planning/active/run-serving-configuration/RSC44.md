@@ -30,7 +30,7 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 4. Snapshots ranked and sized for the conversations held. (bigcherry-3; card-free)
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
 6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
-7. Card check per model (F1, F3, F7 to F9); enable each as it passes; one default for all; remove copy-all and unused methods.
+7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass.
 
 ## Detailed Solution & Technical Design
 
@@ -181,7 +181,9 @@ Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapsh
 
 ## Acceptance Criteria
 
-Every model in use runs the same method with a RAM tier at least the design's minimum, or says at start how far short it is; F1 to F10 pass for each; copy-all is removed; no decode or prefill regression beyond the baseline's spread.
+All five production models use overlap by default after qualification. Keep copy-all selectable. Each RAM tier meets the design minimum or reports its shortfall on startup. F1 to F10 pass. No repeatable decode or prefill regression is allowed. Preserve or improve reuse, confirm actual RAM restores, zero blocking reclaims, correct answers and a snapshot-backed return after a model swap on each model.
+
+Gate E exercises each production layout with a short conversation, enough intervening traffic to evict it from a capped card pool, and an identical return. Require an increase in restored tokens from fresh counters as well as reused prompt tokens and the right answer. A warm VRAM hit alone fails the check. Keep the traffic to seconds per layout and keep qualification timing independent of the cap.
 
 ## Notes
 
@@ -355,3 +357,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T08:49:52.704781+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:52:37.386588+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T09:16:27.158355+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T09:51:49.071273+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
