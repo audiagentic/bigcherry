@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_231108_flash-next-screening-found-a-c_3328",
+  "files": [
+    "tools/lab/radiance/rum57_prompt_replay.py",
+    "tools/lab/radiance/rum57_screen.py",
+    "tools/lab/radiance/rum57_solo.py",
+    "tools/lab/radiance/rum57_quality.py",
+    "tools/tests/lab/test_rum57_prompt_replay.py",
+    "docs/evidence/RUM57/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Replay recorded route shifts on measured maps, compare held-out prompt throughput and bootstrap matched KL blocks. Record the failed initial solo control and the subsequent independent test.",
+  "timestamp-utc": "2026-12-28T23:11:08.738826Z",
+  "user-summary-candidate": "Flash-Next screening found a cold prompt gain from a fixed mixed ranking. Live moves remain disabled."
+}

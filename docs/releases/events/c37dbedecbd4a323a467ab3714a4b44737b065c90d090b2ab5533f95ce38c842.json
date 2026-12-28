@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_220758_an-offline-flash-next-replay-e_5827",
+  "files": [
+    "tools/lab/radiance/rum57_prompt_replay.py",
+    "docs/evidence/RUM57/replay.txt",
+    "docs/evidence/RUM57/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Replay helper-only placement plans learned from earlier route windows and score completed and interrupted plans on disjoint later windows.",
+  "timestamp-utc": "2026-12-28T22:07:58.732006Z",
+  "user-summary-candidate": "An offline Flash-Next replay estimates how much prompt processing time expert exchanges could recover."
+}

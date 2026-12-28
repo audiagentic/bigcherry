@@ -1,0 +1,34 @@
+fit ['prose', 'code']
+0 0.2625 2012 linear residuals -35 22 9 1 6 -7 -8 -2 35 21 0 35 2 -15 -26 -39
+1 0.2594 2218 linear residuals -31 -11 -7 7 6 4 0 27 14 25 39 0 7 -19 -21 -40
+2 3.3873 1341 piecewise residuals -175 -128 -97 -98 -91 -83 -50 -46 -29 -41 26 60 181 185 926 -538
+prose S1 local observed pred 339.94 340.53 341.94
+prose L1 local observed pred 281.61 282.2 346.6
+prose L2 local observed pred 281.46 282.05 346.6
+prose S3 local observed pred 341.13 341.73 341.94
+code S1 local observed pred 276.53 277.11 276.53
+code L1 local observed pred 274.94 275.53 276.53
+code L2 local observed pred 275.08 275.66 276.53
+code S3 local observed pred 298.04 298.64 276.53
+fit ['code']
+0 0.255 2092 linear residuals -21 -2 5 -20 -6 -14 62 13 -7 35 -3 -12 -7 -11 -3 -9
+1 0.2559 2257 linear residuals -41 -10 -30 -15 52 11 22 12 6 11 45 -1 0 -14 -1 -48
+2 3.509 1241 linear residuals -80 -35 -15 -4 15 13 19 -2 25 8 41 30 46 -26 -1 -32
+prose S1 local observed pred 339.94 340.53 336.78
+prose L1 local observed pred 281.61 282.2 280.47
+prose L2 local observed pred 281.46 282.05 280.47
+prose S3 local observed pred 341.13 341.73 336.78
+fit ['prose']
+0 0.2628 2005 linear residuals -77 19 33 23 22 19 -3 2 -27 -10 15 25 51 22 -43 -72
+1 0.2579 2224 linear residuals -38 -19 -11 -4 -10 14 31 15 18 27 -9 40 20 57 -79 -53
+2 3.3091 1496 piecewise residuals -355 -295 -204 -181 -114 -71 -65 20 -72 288 134 69 743 1058 -105 -832
+code S1 local observed pred 276.53 277.11 339.94
+code L1 local observed pred 274.94 275.53 339.94
+code L2 local observed pred 275.08 275.66 339.94
+code S3 local observed pred 298.04 298.64 339.94
+prose static old 230.79 new 360.06 plan 10 saved at 12, 40, full 8.142 8.142 8.142
+prose mixed old 136.91 new 339.94 plan 0 saved at 12, 40, full 0.0 0.0 0.0
+prose code old 208.65 new 360.29 plan 26 saved at 12, 40, full 9.795 16.21 16.21
+code static old 138.69 new 278.3 plan 1 saved at 12, 40, full 1.771 1.771 1.771
+code mixed old 139.44 new 276.53 plan 0 saved at 12, 40, full 0.0 0.0 0.0
+code code old 131.86 new 276.53 plan 0 saved at 12, 40, full 0.0 0.0 0.0

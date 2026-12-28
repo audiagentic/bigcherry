@@ -8,6 +8,7 @@ Static expert-heat recordings that lab job files read as inputs.
 | `perf51.rank0.hot-first` | The same counts as a hot-first expert ranking, read by `helper-ab.json` through `R3_MOE_WORKER_HEAT` |
 | `flashnext-mixed.rank0.heat` | Raw routing counts of engine rank 0 recorded on the Flash-Next four-card layout (`flashnext-4gpu`) under a mixed workload (see below): 586,419,480 routes over 608 requests, 25,003 of the 25,088 expert cells seen |
 | `flashnext-mixed.hot-first` | The same counts as a hot-first ranking (`heat-placement/heat-invert.py`), the `--heat` file for the Flash-Next layouts; it replaces the earlier file of this name that was lost from the work root |
+| `flashnext-rum57.hot-first` | [RUM57](../../../docs/evidence/RUM57/README.md) mixed A windows with protected ranks retained, used by the ranked test layout |
 
 Job files reference them as `${BC_REPO_ROOT}/layouts/radiance/heat/<file>`. The logs of the recording run are in
 `docs/evidence/2026-11-17-work-root-results/runs/perf51/`.
