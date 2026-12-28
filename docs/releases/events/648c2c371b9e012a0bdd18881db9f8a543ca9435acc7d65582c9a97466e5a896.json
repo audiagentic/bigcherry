@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_233720_flash-next-reads-long-prose-pr_6750",
+  "files": [
+    "layouts/radiance/production/flashnext-4gpu.yaml"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Production flashnext-4gpu places experts by the learned RUM57 ranking; the now-identical test layout is removed.",
+  "timestamp-utc": "2026-12-28T23:37:20.339533Z",
+  "user-summary-candidate": "Flash-Next reads long prose prompts about 8% faster with learned expert placement."
+}

@@ -59,13 +59,6 @@ checked = ""
 evidence = ""
 packed = false
 
-[test.flashnext-4gpu-ranked]
-question = "Can a fixed mixed ranking reduce cold prefill time without slowing agent and easy traffic?"
-plan = "RUM57"
-state = "new"
-checked = ""
-evidence = "docs/evidence/RUM57/README.md"
-
 [test.flashnext-r9700]
 question = "Flash-Next on the R9700 alone: no helpers, the experts tiered to host memory"
 plan = "RSC50"

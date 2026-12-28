@@ -347,3 +347,77 @@ to 0.054349, a difference of +0.001406 with a 95% interval of
 Top-1 agreement fell from 89.93% to 89.61%. The interval includes zero
 and also allows some degradation. These data establish neither identical
 probabilities nor a quality improvement.
+
+## Combined check with adaptive drafting
+
+Production changed in #4033 after the original tests. The
+ranked test layout (since promoted to the
+[production layout](../../../layouts/radiance/production/flashnext-4gpu.yaml))
+inherits the current four-draft settings, traversal verification,
+load-aware adaptive depth and 5/32-row helper lanes. Only the ranking
+changes at runtime. The previous speed and KL measurements above used
+the earlier three-draft layout.
+
+Both arms used the stock lane built with engine and production sources
+from `c905189e7`, including #4030 and #4035 (build ID
+`e0e5c04dd7d8ee35d13e87143f7f84e5`). An uncounted start measured
+the shipped plan. The timed shipped start logged `stored plan reused`
+and the manifest digest matched. Changing the ranking reused the
+measurement and sealed a new plan, as expected. Both used efficient
+power, exclusive GPU and build leases, no helper trace and no histogram.
+
+We fixed the rule before starting. Time two different 27,000-token
+prose prompts (the opening and a passage from chapter XL of *Pride
+and Prejudice*), then six alternating rounds each of agent and easy at
+eight clients. Require at least 5% lower prefill time on **each** text
+and no more than 2% lower median throughput for either workload. A
+2–4% loss on a median calls for one reversed pair and the same check
+on the means of the paired medians. A larger loss fails immediately.
+
+**The combined check passed.** All 98 measured requests in each start
+had matching prompt hashes in order and zero cached tokens. No reverse
+pair was triggered.
+
+| Measure | Shipped | Mixed | Improvement |
+|---|---:|---:|---:|
+| Opening prefill ms | 8648.01 | 7928.10 | 8.32% |
+| Chapter XL prefill ms | 8707.33 | 7930.65 | 8.92% |
+| Agent 8 median tok/s | 231.31 | 231.95 | 0.28% |
+| Easy 8 median tok/s | 431.46 | 435.17 | 0.86% |
+
+| Round | Agent shipped | Agent mixed | Easy shipped | Easy mixed |
+|---:|---:|---:|---:|---:|
+| 1 | 213.67 | 206.12 | 431.43 | 358.13 |
+| 2 | 232.66 | 233.52 | 442.89 | 435.53 |
+| 3 | 231.48 | 232.34 | 437.33 | 427.22 |
+| 4 | 230.16 | 231.56 | 421.57 | 434.81 |
+| 5 | 231.14 | 229.19 | 431.50 | 436.88 |
+| 6 | 233.17 | 234.62 | 426.34 | 439.86 |
+
+We retained every round. The first agent batch took 76 decode steps
+at 71.47 ms each on shipped and 86 at 67.61 ms on mixed. The later
+agent batches took 97–102 steps at 46.67–48.29 ms. The first easy
+batch on mixed took 80 steps at 69.75 ms. Subsequent easy batches on
+mixed took 101–103 at 44.26–45.22 ms. Relative to the median of rounds
+2–6, the first agent batch lost 7.7% shipped and 11.3% mixed. The
+first easy batch lost 17.8% on mixed.
+
+The load-aware controller refreshes its cost estimates every 64 updates.
+At the first cumulative depth report (nine refreshes, during easy round
+three), four drafts accounted for 10.5% of rows on shipped and 20.2%
+on mixed. By shutdown (20 refreshes) those shares had fallen to 7.1%
+and 12.3%. The mean number of draft rounds per step fell from 2.500
+to 2.372 and from 2.740 to 2.512, respectively. At eight clients four
+drafts can require 40 verification rows, above the 32-row small lane.
+The timing and depth changes are consistent with calibration shifting
+work into the small lane. The logs aggregate several batches, so they
+cannot tie individual slow steps to a particular depth or prove the
+cause. One pair cannot establish a change in tail latency.
+
+Both starts had 524,300 KV tokens and 5,658 resident engine experts.
+Helper counts were 9,722, 9,722 and 1,582. Compared with the earlier
+map for the same ranking, one expert per helper moved to the engine
+and every other owner stayed the same. Owner digest prefixes were
+`72be9f9062ff` and `4a6c2fbd6b8d`. This check used private copies of
+the production file. The checked-in test variant has the same runtime
+settings as the mixed arm. This comparison made no production change.

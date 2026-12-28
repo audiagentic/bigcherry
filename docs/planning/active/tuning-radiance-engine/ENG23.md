@@ -31,6 +31,11 @@ The owner asked for more work that can run side by side. Two code surveys on 27 
 3. [ ] A: one patch, then an A B B A. Owner codex-rum64-212, cards bigcherry-4.
 4. [ ] B: only if step 2 shows a gap in the steps that B would change. Design to bigcherry-3 first. Owner codex-rum64-212.
 
+Later step, from the RUM57 combined check:
+
+Later, derive the initial cost of crossing 32 verification rows from the stored helper lane measurement and pass it through `--draft-depth-load-jump-ms`. Keep the value out of layout YAML.
+Compare the first and settled rounds at five to eight clients with online calibration enabled. Check depth, lane changes, step time and throughput against the [RUM57 observation](../../../evidence/RUM57/README.md#combined-check-with-adaptive-drafting).
+
 ## Detailed Solution & Technical Design
 
 **What the code does (2.13.0).** `core/engine.cpp`, after `collect_step` and again after the drafter's passes: `tp_lock && !ahead && (tp_cards.size() > 1 || tp_gate_contended(tp_cards))`, then `drain_streams()` and `tp_lock.reset()`. The first term is true for every tensor-parallel engine, so contention is never asked.
