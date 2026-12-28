@@ -1,0 +1,38 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_094649_when-a-card-runs-short-of-memo_5907",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "engines/radiance/components/serving/bc_serving_managed_bind.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/native_fleet_config.cpp",
+    "engines/radiance/components/serving/native_tuning_fields.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/stored_manifest_cache.cpp",
+    "engines/radiance/components/serving/test_config_fixture.h",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.h",
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/README.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/SUMMARY.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/tests/test_nck06_tp3.py",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/README.md",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.py",
+    "engines/radiance/patches/rad0144_rsc53_experts_first/patch.toml",
+    "tools/tests/patch/fixtures/nck08_resident.cpp"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use measured per-rank ownership and KV probes to reserve a chunk or explicit length and mover spares before fitting expert pairs. Compare a single proposed ownership change with the first measurement before host-pool sizing. Keep the authored configuration distinct from the effective split used on replay.",
+  "timestamp-utc": "2026-12-28T09:46:49.574346Z",
+  "user-summary-candidate": "When a card runs short of memory, eligible routed models can move expert pairs to cards with room and keep the remaining overflow in host memory. Set expert-split-fit to fixed to preserve ownership."
+}

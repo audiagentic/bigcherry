@@ -52,7 +52,7 @@ Files:
 
 - `core/engine_bringup.cpp`: `Engine::plan`, after the cheaper-rank re-split.
 
-Tests: `tools/tests/patch/test_vtp33_rank_own_split.py`: metadata and recipe, edit content, guards, and applying the chain to
+Tests: `engines/radiance/patches/rad0029_rank_own_split/tests/test_vtp33_rank_own_split.py`: metadata and recipe, edit content, guards, and applying the chain to
 the pinned radiance v1.17.0 source.
 
 ### Promotion record

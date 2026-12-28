@@ -1,6 +1,6 @@
 ---
 id: RUM22
-order: 0
+order: 20
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-02T17:27:50.137740+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P1
+priority: P3
 ---
 
 # DeepSeek IQ2 on the XTX pair: gfx11 native IQ2 expert and scored-router rows, and the IQ2 helper path
@@ -136,3 +136,4 @@ Re-entry:
 - 2026-12-22T04:24:24.862875+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T04:24:31.720144+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.595419+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:48.997767+00:00 (updated-by): Updated: order=20, priority='P3'

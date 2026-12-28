@@ -1,0 +1,27 @@
+geometry	operand	bytes	local_fnv1a64	upstream_fnv1a64
+N=124160 K=2048 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	4	248320	fe05bced161d42d7	fe05bced161d42d7
+N=124160 K=2048 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	4	3973120	035fb0afb6b67260	035fb0afb6b67260
+N=124160 K=2048 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	4	496640	318643079737a60a	318643079737a60a
+N=124160 K=2048 group=128 dtype=w2a8 M=24 wv=1 sk=0 mb=0 npw=1 nt=1	4	5959680	c39e417b3c78bb5f	c39e417b3c78bb5f
+N=124160 K=2048 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	4	993280	9a2c0840907a735e	9a2c0840907a735e
+N=124160 K=2048 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	4	1986560	9c1f47f97f7e0ff1	9c1f47f97f7e0ff1
+N=67456 K=6656 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	4	134912	96e2aa905d8fa777	96e2aa905d8fa777
+N=67456 K=6656 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	4	2158592	de4e6f3118925438	de4e6f3118925438
+N=67456 K=6656 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	4	269824	8162ebc4c65a7c30	8162ebc4c65a7c30
+N=67456 K=6656 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	4	4317184	7ad8674183a9fddf	7ad8674183a9fddf
+N=67456 K=6656 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	4	539648	70e9bedf7603bece	70e9bedf7603bece
+N=67456 K=6656 group=128 dtype=w2a8 M=56 wv=1 sk=0 mb=0 npw=1 nt=1	4	7555072	b22e5f8fdd08e8b9	b22e5f8fdd08e8b9
+N=67456 K=6656 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	4	1079296	b55958951d8fddcb	b55958951d8fddcb
+N=82816 K=5120 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	4	165632	5f56653d41b40143	5f56653d41b40143
+N=82816 K=5120 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	4	2650112	fad740a165ed3147	fad740a165ed3147
+N=82816 K=5120 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	4	331264	db04f03971d44a0b	db04f03971d44a0b
+N=82816 K=5120 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	4	5300224	456497a9911a00a8	456497a9911a00a8
+N=82816 K=5120 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	4	662528	6a9f9a236c15183f	6a9f9a236c15183f
+N=82816 K=5120 group=128 dtype=w2a8 M=56 wv=1 sk=0 mb=0 npw=1 nt=1	4	9275392	cc0489ef66210cb5	cc0489ef66210cb5
+N=82816 K=5120 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	4	1325056	a5828585a179d036	a5828585a179d036
+N=87424 K=3072 group=128 dtype=w2a8 M=1 wv=1 sk=0 mb=0 npw=1 nt=1	4	174848	41f879cdbd20a1bb	41f879cdbd20a1bb
+N=87424 K=3072 group=128 dtype=w2a8 M=16 wv=1 sk=0 mb=0 npw=1 nt=1	4	2797568	c045c4a58b06db89	c045c4a58b06db89
+N=87424 K=3072 group=128 dtype=w2a8 M=2 wv=1 sk=0 mb=0 npw=1 nt=1	4	349696	c7f4578b8a76111c	c7f4578b8a76111c
+N=87424 K=3072 group=128 dtype=w2a8 M=32 wv=1 sk=0 mb=0 npw=1 nt=1	4	5595136	03f7419f818ae6bd	03f7419f818ae6bd
+N=87424 K=3072 group=128 dtype=w2a8 M=4 wv=1 sk=0 mb=0 npw=1 nt=1	4	699392	76d8726610a3a4f4	76d8726610a3a4f4
+N=87424 K=3072 group=128 dtype=w2a8 M=8 wv=1 sk=0 mb=0 npw=1 nt=1	4	1398784	9bb77792ca274ac4	9bb77792ca274ac4

@@ -1,13 +1,13 @@
 ---
 id: NCK23
-order: 0
+order: 2
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
 breadth: ''
 skill: advanced
 created-by: bigcherry-3
-priority: P2
+priority: P0
 work: L
 ---
 
@@ -232,7 +232,9 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
-## Taken over on 28 December 2026: scoring and selection in long prompts ([NCK19](../../completed/run-nemochonk-tp3/NCK19.md))
+Owner order, 28 December 2026: finish the placement spill (PR #3998) now; the remaining decode work then waits with the model-specific speed work (beside GLM16).
+
+## Taken over on 28 December 2026: scoring and selection in long prompts (NCK19)
 
 - **Left:** test cases at 2,047, 2,048, 2,049, 32K, 128K, 262K and 1M scored rows with ties, signed zero, padding and causal limits, against a CPU reference. Replay `dsa_token_score_fp8_h4` and `dsa_token_select_nemo_i32` on the R9700, with scoring, selection and attention timed apart. Only for a proven limit: several blocks against one, a radix of 11, 11 and 10 bits, fused projections, a shared cache read, a split prompt pass. Grouped experts in prompts (NCK15) only if a whole expert block dominates.
 - **Gates:** quality as in NCK07 and no loss of cache. The mixed cache stays with NCK04.
@@ -321,6 +323,17 @@ Today `kv-cache-priority experts-first` and rad0126's `NCK06_RESIDENT` rule are 
 cannot hold its stated share of experts, the cache falls to one full session on every card. Measured at 8,192-token
 chunks: each XTX is 312 MiB short and the R9700 is left with 8.3 GiB free.
 
+**Owner direction (28 December).** "That falling short fallback seems like a poor choice ... even falling back to a
+whole session could be problematic." The design must:
+
+1. **Degrade gradually:** move or spill only what does not fit, and give the rest to the cache.
+2. **Assume no full-session floor:** say what happens when even one session does not fit.
+3. **Log which condition applied and why**, including every case where a rule does not run.
+4. **Derive from capability,** not from a model name or a rank count; prefer the general planner.
+
+rad0126's `NCK06_RESIDENT` meets none of these: it runs only for `mistrallarge5` on exactly three ranks, its early
+returns are silent, and it forces the cache target up to one session (`max(target, T)`).
+
 The ownership split is used when the model graph is declared (`RadBuildCtx::expert_split`), before the arena is
 known. So the planner plans with the stated split, derives a fitting one, and plans once more:
 
@@ -328,30 +341,139 @@ known. So the planner plans with the stated split, derives a fitting one, and pl
 plan(split = stated)
 u_i    = expert bytes per owned expert (one expert in every routed layer), rank i
 fit_i  = floor_even((room_i - statics_i - kv_min_i - reserves_i) / u_i)   # kv_min_i: the rank's per-sequence state
-if every split_i <= fit_i:  done                                        # today's plan, byte for byte
-if sum(fit_i) < n_expert:   done                                        # cannot fit anywhere: today's behaviour
+if every split_i <= fit_i:  done                                          # today's plan, byte for byte
 new_i  = min(split_i, fit_i)
 give the remainder, two at a time, to the rank with the most spare (fit_i - new_i), ties by rank index
+if a remainder is left (no rank has spare): it stays with its owner as non-resident experts, and only those move
 plan(split = new)
-accept only if every rank is then resident and the cache holds more tokens than before; else keep the first plan
-log: "expert split 214,214,84 -> 208,208,96: ranks 0 and 1 short 312 MiB beside their arena"
+cache  = every rank's room left after its resident experts                # not all or nothing, no session floor
 ```
 
+- **A session that does not fit.** With no stated context length, use the tokens that fit and warn with requested and
+  given. With a stated `max-model-len` that cannot be held, refuse and name the shortfall by card, in MiB and tokens.
+  Refuse the same way when not even one prompt chunk fits.
 - A change of ownership, not a second copy: each expert still has one owner, so the all-reduce sums do not change.
   Which card computes an expert changes, and gfx1201 and gfx1100 round differently: compare top log
-  probabilities, not bytes.
-- The split in use goes into the stored plan and the start log, so a replay loads the same experts.
-- Manifest field `expert-split-fit: fixed | spill`, default `fixed`. With `fixed`, a fall-back gives one warning
-  that names the short card, the cache tokens lost and the split that would fit. `spill` moves only when asked.
+  probabilities, not bytes. The split in use goes into the stored plan and the start log, so a replay loads it.
+- Manifest field `expert-split-fit: spill | fixed`, default `spill`. `fixed` keeps the stated ownership and leaves
+  the short card's surplus experts non-resident; it does not shrink the cache to one session.
+- **Log, one line per start:** the rule that applied (fits as stated, moved, spilled, short context, refused) or the
+  condition that kept it out (unified memory, no routed experts, stated cache or pool sizes, fleet claim, weights on
+  disk, copyless residents, KV streams), with the numbers. Example: "expert split 214,214,84 -> 208,208,96: ranks 0
+  and 1 short 312 MiB beside their arena".
+- **Where:** beside `vram_experts_first` in `mem/vram_budget.h`, for any routed model with experts owned by rank
+  and any rank count; rad0126's resident block is removed once this covers it.
 
-Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code. If that is not better than
-the shipped layout, build only the warning. If the spill is built: beside `vram_experts_first`, not in rad0126;
-reuse `vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots;
-run the kernel refusal check on the new split; order the cards by the stated split; leave out helper cards, stated
-cache or pool sizes and fleet claims; check whether a tuning key holds the local expert count; key the stored plan on
-the stated split and mode and keep the split in use.
-- Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
-  sum kept), and a recording-builder test that the second plan is made once.
+Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code (done, below). Reuse
+`vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots; run the
+kernel refusal check on the new split; order the cards by the stated split; leave out helper cards; check whether a
+tuning key holds the local expert count; key the stored plan on the stated split and mode. The review proposed
+`fixed` as the default with a warning only; the owner direction above replaces that.
+
+Card-free tests: the split function (fits: unchanged; one card short: moved; no spare anywhere: only the surplus
+non-resident; less than a session: tokens reported; stated length not held: refused; even counts; sum kept; two, three
+and four ranks), one log line for each condition, and a recording-builder test that the second plan is made once.
+
+### Placement implementation and validation (codex-nck13, reviewed GO by bigcherry-3)
+
+Compute an ownership proposal from a complete fixed measurement. At the experts-first decision use each rank's own measured arena, statics, reservations, mover spares and routed weight footprint including device-resident draft experts. Reserve per-sequence state and try one prompt chunk per session or the explicit length, whichever is larger. With no stated length, retry with a single chunk only when the per-session floor cannot fit. Warn when this reduces context. Keep at least the even top-k ownership minimum. Where not all experts fit, keep as many as possible on each card and give remaining room to KV. Use actual KV probes. Report the shortfall by rank and refuse an unsatisfied stated length or a cache smaller than one prompt chunk. Log the reason when the rule is excluded.
+
+Keep the authored expert split in the native snapshot and key it with the fit mode. Store a distinct effective split for admission. Pair cards using the original split before applying the effective decision on every launch, including replay. With spill enabled and spare capacity elsewhere, transfer pairs to the largest spare in rank order, preserving total ownership. Validate the candidate against kernel restrictions. Retain both the first receipt and its inputs. Wait for the cards to return to the original VRAM baseline, announce another measurement and re-declare once, independently of the pool-change allowance. If the second process or receipt fails validation, warn and keep the first measurement. Honour a stop request immediately. Compare (non-resident expert count, negative cache tokens) lexicographically. Keep the first receipt on a tie or loss and never measure a third split. Only then size the host pool. Print both scores when comparing plans. Store the original shortage alongside the effective split and report the decision, counts and context on each start, including replay. Quality runs apply the same per-card budget without arming a serving plan.
+
+Open work for layouts with helper cards remains separate. They retain the existing all-or-nothing rule and log why redistribution was skipped.
+
+Check 2–4 ranks, fully resident, partially resident, fixed, uneven, no spare, short chunk, stated context, excluded cases, second receipt worse, stored replay and card ordering. Compare existing shipped plans before retiring NCK06_RESIDENT. Check one genuinely short test copy (8,192 chunks, no pass cap) and compare with the hand split, known answers and top log probabilities.
+
+### Placement results, 28 December 2026
+
+Radiance stock lane `770bc3a82131413279d755f562908a40`, source `d1b5b5eb1`, two XTX cards and one R9700.
+Three fresh measurements and starts, no pass cap. The 8,192 cases also set the checkpoint interval to 8,192.
+
+| Prompt chunk | Requested → effective | Weights per rank (MiB) | KV per rank (MiB) | Shared tokens |
+|---|---|---|---|---:|
+| 2,048 | 214/214/84 → unchanged | 21620/21620/9141 | 181/181/21715 | 2,674,912 |
+| 8,192 | 214/214/84 → 208/208/96 | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+| 8,192 | 208/208/96 → unchanged | 21065/21065/10250 | 181/181/19083 | 2,349,616 |
+
+Both shipped `plan.json` files matched the earlier W2A8 run byte for byte (SHA-256 prefixes
+`6b08faa21155` and `a300b16076a2`). At 8,192 the planner measured a 401 MiB shortage per XTX
+beside the reserved cache and mover slots. It preferred zero missing slots and 2,349,616 tokens
+over 266 missing slots and 2,486,688 tokens. The split survived the host pool refit from 8,192 MiB
+to zero. All three starts kept all experts resident.
+
+Greedy completions of “The capital of France is”, and the same for Italy and Japan, gave Paris, Rome
+and Tokyo on every start. The automatic and manual 8,192 runs returned identical text and top-five
+log probabilities at all 24 generated positions (three choice records, SHA-256
+`dda65796cf82bfba361bef39a67c84ced69ce681d8cb7a93f89f327179114db1`).
+The next NemoChonk KL quality run must check the `expert split` log line and verify full residency.
+The host tests cover quality admission. These three starts used normal serving and tested placement and correctness only. The throughput figures below belong to the earlier hand split.
+
+### Hand split at 8,192 and the arena breakdown (28 December)
+
+**Hand split 208/208/96, 8,192-token chunks, test copy.** All experts resident, cache 2,349,616 tokens (214/214/84:
+1,048,656; shipped 2,048 chunks: 2,674,912). 32K prompts 3,710 to 3,810 tok/s (shipped 3,660 to 3,730), 120K 3,790
+to 3,950 (3,630 to 3,670). Decode, 128 and more tokens: one client 263 to 287 tok/s, eight 864 to 933 (shipped on the
+same build 279 to 286 and 838 to 923). One start each, known answers correct, no fault lines. The spill is worth
+building.
+
+**What the arena holds** (`--debug-graph` buffer plans, 2,048 / 8,192 / 16,384). XTX transient peak 1.07 / 2.16 /
+4.33 GiB, R9700 1.04 / 2.32 / 4.39; persistent 49 / 121 / 217 MiB; scratch 24 / 96 / 192. The transient figure is the
+packed peak of live buffers. Largest, MiB:
+
+| Buffer | 2,048 | 8,192 | 16,384 |
+|---|---:|---:|---:|
+| Expert up output `mistrallarge5_moe.egu` (chunk x 10 slots x 4,096, BF16) | 160 | 640 | 1,280 |
+| Expert activations `.eff.q` (E4M3) | 80 | 320 | 640 |
+| Routed down output `.edn` | below the list | below the list | 240 |
+| `wres` | below the list | below the list | 288 |
+
+The plan lists only the largest buffers; the rest is not itemised. The vision tower's buffers share the same space
+and add nothing.
+
+**Why it is that large.** The NemoChonk graph never sets the routed pass size (`NemoChonkMoe::Config::rows` stays 0),
+so one pass is the whole chunk and every expert plane is chunk x 10 slots on every card. `MoeQ` already loops over
+passes, and `qwen4exp_fp8` and `flint` cap a pass at 2,048 rows. Each card also allocates all 10 slots a token while
+it owns 214 or 84 of 512 experts; the used share was not measured.
+
+**Design: cap the NemoChonk routed pass at 2,048 rows.** `mc.rows = min(max_tok, 2048)` for the main routed block.
+Shipped chunks of 2,048 keep one pass and the same plan. From the shapes, not measured: about 0.7 GiB a card less at
+8,192 and 1.7 GiB at 16,384. (Measured below and not taken.)
+
+**Measured and not taken, 28 December** (rad0126 edit `moe-pass`, removed again). The cap is correct and saves the
+memory, but takes away the speed that is the only reason to use a larger chunk. Read in the composed source: each pass
+gathers its down rows into the chunk-sized latent at its own offset and the all-reduce is asked with the whole chunk;
+with more passes the route report samples the last pass alone.
+
+Quiet host for the capped runs, one start each, first prompt of each start left out:
+
+| Run (split 214,214,84 unless said) | Arena, dearest card | Cache tokens | 32K, tok/s | 120K, tok/s |
+|---|---:|---:|---:|---:|
+| 2,048, earlier build | 1.14 GiB | 2,674,912 | 3,657 to 3,727 | 3,627 to 3,672 |
+| 2,048, build with the cap | 1.14 GiB | 2,674,912 | 3,676 to 3,690 | 3,652 to 3,665 |
+| 8,192, no cap | 2.53 GiB | 1,048,656 | 3,766 to 3,799 | 3,823 to 3,893 |
+| 8,192, no cap, split 208,208,96 | 2.53 GiB | 2,349,616 | 3,710 to 3,810 | 3,786 to 3,954 |
+| 8,192, capped at 2,048 rows | 1.71 GiB | 2,590,624 | 3,585 to 3,587 | 3,557 to 3,574 |
+
+The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB). Decode was about equal in all runs
+(one client 263 to 287 tok/s, eight 825 to 933). Known answers were correct in every request; no fault lines.
+
+- Capped 8,192 reads 5 % (32K) and 8 % (120K) slower than 8,192 without the cap, and about 3 % slower than 2,048 with
+  a smaller cache. Nobody would choose it. No shipped layout uses more than 2,048.
+- **8,192 without the cap is the placement spill's case and its card test:** the hand split reads 1 to 5 % faster than
+  2,048, decodes the same and keeps 88 % of the cache. The spill makes that split automatic.
+
+**Design, not built: size the expert planes by what a card owns.** Not worth building.
+
+- The hard bound does not shrink. A token's 10 experts are distinct, and even the card with 84 of 512 experts can own
+  all 10, so a pass can need `rows x 10` slots on any card. Repeated text routes many tokens to the same experts, so
+  an average share is not a safe size.
+- A smaller plane therefore needs an overflow path: count each card's routed slots after the sort and run the up,
+  activation and down launches over ranges of experts that fit. The offsets are only on the device, so this adds a
+  read-back or a kernel that walks the ranges.
+- The gain is small for a 2,048-token chunk: `.egu` 160 MiB plus `.eff.q` 80 MiB. Sized at 1.5 times the mean share (214 of 512:
+  63%; 84 of 512: 25%) that saves about 90 MiB on an XTX and 180 MiB on the R9700, computed, not measured.
+- Other graphs: `qwen4exp` (Flash-Next) already caps its pass at 2,048 rows and its layout runs one rank, which owns
+  every expert. Glimmer has no routed experts. Neither has the whole-chunk expert pass.
 
 ## Change Log
 
@@ -363,3 +485,4 @@ the stated split and mode and keep the split in use.
 - 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:46.744534+00:00 (updated-by): Updated: order=2, priority='P0', section:notes

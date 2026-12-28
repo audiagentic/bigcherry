@@ -1,6 +1,6 @@
 ---
 id: RUM56
-order: 0
+order: 3
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-19T10:59:15.365345+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P2
+priority: P0
 ---
 
 # Keep each patch self-contained: its settings, exceptions and tests declared in its own folder
@@ -20,9 +20,9 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 ## Steps
 
 1. [x] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers in `tools/tests/support`; CI paths (#3986).
-2. [x] Move the single-patch tests into their packages (17 more files). Left central: the tool tests that borrow one patch as an example, and `test_rcs29_native_fold`, `test_ltx_tp3_builder_patch`, `test_nck06_tp3` (a component, a lab patch, several patches).
-3. [ ] Tests naming several patches or borrowing one: drop restated order, `requires` and membership asserts; fixtures for borrowed examples.
-4. [ ] Hygiene check over `tools/tests` and package tests.
+2. [x] Move the single-patch tests into their packages (#3990, 17 files).
+3. [x] Tests naming a patch and its `requires`: moved into that patch's package (#3994, 20 files); the one positional assert became an order check.
+4. [x] Hygiene check `tools/tests/hygiene/test_patch_ids_in_tests.py`: a central test names no live patch unless listed with a reason (14 files that read real packages); a package test names only its patch and its `requires`. Six fixtures moved into their packages; PATCH_AUTHORING says where tests go.
 5. [ ] Unit-sharing and naming exceptions from the packages.
 
 ## Detailed Solution & Technical Design
@@ -129,3 +129,6 @@ Replaced by the design of 28 December.
 - 2026-12-28T06:56:06.156676+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:acceptance_criteria, section:slices_2026_12_19, section:step_2_design_the_package_declares_generators_assemble, section:step_3_design_tests_to_fixtures
 - 2026-12-28T07:04:10.359934+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T07:54:37.281094+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T08:20:31.033543+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T09:16:22.619845+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T11:53:46.823411+00:00 (updated-by): Updated: order=3, priority='P0'
