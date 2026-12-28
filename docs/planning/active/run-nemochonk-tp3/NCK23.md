@@ -408,6 +408,19 @@ its down rows into the chunk-sized latent at its own offset, the all-reduce is a
 fused gather and norm runs at 64 tokens or fewer only, so more than one pass is safe. With more passes the route report
 samples the last pass alone, so a long prompt counts less in the expert heat.
 
+**Design, not built: size the expert planes by what a card owns.** Not worth building after the pass cap.
+
+- The hard bound does not shrink. A token's 10 experts are distinct, and even the card with 84 of 512 experts can own
+  all 10, so a pass can need `rows x 10` slots on any card. Repeated text routes many tokens to the same experts, so
+  an average share is not a safe size.
+- A smaller plane therefore needs an overflow path: count each card's routed slots after the sort and run the up,
+  activation and down launches over ranges of experts that fit. The offsets are only on the device, so this adds a
+  read-back or a kernel that walks the ranges.
+- The gain is small at 2,048 rows: `.egu` 160 MiB plus `.eff.q` 80 MiB. Sized at 1.5 times the mean share (214 of 512:
+  63%; 84 of 512: 25%) that saves about 90 MiB on an XTX and 180 MiB on the R9700, computed, not measured.
+- Other graphs: `qwen4exp` (Flash-Next) already caps its pass at 2,048 rows and its layout runs one rank, which owns
+  every expert. Glimmer has no routed experts. Neither has the oversizing fixed here.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
