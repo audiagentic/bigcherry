@@ -1,0 +1,329 @@
+# RUM72: the edits BigCherry makes to upstream Radiance's packaging files, applied to the fork's tree.
+# Each names upstream's exact text and must apply once: `old` is replaced by `new`; a `from`/`to` span (start
+# of `from` up to the start of `to`, or the end of the file when `to` is empty) is replaced when its text has
+# the recorded sha256. A change in upstream fails the pin bump and names the edit.
+
+[[edit]]
+file = "Dockerfile"
+name = "what-this-is"
+old = '''
+# syntax=docker/dockerfile:1
+#
+'''
+new = '''
+# syntax=docker/dockerfile:1
+#
+# BigCherry's edit of upstream's Dockerfile: the image holds a published BC Radiance release, installed by
+# bc-release, with ROCm 7.2.4, and starts bc-serve. Upstream's description of its own stages follows.
+#
+'''
+
+[[edit]]
+file = "Dockerfile"
+name = "rocm-version"
+old = '''
+ARG ROCM_VERSION=10.1.0-full
+'''
+new = '''
+ARG ROCM_VERSION=7.2.4-complete
+'''
+
+[[edit]]
+file = "Dockerfile"
+name = "ffmpeg-version"
+old = '''
+ARG FFMPEG_VERSION=8.1.3
+ARG FFMPEG_SHA256=7138d28c96d9d3e3af4ee3d8cad72741f8ffb40da90c1112235dea3ecd3178a3
+'''
+new = '''
+# Where the ROCm SDK is in the base image, and where the release expects it.
+ARG SDK=/opt/rocm-7.2.4
+# 6.1: the release links the sonames of this series (avcodec 60, avutil 58, swscale 7).
+ARG FFMPEG_VERSION=6.1.7
+ARG FFMPEG_SHA256=bda602e66efa78163a8c6d3280b984f75e680d6fe4d521761fa8d72c816e2e08
+'''
+
+[[edit]]
+file = "Dockerfile"
+name = "no-llvm-stage"
+from = '''
+# ------------------------------------------------------------------------------------------- llvm
+'''
+to = '''
+# ------------------------------------------------------------------------------------------ build
+'''
+new = '''
+'''
+sha256 = "19160540241ce2fb86de8eb3a0278d5b205dc8871da4ee2492f1d415f1670366"
+
+[[edit]]
+file = "Dockerfile"
+name = "base-stage"
+old = '''
+FROM docker.io/rocm/dev-ubuntu-${UBUNTU_VERSION}:${ROCM_VERSION} AS build
+'''
+new = '''
+FROM docker.io/rocm/dev-ubuntu-${UBUNTU_VERSION}:${ROCM_VERSION} AS base
+'''
+
+[[edit]]
+file = "Dockerfile"
+name = "build-and-install-release"
+from = '''
+# The HIP compiler: '''
+to = '''
+# ---------------------------------------------------------------------------------------- runtime
+'''
+new = '''
+
+# ------------------------------------------------------------------------------------------ build
+# The engine, our kernel libraries, the helper worker and bc-serve compiled from this branch, to compare their
+# device code with the release's. The image takes no file from this stage:
+#   docker buildx build --target build -t bigcherry-radiance-build .
+FROM base AS build
+WORKDIR /src
+COPY . .
+# Empty: every target bigcherry/build.sh builds by default, so each card's kernels can be compared.
+ARG GPU_TARGETS=
+ARG JOBS=
+RUN echo 1000 > /proc/self/oom_score_adj 2>/dev/null || true; \
+    CMAKE_BUILD_PARALLEL_LEVEL="${JOBS:-$(nproc)}" \
+    bigcherry/build.sh --rocm "$ROCM_PATH" --out /build ${GPU_TARGETS:+--targets "$GPU_TARGETS"}
+
+# ---------------------------------------------------------------------------------------- release
+# The published release, installed by its own bc-release, so every file is the one that was measured. The build
+# context "release-files" holds the three files of the GitHub release (docker/build.sh -R DIR).
+FROM base AS release
+# curl is the health check's, jq reads the release's record. The release has no hfget.sh: fetching a model by its
+# Hugging Face name does not work in this image.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      curl jq ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=release-files . /in/
+RUN set -e; cd /in; \
+    set -- *.receipt.json; \
+    [ $# = 1 ] && [ -f "$1" ] || { echo "the release folder must hold one receipt" >&2; exit 1; }; \
+    name=$(jq -r .name "$1"); tag=$(jq -r .release_tag "$1"); \
+    sha256sum -c "$name.sha256"; \
+    mkdir /tmp/asset; tar -xzf "$name" -C /tmp/asset; \
+    /tmp/asset/radiance_home/bin/bc-release install --tag "$tag" --record "/in/$1" --archive "/in/$name" \
+      --root /opt/bc --sdk "$(readlink -f "$ROCM_PATH")" > /dev/null; \
+    echo "$tag" > /opt/bc-tag; rm -rf /tmp/asset
+
+# ----------------------------------------------------------------------------------------- rootfs
+# The installed release is copied unchanged (nothing of it is stripped: bc-release checks its hashes). System
+# libraries go into the loader's default directory; the SDK's stay at the path the release records.
+FROM release AS rootfs
+ARG SDK
+WORKDIR /src
+COPY . .
+RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f "$ROCM_PATH"); tag=$(cat /opt/bc-tag); \
+    [ "$sdk" = "$SDK" ] || { echo "the base image's ROCm is $sdk, the image expects $SDK" >&2; exit 1; }; \
+    mkdir -p $L $R/lib64 $R/usr/bin $R/bin $R/etc/ssl/certs $R/data $R/tmp /work-owned $R/opt $R$sdk/.info $R$sdk/lib; \
+    chmod 1777 $R/tmp; \
+    cp -a /opt/bc $R/opt/; chmod 0666 $R/opt/bc/.bc-release.lock; ln -s /opt/bc/releases/$tag $R/opt/radiance; \
+    elves=$(find /opt/bc/releases/$tag -type f -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print); \
+    libs=$(for f in $elves /usr/bin/curl /usr/bin/jq $sdk/lib/libamd_comgr.so.3; do ldd "$f"; done \
+           | awk '/=> \//{print $3} /^\t\/lib64\//{print $1}' | grep -v "^/opt/bc/" | sort -u); \
+    for lib in $libs $sdk/lib/libamd_comgr.so.3; do \
+      at=$(cd "$(dirname "$lib")" && pwd -P)/$(basename "$lib"); \
+      case "$at" in \
+        */ld-linux-x86-64.so.2) cp -L "$at" $R/lib64/ ;; \
+        "$sdk"/*) mkdir -p "$R$(dirname "$at")"; cp -L "$at" "$R$at" ;; \
+        *) cp -L "$at" $L/ ;; \
+      esac; \
+    done; \
+    cp $sdk/.info/version $R$sdk/.info/; \
+    cp /bin/busybox $R/usr/bin/busybox; ln -s /usr/bin/busybox $R/bin/sh; \
+    cp /usr/bin/curl /usr/bin/jq $R/usr/bin/; \
+    cp /etc/ssl/certs/ca-certificates.crt $R/etc/ssl/certs/; \
+    sh /src/docker/licenses.sh $R $libs $sdk/lib/libamd_comgr.so.3 /bin/busybox \
+      /usr/bin/curl /usr/bin/jq /usr/share/ca-certificates/mozilla; \
+    D=$R/usr/share/doc/bigcherry-radiance; mkdir -p $D/third_party; cp LICENSE NOTICE $D/; \
+    for l in vendor/llama/LICENSE:llama.cpp vendor/yyjson/LICENSE:yyjson vendor/cpp-httplib/LICENSE:cpp-httplib \
+             vendor/rapidyaml/LICENSE.txt:rapidyaml core/server/adapters/LICENSE.lfm:liquidai-d1 \
+             dashboard/THIRD-PARTY-LICENSES.txt:dashboard; do cp "${l%:*}" "$D/third_party/${l#*:}.LICENSE"; done; \
+    for f in $(cd $R && find opt/bc usr/lib "${sdk#/}" -type f -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print) \
+             usr/bin/curl usr/bin/jq; do \
+      out=$(chroot $R /lib64/ld-linux-x86-64.so.2 --list "/$f" 2>&1) || { echo "$f: $out" >&2; exit 1; }; \
+      if echo "$out" | grep -q 'not found'; then echo "$f: $out" >&2; exit 1; fi; \
+    done; \
+    chroot $R /opt/radiance/bin/radiance --help > /dev/null; \
+    chroot $R /usr/bin/curl --version > /dev/null; chroot $R /usr/bin/jq --version > /dev/null; \
+    chroot --userspec=65532:65532 $R /opt/radiance/radiance_home/bin/bc-release verify --root /opt/bc --sdk $sdk > /dev/null; \
+    du -sh $R $L $R/opt/bc
+
+'''
+sha256 = "26faf98afaa8c752741db58acb316634e5a1ba15b6b889baa1c01afacba02fd4"
+
+[[edit]]
+file = "Dockerfile"
+name = "runtime"
+from = '''
+# ---------------------------------------------------------------------------------------- runtime
+'''
+to = '''
+'''
+new = '''
+# ---------------------------------------------------------------------------------------- runtime
+FROM scratch AS runtime
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG UPSTREAM_VERSION=unknown
+ARG SDK
+
+LABEL org.opencontainers.image.title="bigcherry-radiance" \
+      org.opencontainers.image.description="BigCherry's modified build of Radiance, an LLM inference engine for AMD GPUs" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.bigcherry.radiance.upstream-version="${UPSTREAM_VERSION}" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      radiance.gpu-targets="gfx1201;gfx1100;gfx1030"
+
+COPY --from=rootfs /rootfs/ /
+# The work folder for the compose volume: a new named volume takes its owner from here. It must not exist before
+# this step, or the builder keeps the existing folder's owner.
+COPY --from=rootfs --chown=65532:65532 /work-owned /work
+
+# The GPU_* settings are upstream's: one allocation may take the whole card and the HIP heap all of VRAM.
+ENV PATH=/opt/radiance/radiance_home/bin:/opt/radiance/bin:/usr/bin:/bin \
+    RADIANCE_HOME=/opt/radiance/radiance_home \
+    ROCM_PATH=${SDK} \
+    HIP_PATH=${SDK} \
+    XDG_CACHE_HOME=/tmp/.cache \
+    GPU_MAX_ALLOC_PERCENT=100 \
+    GPU_MAX_HEAP_SIZE=100
+
+WORKDIR /data
+USER 65532:65532
+EXPOSE 8080
+# BigCherry's launcher: several configs behind one port. Plain radiance: --entrypoint radiance.
+# Its folders, port and key come as arguments (the compose file); without them it says which it needs.
+ENTRYPOINT ["bc-serve", "front"]
+'''
+sha256 = "e514dd8d0c97112fcc0e9309f368fdcc441e176c162772919756813e111c9c7f"
+
+[[edit]]
+file = "Dockerfile"
+name = "runtime-libraries"
+old = '''
+libwebp7 libopenh264-7 busybox-static \
+'''
+new = '''
+libwebp7 libopenh264-7 busybox-static libnuma1 libgomp1 \
+'''
+
+[[edit]]
+file = "docker/licenses.sh"
+name = "radiance-licence-path"
+old = '''
+/opt/radiance is radiance, under the Apache License 2.0; its license and notices are in
+/opt/radiance/share/doc/radiance/.'''
+new = '''
+/opt/radiance is BigCherry's build of radiance, under the Apache License 2.0; the license and notices are in
+/usr/share/doc/bigcherry-radiance/.'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "targets"
+old = '''
+TARGETS='gfx1201;gfx12-generic;gfx11-generic;gfx1150;gfx1151;gfx1152'
+'''
+new = '''
+TARGETS=            # of the comparison build (empty: all); the image holds the release's kernels
+RELEASE=
+'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "release-option"
+old = '''
+        -s) shift; HOST="$1" ;;
+'''
+new = '''
+        -s) shift; HOST="$1" ;;
+        -R) shift; RELEASE="$1" ;;   # folder with the three files of the BC Radiance release
+'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "release-check"
+old = '''
+shq() {
+'''
+new = '''
+# The image is made from a release's files; only the comparison build (--target build) goes without them.
+BC_VERSION=
+if [ "$STAGE" != build ]; then
+    [ -z "$HOST" ] || { echo "docker/build.sh: -s is not supported for the BigCherry image" >&2; exit 2; }
+    set -- "$RELEASE"/*.receipt.json
+    [ -n "$RELEASE" ] && [ $# = 1 ] && [ -f "$1" ] \
+        || { echo "docker/build.sh: -R DIR must name a folder with one release receipt" >&2; exit 2; }
+    BC_VERSION=$(sed -n 's/.*"release_tag": *"bc-radiance-\([0-9.]*\)".*/\1/p' "$1")
+    [ -n "$BC_VERSION" ] || { echo "docker/build.sh: the receipt names no release" >&2; exit 1; }
+    RELEASE=$(cd "$RELEASE" && pwd -P)
+fi
+
+shq() {
+'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "tags"
+old = '''
+    if [ -n "$STAGE" ]; then
+        set -- "$@" -t "radiance-$STAGE" --target "$STAGE"
+    else
+        set -- "$@" -t "radiance:$VERSION" -t "radiance:$SHA" -t radiance:latest
+    fi
+'''
+new = '''
+    [ -z "$RELEASE" ] || set -- "$@" --build-context "release-files=$RELEASE"
+    if [ -n "$STAGE" ]; then
+        set -- "$@" -t "bigcherry-radiance-$STAGE" --target "$STAGE"
+    else
+        set -- "$@" -t "bigcherry-radiance:$BC_VERSION" -t bigcherry-radiance:latest
+    fi
+'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "version-labels"
+old = '''
+        --build-arg "VERSION=$VERSION" \
+'''
+new = '''
+        --build-arg "VERSION=${BC_VERSION:-$VERSION}" \
+        --build-arg "UPSTREAM_VERSION=$VERSION" \
+'''
+
+[[edit]]
+file = "docker/build.sh"
+name = "usage"
+old = '''
+# Tags: radiance:<project version>, radiance:<commit>, radiance:latest.
+'''
+new = '''
+# BigCherry's image: -R DIR names the folder with the three files of a BC Radiance release, needed for everything but
+# --target build. -s is not supported, and -J, -B and -E do nothing (the test stage is left out).
+# Tags: bigcherry-radiance:<BC release>, bigcherry-radiance:latest; a --target stage is bigcherry-radiance-<stage>.
+'''
+
+[[edit]]
+file = "build.sh"
+name = "bc-mode"
+old = '''
+BUILD=
+CLEAN=0
+'''
+new = '''
+# BigCherry's build (engine, kernel libraries, helper worker, bc-serve): ./build.sh --bc --rocm DIR --out DIR
+if [ "${1:-}" = --bc ]; then
+    shift
+    exec "$(dirname "$0")/bigcherry/build.sh" "$@"
+fi
+
+BUILD=
+CLEAN=0
+'''

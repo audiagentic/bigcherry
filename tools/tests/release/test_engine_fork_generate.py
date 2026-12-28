@@ -1,5 +1,6 @@
 """Local Git object and publication checks. No remotes or GPU."""
 
+import inspect
 import tempfile
 import tomllib
 import unittest
@@ -7,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from bigcherry.release import engine_fork as fork
+from bigcherry.release import engine_fork_sync
 
 
 class Generator(unittest.TestCase):
@@ -72,6 +74,59 @@ class Generator(unittest.TestCase):
         )
         fourth, _ = self.generate(third)
         self.assertFalse(fork.git(self.repo, "ls-tree", fourth, "new"))
+
+    def packaged_base(self):
+        """An "upstream" with an executable build script and a readme, and one edit of the script."""
+        (self.repo / "README.md").write_text("upstream words\n")
+        (self.repo / "build.sh").write_text("#!/bin/sh\none\n")
+        fork.git(self.repo, "add", "README.md", "build.sh")
+        fork.git(self.repo, "update-index", "--chmod=+x", "build.sh")
+        base = fork.commit(self.repo, fork.oid(self.repo, "write-tree"), [], "1700000000", "base")
+        return base, [{"file": "build.sh", "name": "bc", "old": "one\n", "new": "two\n"}]
+
+    def test_packaging_is_the_declared_edits_and_nothing_else(self):
+        base, edits = self.packaged_base()
+        head = fork.packaging_commit(self.root, self.repo, base, edits, "1700000000")
+        front = "front\n"
+        settings = {"own": ["tool"], "prefix": "bigcherry"}
+        tree = fork.product_tree(self.repo, self.root, self.release, head, settings, {}, front)
+        fork.check_packaging(self.repo, base, tree, edits, "bigcherry", front)
+        self.assertTrue(fork.git(self.repo, "ls-tree", tree, "--", "build.sh").startswith(b"100755"))
+        self.assertEqual(fork.git(self.repo, "show", f"{tree}:build.sh"), b"#!/bin/sh\ntwo\n")
+
+        def altered(path, data, mode):
+            fork.git(self.repo, "read-tree", tree)
+            fork.git(self.repo, "update-index", "--add", "--cacheinfo", mode, fork.oid_of(self.repo, data), path)
+            return fork.oid(self.repo, "write-tree")
+
+        for bad, message in ((altered("build.sh", b"#!/bin/sh\ntwo\nmore\n", "100755"), "differs from its declaration"),
+                             (altered("build.sh", b"#!/bin/sh\ntwo\n", "100644"), "differs from its declaration"),
+                             (altered("other", b"x", "100644"), "changed other files")):
+            with self.assertRaisesRegex(fork.PublicationError, message):
+                fork.check_packaging(self.repo, base, bad, edits, "bigcherry", front)
+        # An edit that was not applied is a failure too.
+        with self.assertRaisesRegex(fork.PublicationError, "changed other files"):
+            fork.check_packaging(self.repo, base, altered("build.sh", b"#!/bin/sh\none\n", "100755"), edits,
+                                 "bigcherry", front)
+
+    def test_a_default_generate_adds_no_packaging(self):
+        """The publisher takes the default: no packaging commit, no README section, no publication.json key."""
+        base, edits = self.packaged_base()
+        declared = 'x/fork/packaging.toml'
+        (self.root / "x/fork").mkdir(parents=True)
+        (self.root / declared).write_text('[[edit]]\nfile = "build.sh"\nname = "bc"\nold = "one\\n"\nnew = "two\\n"\n')
+        fork.git(self.root, "add", declared)
+        release = fork.commit(self.root, fork.oid(self.root, "write-tree"), [], "1700000000", "tool")
+        step = lambda asked: fork.packaging_step(self.root, self.repo, release, "x", base, base, asked)
+        self.assertEqual(step(False), ([], base, "", {}))
+        found, head, note, info = step(True)
+        self.assertEqual((found, fork.oid(self.repo, "show", "-s", "--format=%P %s", head)),
+                         (edits, f"{base} BigCherry packaging"))
+        self.assertIn("`build.sh`", note)
+        self.assertEqual(info["packaging"]["commit"], head)
+        self.assertRegex(info["packaging"]["sha256"], "^[0-9a-f]{64}$")
+        self.assertIs(inspect.signature(fork.generate).parameters["packaging"].default, False)
+        self.assertNotIn("packaging", inspect.getsource(engine_fork_sync))
 
     def test_front_page_goes_above_upstreams_readme_only(self):
         (self.repo / "README.md").write_text("upstream words\n")

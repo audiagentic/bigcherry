@@ -59,6 +59,7 @@ jobs:
           engines/radiance/archs.yaml
           engines/radiance/calibration.yaml
           engines/radiance/helper_profile.yaml
+          engines/radiance/fork/**
           docs/design/serving-manifest-v2/**
           tools/bigcherry/release/engine_fork*.py
           docs/reference/engines/radiance/BIGCHERRY_FEATURES.md
@@ -97,6 +98,7 @@ jobs:
           engines/llamacpp/patches/**
           engines/radiance/patches/**
           engines/radiance/tests/**
+          engines/radiance/fork/**
           layouts/**
           # the patch tests compile the engine-side serving and component sources
           engines/radiance/components/**
