@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Merged into [RUM31](../../active/patching-radiance-upstream/RUM31.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
+**Merged into [RUM31](../patching-radiance-upstream/RUM31.md) on 28 December 2026 and finished there on 29 December.** This page keeps the full design and history.
 
 Split from RSC20 (from RAD27). Do it when a helper process dies while loans are live and serving reports a secondary error or harms another request. Today the engine can label such a failure 'out of memory', 'device error' or an unsupported shape instead of naming the helper. It is also not yet shown on a real engine that serving continues after a loan recall fails with a device error; RSC20 showed only the scheduler's side with a fake KV.
 

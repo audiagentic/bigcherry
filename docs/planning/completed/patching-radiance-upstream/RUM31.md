@@ -2,7 +2,7 @@
 id: RUM31
 order: 8
 plan: patching-radiance-upstream
-state: in_progress
+state: completed
 created-at: '2026-12-05T23:30:44.964996+00:00'
 breadth: ''
 skill: advanced
@@ -29,11 +29,10 @@ HISTORY: a host library and model were built 2026-12-03/04 and wired into servin
 
 ## Steps
 
-- [ ] Re-read the design against the helper path as RUM26 leaves it; decide whether the check is still needed there and which parts of the parked library apply
-- [ ] Decide where the expected set is taken, preferably an engine extension point or the smallest generic core hook, not a new source patch
-- [ ] Wire it with a consumer and its memory budget supplied by the product path in the same change
-- [ ] Omission tests on the real native path, including empty and split routes
-- [ ] Delete the lab directory (graduated or dropped)
+- [x] Re-read the design against the helper path; decide whether a route check is needed (no; publish kernel checked on the cards)
+- [x] Name the helper: helper_fault records the first cause; engine failure path, bc-serve owner record and front message
+- [x] Omission cases on the real publish kernel, including empty, all-helper and split routes
+- [x] Delete the lab directory
 
 ## Detailed Solution & Technical Design
 
@@ -102,8 +101,14 @@ if (bc_remote_admission_.fault_reason(why, sizeof why)) {   // reads the header;
 
 ## Validation
 
-- Host: the watcher test kills a fake helper and reads the reason; a second fault does not replace the first; `fault()` alone gives no reason; helper-side refusal blames that helper. Component tests of moe-remote.
-- Card, one gpu lease, one model with helpers: kill one helper (by its pid) while idle, during decode and during prefill; each request error names that helper and its pid and the engine stops cleanly. No speed pairs: no code on a successful step changes.
+29 December 2026 (AEDT), Flash-Next on four cards, production layout.
+
+- **Publish completeness** (`mailbox-publish-bench --complete 1`): 192 cases each on gfx1201 and gfx1100 with 2 and 3 helpers, 0 incomplete, both broken cases caught.
+- **Helper killed while idle:** engine log `remote MoE helper 0 (pid ...) failed`.
+- **Helper 1 killed during decode and during prefill**, through `bc-serve front`: 10/10 checks; the client's error is `managed connection closed: helper 1 was killed (signal 9)`, with no PID or log path; no helper or GPU process left.
+- Host suites 7251 passed, 118 skipped, 0 failed; lane build and component tests pass.
+
+Not shown: serving after a loan recall that fails with a device error (no fault injection on a real card; the engine treats a device fault as not recoverable).
 
 ## Effort & Risk
 
@@ -115,10 +120,10 @@ if (bc_remote_admission_.fault_reason(why, sizeof why)) {   // reads the header;
 
 ## Acceptance Criteria
 
-- An omitted, duplicated or wrong expert from a helper is detected before its result is used, and fails the request with a named reason.
-- No measurable loss of prefill or decode speed.
+- A recorded decision, with the card check that supports it, that the publish path cannot omit a result; the lab directory deleted.
+- A helper's death or refusal ends the request with a reason that names the helper.
 - A remote-helper start works with the production configuration.
-- Or a recorded decision that the final path cannot omit a result, with the lab directory deleted.
+- No code on a successful step changes.
 
 ## Notes
 
@@ -145,3 +150,5 @@ Both parts must end the request with a reason that names the helper, through the
 - 2026-12-28T11:53:47.895862+00:00 (updated-by): Updated: order=8, priority='P1'
 - 2026-12-28T12:19:11.602242+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:validation
 - 2026-12-28T12:19:11.683287+00:00 (state-transition): State: pending → in_progress
+- 2026-12-28T14:12:04.715793+00:00 (updated-by): Updated: section:steps, section:validation, section:acceptance_criteria
+- 2026-12-28T14:12:04.833512+00:00 (state-transition): State: in_progress → completed
