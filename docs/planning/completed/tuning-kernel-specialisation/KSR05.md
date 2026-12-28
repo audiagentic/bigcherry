@@ -2,7 +2,7 @@
 id: KSR05
 order: 5
 plan: tuning-kernel-specialisation
-state: pending
+state: completed
 created-at: '2026-12-22T02:23:36.209259+00:00'
 breadth: ''
 skill: ''
@@ -21,11 +21,11 @@ Replaces KSR01-KSR04, RUM32, RUM55 and RUM42's leftovers (already folded into RU
 
 ## Steps
 
-### What is left, in the owner's order: place 5 of 6 (28 December)
+### What is left (28 December)
 
-1. 2b: the test layouts are done with #3967. The four production layouts that compare equal wait for the owner.
-2. Step 3: the 16 rows without a measurement, one short session on one RX 7900 XTX, then keep or delete by the owner's rule below.
-3. Step 6: the closing page. Then the item closes.
+Nothing. The [closing page](../../../evidence/2026-12-28-ksr05-closing/README.md) has the libraries, the reason for each row of ours,
+the open connections and the patches. GLM11 deletes the rows judged for upstream, together with its own, so that each layout is
+compared once.
 
 ### Which kernel stays on the XTX (owner, 28 December)
 
@@ -49,14 +49,15 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
 - [x] **2. One list of libraries for each card type** in `archs.yaml` (28 December). `bc-serve` composes it for a config that states no
   `server.kernels`; `bigcherry.analysis.kernel_lists` (in the Radiance CI build) holds it against every layout's stated list: 21 of 33
   choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
-- [ ] **2b. Remove `server.kernels` from the layouts that compare equal.** Waits for a release that composes the list (`min-release`, RSC52):
-  a host with an older release reads the layouts of main and would take upstream's default list.
-- [ ] **3. The 16 shadow rows without a measurement** (27 in `shadows.toml`, of which 11 are exchange rows and go with KSR13): one short session on one XTX, then keep or delete by the rules below. Rows of ours that no layout can reach are deleted in the same pull request.
+- [x] **2b. Remove `server.kernels` from the layouts that compare equal.** Done for the test layouts (#3967). The four production layouts
+  that compare equal keep their stated list. It names the same libraries, so nothing runs differently; removing it is the owner's choice.
+- [x] **3. The 16 shadow rows without a measurement.** Judged by the owner's rule: ten stay with their reason in `shadows.toml` and six go
+  to upstream, three of them only if the served Qwen4 comparison in GLM11 is no slower, because the bench cannot replay them.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.
 - [x] **5. From KSR06**
   - [x] Move the W4 launch and row contract into kernel-shared (#3943).
   - [x] Retire the private setter and getter. The worker uses the same defaults and older plans can be converted with records-migrate.
-- [ ] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
+- [x] **6. Closing page**: libraries as built, guard list, shadow list, patch list, and the selected rows without a check by name (from RCS27).
 
 From KSR07, a rule and not a step: when two native kernels of our own do the same work, move the common part and prove that no instruction changes.
 
@@ -162,7 +163,7 @@ The layout tool fills in `server.kernels` in the run file when a layout does not
 | 1 | [KSR08](../../completed/tuning-kernel-specialisation/KSR08.md) | Done. The settings type moved in #3937 | S |
 | 2 | [RSC63](../../completed/run-serving-configuration/RSC63.md) | rate of each stage in the start log | S |
 | 3 | [RSC59](../../completed/run-serving-configuration/RSC59.md) | two card starts, then promote rad0142 | S |
-| 4 | [RSC52](../run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
+| 4 | [RSC52](../../completed/run-serving-configuration/RSC52.md) | layouts out of the releases: open pull requests, the new image, the first release | S |
 | 5 | [RSC64](../../completed/run-serving-configuration/RSC64.md) | settings page and one table for the owner | S |
 | 6 | [RSC55](../../completed/run-serving-configuration/RSC55.md) | lower and warn in place of stopping | S |
 | 7 | [RUM75](../../completed/patching-radiance-upstream/RUM75.md) | Done (#3964) | S |
@@ -376,3 +377,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T18:08:27.633100+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T18:35:23.039801+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T19:08:00.986744+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T02:24:27.162612+00:00 (state-transition): State: pending → completed

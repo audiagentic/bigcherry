@@ -270,7 +270,7 @@ Large, in separate small PRs. Candidate 1 is medium.
 
 ## Notes
 
-2026-12-27. Owner: library work and patch reduction come before the speed plans. Pull requests already open are finished; further kernel steps wait. The order is in [KSR05](../../active/tuning-kernel-specialisation/KSR05.md), "Order across the plans".
+2026-12-27. Owner: library work and patch reduction come before the speed plans. Pull requests already open are finished; further kernel steps wait. The order is in [KSR05](../tuning-kernel-specialisation/KSR05.md), "Order across the plans".
 
 2026-12-24 (AEDT), after the trace: reordered. The first list named upstream's short expert forms and a 250-spill tile as the main candidates. The XTX runs neither. Trace by codex-nck13 on the shipped split with a 262,144-token test cache, 45 one-client steps, 46 eight-client steps and one 32K prompt. The eight-client window also contains some prompt work.
 
