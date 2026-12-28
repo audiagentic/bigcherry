@@ -30,7 +30,8 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 4. Snapshots ranked and sized for the conversations held. (bigcherry-3; card-free)
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
 6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
-7. Card check per model (F1, F3, F7 to F9); enable each as it passes; one default for all; remove copy-all and unused methods.
+7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass.
+8. Save the newest conversations that fit in one write at stop. Planned after #3999.
 
 ## Detailed Solution & Technical Design
 
@@ -181,7 +182,9 @@ Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapsh
 
 ## Acceptance Criteria
 
-Every model in use runs the same method with a RAM tier at least the design's minimum, or says at start how far short it is; F1 to F10 pass for each; copy-all is removed; no decode or prefill regression beyond the baseline's spread.
+All five production models use overlap by default after qualification. Keep copy-all selectable. Each RAM tier meets the design minimum or reports its shortfall on startup. F1 to F10 pass. No repeatable decode or prefill regression is allowed. Preserve or improve reuse, confirm actual RAM restores, zero blocking reclaims, correct answers and a snapshot-backed return after a model swap on each model.
+
+Gate E exercises each production layout with a short conversation, enough intervening traffic to evict it from a capped card pool, and an identical return. Require an increase in restored tokens from fresh counters as well as reused prompt tokens and the right answer. A warm VRAM hit alone fails the check. Keep the traffic to seconds per layout and keep qualification timing independent of the cap.
 
 ## Notes
 
@@ -229,6 +232,256 @@ bc_kv_cache_trace_test explained and recorded again (node/kv-trace-rerecord). Co
 
 2026-12-27: the replay harness and its tables, with an unfinished keep-recent method, are in [cache replay](../../../evidence/2026-12-22-cache-replay/README.md).
 
+### Flash-Next prompt writeback, 28 December 2026
+
+One private start per method, same four-card layout, 28 distinct prompts then eight exact returns. Both got 36/36 correct. Neither restored from RAM. The three recent hits came from the card. This comparison cannot decide RAM restore performance.
+
+| Method | Reused of 1,371,951 tokens | Fresh or reread | Reclaim calls | Waiting requests | Total wait | Mean first token |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| copy-all | 111,616 | 1,260,335 | 1 | 1 | 1.418 s | 9.703 s |
+| overlap | 111,616 | 1,260,335 | 168 | 6 | 47.385 s | 9.760 s |
+
+The six requests that waited with overlap spent a median 8.286 s in flushes, p95 and maximum 8.866 s. The sum is 13.49% of aggregate first-token time versus 0.41% for copy-all. This is scheduler time blocked on an event behind outstanding device work. It cannot be added to first-token time. No spread estimate from one pair.
+
+**Cause.** Copies start early. Before pressure, 14–15 background batches of 294 entries land per prompt. Each 2,048-token step can consume 512 four-token entries. On the shared compute stream rad0143 caps writeback at one 16 MiB staging batch and a tick can miss an issue while a previous copy is pending. Once the clean front runs out, room making synchronizes the queued copy, then covers the shortfall. Request 26 issued 3,052 flush entries, exactly 14 × (512 − 294). Across requests 24–29, 54,996 entries landed in 208 batches with zero host drops. A full host and one-victim batches cannot explain this case. Copy-all flushed 74,088 entries in 1.418 s. Even charging that rate for all 54,996 entries gives about 1.05 s. This is a scale estimate, not a device timer.
+
+**Trial.** In the existing tier tick under the scheduler lock, use only admitted prefill remaining after prefix reuse. Widen overlap and copy-all on the step stream during a known prefill without concurrent decoders. Express outstanding tokens as entries, cap at two step budgets to cover the issue tick and one missed poll, and never exceed the existing four-batch staging limit. Leave the host retention window, flush demand, transfer queue, restore protection, idle, mixed and decode paths unchanged. No extra waits, allocations or settings.
+
+```
+limit = max_beside
+if prefill_only and max_beside < max_copy:
+    remaining = sum of admitted uncomputed prompt tokens, saturating at INT64_MAX
+    target = round_up(ceil(2 * max_tok / entry_tokens), max_beside)
+    limit = max(limit, min(max_copy, target, ceil(remaining / entry_tokens)))
+plan_writeback(limit) on the normal asynchronous path
+```
+
+Test short tails, mixed steps, skipped polls, clipping and unchanged decode in the host fixture. Replay the Flash-Next geometry in the carousel, reporting reuse, waits and batch sizes. Compare original and trial overlap in one card pair on the same 36 requests, tracking issued flush entries and waits as well as first-token time. Reject lost reuse, wrong answers or a repeatable slowdown. Treat a full-tier victim change separately if a trace demonstrates it.
+
+**Paired first tokens, overlap minus copy-all.** One start each, identical request order.
+
+| Requests | Overlap reclaim time per request | First token difference |
+| --- | ---: | ---: |
+| 24–29 | 5.76–8.87 s | +255 to +426 ms, mean +367 ms |
+| Other 30 | 0 | median +28 ms |
+| 23 alone, where copy-all waited | 0 | −736 ms |
+
+The trial must bring 24–29 back to the other requests’ spread. Count eligible ticks and total prompt ticks. Take the existing next_step_held result and exclude any running decoder. Mixed steps keep one batch. With a copy every other tick, 1,024 entries only replace two steps of 512. Test rounding that budget up to whole staging batches (1,176 here), capped by admitted work remaining and staging capacity, and verify the clean front grows. First repeat the two schedules with private resumable calibration. At request 28 only the newest 13 conversations retained snapshots out of 28. A method comparison needs actual restores.
+
+### Removing reclaim waits in order
+
+Target zero blocking reclaims at unchanged or higher reuse. Keep the blocking fallback for correctness. Count every successful reclaim as today and also check flush attempts, evictions, host drops, copy failures, correct answers and first-token latency. Moving the same delay into admission fails. Compare the same request sequence with fresh counters after each request, including returns that require a restore. Measure requests 24–29 separately on the original Flash-Next run. For each change compare fill, short and long returns and decode. Reject repeatable losses. Measure after each step and skip the next only on paths with no remaining waits.
+
+1. **Prefill budget.** Test the bounded asynchronous copies above with both scheduler fixtures and a carousel that skips every other poll. Measure the remaining waits on the cards. The budget changes neither mixed steps nor decodes.
+2. **At admission.** After restoring the protected chain and finding its actual reusable prefix, estimate the new pages for the admitted uncached suffix using the planner's page count. Subtract free, reclaimable clean and already scheduled pages once. Only if waits remain and the forecast exceeds the window, combine this with step 4. Under the scheduler lock keep the larger goal separately from set_demand, which replaces the ordinary goal and is cleared by flush. Issue the first available batch on the step thread before queuing compute, reusing the existing pump and its ownership checks. No waiting or copying in a request handler. Refresh demand from live requests and clear it on cancel, completion or a shorter suffix. Never evict a return's own pages.
+3. **Separate queue, only after design review.** If a copy still waits behind compute, test a dedicated prefill transfer queue only where all ranks can provide one. RSC61 found contention with expert prefetch during decode. Keep that path unchanged. Per rank wait on the last writer of the source, record completion after the copy, and release pages only after every rank completes. Exclude exports, restores and active staging slots. Bound queue depth by current staging. If ordering requires waiting behind all prompt work or there is no independent queue, retain the current path. Test cancellation, stop, reuse and decode under pressure before considering this change.
+4. **Spare RAM.** If the upcoming clean front still runs out, temporarily extend it into otherwise free host slots. Preserve permanent history, protect restores and do not displace host-only entries to speculate. Stop at the first of forecast demand, available host slots and staging capacity. Fall back to the ordinary retention rule when pressure returns. Check capacity at the distance separating overlap from copy-all.
+5. **Copy-all.** In the first run request 22 ended with 513,348 of 524,288 tokens occupied. Request 23 triggered one 1,418 ms reclaim with 74,088 entries newly issued by flush. Unlike overlap, the ordinary copy-all planner does not clip to the shortfall. The 64-round loop can land an in-flight batch and 63 more of 1,176 each. Test the prefill and admission budgets with copy-all so copies finish before eviction. If a shortfall remains, stop each ordinary pressure flush once enough clean pages exist and resume the backlog asynchronously. Leave save, restore and shutdown drains intact. A shorter wait still fails the zero-wait target.
+
+```
+on_admit: forecast = pages_for(uncached_suffix)
+before_issue:
+    missing = max(0, forecast - free - clean_reclaimable - pending_usable)
+    if forecast > window and safe_to_issue and missing > 0: schedule(min(missing, staging_room))
+    if approved_queue and prefill_only: order_after_producers_per_rank()
+    if spare_slots: extend_clean_front_without_new_victims()
+on_completion: settle_finished_copies_then_recompute_forecast()
+on_pressure: trim_clean_first_then_flush_only_if_required()
+```
+
+Flash-Next snapshot control, same 36 requests. With 158 slots instead of 72 both methods reused 302,976 of 304,623 return tokens instead of 111,616. Copy-all and overlap averaged 194 and 260 ms to first token on returns. Overlap restored 191,340 tokens from RAM and recorded 150 reclaims totalling 41.73 s. The copy-all return counters were cached for the full eight returns, so only its fill wait of 1.41 s is established. Use `/sessions?fresh=1` for all subsequent measurements.
+
+### Keeping resumable snapshots over a model swap
+
+For a managed kept file with resumable checkpoints, retain the existing RAM, folder, pinned memory and shared-memory admission checks. Include every snapshot slot in the byte estimate. If RAM is short, spill to disk only if configured and safe, otherwise explain the refusal with sizes. Keep the unmanaged explicit prefix-cache-save refusal until its shutdown timeout has been checked.
+
+```
+if clean_stop and kept_file and (disk or resumable):
+    save_before_stop() and add its measured duration to shutdown grace
+    if no write begins within grace: fall back to bounded stop
+on_start: load the matching file before admitting requests
+```
+
+Test a slow write, a save that never begins, insufficient room with and without overflow and loading the file again. Check one real swap and report save time separately from request latency. For the five production layouts use private copies, freeze the request sequence per layout, compare three untouched returns per distance including the gap between the methods' capacities and after host eviction. Record actual card and host capacity, overlap, snapshot slots, pinned room, fill and return waits separately, reuse, first-token time, five decode samples and final eight-client performance.
+
+### Five-layout qualification before changing the default
+
+Use overlap on every candidate, with resumable snapshots where needed. Keep copy-all selectable. The default changes only after all five pass. In private comparison copies cap context and the shared card pool at 524,288 tokens with host KV requested at 1.5 times that pool. Flash-Next retains its existing 12 GiB host tier. Record effective capacity, snapshot floor and slot count, with each result. The baseline uses the current method. Never change a production layout to run a comparison.
+
+Require host restores on real returns beyond VRAM, at least the baseline reuse, correct answers, zero blocking reclaims on fills and returns, no repeatable loss on decode, and a snapshot-backed return after switching models. Verify startup memory and compare five one-client decodes and an eight-client burst. A miss beyond total capacity is a control. An unmet check remains open.
+
+| Model | Baseline | Fixed overlap | RAM restore and swap | Decision |
+| --- | --- | --- | --- | --- |
+| Flash-Next | E1, 72 slots, 139 fill and 30 return waits | H1, 158 slots, 36 correct, zero waits, 302,976 reused | 229,224 restored live. Newest conversation missed after switch | Step 8 required |
+| 27B | Q27A overlap, 80 slots, 0 long hits | Q27C 260 slots, 3 long and 3 inside hits, zero waits | Full size passed, 3 × 38,336 restored, zero waits. Reduced switch passed via disk, production exceeds folder | Live tier passed |
+| Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Q4B, 186 slots, 58 correct, zero waits | 3 long, 3 inside and 3 between hits. Reduced switch passed in RAM | Reduced passed |
+| NemoChonk | Copy-all with resumable | Pending | Reduced switch passed in RAM | Open |
+| Glimmer | Copy-all | Pending | Reduced switch passed in RAM | Open |
+
+E1 used build 8be2365a, F2 used 21730c5b. Prefill issued 104,377 and 199,916 entries respectively. Flush issued 17,004 and zero. The 49.786 seconds recorded inside reclaims in E1 include time that the cards spent working. F2 shared the host with builds and establishes counter changes only. Steps 2–4 are unnecessary on this 36-request path.
+
+### Recent conversations under pressure
+
+Reduced 524,288-token cap. Q27A and Q27B used 524,304 device tokens,
+786,464 host tokens and a 131,072-token overlap. Even the baseline had
+80 slots against 72 over a larger production pool. Both answered 58/58
+correctly with zero fill and return waits. The three long returns went
+from zero to 115,008 restored tokens and 16,163 to 250 ms mean first token.
+Fill averaged 16,160 and 16,339 ms. Decode at one and eight clients was
+373/882 and 373/880 tokens/s. Older files 12–14 survived but files 22–24
+were missing after RAM filled. Q4A at the same cap had 524,400 device
+and 786,612 host tokens, no RAM restores, no waits, 5,995 ms fill,
+6,019 ms long return and 384/1,347 tokens/s.
+
+Q4B and H1 used 4e34d9ed5 (build 2a08d857). At the same 524,288 cap
+Q4B averaged 5,916 ms per fill and 68 ms per long return, with 383/1,354
+tokens/s. Long, inside and between restored 114,948, 113,988 and 113,604
+tokens. Between was 0.99M tokens back, within 1.18M capacity. On 27B it
+was 1.18–1.34M back. All three outside controls missed on Q4B.
+
+Flash-Next H1 averaged 10,568 ms per fill and 203 ms per return against
+10,560 and 6,706 ms for shipped A1. Decode reached 205 and 485 tokens/s
+at one and eight clients. F2 with 72 slots had zero waits and reused
+111,616 tokens, as many as E1.
+
+Rank removable ends by whether a request returned in the last host capacity
+of departures, then last use, then reverse depth. Count refused departures
+so a full tier of returns ages. A parent with children keeps its place.
+Check the index against a scan after random operations. The 40-file
+host replay must restore files 22–24 and may lose files 12–14.
+
+Host carousel, fully reused returns over the final two cycles of four,
+64 entries per conversation and 32 conversations of usable capacity.
+
+| Loop | Older first | Recent first | Copy-all |
+| --- | ---: | ---: | ---: |
+| 26 | 52/52 | 52/52 | 0/52 |
+| 32 | 64/64 | 64/64 | 2/64 |
+| 35 | 53/70 | 0/70 | 6/70 |
+| 40 | 53/80 | 0/80 | 0/80 |
+| 48 | 20/96 | 0/96 | 0/96 |
+
+Recent first loses all reuse in an oversized strict rotation. With a hot
+set and intervening competitors the older, recent and copy-all methods
+reused 112,704, 102,400 and 105,728 tokens respectively. A lab-only split
+adjusted by displaced and refused keys returning reused 106,624 but did
+not recover any oversized loop. Keep the split out of the default.
+
+### Switch coverage and order check
+
+Q27C (28168368f, build 4a7b5769, cap 524,288) passed the order check.
+All 58 answers were correct with no waits. Long returns restored 115,008
+tokens at 250 ms mean first token. Files 22–24 restored 110,592 at 667 ms.
+They reread 801–933 tokens because the last interval snapshot was at
+36,864 and their tails were too short for an end snapshot. Files 12–14
+and 0–2 missed. Decode measured 373 and 881 tokens/s at one and eight
+clients. Median paired fill time rose 11 ms across 32 misses before a
+concurrent host test. The first fill took 21.0 s against 16.7 s, one sample.
+
+The final turnover fix (4e34d9ed5, build 2a08d857) passed the host suite
+and 58 serving tests. With a private 4 GiB KV tier, one conversation per
+model, the switches below restored the expected answer with zero waits.
+Glimmer resumed at a multiple of 2,048 and reread 1,748 tokens.
+27B first saved in RAM, moved to disk for the next start and loaded from
+disk. The current stop can write twice, first the host copies and then the
+complete file. A disk save took 12.0 plus 10.5 seconds.
+
+| Model | Reduced restore, tokens / ms | Shipped host KV + snapshots in GiB | Fits empty 32 GiB folder |
+| --- | --- | --- | --- |
+| 27B | 38,336 / 230 | 65.29 + 12.20 | No. Full-size live tier passed with 3 × 38,336 restored and zero waits. |
+| Qwen4 | 38,336 / 63 | 16.99 + 6.89 | Yes |
+| NemoChonk | 34,816 / 159 | 31.70 + 29.24 | No |
+| Glimmer | 32,768 / 767 | 51.87 + 10.38 | No |
+| Flash-Next | 0 / 10,677 after switch | 12.00 + 7.91 | Yes |
+
+Capacity figures come from the shipped Gate E starts. The folder check
+also needs free host memory. These sizes do not predict the size under
+a different snapshot policy. With 370 resumable slots the full 27B trial
+pinned 127.5 GiB (64.80 + 62.70), 50 GiB more than the shipped 77.5 GiB. No full-size kept file was requested.
+
+### Save what fits (planned after #3999)
+
+**Problem.** A start keeps the cache over a swap only when the folder has room for the cache's full capacity plus every snapshot slot. The 27B needs about 77.5 GiB with the shipped snapshot store; `/dev/shm` commonly has 32 GiB. So it keeps nothing, even when the cache is nearly empty.
+A stop also writes the file twice: first the entries that already have a host copy, then everything. The time allowed for the second write comes from the first, which can be much smaller.
+
+In H1 the pre-stop save wrote 29.37 GiB in 11.0 s. The final save
+needed a second file before rename and failed for lack of space in the
+32 GiB folder. Qwen4 started alongside the first file. Flash-Next loaded
+904,328 tokens and 158 snapshots in 10.7 s on return, yet the newest
+38,355-token prompt had zero cached tokens. The answer was correct.
+A successful initial save or load alone cannot prove reuse.
+
+**Rule.** Keep as much as fits, newest conversation first. Refuse only when not one resumable piece fits. Always log what was kept, what was left out and which limit applied.
+
+**Budget, read when the save starts, not at the model's start**
+
+    room   = free bytes in the folder
+    if folder is memory-backed: room = min(room, MemAvailable - host reserve)
+    budget = room - file header and tables
+    if the previous file of this config is what makes it short:
+        remove it first and add its size (log it; a save cut off after that leaves nothing)
+
+The engine takes these figures itself at the write, so no model constant and no new setting is needed. RAM first, then the overflow folder if configured, each with its own budget; choose the folder that keeps more tokens, RAM on a tie.
+
+**Selection, a pure function, tested without a card**
+
+    for conversation in rows, by the method's order (saved_before of its newest entry):
+        cuts = its snapshot positions, longest first     (models that resume at snapshots)
+             = its whole entries, longest first          (models without snapshots)
+        for cut in cuts:
+            cost = entries up to cut not yet chosen * entry bytes
+                 + snapshots chosen for this cut not yet chosen * snapshot bytes
+            if cost <= budget: take them; budget -= cost; break
+    order the chosen entries parents first
+
+- Shared beginnings are counted and written once.
+- With each cut take its own snapshot; add the conversation's older snapshots only after every conversation had its turn, newest first, while room is left. They serve branches, not the plain return.
+- A block without its parents, or a cut without its snapshot, is never written: it could not be used after a load.
+- Entries that exist only on the cards are copied to the host in this order, and only the chosen ones. Today's copy step already ranks them, but fills the whole host capacity.
+
+**One write**
+
+    on a managed stop:
+        stop admitting requests; let running ones finish within the drain limit
+        copy the chosen card-only entries; write; fsync; rename
+        remember the cache's change counter
+    at engine shutdown:
+        skip the save if the counter has not moved, else save again within the same budget
+
+The stop's grace is extended by progress of the running save (bytes written since the last look), not by the length of an earlier save. A save that makes no progress for the normal grace is cut off as today.
+
+**Start.** The check for capacity plus all snapshots goes away. A start refuses a kept cache only when the RAM cache is off, a card shares memory with the CPU, or there is no folder. Files of other models are still dropped, oldest first, when a start needs the memory.
+
+**Tests without a card**
+1. Budget larger than the cache: the file has the same content as today.
+2. Budget for part of it: newest conversations whole, next one cut at a snapshot, older ones absent; the file loads and every kept conversation resumes at its cut.
+3. A shared beginning is paid once. A conversation whose shortest cut does not fit is passed over and a smaller older one is taken.
+4. No room for any cut: no file, one log line with the figures.
+5. The previous file is removed only when it is needed for room.
+6. Counter unchanged: one write. A request finished after the first write: a second write that has it.
+7. Give the folder room for 1.5 files. Verify a single write fits. Force a final write failure and require both a session event and an explicit failure in the bc-serve stop output, even if an earlier save succeeded.
+8. Resumable and window snapshots (27B, Glimmer shapes) and a model without snapshots.
+8. A stalled write is cut off; a slow one that progresses is not.
+
+**On cards, one start pair**
+27B at production size, cache filled past 32 GiB, swap to Qwen4 and back: the three newest conversations return from RAM with right answers and 0 waits; record kept tokens of held tokens, save time, GiB/s and total stop time. Check that the kept Qwen4 file survives the 27B start or the log explains its removal to make room for pinned memory. Repeat with the disk folder for the rate only.
+
+**Acceptance:** a returning recent conversation is restored after a swap on every production layout with the default folder, each stop writes once when nothing changed, and the serving README states the new rule in place of the capacity check and the double write.
+
+**Open point to measure, not to guess:** time. RAM wrote at about 2 GiB/s and disk at about 0.3 GiB/s, so 32 GiB is about 16 s and a 65 GiB disk file over 3 minutes. If the measured swap delay is too long on disk, limit the disk budget by time as well; the newest-first order already makes that safe.
+
+### 27B full-size confirmation
+
+The same 4e34d9ed5 build with the production context limit and private
+resumable calibration started with 931,504 device tokens, 1,386,592
+host tokens and a 232,864-token window. After 1,067,532 tokens of fill,
+three returns more than a million tokens back each restored 38,336
+tokens. Mean time to first token was 248 ms. All 31 answers were
+correct with zero blocking reclaims. The first fill took 18.29 s and
+the other 27 averaged 15.89 s. Decode reached 374 tokens/s at one client
+and 861 at eight. The latter is a single sample at a different capacity
+from the reduced comparison. This check did not request a kept file.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -262,4 +515,15 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T05:58:32.693681+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T06:20:42.121631+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T06:24:01.935127+00:00 (updated-by): Updated: section:description, section:detailed_solution
+- 2026-12-28T08:21:17.051371+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:49:22.351985+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:49:52.704781+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T08:52:37.386588+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T09:16:27.158355+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T09:51:49.071273+00:00 (updated-by): Updated: section:steps, section:acceptance_criteria
+- 2026-12-28T10:35:18.453405+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:30:46.317740+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-28T11:35:31.923918+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:38:02.615479+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:46.576116+00:00 (updated-by): Updated: order=1, priority='P0'
+- 2026-12-28T12:02:29.024562+00:00 (updated-by): Updated: section:notes

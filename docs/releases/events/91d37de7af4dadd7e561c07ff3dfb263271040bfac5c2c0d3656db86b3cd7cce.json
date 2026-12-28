@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_093317_long-prompts-can-copy-idle-cac_4651",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC44.md",
+    "engines/radiance/components/kv-cache/cache_method.h",
+    "engines/radiance/components/kv-cache/engine/scheduler_bc.cpp",
+    "engines/radiance/components/kv-cache/tests/carousel.cpp",
+    "engines/radiance/components/kv-cache/tests/next_step_sched_test.inc",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py",
+    "engines/radiance/patches/rad0143_rsc61_kv_on_step/README.md",
+    "engines/radiance/patches/rad0143_rsc61_kv_on_step/patch.py",
+    "engines/radiance/patches/rad0143_rsc61_kv_on_step/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Stage admitted prefill on the existing step stream using a budget of two prompt steps rounded to whole transfer batches. Preserve the single-batch limit during mixed and decode steps. In 36 Flash-Next requests blocking reclaims fell from 169 to zero with unchanged reuse.",
+  "timestamp-utc": "2026-12-28T09:33:17.579085Z",
+  "user-summary-candidate": "Long prompts can copy idle cache entries to RAM earlier, reducing waits when the card cache fills."
+}

@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_103537_the-overlap-cache-keeps-newer_4384",
+  "files": [
+    "docs/design/radiance-kv-cache-methods.md",
+    "engines/radiance/components/kv-cache/README.md",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_entry.inc",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/overlap.cpp",
+    "engines/radiance/components/kv-cache/tests/carousel.cpp",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/components/kv-cache/tests/invariants.h"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Rank overlap host leaves by recent return, use time and depth. Expire protection after one host capacity of departures including refused arrivals.",
+  "timestamp-utc": "2026-12-28T10:35:37.827106Z",
+  "user-summary-candidate": "The overlap cache keeps newer conversations when return priority ties. Oversized cyclic workloads can lose reuse."
+}
