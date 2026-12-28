@@ -1,7 +1,8 @@
 # Kernel library rules
 
-The owner's rules for every kernel library BigCherry builds or changes. A change that breaks one is not merged. The work to bring the
-current tree to them is planned in KSR05 (layout), GLM11 (shims) and KSR06 (boundaries).
+The owner's rules for every kernel library BigCherry builds or changes. A change that breaks one is not merged.
+One exception stands: the units that already used compatibility headers on 28 December 2026 keep them (owner).
+[GLM11](../../../planning/active/run-glimmer-tp3/GLM11.md) lists them with the reason for each. No unit is added to that list.
 
 ## Rules
 
