@@ -2,7 +2,7 @@
 id: RUM51
 order: 0
 plan: patching-radiance-upstream
-state: pending
+state: superseded
 created-at: '2026-12-17T14:56:38.059447+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Dropped on 22 December 2026, kept again since 28 December. Take its ideas up when [GLM11](../run-glimmer-tp3/GLM11.md) rewrites the 4-bit expert kernel natively. Open, but nobody works on it now.
+**Merged into [GLM11](../../active/run-glimmer-tp3/GLM11.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 The W4 row GEMV that serves decode MoE (gate/up N1280 K2560, down N2560 K640; 1-8 live tokens, top-k 10, recorded at class capacity) already dispatches live blocks first (#3151, dead blocks cost 0-2 us per GEMV). Further gains that keep output bytes identical, found by the 2026-12-18 reviews: a tile-fast grid without per-block division, K-round specialisation derived from K and wave size, activation staging concurrent with expert lookup, separate geometry for gate/up and down, register-resident short-K down, expert-local tile interleaving where routing repeats. Gains apply to the shared kernel, so to main and to the native helper lane alike, and most are upstream-general. Closed, do not reopen without new evidence: persistent grid, per-size recorded passes, device work list, hardware stream wait, light polling front.
 
@@ -68,3 +68,4 @@ Every accepted change is bit-identical and not slower on any row count or card, 
 - 2026-12-22T02:20:26.566249+00:00 (updated-by): Updated: section:notes
 - 2026-12-22T02:20:32.527563+00:00 (state-transition): State: pending → deprecated
 - 2026-12-28T03:24:19.069746+00:00 (state-transition): State: deprecated → pending
+- 2026-12-28T05:59:18.240522+00:00 (state-transition): State: pending → superseded

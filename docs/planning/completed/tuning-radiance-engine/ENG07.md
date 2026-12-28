@@ -2,7 +2,7 @@
 id: ENG07
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: superseded
 created-at: '2026-11-19T15:40:13.822474+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for a real capacity limit on Flash-Next; the design is done. Open, but nobody works on it now.
+**Merged into [RSC48](../../active/run-serving-configuration/RSC48.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Split from ENG06 step 4. Flash-Next holds a QSA block-key group (3.00 KiB a page over 12 layers; 3.25 KiB with its scales) that no packed KV layout touches. With bf16_i8 the attention group is 36.75 KiB a 4-token page and the whole cache 43.06 KiB, so the block keys are about 7% of the cache. Storing them as int8 with a scale per block would take the whole-cache ratio against bf16 from 1.283x to about 1.31x (about 2% more tokens). The keys choose which blocks attention reads, so the risk is wrong block selection, not value noise: the gates are retrieval and KLD, not KLD alone.
 
@@ -72,3 +72,4 @@ Design done 2026-11-20 (docs/evidence/2026-11-20-eng07-qsa-design/README.md). Re
 - 2026-11-30T03:28:15.154036+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T03:33:02.999972+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:17.693831+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.677699+00:00 (state-transition): State: pending → superseded

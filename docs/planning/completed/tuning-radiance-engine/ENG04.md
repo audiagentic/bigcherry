@@ -2,7 +2,7 @@
 id: ENG04
 order: 0
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-11-10T13:12:01.542345+00:00'
 breadth: ''
 skill: intermediate
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 15 December 2026. Waits for a need for more cache than the present formats give. Open, but nobody works on it now.
+**Finished, 28 December 2026.** The cache formats are decided; see the end of the notes.
 
 Compare supported native BF16, FP8, i8 where available, and BigCherry bf16_i8; retain bf16_fp8 only where measured useful. Existing RSC03/RHP10 and ENG09 evidence supplies baseline capacity and performance. Retired fp8_v4/k6_v4 are not positive qualification targets. Keep 8-bit minimum unless explicitly approved. Do not claim a 1M single session from aggregate context.
 
@@ -67,6 +67,8 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 
 2026-12-15 parked: KV format and capacity decisions do not move single-stream speed; shipped formats stay.
 
+**Finished, 28 December 2026: the cache formats are decided.** Layouts use 16-bit keys with 8-bit values, or 8-bit for both, chosen for each layout; 8 bits is the lowest the owner accepts. `fp8_v4` and `k6_v4` are refused. Nothing is left to measure for the decision. A model or card that gets a new format does so in its own item, with its own quality run.
+
 ## Change Log
 
 - 2026-11-10T13:12:01.542345+00:00 (created-by): Created by agent
@@ -92,3 +94,5 @@ Dense streaming is separate conditional research in ENG10, consuming ENG04 resid
 - 2026-12-15T12:52:49.342054+00:00 (updated-by): Updated: section:notes
 - 2026-12-18T08:41:09.994720+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:17.566462+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:51.164709+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T05:59:18.019565+00:00 (state-transition): State: pending → completed

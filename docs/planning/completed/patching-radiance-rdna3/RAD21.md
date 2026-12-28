@@ -2,7 +2,7 @@
 id: RAD21
 order: 0
 plan: patching-radiance-rdna3
-state: pending
+state: superseded
 created-at: '2026-10-23T02:13:57.784115+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 30 November 2026. Waits for a trace that shows a worthwhile wait for the helpers in prompts. Open, but nobody works on it now.
+**Merged into [RSC56](../../active/run-serving-configuration/RSC56.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 In the working Flash-Next layout the engine (R9700) publishes each MoE layer's activations to the XTX helpers, waits, then reads their rows back (moe_mailbox_add). That wait is serial: during a 7306-token prefill about 0.65 s of the 2.36 s TTFT is exposed helper wait, and moe_mailbox_add is 51.7% of engine device time. Splitting each layer's token batch into chunks lets chunk k's helper round trip overlap with chunk k+1's publish and the engine's local work (attention/shared expert, leftover experts on the R9700).
 
@@ -91,3 +91,4 @@ BACKLOG TRIAGE 2026-11-04 absorbed items (superseded into this one; their notes 
 - 2026-11-30T04:17:41.791512+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:23:39.653550+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:16.127492+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:18.448683+00:00 (state-transition): State: pending → superseded

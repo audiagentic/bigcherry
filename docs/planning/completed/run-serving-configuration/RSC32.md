@@ -2,7 +2,7 @@
 id: RSC32
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-02T05:52:45.662727+00:00'
 breadth: ''
 skill: ''
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Resume with the next RAM-cache soak. Open, but nobody works on it now.
+**Merged into [RSC44](../../active/run-serving-configuration/RSC44.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 In the RSC30 scaled soak (8 segments, 600 returns) 9 returns were not scored right; they are three prompts each returned three times with the same text whether the conversation was cold or restored, so none is a restore effect. They are kept here to revisit and resolve. Evidence: docs/evidence/2026-12-02-rsc30-ram-cache-fullsize (soak section) and the soak run records; the driver is in the lab folder merged with the reuse-pressure-72 workload.
 
@@ -62,3 +62,4 @@ The three prompts are either right under a justified scorer and wording, or reco
 - 2026-12-19T07:41:34.089915+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:25.650344+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:14.948037+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.463359+00:00 (state-transition): State: pending → superseded

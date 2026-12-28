@@ -1,6 +1,6 @@
 # Tuning Radiance Engine
 
-**28 December 2026: next here: [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed. Open for later, nobody works on them now: [ENG04](ENG04.md), [ENG07](ENG07.md), [ENG10](ENG10.md), [ENG22](ENG22.md) and [ENG23](ENG23.md). The ranking below is history.
+**28 December 2026: next here: [ENG24](ENG24.md)** (design only): the vision tower on one card, copied in when an image arrives. ENG18 is closed. Open for later, nobody works on them now: [ENG22](ENG22.md) (drafting) and [ENG23](ENG23.md) (scheduler). [ENG04](../../completed/tuning-radiance-engine/ENG04.md) is finished, the cache formats are decided. [ENG07](../../completed/tuning-radiance-engine/ENG07.md) went into [RSC48](../run-serving-configuration/RSC48.md) and [ENG10](../../completed/tuning-radiance-engine/ENG10.md) into [RSC44](../run-serving-configuration/RSC44.md). The ranking below is history.
 
 ## Priorities from the 22 December 2026 roster
 

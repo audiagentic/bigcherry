@@ -11,11 +11,13 @@ priority: P3
 work: S
 ---
 
-# CPU power: intel_pstate EPP and C-state residency on the serving host
+# Host power: CPU settings and wait loops, idle power of the whole machine, and power records at every start
 
 ## Description
 
 **Later.** Set aside on 27 November 2026. Waits for a measured CPU energy cost and the owner's permission to change the host. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: power records at every start, idle power of the machine, waking the large helper lane, and two checks for the R9700.
 
 Check the CPU frequency driver mode and energy-performance preference and whether idle cores reach deep C-states, at idle and while serving. The helper lane threads' yield loops block C-states during bursts (RAD25/RAD26 remove them), so measure before and after those. Host checks belong in the tooling's start-up environment check with a warning, per the owner's 'check the host and warn' rule.
 
@@ -71,6 +73,30 @@ RECONCILED 2026-11-10 (gateway audit): the automatic efficiency-core placement o
 
 2026-11-30 dependency correction (RAD25 RV4787): RAD25 is a measured NO-GO for the tested blocking completion mechanism and no longer a prerequisite to CPU energy work. On re-entry, use the existing PWR01 baseline and actual current affinity/wake path; compare a different wake implementation only if independently justified. Existing host authorization, measurement and restoration re-entry gates remain unchanged.
 
+### Two checks left from the R9700 fix ([PWR06](../../completed/run-power-efficiency/PWR06.md), finished)
+- **With the next host kernel:** the patched kernel lets the R9700 sleep while a model is loaded (15.0 W and 0 % busy, 20.6 W and 3 % before). Not measured: the delay of the first kernel after 0.1, 0.5, 1, 2 and 5 ms of idle while a second queue of the same process is busy, against a stock kernel. See also step 7 of [HL02](../run-radiance-host-link/HL02.md). A new kernel needs the change `6a1dbb006056`, or the patch in `experiments/host-kernel-gfxoff-7.0.13`.
+- **With the idle work above:** all four cards stay in the full power state although nothing holds them, and it is not caused by monitoring. The next look is a trace of the driver's runtime-idle and suspend calls in a maintenance window. Card memory is lost in that sleep state, so it can never serve a loaded model.
+
+## Taken over on 28 December 2026: the other host power work
+
+Owner: consolidate the plans. All three need the same baseline and the same permission as this item, except the records, which change no setting.
+
+### Records at every start ([PWR17](../../completed/run-power-efficiency/PWR17.md)), first in order
+- **Left:** every ordinary start records CPU power, and for each power field its source and a status: supported, unsupported, unreadable or not permitted. A missing optional sensor warns and does not stop the start; an explicit request that cannot be met still refuses before any write. A cap of zero is recorded as invalid. Tests use a fake sysfs. No write or restore behaviour changes.
+- **Known:** the Python probe already does this; the native start does not (`session.cpp`, `power_records.cpp`, `power_linux.cpp`).
+- **Resume:** the next measurement of energy per token.
+
+### Idle power of the machine ([PWR11](../../completed/run-power-efficiency/PWR11.md))
+- **Left:** a read-only baseline in four states: nothing loaded, a HIP process resident, a model loaded, after a request. Then PCI power states, links and open handles, disk power states, memory power-down and network. One permitted change at a time, with the old state restored.
+- **Not allowed:** turning on ASPM (the owner disabled it), memory registers, BIOS writes, forced suspend. A lower board cap does not lower idle power (PWR10).
+- **Resume:** a measured idle cost and the owner's permission for the host.
+
+### Waking the large helper lane without a wait loop ([RAD26](../../completed/patching-radiance-rdna3/RAD26.md))
+- **Left:** find why the engine's captured callback never woke the helper: count the callbacks in the engine and the wakes in the helper in one short run with a step of several streams. Then the large lane only: an event after the publish, a side stream that waits on it and calls the host. Check the callback's lifetime at close, stop and fault.
+- **Known:** the loop answers in 6 to 8 us at 100 % of a core. The side stream answers in 29 to 70 us at 0.5 to 1.8 %, and costs the engine 4.5 us a call. The first run in the engine **hung**; the same replayed 2,000 times on its own always woke. Small lanes are ruled out. A blocking completion wait was a measured no (RAD25). Code: `experiments/radiance/RAD26-rad26-large-lane-wake`.
+- **Gates:** prompts and 2 to 6 streams within noise, less helper CPU, the kill test passes.
+- **Resume:** the baseline shows that the loop costs energy or time that matters.
+
 ## Change Log
 
 - 2026-10-27T02:15:48.543469+00:00 (created-by): Created by agent
@@ -88,3 +114,5 @@ RECONCILED 2026-11-10 (gateway audit): the automatic efficiency-core placement o
 - 2026-11-26T23:18:59.441414+00:00 (state-transition): State: pending → deferred
 - 2026-11-30T00:45:59.297695+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T03:24:18.563634+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.281568+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T05:58:50.974687+00:00 (updated-by): Updated: section:notes

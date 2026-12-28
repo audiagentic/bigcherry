@@ -2,7 +2,7 @@
 id: RHP09
 order: 20
 plan: patching-radiance-heat-placement
-state: pending
+state: superseded
 created-at: '2026-10-31T00:00:00+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: L
 
 ## Description
 
-**Later.** Set aside on 15 December 2026. Waits for live expert moves to pay ([RUM57](../patching-radiance-upstream/RUM57.md) decides); they are off by default. Open, but nobody works on it now.
+**Merged into [RUM57](../../active/patching-radiance-upstream/RUM57.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Single owner for topology discovery, measured cost model, calibrated controls and adaptive placement (absorbs RHP16 and prior RCS10). Native admission and one calibration schema/store remain authoritative. RHP01 owns route observations, RHP11 transaction mechanics, RHP12 independent qualification, RHP13 deferred cross-owner actuation, RUM16 native serving consolidation. RSC27 first-start and REL01/02 carry gates remain independent; derive defaults, measure only unknowns, log overrides and reasons.
 
@@ -160,3 +160,4 @@ Helper-first: offline replay may continue independently without delaying RUM19/R
 - 2026-12-15T12:48:52.552374+00:00 (updated-by): Updated: priority='P3', section:notes
 - 2026-12-18T08:41:26.219197+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.281707+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.123399+00:00 (state-transition): State: pending → superseded

@@ -11,11 +11,13 @@ priority: P2
 work: L
 ---
 
-# Flash-Next on two XTX with the R9700 and RX 6900 XT as helpers: make it faster than flashnext-4gpu
+# Expert helpers: faster prompts and more clients, first on two XTX with the R9700 and RX 6900 XT as helpers
 
 ## Description
 
 **Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: clients sharing the helpers, prompt pieces and overlap, smaller results, where results are combined, spare engine memory, the precision planner and three-bit experts.
 
 Owner, 2026-12-24: "We should be trying dual xtx with the other cards as helpers and optimizing for performance". Second direction the same day, through the lead: much more is expected from the two XTX with helpers, so no prompt speed counts as a ceiling unless we can say what sets it.
 
@@ -781,6 +783,51 @@ The card run gets one more case: two small lanes stated and one start with the n
 - **Send the activation to the helpers before the routes** ([ENG21](../../completed/tuning-radiance-engine/ENG21.md), step 3): when the gated-residual read ends, the activation goes out, and the routes follow. Not designed. On flashnext-4gpu the wait was 90.9 microseconds a layer, most of it the helpers' own work.
 - **Overlap transfer and compute on the RX 6900 XT** in two halves of the tokens ([PIPE01](../../completed/run-radiance-host-link/PIPE01.md)). At most about 0.65 ms, and only where that card is the slowest. On flashnext-4gpu it was not. On two XTX it is in 28 of 48 layers, so look at it with the expert split.
 
+## Taken over on 28 December 2026: the other helper work that waits
+
+Owner: consolidate the plans. Eight items that change the same helper code or the same expert placement now live here. Each keeps its own condition to resume; none is started by the steps above. The linked page keeps the full design and history. If one starts, it follows its page's gates.
+
+### Several clients through the helpers ([RAD10](../../completed/patching-radiance-rdna3/RAD10.md))
+- **Left:** correctness first: rows of different sessions in one request, order, a cancelled or finished session in the middle of a request, 100 start and stop cycles, the same greedy text for each stream at 1 to 6 clients with helpers on and off. Then throughput and 95th percentile. Record routes with several sessions; the replay must come within 5 % of the engine. Compare no grouping, immediate grouping and a bounded wait of 10 to 100 us; at most 5 % on the 95th percentile of decode.
+- **Known:** a decode step has about 0.16 rows an expert, and 23 % of it is waiting, so the gain is at most about 1.30 times. Rows from different layers must not share one expert product. Qwen4 with two engines gave 726 against 346 tok/s, which is a hint, not a proof for helpers.
+- **Resume:** Flash-Next has to serve several clients.
+
+### A prompt step in pieces, so that helper trips overlap ([RAD21](../../completed/patching-radiance-rdna3/RAD21.md); includes RAD03 and RAD06)
+- **Left:** harness first. C1 cost of a replayed piece, C2 a stand-alone probe with several slots, C3 the seam in rad0002. Bulk slots need real ownership (free, staging, published, running, done, merging, retired): today's four lane slots are only bookkeeping and the data planes are one per rank. The number of pieces is derived. A small decode step stays in one piece.
+- **Known:** two helper compute streams at once hung (RAD02), so no extra stream; no CPU round trip for each layer. Halving the work inside the helper gains at most 0.4 of 17.9 ms (P3 above).
+- **Gates:** prompts of 1,024 and 4,096, decode, KL, and contention on the x4 link.
+- **Resume:** a trace that shows helper waiting worth hiding in prompts. P5 above is the first user.
+
+### Overlap across layers, or two small batches ([RHP14](../../completed/patching-radiance-heat-placement/RHP14.md))
+- **Left:** the same idea as P5 taken further. Every step keeps one placement generation, each request is used exactly once, and there is no second scheduler.
+- **Known:** about 0.3 to 0.6 ms of visible waiting a layer at six streams, an old figure.
+- **Resume:** P5 and the pieces above are done, and a trace of the same step still shows the wait.
+
+### Smaller results from the helpers ([RAD41](../../completed/patching-radiance-rdna3/RAD41.md); includes RAD31)
+- **Left:** the sparse half ships (#3136). Row formats remain: 8-bit float with a scale for each row or each 128 values, 8-bit integer for each row, 16-bit float with a row exponent. Compare bytes against error on captured results, at most two candidates, then move every reader and pass KL. A narrower combined row belongs to it.
+- **Known:** 32-bit float was 14 % slower at eight sessions; do not try it alone again.
+- **Resume:** result bytes are on the path that sets the time. Capture again first.
+
+### Where helper results are combined ([RAD23](../../completed/patching-radiance-rdna3/RAD23.md))
+- **Left:** one setting `off|cpu|gpu|auto`. The requested method, the selected one and the reason are recorded once through the existing start record. An explicit method that is missing refuses the start; `auto` may choose off; one helper is always off. A GPU method, or a recorded no: the best candidate keeps helper 0's rows in its own memory and adds helper 1's; readiness goes through the CPU as now, each row is added once, overflow falls back as in the CPU method, nobody reads a half-written result. `auto` decides by measured cost for decode, small and large prompts and session count, or is rejected.
+- **Known:** the CPU method ships (0.31 to 0.33 ms a large step, 5 to 8 % on prompts). Up to four helpers and several engine ranks already work. Waiting on the card for another process is not used, because a lost signal would block the stop. The choice of the fused gather and of each layer's consumer (from RAD49) belongs here as well, and only changes on a measured gain. A several-row W4 decode kernel is kept as `experiments/radiance/RAD23-w4-gemv-mr`, never validated.
+- **Resume:** the combine costs visibly more than about 0.3 ms, or a layout has no CPU combine.
+
+### Spare engine memory for helper-owned experts ([RSC62](../../completed/run-serving-configuration/RSC62.md))
+- **Left:** one 15-minute recording decides. The route recorder is [a diff](../../../evidence/2026-12-27-unmerged-branches/rsc62-route-trace.diff). Under 3 % at one and at eight clients: stop. Otherwise a mover check for units that are never read, a reviewed design from section 7 of RSC58, each route computed once, memory returned when a 54K prompt needs it, host memory counted, decode at 1, 4 and 8 clients with two starts each, and no change for layouts without helpers.
+- **Known:** up to about 8.7 GiB of idle cache and 1.46 GiB of work memory, about 3,500 experts. The XTX helpers serve 37.1 of 40 calls in a four-row step. Estimate: -0.4 to +1.4 ms at one client, 0 to 6.7 ms at eight on an empty cache, under 3 % on a full one. Skipping the publish in empty layers gains nothing on Flash-Next and about 0.6 to 0.7 ms on Qwen4.
+- **Resume:** with the next Flash-Next recording.
+
+### Choose precision, local experts and context together ([RHP26](../../completed/patching-radiance-heat-placement/RHP26.md))
+- **Left:** a planner command that prints, for a model and a memory budget, each layer's local experts and format, the remote share, layers without helper work, step time, and the longest context and number of sessions. It can take a context as the target. The cost comes from measurements, the quality limit from the noise floor. Then one layout built from it, with KL and no regression. It uses the same planner as P2 and P7.
+- **Known:** steps 1 and 2 are done without cards. On Qwen4 a whole local layer saves 45 us a pass, the first eight cost 2 to 3 points of remote share, beyond 16 it is 4 to 10 points a layer. Qwen4 with helpers was slower than without (95 against 229 tok/s), and Flash-Next has no layer without remote work.
+- **Resume:** a layout in which whole layers can stay local, and a large fixed cost for each handed-off layer.
+
+### Three-bit experts ([RAD11](../../completed/patching-radiance-rdna3/RAD11.md))
+- **Left:** a feasibility answer only, no converter and no kernel. Size and traffic saved on a current model, KL tails and a coding check against a higher-precision reference with everything else fixed, the cost of unpacking on both card types, and a cautious bound for the whole step. A bound inside the noise is a no.
+- **Known:** GGUF three-bit files cannot be read by Radiance as they are.
+- **Resume:** a memory limit that today's expert formats cannot meet.
+
 ## Change Log
 
 - 2026-12-24T11:33:50.499528+00:00 (created-by): Created by bigcherry-3
@@ -806,3 +853,4 @@ lanes and reaches `spec.processes.helper_common.lanes.small_lanes`; refused toge
 memory counts it. Unstated stays one lane, so no layout changes. A derived default needs the owner's yes.
 - 2026-12-27T12:20:52.643722+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:24.945798+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:31.907491+00:00 (updated-by): Updated: section:title, section:notes

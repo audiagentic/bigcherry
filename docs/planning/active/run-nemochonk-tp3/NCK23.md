@@ -17,6 +17,8 @@ work: L
 
 **Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. Open, but nobody works on it now.
 
+Since 28 December 2026 this item also holds, at the end of the notes: scoring and selection in long prompts.
+
 Owner request, 2026-12-24: find the best NemoChonk layout; missing capability may be built.
 
 Today's three-card layout gives 188 tok/s with one client and 489 with eight. Every layout with a helper is slower (79 to 124 and 292 to 439).
@@ -230,6 +232,12 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
+## Taken over on 28 December 2026: scoring and selection in long prompts ([NCK19](../../completed/run-nemochonk-tp3/NCK19.md))
+
+- **Left:** test cases at 2,047, 2,048, 2,049, 32K, 128K, 262K and 1M scored rows with ties, signed zero, padding and causal limits, against a CPU reference. Replay `dsa_token_score_fp8_h4` and `dsa_token_select_nemo_i32` on the R9700, with scoring, selection and attention timed apart. Only for a proven limit: several blocks against one, a radix of 11, 11 and 10 bits, fused projections, a shared cache read, a split prompt pass. Grouped experts in prompts (NCK15) only if a whole expert block dominates.
+- **Gates:** quality as in NCK07 and no loss of cache. The mixed cache stays with NCK04.
+- **Resume:** a profile of a long prompt in which scoring or selection is the largest part. Step 1 above can show it if it includes a long prompt.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
@@ -239,3 +247,4 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 - 2026-12-27T04:25:38.266825+00:00 (state-transition): State: deferred → pending
 - 2026-12-27T12:20:52.539667+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:23:38.797769+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes

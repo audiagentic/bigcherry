@@ -2,7 +2,7 @@
 id: RSC43
 order: 0
 plan: run-serving-configuration
-state: pending
+state: superseded
 created-at: '2026-12-22T09:04:13.942210+00:00'
 breadth: ''
 skill: intermediate
@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Later.** Set aside on 24 December 2026. Waits for a helper to die while expert loans are live, or for the next change to the loans. Open, but nobody works on it now.
+**Merged into [RUM31](../../active/patching-radiance-upstream/RUM31.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Split from RSC20 (from RAD27). Do it when a helper process dies while loans are live and serving reports a secondary error or harms another request. Today the engine can label such a failure 'out of memory', 'device error' or an unsupported shape instead of naming the helper. It is also not yet shown on a real engine that serving continues after a loan recall fails with a device error; RSC20 showed only the scheduler's side with a fake KV.
 
@@ -61,3 +61,4 @@ Not scheduled: no scheduler change until the trigger occurs.
 - 2026-12-22T09:04:21.958046+00:00 (updated-by): Updated: section:description, section:acceptance_criteria, section:notes
 - 2026-12-24T08:11:48.989492+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:14.190584+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:20.883866+00:00 (state-transition): State: pending → superseded

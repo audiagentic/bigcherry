@@ -42,7 +42,7 @@ produced them sent no temperature, so the text was sampled and the rate follows
 the draft acceptance of whatever was sampled (the RAD23 record found 93% against 43% on
 two builds with identical draft counts and no kernel change). With `temperature: 0`
 on pinned prompts, launcher decode is 100 to 140 tokens/s at one stream
-([RAD23](../../planning/active/patching-radiance-rdna3/RAD23.md), decode paragraph),
+([RAD23](../../planning/completed/patching-radiance-rdna3/RAD23.md), decode paragraph),
 and temperature-0 runs on 2026-11-04 measured 91 to 110 at one stream and 211 to 249 at
 six streams on three builds of the four-card layout (with the live placement policy on). Compare builds only with temperature 0
 (or a seed) pinned.
@@ -197,7 +197,7 @@ result above uses a 14 GiB tail, where the placement fits the workload.
 
 The retained results and comparison conditions are in the
 [dated Radiance lab record](LAB_HISTORY.md),
-[the RAD23 layout record](../../planning/active/patching-radiance-rdna3/RAD23.md),
+[the RAD23 layout record](../../planning/completed/patching-radiance-rdna3/RAD23.md),
 [the RAD42 combine record](../../planning/completed/patching-radiance-rdna3/RAD42.md)
 and [the RAD37 current-pin check](../../planning/completed/patching-radiance-rdna3/RAD37.md).
 The [Radiance overview](../../reference/engines/radiance/README.md) lists the related components.

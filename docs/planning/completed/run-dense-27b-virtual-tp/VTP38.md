@@ -2,7 +2,7 @@
 id: VTP38
 order: 0
 plan: run-dense-27b-virtual-tp
-state: pending
+state: superseded
 created-at: '2026-11-13T05:14:45.261435+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Waits for a measurement that the host link is a visible part of the first-token time on three cards, and for the transfer tests of [HL02](../run-radiance-host-link/HL02.md). Open, but nobody works on it now.
+**Merged into [HL02](../../active/run-radiance-host-link/HL02.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 **Single production owner** for the native Radiance TP3 host-staged all-reduce receive protocol. VTP36 owns programme performance, current GPU collective candidate and split/quality; HL02 owns contention, host-memory and concurrent transfer measurements; RAD50 owns reusable DMA-BUF publication and safety evidence.
 
@@ -130,3 +130,4 @@ Created 2026-11-13 from the VTP36 all-reduce timeline review and the HL01 lspci/
 - 2026-12-19T07:42:16.695864+00:00 (updated-by): Updated: section:notes
 - 2026-12-21T23:34:36.863265+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:14.381187+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:59:19.555839+00:00 (state-transition): State: pending → superseded

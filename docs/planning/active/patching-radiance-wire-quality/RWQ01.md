@@ -11,11 +11,13 @@ priority: P0
 work: M
 ---
 
-# Freeze Flash-Next wire baseline and attribute model divergence to the actual fused operations
+# A smaller wire format between cards: find what breaks on Flash-Next, then qualify a candidate
 
 ## Description
 
 **Later.** Set aside on 30 November 2026. Waits for the owner to accept a wire format other than exact; only exact ones are wanted now. Open, but nobody works on it now.
+
+Since 28 December 2026 this item also holds, at the end of the notes: trying and qualifying a candidate.
 
 Measured Flash-Next two-XTX exact vs WHT6: 42,761 teacher-forced positions, WHT6 mean KLD 0.0746 and 87.18% top-1, versus exact-wire self-reference 0/100%. Separate 7.2K-prompt profiling found 1,263 tok/s exact versus 1,343 tok/s WHT6 (~6.3% improvement). Qwen3.8-27B behaves differently: exact baseline 0.003665 mean KL versus R9700, WHT6 0.004422 (+0.000757) and +38% prefill. Before redesigning the code, identify WHICH Flash-Next collective, layer, and activation distribution explains that sensitivity. These results are distinct comparisons (the Flash-Next KL uses itself as reference). Sources: docs/archive/radiance/LAB_HISTORY.md sections 'The lossy two-card wire', 'The cross-card sum, timed', and 'Flash-Next ... first runs'.
 
@@ -75,6 +77,15 @@ Dependencies: none; blocks RWQ02 quality attribution, RWQ03 selector scope, RWQ0
 
 2026-11-30 RV4873: Reopen only actual exposed multi-rank transport benefit; TP1 primary Flash-Next; VTP36/MEN17 retain existing exact and dense WHT6 qualification.
 
+## Taken over on 28 December 2026: trying and qualifying a candidate ([RWQ05](../../completed/patching-radiance-wire-quality/RWQ05.md); includes RWQ02, RWQ03 and RWQ06)
+
+It needs the attribution above and waits for the same decision of the owner, so it is now the second half of this item.
+
+- **Left:** pick one candidate that the attribution supports: 8-bit values with a scale for each 64, or the present six-bit wire with some places kept exact. Check it against an independent reference on both cards before any model run. Then exact, six-bit and the candidate A B B A on the same model file, with KL, top-1, perplexity, worst cases, draft acceptance and link bytes together. Flash-Next and the 27B are judged apart. The archived contracts of RWQ02, RWQ03 and RWQ06 hold for a candidate that is tried.
+- **Limits for Flash-Next:** mean KL at most 0.005, top-1 at least 99 %, perplexity within 0.5 %, 99th percentile of KL at most 0.05, worst cases reviewed, at least 3 % faster prompts, no loss in decode, the owner's approval.
+- **Known:** the 8-bit wire is 52 % of the exact bytes and 1.32 times the six-bit one. The most to gain on Flash-Next prompts is 5 to 6 %. If no candidate passes, exact stays and the item ends with that answer.
+- **Resume:** the owner accepts a wire that is not exact, and the exchange is a visible cost on a layout in use.
+
 ## Change Log
 
 - 2026-10-15T00:00:00+00:00 (created-by): Initial plan; unimplemented GPU work remains pending.
@@ -90,3 +101,4 @@ Dependencies: none; blocks RWQ02 quality attribution, RWQ03 selector scope, RWQ0
 - 2026-11-30T04:17:58.698642+00:00 (updated-by): Updated: section:notes
 - 2026-11-30T04:23:51.234861+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:18.064655+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T05:58:32.477835+00:00 (updated-by): Updated: section:title, section:notes
