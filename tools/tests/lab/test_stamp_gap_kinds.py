@@ -30,10 +30,11 @@ class GapKinds(unittest.TestCase):
         e = gaps.summarise(rows)[4]
         self.assertEqual(sum(e["gaps"].values()), 0)
 
-    def test_a_pass_short_of_its_tape_is_left_out(self):
-        rows = [line(0, 0, 10, records=3), line(1, 12, 20, records=3)]
+    def test_a_pass_shorter_than_its_tapes_longest_is_left_out(self):
+        # record 2 of the tape is no dispatch: two lines is a whole pass, one is a truncated one
+        rows = [line(0, 0, 10, records=3), line(1, 12, 20, records=3), line(0, 30, 40, records=3, stamped_pass=2)]
         e = gaps.summarise(rows)[3]
-        self.assertEqual((e["passes"], e["left_out"], e["most_lines"]), (0, 1, 2))
+        self.assertEqual((e["passes"], e["left_out"], e["lines"]), (1, 1, 2))
 
 
 if __name__ == "__main__":

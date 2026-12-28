@@ -11,8 +11,9 @@ figures; this adds which gaps are which. A gap is a dispatch's start minus the l
   barrier        inside a play, before an ordered dispatch: it waited for the one before. Chained launches' subject.
   other          inside a play, not ordered: named by the dispatch it precedes.
 
-A pass counts only when it has as many lines as its tape has records and every line has times; the rest are counted
-as left out. Passes are grouped by tape length. Gaps between passes are not in the trace (one pass in N is stamped).
+Passes are grouped by tape length. A record that is no dispatch writes no line, so a tape's whole pass is the longest
+seen for it (as stampgaps.py reads it), and the records without a line are printed. A shorter pass, or one with a line
+without times, is left out and counted. Gaps between passes are not in the trace (one pass in N is stamped).
 """
 import csv
 import statistics
@@ -50,9 +51,9 @@ def summarise(lines):
         kinds[int(rows[0]["records"])].append(rows)
     out = {}
     for records, group in kinds.items():
-        whole = [rows for rows in group if len(rows) == records and all(r["start_ns"] and r["end_ns"] for r in rows)]
-        entry = {"passes": len(whole), "left_out": len(group) - len(whole),
-                 "most_lines": max(len(rows) for rows in group)}
+        most = max(len(rows) for rows in group)
+        whole = [rows for rows in group if len(rows) == most and all(r["start_ns"] and r["end_ns"] for r in rows)]
+        entry = {"passes": len(whole), "left_out": len(group) - len(whole), "lines": most}
         if whole:
             split = [split_pass(rows) for rows in whole]
             entry["wall"] = statistics.median(s[0] for s in split)
@@ -71,9 +72,10 @@ def main(paths):
         with open(path, newline="") as f:
             result = summarise(list(csv.DictReader(f)))
         for records, e in sorted(result.items(), key=lambda kv: -(kv[1]["passes"] + kv[1]["left_out"])):
-            print(f"{path}: tape of {records} records, {e['passes']} passes, {e['left_out']} left out")
+            print(f"{path}: tape of {records} records, {e['lines']} lines a pass, {e['passes']} passes, "
+                  f"{e['left_out']} left out")
             if not e["passes"]:
-                print(f"  no whole pass: the longest has {e['most_lines']} lines")
+                print("  no whole pass with times")
                 continue
             print(f"  pass wall {e['wall'] / 1e6:.3f} ms")
             for k in KINDS:

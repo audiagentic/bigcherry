@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_203039_bc-serve-can-record-per-dispat_5737",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/README.md",
+    "tools/lab/radiance/stamp_gap_kinds.py"
+  ],
+  "plan-item-ids": [
+    "ENG23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve --dispatch-stamps N sets the serving engine's AQL dispatch stamps into the run folder; the gap-kind script counts a tape's longest pass as whole (some records write no line).",
+  "timestamp-utc": "2026-12-28T20:30:39.840948Z",
+  "user-summary-candidate": "bc-serve can record per-dispatch timings with --dispatch-stamps N, a diagnostic."
+}
