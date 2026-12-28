@@ -1,0 +1,17 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_212351_the-flash-next-adaptive-drafti_4656",
+  "files": [
+    "layouts/radiance/test/flashnext-4gpu-load.yaml",
+    "layouts/radiance/test/README.md",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/evidence/ENG22-law/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Align the Flash-Next adaptive test layout with the measured 5 and 32 row lanes and inherited production power. Record both timing orders, the greedy range and separate lane-width probes.",
+  "timestamp-utc": "2026-12-28T21:23:51.221585Z",
+  "user-summary-candidate": "The Flash-Next adaptive drafting test layout now uses two helper lanes and the default power profile."
+}

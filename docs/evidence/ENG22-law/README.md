@@ -242,8 +242,75 @@ proposed 3.000 drafts per first position reached and load proposed 2.256.
 Load logged 6,541 drafting steps, 2.579 rounds per step, 1,128 calibration
 steps at eight sequences and zero lawless rows.
 
-The [test layout](../../../layouts/radiance/test/flashnext-4gpu-load.yaml)
-keeps the measured stock power profile and original helper hand-off.
-Both timing pairs and the sampling checks used that hand-off. Production
-added two lanes in #4024 during the fresh check. The measured gains do not establish
-the benefit with those lanes enabled.
+Both earlier timing pairs and the sampling checks used the original
+helper hand-off and stock power. Production added two lanes in #4024
+during the independent check.
+
+## Flash-Next with two helper lanes
+
+**Adaptive drafting improved sampled throughput by 6.5% to 22.7%** in
+both orders on 2130.9.0. At temperature zero the concurrent results
+were mixed, from −3.15% to +8.56% (one round per prompt and client
+count per start). Both single-client greedy replies had identical hashes
+across all four starts.
+
+A was the production file from #4024 with three drafts and lanes of 4
+and 32 rows. B was the [test configuration](../../../layouts/radiance/test/flashnext-4gpu-load.yaml)
+with `spechub`, four drafts, traversal verification, adaptive depth and
+load control. Its first lane fits the five rows a single sequence can
+verify. Both arms inherited the production default power profile
+(`efficient`) from `bc-model`. This check measured the combined change.
+The distribution check above was not repeated with two lanes.
+
+Each start ran 32 rounds in a separate quiet window. The ENG22 driver
+ran 4, 1, 8 and 2 clients in order, pattern then creative at each load,
+one greedy round then temperature 0.8 with seeds 7, 41 and 101. All
+480 timed streams returned 256 tokens, with zero unspeculated rows.
+The table shows median aggregate tokens per second over the three
+sampled rounds. Gains compare B to A within each pair.
+
+| Clients | Prompt | First A | First B | Gain | Second B | Second A | Gain |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | Pattern | 118.93 | 127.67 | +7.35% | 127.54 | 119.76 | +6.50% |
+| 1 | Creative | 107.30 | 130.86 | +21.95% | 131.12 | 106.87 | +22.69% |
+| 2 | Pattern | 172.41 | 194.89 | +13.04% | 195.42 | 171.84 | +13.72% |
+| 2 | Creative | 168.39 | 197.74 | +17.43% | 198.37 | 173.67 | +14.22% |
+| 4 | Pattern | 260.12 | 293.98 | +13.02% | 300.40 | 266.38 | +12.77% |
+| 4 | Creative | 248.46 | 282.34 | +13.63% | 289.11 | 248.12 | +16.52% |
+| 8 | Pattern | 330.74 | 382.79 | +15.74% | 378.78 | 320.63 | +18.14% |
+| 8 | Creative | 318.34 | 373.97 | +17.47% | 373.41 | 315.58 | +18.32% |
+
+Within each row the slowest sampled B round beat the fastest A round
+across starts. The actual KV capacities remained 524,288 and 524,300.
+All three helpers reported `native prequeue on` with both lanes ready.
+
+### How often verification exceeded 32 rows
+
+After timing, each start ran one extra eight-client creative round
+(seed 211, temperature 0.8). We polled `/metrics` about every 8 ms in
+that round only. For intervals with exactly one decode step and no mixed
+step, we added the increase in proposed tokens to the increase in first
+draft positions reached. Every decode row speculated. The totals agreed
+with the round counters. The table excludes mixed steps and intervals
+spanning more than one step.
+
+| Start | Observed decode steps | Missed | Above 32 rows |
+|---|---:|---:|---:|
+| First A | 118 | 0 | 0 |
+| First B | 106 | 0 | 11 (10.4%) |
+| Second B | 105 | 0 | 8 (7.6%) |
+| Second A | 116 | 2 | 0 |
+
+Both eight-client prompts gained speed in both orders, so the condition
+for testing a 40-row second lane was never met.
+
+### Fresh startup
+
+The unchanged production file started on installed 2130.9.0 from a fresh
+work root with the production power file. All three helpers prepared both
+lanes. The reported 1 MiB helper admission failure on a separate lab
+build did not recur here. An initial attempt with the host-wide power
+file instead of the one used by `bc-model` stopped before measurement.
+Its additional RX 6900 XT rule triggered a voltage restoration safety
+check. That attempt contributed no timing data. The power journals for
+the production startup and all four timed starts recorded restoration.
