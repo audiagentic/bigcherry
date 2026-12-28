@@ -1,4 +1,5 @@
 #include "front.h"
+#include "callback_boundary.h"
 #include "front_catalog.h"
 #include "session_control.h"
 #include "session_limits.h"
@@ -112,7 +113,7 @@ struct Ticket {
     std::condition_variable changed;
     bool admitted = false;
     std::string error;
-    std::function<bool()> disconnected;
+    callback::Guarded<bool()> disconnected;
     httplib::Client engine;
     explicit Ticket(int port) : engine("127.0.0.1", port) {}
 };
@@ -178,7 +179,7 @@ class Front {
     }
 
     void relay(const Route& route, const std::string& path, const std::string& body,
-               const std::function<bool()>& disconnected, httplib::Response* res, httplib::DataSink* sink) {
+               const callback::Guarded<bool()>& disconnected, httplib::Response* res, httplib::DataSink* sink) {
         Ticket ticket(route.port);
         ticket.disconnected = disconnected;
         std::unique_lock lock(mutex);
@@ -202,7 +203,7 @@ class Front {
                     apply(queue.dispatch(Clock::now()));
                     if (ticket.admitted || !ticket.error.empty()) break;
                     guard.unlock();
-                    if (disconnected() || (sink && !sink->write(": waiting\n\n", 11))) return;
+                    if (disconnected.require("front.disconnected") || (sink && !sink->write(": waiting\n\n", 11))) return;
                     guard.lock();
                 }
             }
@@ -212,7 +213,7 @@ class Front {
                 return fail(why);
             }
         }
-        if (disconnected()) return;
+        if (disconnected.require("front.disconnected")) return;
         httplib::Request request;
         request.method = "POST";
         request.path = path;
@@ -234,7 +235,7 @@ class Front {
                     upstream_error.append(data, std::min(size, limit - upstream_error.size()));
                     return upstream_error.size() < limit;
                 }
-                return !disconnected() && sink->write(data, size);
+                return !disconnected.require("front.disconnected") && sink->write(data, size);
             };
         }
         {
@@ -468,7 +469,7 @@ public:
                     if (!ticket->admitted) continue;
                     // httplib clears an earlier stop when send starts. Cover
                     // cancellation between the final check and the actual send.
-                    if (ticket->error.empty() && ticket->disconnected()) ticket->error = "client disconnected";
+                    if (ticket->error.empty() && ticket->disconnected.require("front.disconnected")) ticket->error = "client disconnected";
                     if (!ticket->error.empty()) ticket->engine.stop();
                     next = std::min(next, Clock::now() + 2s);
                 }

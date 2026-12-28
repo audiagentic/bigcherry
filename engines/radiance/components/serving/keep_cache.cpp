@@ -52,10 +52,10 @@ uint64_t total(const std::vector<Kept>& kept) {
     return sum;
 }
 
-void make_room(std::vector<Kept>& kept, uint64_t demand, const std::function<uint64_t()>& free,
-               const std::function<void(const Kept&)>& drop) {
-    while (!kept.empty() && free() < demand) {
-        drop(kept.front());
+void make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded<uint64_t()>& free,
+               const callback::Guarded<void(const Kept&)>& drop) {
+    while (!kept.empty() && free.require("keep_cache.free") < demand) {
+        drop.require("keep_cache.drop", kept.front());
         kept.erase(kept.begin());
     }
 }

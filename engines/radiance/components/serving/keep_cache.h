@@ -3,9 +3,10 @@
  * (`serve --keep-cache-dir DIR`; the engine reads and writes it with --prefix-cache-save). The session owner decides,
  * because it knows what the next start needs and what the host has free. Nothing here reads host memory or the disk's
  * free space itself: the caller gives both. */
+#include "callback_boundary.h"
+
 #include <cstdint>
 #include <filesystem>
-#include <functional>
 #include <string>
 #include <vector>
 
@@ -27,8 +28,8 @@ uint64_t total(const std::vector<Kept>& kept);
 
 /* Drops files from the front of `kept` until free() holds `demand` bytes or none is left. `drop` removes one file; it is
  * the only way a file leaves (the disk option turns it into a move). */
-void make_room(std::vector<Kept>& kept, uint64_t demand, const std::function<uint64_t()>& free,
-               const std::function<void(const Kept&)>& drop);
+void make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded<uint64_t()>& free,
+               const callback::Guarded<void(const Kept&)>& drop);
 
 /* Whether the serving engine may save `bytes` (its RAM cache and snapshots) into its own file: "" or the reason why
  * not. `own` is the size of that file now (0 without one), `free` the host memory free now, `demand` what the start
