@@ -181,6 +181,14 @@ The final engine log counted 2,381 drafting steps, 3.150 rounds/step and 3.023 d
 
 Greedy hashes matched 2/2 solo, 0/8 at four and 0/16 at eight. Coupling changes seeded draws. Keep stock. A further comparison needs matched physical cache capacity and placement, per-step depth tracing, repeated controls and an output distribution test.
 
+### 29 December 2026 · Glimmer output and Flash-Next reverse order
+
+See the [measurements and decision rules](../../../evidence/ENG22-law/README.md). Glimmer short drafting is ready for owner evaluation in `layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8-short2.yaml`. It requires 2130.9.0 for rank agreement. Production stays unchanged.
+
+The initial greedy gap exceeded stock. A follow-up reference without drafting passed the predeclared 10% guard. At matched near ties the short/stock distance ratios were 0.853 for the mean and 0.925 for p95. The full sampled comparison rejected one raw cell after correction. A separate 4,000-seed replication of that cell found p = 0.910 for the raw TV and 0.180 for the two selected token IDs combined. Keep both results. No equality claim.
+
+Flash-Next load then stock on 2130.9.0 repeated the throughput direction at every load. The four-client pattern and creative gains were 15.0% and 11.7%. The same 12-token cache difference remains. The combined settings are worth an output check. Compare two stock starts and load with the same coupling provider and the raw and grouped permutation procedure before considering any promotion.
+
 ## Code Samples & Guidance
 
 ```
@@ -274,3 +282,5 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T17:11:22.876067+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T17:24:54.086790+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T17:25:40.886679+00:00 (updated-by): Updated: section:detailed_solution
+- RV9884
+- 2026-12-28T18:32:21.863965+00:00 (updated-by): Updated: section:detailed_solution

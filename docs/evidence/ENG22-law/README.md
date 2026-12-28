@@ -1,0 +1,162 @@
+# ENG22 drafting checks on 2130.9.0
+
+The [lab procedure](../../../tools/lab/radiance/eng22-arms.md) records the
+request and analysis settings. Raw token IDs, top-five log probabilities,
+counters and comparison tables are in `artifacts/ENG22-law`. Each start
+ran under a separate lease at stock power. Production layouts stayed unchanged.
+
+## Glimmer greedy check
+
+Eight fixed prompts, 256 generated tokens, one, three, four, five, seven
+and eight clients. Each start ran 18 full batches. Fillers repeated the
+first prompts when a batch would otherwise be short. Use first occurrences
+for the primary comparison. Both stock starts and short drafting recorded
+zero unspeculated rows. Every first difference had both tokens in both
+top-five lists.
+
+The initial control used stock at one, four and eight clients. Its largest
+one-sided log probability gap was 0.156 versus 0.213 across settings.
+After seeing this result we examined the change in the signed margin
+between competing tokens across all six loads. For a flip this is the sum
+of the two absolute gaps. The choice of repeated prompt matters.
+
+| Largest margin change | Stock across loads | Stock vs short at the same load |
+|---|---:|---:|
+| First occurrence | 0.217 | 0.262 |
+| Last occurrence | 0.248 | 0.248 |
+| All occurrences | 0.248 | 0.262 |
+
+For tokens before the first difference, the 95th and 99th percentiles of
+absolute log probability change were 0.0292 and 0.0617 across stock loads,
+0.0288 and 0.0599 across settings. These figures describe rounding sensitivity.
+They cannot identify which output is closer to ordinary greedy decoding.
+
+### Additional control
+
+After the first comparison, we fixed a new criterion before running a
+one-client reference without drafting. The engine reported zero draft depth,
+zero proposals and 255 unspeculated decode rows per response. We measured
+the change in the reference top-two margin while the input prefix still
+matched, including the first flip, at absolute margins below one in either
+run. Missing alternatives excluded 2/5,100 and 2/5,460 stock positions and
+1/4,719 short positions. The limit was 1% per arm.
+
+Each prompt contributed the mean over its five multi-client loads and the
+95th percentile pooled across those loads. We averaged the eight prompts
+and the two stock comparisons equally. Intervals use 10,000 paired bootstrap
+resamples of prompts. The matched comparison uses only positions eligible
+on both sides and decides if the two comparisons disagree.
+
+| Positions | Measure | Stock | Short | Short / stock (95% interval) |
+|---|---|---:|---:|---:|
+| All eligible | Mean | 0.0523 | 0.0454 | 0.868 (0.763–0.944) |
+| All eligible | p95 | 0.1479 | 0.1411 | 0.954 (0.813–1.153) |
+| Matched | Mean | 0.0492 | 0.0420 | 0.853 (0.727–0.954) |
+| Matched | p95 | 0.1341 | 0.1241 | 0.925 (0.841–1.003) |
+
+The reference check passed. Both ratios were below 1.10 and their upper
+confidence limits stayed below 1.25. This result does not imply identical text.
+
+## Sampled checks
+
+Each arm used four raw prompts and eight workers, temperature 0.8 and 24
+tokens per request. We tested positions 2–9 and the eight adjacent pairs
+ending there. Independent seed sets avoid artificially identical stock
+replays. The first 200 seeds per prompt formed a screening run. They count
+toward the 1,000. In each comparison we permuted whole replies within
+prompts 10,000 times and applied Holm correction to the 64 cells at 0.05.
+
+Before examining full candidate results we added a second table grouping
+outcomes with fewer than 20 observations across all arms of each cell.
+Each candidate comparison must have no corrected rejections and mean total
+variation (TV) within the stock permutation 95th percentile in both tables.
+The stock-only power check uses 200 random splits. For the grouped table
+the minimum detection rate was 80% for a 5% shift across cells and 80%
+for a 10% shift in the median single cell. These simulated shifts move
+probability toward a common outcome. Smaller changes and shifts among rare
+outcomes can escape detection.
+
+### Glimmer sampled result
+
+**Stop at the sampled check.** One ungrouped cell failed even though the
+mean distances passed. The initial screen stopped promotion. The
+200-seed pilot had no corrected rejection. Every prompt had at least one
+bit of empirical entropy at every tested token position in all three full
+runs. Each arm returned 4,000 completions. Stock A and B recorded 7.000
+proposals per reached first position and short recorded 3.00016. All had
+zero unspeculated rows. The engine confirmed the short block from two
+decoding sequences. One-client tails can still use seven proposals.
+
+| Full table | Stock A/B mean TV | Stock 95% limit | A/short | B/short | Smallest adjusted p vs short |
+|---|---:|---:|---:|---:|---:|
+| Raw | 0.39239 | 0.39636 | 0.39430 | 0.39481 | 0.0192 |
+| Grouped | 0.05461 | 0.05825 | 0.05489 | 0.05552 | 0.3968 |
+
+For the windswept island prompt at position six, raw TV was 0.361 between
+controls, 0.413 against A and 0.441 against B. The last comparison exceeded
+its 0.435 critical TV (two of 10,000 permutations at least as large,
+p = 0.000300 before correction). Grouping brought B/short TV to 0.097.
+IDs 24 and 26 appeared 46 and 45 times in A, 41 and 47 times in B, and
+65 and 70 times in short. Outcomes with pooled counts below 20 contributed
+0.3505 of the 0.441 raw distance. These observations do not identify a
+cause. A second sample cannot erase the original rejection.
+
+The stock-only simulation used all 64 cells. Entries give detection rates
+for 2%, 5% and 10% shifts. Critical TV ranges are the smallest through
+largest observed first-Holm cutoffs by cell.
+
+| Stock calibration | Critical TV range | Median single cell | Across cells |
+|---|---|---|---|
+| Raw | 0.095–0.796 | 0%, 2.5%, 33.5% | 39%, 100%, 100% |
+| Grouped | 0.020–0.128 | 1%, 13%, 99% | 100%, 100%, 100% |
+
+The grouped test met both power requirements before we inspected the
+candidate, so we kept the planned sample size.
+
+### Independent replication after the stop
+
+The reviewer specified one follow-up after seeing the rejection. We kept
+the first sample separate. We tested only the windswept island opening,
+position six, using 4,000 fresh seeds per arm. Both arms ran eight workers
+at temperature 0.8 with 24 tokens requested. Either two-sided combined
+token-share or raw TV p below 0.01 would stop the candidate. We used
+100,000 label permutations.
+
+| Measure | Stock | Short | Absolute difference | p |
+|---|---:|---:|---:|---:|
+| IDs 24 and 26 combined | 411/4,000 | 449/4,000 | 0.00950 | 0.1800 |
+| All token IDs | — | — | TV 0.24425 | 0.9101 |
+
+Both runs recorded zero unspeculated rows and 7.000 / 3.001 proposals per
+reached first position. Neither signal reproduced at the specified threshold.
+This qualifies the [test layout](../../../layouts/radiance/test/glimmer15-tp3-iq8r-bf16i8-short2.yaml)
+for further evaluation. The original rejection remains recorded. Neither
+the cause of that rejection nor equality of distributions is established.
+
+## Flash-Next reverse comparison
+
+The first pair used the stock lane at `6f8cea110`. The reverse pair used
+release 2130.9.0, load then stock, each in a separate quiet window.
+Both kernel lists included `spechub`. The same 24 rounds returned 104
+streams of 256 tokens per start. The table reports stock / load, with
+sampled medians at temperature 0.8 over seeds 7, 41 and 101.
+
+| Clients | Prompt | First tokens/s | Reverse tokens/s | Reverse ms/step | Reverse accepted/step |
+|---|---|---:|---:|---:|---:|
+| 4 | Pattern | 180.6 / 199.9 | 173.4 / 199.5 | 49.85 / 49.09 | 5.16 / 6.35 |
+| 4 | Creative | 169.5 / 197.0 | 173.5 / 193.8 | 49.24 / 50.18 | 5.16 / 6.12 |
+| 1 | Pattern | 124.4 / 132.8 | 124.2 / 132.9 | 19.55 / 18.81 | 1.52 / 1.67 |
+| 1 | Creative | 112.1 / 136.9 | 111.5 / 136.4 | 19.48 / 18.84 | 1.26 / 1.71 |
+| 8 | Pattern | 265.2 / 297.8 | 260.9 / 304.1 | 66.47 / 69.38 | 10.31 / 14.37 |
+| 8 | Creative | 247.5 / 288.9 | 252.4 / 292.1 | 66.35 / 69.62 | 9.76 / 13.70 |
+
+Load throughput was higher in both orders. The four-draft ceiling, traversal
+verification, coupling and adaptive control changed together. Both requested
+524,288 KV tokens. Actual capacity was 524,288 / 524,300, while both
+reported 5,655 of 5,687 engine experts resident and a 12,034 MiB host pool.
+The reverse comparison retains the same capacity caveat as the first.
+Greedy hashes matched on both solo prompts and none of the 24 concurrent
+streams in each comparison. The reverse load arm averaged 3.142 rounds per
+step over 2,380 steps. The shares at depths two, three and four were 29.9%,
+33.6% and 36.5%. The calibration log counted 740 four-sequence and 662
+eight-sequence steps. No lawless rows were reported.
