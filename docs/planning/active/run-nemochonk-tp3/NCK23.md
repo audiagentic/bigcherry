@@ -310,6 +310,37 @@ hold all their experts. rad0126's resident rule gives the R9700 the large cache 
 its experts; otherwise the common split applies, one full session, and the R9700 is left with 8.3 GiB free. An
 expert split that moves some experts to the R9700 may keep the cache at 8,192. Not tried.
 
+### Design: spill experts to the card with room (28 December, for review)
+
+Today `kv-cache-priority experts-first` and rad0126's `NCK06_RESIDENT` rule are all or nothing: when one card
+cannot hold its stated share of experts, the cache falls to one full session on every card. Measured at 8,192-token
+chunks: each XTX is 312 MiB short and the R9700 is left with 8.3 GiB free.
+
+The ownership split is used when the model graph is declared (`RadBuildCtx::expert_split`), before the arena is
+known. So the planner plans with the stated split, derives a fitting one, and plans once more:
+
+```
+plan(split = stated)
+u_i    = expert bytes per owned expert (one expert in every routed layer), rank i
+fit_i  = floor_even((room_i - statics_i - kv_min_i - reserves_i) / u_i)   # kv_min_i: the rank's per-sequence state
+if every split_i <= fit_i:  done                                        # today's plan, byte for byte
+if sum(fit_i) < n_expert:   done                                        # cannot fit anywhere: today's behaviour
+new_i  = min(split_i, fit_i)
+give the remainder, two at a time, to the rank with the most spare (fit_i - new_i), ties by rank index
+plan(split = new)
+accept only if every rank is then resident and the cache holds more tokens than before; else keep the first plan
+log: "expert split 214,214,84 -> 208,208,96: ranks 0 and 1 short 312 MiB beside their arena"
+```
+
+- A change of ownership, not a second copy: each expert still has one owner, so the all-reduce sums do not change.
+  Which card computes an expert changes, and gfx1201 and gfx1100 round differently: compare top log
+  probabilities, not bytes.
+- The split in use goes into the stored plan and the start log, so a replay loads the same experts.
+- Manifest field `expert-split-fit: spill | fixed`, default `spill`. A layout that fits today never changes.
+- Question for review: should a stated split be moved at all, or only when the manifest asks for it?
+- Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
+  sum kept), and a recording-builder test that the second plan is made once.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
