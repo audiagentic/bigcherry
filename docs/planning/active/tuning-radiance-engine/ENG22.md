@@ -142,7 +142,7 @@ The same fresh lane and 24-round workload on `flashnext-4gpu` returned 104 compl
 | Clients | Tokens/s | Decode ms/step | Accepted/step |
 |---|---:|---:|---:|
 | 4 | 183.7 / 166.5 | 50.16 / 49.01 | 5.53 / 4.65 |
-| 1 | 124.4 / 112.0 | 19.52 / 19.44 | 1.53 / 1.26 |
+| 1 | 124.4 / 112.0 | 19.52 / 19.44 | 1.52 / 1.26 |
 | 8 | 267.1 / 248.1 | 64.71 / 64.66 | 10.22 / 9.23 |
 
 The ENG22 load arm requested a ceiling of four with adaptive depth, load control and traversal verification. The measuring engine refused startup before any request. No loaded kernel plugin declared `mtp_couple_propose`. The model uses the qwen4exp_fp8 plugin. The configured `server.kernels` list omits `spechub`, which exports the coupling operation. The engine listed that library as available and unloaded. A separate private pair needs the same provider on both sides. Keep the shipped setting. This refusal gives no timing or depth evidence for the load controller.
@@ -155,7 +155,7 @@ B2 then A2 finished 24/24 rounds each with the same settings and budgets. Across
 |---|---|---:|---:|---:|---:|
 | 4 | Pattern | 335.4 / 359.0 | 35.60 / 26.91 | 10.51 / 7.83 | 1/4 |
 | 4 | Creative | 316.6 / 342.0 | 35.51 / 26.85 | 9.70 / 7.20 | 0/4 |
-| 1 | Pattern | 146.9 / 146.8 | 22.74 / 22.77 | 2.74 / 2.74 | 1/1 |
+| 1 | Pattern | 146.9 / 146.8 | 22.73 / 22.76 | 2.74 / 2.74 | 1/1 |
 | 1 | Creative | 144.9 / 144.9 | 22.76 / 22.80 | 2.61 / 2.61 | 1/1 |
 | 8 | Pattern | 444.0 / 500.2 | 53.79 / 35.43 | 22.57 / 15.29 | 1/8 |
 | 8 | Creative | 407.6 / 474.8 | 52.82 / 35.78 | 18.90 / 14.15 | 0/8 |
@@ -170,9 +170,9 @@ Adding only `spechub` before `libref` in both private kernel lists resolved the 
 
 | Clients | Prompt | Tokens/s | Decode ms/step | Accepted/step |
 |---|---|---:|---:|---:|
-| 4 | Pattern | 180.6 / 199.9 | 49.67 / 48.65 | 5.39 / 6.28 |
+| 4 | Pattern | 180.6 / 199.9 | 49.67 / 48.65 | 5.39 / 6.27 |
 | 4 | Creative | 169.5 / 197.0 | 50.46 / 49.28 | 4.95 / 6.35 |
-| 1 | Pattern | 124.4 / 132.8 | 19.53 / 18.82 | 1.53 / 1.67 |
+| 1 | Pattern | 124.4 / 132.8 | 19.53 / 18.82 | 1.52 / 1.67 |
 | 1 | Creative | 112.1 / 136.9 | 19.44 / 18.85 | 1.26 / 1.71 |
 | 8 | Pattern | 265.2 / 297.8 | 65.86 / 68.26 | 10.44 / 13.55 |
 | 8 | Creative | 247.5 / 288.9 | 64.71 / 69.52 | 9.36 / 13.52 |
@@ -273,3 +273,4 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T17:04:39.122531+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T17:11:22.876067+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T17:24:54.086790+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T17:25:40.886679+00:00 (updated-by): Updated: section:detailed_solution
