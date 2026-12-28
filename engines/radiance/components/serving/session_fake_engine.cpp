@@ -714,11 +714,25 @@ int main(int argc, char** argv) {
                                                       "' is served here (serving: " + served_model + ")"}}}}).dump());
             } else
             reply(fd, 200, json({{"choices", json::array({{{"text", answer}}})}}).dump());
+        } else if (req.rfind("POST /admin/prefix-cache/save", 0) == 0 && m.contains("save_ms")) {
+            // RSC66: the on-demand save of the kept file, written as the engine writes it (.tmp, then renamed).
+            const std::string kept = m.value("kept_path", std::string());
+            std::ofstream(kept + ".tmp") << "saved";
+            std::this_thread::sleep_for(std::chrono::milliseconds(m.at("save_ms").get<int>()));
+            std::rename((kept + ".tmp").c_str(), kept.c_str());
+            reply(fd, 200, "{}");
+        } else if (req.rfind("POST /admin/prefix-cache/save", 0) == 0 && m.value("save_never", false)) {
+            while (!g_stop) std::this_thread::sleep_for(std::chrono::milliseconds(20));   // writes nothing
         } else {
             reply(fd, 404, "{}");
         }
         ::close(fd);
     }
     std::printf("fake engine: stopping\n");
+    // The shutdown's own save: the file is written only when the engine was given the time.
+    if (m.contains("stop_ms")) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(m.at("stop_ms").get<int>()));
+        std::ofstream(m.at("stop_marker").get<std::string>()) << "done";
+    }
     return 0;
 }

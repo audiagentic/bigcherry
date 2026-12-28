@@ -519,12 +519,12 @@ container's is often 32 GiB, less than a 27B model's cache): set
 `--keep-cache-overflow disk` or `--keep-cache disk`, which write under
 `WORK_DIR/cache/kept/`. The room asked for is the cache's capacity plus its
 snapshots, not what it holds now (the 27B's automatic cache is about 65 GiB),
-and a refusal logs both figures. The save and its `fsync` must also end within the
-stop grace (60 s by default), or the engine is killed and the conversations are
-lost: a full 65 GiB cache would need about 1.1 GiB/s. Measured on one host, a
-2.4 GiB file took 6.8 and 13.3 s to disk (0.18 to 0.35 GiB/s), so only about 11
-to 20 GiB of conversations would fit the 60 s there; raise the config's
-`x-bigcherry.limits.stop-grace-s` where the cache holds more. A full folder refuses the newer file and leaves the
+and a refusal logs both figures. A disk file can take longer to write than the stop grace (measured here: 0.18
+to 0.35 GiB/s), so a requested stop saves it first, through the engine's
+`POST /admin/prefix-cache/save`, while the engine still runs. The engine's stop
+then gets that save's time on top of its grace, for the shutdown save that adds
+the newest conversations still in card memory; if that one is cut off, the first
+file stays. Such a stop writes the file twice, and `bc-serve stop` waits for it. A full folder refuses the newer file and leaves the
 older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
