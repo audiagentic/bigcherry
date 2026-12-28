@@ -2059,6 +2059,25 @@ static void sweep_long_tail() {
 }
 
 int main() {
+    kvc::Window window;
+    for (const char* bad : {"", "-1", "0", "1.5", "1.x reserve", "NaN", "1e3", "1% ram", "10MiB junk",
+                            "99999999999999999999", "1.00000000000000000000x reserve"})
+        CHECK(!window.parse(bad));
+    CHECK(window.parse("reserve") && window.entries(5, 40, 110, 1024) == 5);
+    CHECK(window.parse("responsive") && window.entries(5, 40, 110, 1024) == 10);
+    CHECK(window.parse("1.5x reserve") && window.entries(5, 40, 110, 1024) == 8);
+    CHECK(window.parse("10% kv") && window.entries(5, 40, 110, 1024) == 11);
+    CHECK(window.entries(5, 40, 111, 1024) == 12);
+    CHECK(window.entries(5, 40, 10, 1024) == 5);
+    CHECK(window.entries(5, 3, 110, 1024) == 3);
+    CHECK(window.entries(5, 0, 110, 1024) == 0);
+    CHECK(window.parse("1.5 MiB") && window.entries(0, 40, 110, 1048576) == 2);
+    CHECK(window.parse("2048") && window.entries(5, 40, 110, 1024) == 40);
+    CHECK(window.parse("all") && window.method("overlap") == "copy-all");
+    IdleTiers tier;
+    tier.note_reclaim_wait(101);
+    tier.note_reclaim_wait(202);
+    CHECK(tier.window_stats().waits == 2 && tier.window_stats().wait_ns == 303);
     sweep_long_tail();
     writeback_decisions();
     victims();

@@ -377,6 +377,16 @@ void PrefixCache::release_source(const BlockHash& key) {
     quarantine_.erase(q);
 }
 
+void PrefixCache::configure_window(IdleTiers& tier, const bc::kv_cache::Window& window, int64_t tokens) {
+    // Mirror the scheduler's initial reserve without changing its pre-trim state.
+    int64_t reserve = 0;
+    for (size_t i = 0; i < groups_.size(); ++i) {
+        const int64_t per = std::max<int64_t>(1, blocks_per_entry(i));
+        reserve = std::max(reserve, (kv_->total_blocks(groups_[i]) / 4 + per - 1) / per);
+    }
+    tier.configure_window(window, block_size_ > 0 ? tokens / block_size_ : 0, reserve);
+}
+
 void PrefixCache::note_reserve(int32_t group, int64_t blocks) {
     for (size_t i = 0; i < groups_.size(); ++i)
         if (groups_[i] == group) {

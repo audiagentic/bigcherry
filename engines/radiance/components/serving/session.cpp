@@ -3198,8 +3198,10 @@ NativeConfigInspection inspect_native_config(const fs::path& engine, const Nativ
 
 static NativeConfigInspection parse_native_config_report(const Json& doc,
                                                          const NativeConfigSnapshot& snapshot) {
-    const auto exact_keys = [](const Json& object, std::initializer_list<const char*> keys, const char* optional = nullptr) {
-        if (!object.is_object() || object.size() != keys.size() + (optional && object.contains(optional) ? 1 : 0))
+    const auto exact_keys = [](const Json& object, std::initializer_list<const char*> keys, const char* optional = nullptr,
+                               const char* second = nullptr) {
+        if (!object.is_object() || object.size() != keys.size() + (optional && object.contains(optional) ? 1 : 0) +
+                                                   (second && object.contains(second) ? 1 : 0))
             return false;
         return std::all_of(keys.begin(), keys.end(), [&](const char* key) { return object.contains(key); });
     };
@@ -3342,7 +3344,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     const Json& runtime = engine_report.at("settings");
     if (!exact_keys(runtime, {"max_batched_tokens", "checkpoint_interval", "placement",
                               "ngram_placement", "kv_dtype", "speculative_tokens", "rope_scaling",
-                              "prefix_resume", "prefix_cache", "profile_ops", "prefill_interleave"}, "kv_cache_method"))
+                              "prefix_resume", "prefix_cache", "profile_ops", "prefill_interleave"}, "kv_cache_method", "overlap_size"))
         throw PlanFailed("native config inspector: report omitted typed runtime settings");
     const auto bounded = [&](const char* field, uint32_t min, uint32_t max = UINT32_MAX) {
         const Json& value = runtime.at(field);
@@ -3370,6 +3372,7 @@ static NativeConfigInspection parse_native_config_report(const Json& doc,
     if (runtime.at("speculative_tokens") != -1) settings.speculative_tokens = bounded("speculative_tokens", 0, 64);
     if (runtime.at("rope_scaling") != "") settings.rope_scaling = text("rope_scaling");
     settings.prefix_resume = text("prefix_resume");
+    if (runtime.contains("overlap_size")) settings.overlap_size = text("overlap_size");
     if (runtime.contains("kv_cache_method")) settings.kv_cache_method = text("kv_cache_method");
     if (!runtime.at("prefix_cache").is_boolean())
         throw PlanFailed("native config inspector: invalid prefix cache setting");

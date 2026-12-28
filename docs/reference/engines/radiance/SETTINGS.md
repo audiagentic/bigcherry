@@ -33,12 +33,29 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 | `max-num-seqs` | Most sequences in one step | integer | 256 | to hold fewer sessions and size the plan for them |
 | `max-num-batched-tokens` | Most tokens in one step | integer | 2,048 | prefill chunks need another size |
 | `kv-cache-method` | What the RAM cache copies and gives up | `copy-all`, `overlap` | `copy-all` | recurrent or window state |
+| `overlap-size` | Host copies protected at the front of the VRAM eviction queue | [window choices](#overlap-window) | `auto` | only with `kv-cache-method: overlap` |
 | `prefix-resume` | Where a prefix hit resumes | `exact`, `nearest` | `exact`: same answer as a cold run | to re-prefill less |
 | `prefix-cache-early-publish` | Index a prompt's entries while it still prefills | `true`, `false` | `false` | requests share a long head |
 | `checkpoint-interval` | Tokens between linear-state snapshots | integer | 2,048 | to snapshot less often (less host memory and copying) |
 | `checkpoint-draft-window` | Keep a block drafter's window in snapshots | `true`, `false` | on for a block drafter with a window of its own on a model with linear state, with speculation, prefix cache and checkpoints on; else `false` (releases up to 2130.6.0: `false`) | to state it for an older release, or to turn it off |
 | `rope-scaling` | Static YaRN | `yarn:F[:ORIG]`, `none` | refused | always: `none` unless the context goes past the trained length |
 | `reasoning-effort-map` | Rewrites a request's `reasoning_effort` | `FROM=TO,...` | passed as sent | the chat template lacks a level clients send |
+
+### Overlap window
+
+Use `models.<name>.overlap-size` with `kv-cache-method: overlap`. The default `auto` follows the scheduler reserve, just like
+`reserve`. Reclaim still asks for the entries needed on demand. `responsive` doubles the reserve. In a simulated full cache
+with back-to-back prompts this cut waiting calls from 243 to 32 and reduced reused tokens by 13%. With 64 decode ticks
+between prompts neither choice waited. These are counts from the carousel, not latency measurements.
+
+Use a positive value such as `'1.5x reserve'`, `'10% kv'` (paged VRAM capacity), `2048mib` or `2048` (integer MiB).
+Round up to whole entries, with the reserve as the floor and available RAM slots as the final cap. This setting does
+not allocate RAM. A window covering every slot leaves no protected host-only history and logs a warning. To compare
+with `copy-all`, select `all`, which runs that method directly.
+
+The start log and `/sessions` report `overlap_entries`, `overlap_bytes`, `reclaim_waits` and cumulative `reclaim_wait_ms`.
+A waiting call counts once when the scheduler lands copies to make room, even across multiple batches. Background
+copies and save drains are excluded. Copy-all has no overlap window.
 
 ## Experts and helpers
 
