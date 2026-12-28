@@ -310,6 +310,9 @@ struct Session {
     // Explicit native-serving diagnostic: per-pass HIP event phases under run_dir;
     // absent means no events, no file and no change to recording.
     bool step_phase_trace = false;
+    // Explicit diagnostic (ENG23): the serving engine times every dispatch of one recorded pass in N on card 0 into
+    // run_dir/dispatch-stamps.csv; 0 sets nothing. Measuring runs and helpers are never stamped.
+    uint32_t dispatch_stamps = 0;
     Timing timing;
     Canary canary;
     // Cards released before `stop` answers. Just before an engine child (measuring or serving) is launched the owner reads
