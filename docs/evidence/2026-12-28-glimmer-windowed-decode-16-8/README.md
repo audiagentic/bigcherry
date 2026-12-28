@@ -50,5 +50,5 @@ Eight clients at once, same layout, two starts with each library, alternating: f
 | without the row | 412.6, 412.9 | 9.66, 9.80 |
 | with the row | 423.1, 422.7 | 9.40, 9.40 |
 
-Not measured: a long reply on real text, KL against a reference, more than one sequence or a
-non-causal mask (the row serves causal only).
+Not measured: a long reply on real text, KL against a reference, or a non-causal mask (the row
+serves causal only).

@@ -238,6 +238,121 @@ Stop rule: drop the joined exchange only if it gains nothing beyond the spread a
 - **Gates:** quality as in NCK07 and no loss of cache. The mixed cache stays with NCK04.
 - **Resume:** a profile of a long prompt in which scoring or selection is the largest part. Step 1 above can show it if it includes a long prompt.
 
+## Ideas taken from tephra, Strata and Carnelian (28 December 2026)
+
+Owner, through the lead: take what is worth taking from [tephra](https://github.com/CrCalin/tephra) and the projects
+it builds on, design it here, have it reviewed, then build and test it. All three are MIT. A port keeps their
+copyright lines. Production layouts stay as they are. Read at tephra `112662b`, Strata `464a7bde8` and Carnelian
+`efc077c9c`; nothing from them was run.
+
+| Idea | Verdict |
+|---|---|
+| Skip zero columns in the expert down matrix | Count the zeros first (below) |
+| Tile list, many experts in one WMMA launch | Already in the pinned `moe_mx_pre_kernel` |
+| Lend idle KV blocks to resident experts | Already in the pinned engine (`Mover::kLendKV`) |
+| Larger prompt batch | Measured below: not taken |
+| Misses computed on the CPU beside the GPU | Not taken. Every production layout keeps all experts on cards, and CPU rounding differs |
+| Disjoint helper and primary expert caches, saved expert heat profile | Residency only. Nothing to gain while all experts are resident |
+
+### Zero columns in the down matrix
+
+The down matrix is 768 rows by 4,096 columns. After the squared ReLU many of the 4,096 inputs are exactly zero,
+and a zero column adds nothing, so skipping it is exact up to the order of the additions. tephra reports 84 % zeros
+and stores the matrix by column to use this. It can only help when an expert has few rows: with a zero fraction z and
+independent rows, the union over M rows keeps 1 - z^M of the columns. At z = 0.84 that is 16 % for one row and 75 %
+for eight.
+
+First step, no kernel: dump `*.expert_ff.q` of the last routed block on real prompts and count, per expert, the
+columns that are zero in all of its rows. Stop here if decode-size experts keep more than about half of their columns.
+
+Design, only if the count passes:
+
+```
+layout per expert: 4096 columns of 768 E2M1 values (384 B), then for each 32-column group 768 row scales
+                   (same bytes as today, transposed)
+
+decode down, one expert with M rows (M small):
+    for each block of 256 output rows:
+        live = []                                    # columns where any of the M inputs is nonzero
+        for k in 0..4095: if any(act[r][k] != 0 for r in rows): live.append(k)
+        for batch of 8 columns in live:
+            load 8 column segments (256 values = 128 B each)
+            for each output row n, input row r:
+                part[r][n][k / 32] += decode(w[k][n]) * act[r][k]
+        for each group g with a live column:  out[r][n] += part[r][n][g] * scale[g][n]
+    reduce over K is in one wave-independent order, so two runs give the same bytes
+```
+
+Cost that decides it: the prompt kernel on gfx1100 and gfx1201 reads the same matrices, so both need the column
+layout too (a transposed tile load), and so does the loader. Keeping two copies does not fit. The ceiling is the down
+launch: about 6.4 of 37.6 ms a step at eight clients and 1.1 of 14.1 at one (the historical NCK26 timing).
+
+Review (bigcherry-3, 28 December): count the quantised values per expert and launch, weighted by launches, at one
+and eight clients, and state the gain as time (at one client at most about 6.5 % of a step even at 84 % skipped). The
+bench starts with the prompt kernel in the column layout on gfx1100 and gfx1201: any loss there ends the idea. The
+order of additions changes, so quality needs the paired KL check.
+
+Test before any engine work: a one-card bench on recorded activations, today's paired dot against the column form at
+1, 8 and 16 rows an expert, with a CPU reference for the values.
+
+### Larger prompt chunk (measured 28 December, not taken)
+
+The shipped layout on test copies, one build of the 2.13 source line, gpu0 to gpu2, one run each, no fault lines,
+every code word returned. A chunk is capped by the checkpoint interval, so both `max-num-batched-tokens` and
+`checkpoint-interval` were raised; a first run that raised only the batch still read in 2,048-token chunks.
+
+| Chunk | 32K prompt, tok/s | 120K prompt, tok/s | Cache, tokens | Experts off each XTX |
+|---|---:|---:|---:|---:|
+| 2,048 (shipped) | 3,660 to 3,730 | 3,630 to 3,670 | 2,674,912 | none |
+| 8,192 | 3,770 to 3,800 | 3,820 to 3,890 | 1,048,656 | 312 MiB |
+| 16,384 | 2,570 to 3,320 | 3,570 to 3,590 | 1,048,656 | 2.75 GiB |
+
+The 32K figures leave out each start's first prompt. 8,192 reads 2 to 6 % faster and holds 39 % of the cache.
+The layout stays. tephra's faster prompt reading is not explained by its batch size on our engine.
+
+Why the cache shrinks: the activation arena grows from 1.14 to 2.53 and 4.79 GiB a card, so the XTX cards no longer
+hold all their experts. rad0126's resident rule gives the R9700 the large cache only when every card holds all of
+its experts; otherwise the common split applies, one full session, and the R9700 is left with 8.3 GiB free. An
+expert split that moves some experts to the R9700 may keep the cache at 8,192. Not tried.
+
+### Design: spill experts to the card with room (28 December, for review)
+
+Today `kv-cache-priority experts-first` and rad0126's `NCK06_RESIDENT` rule are all or nothing: when one card
+cannot hold its stated share of experts, the cache falls to one full session on every card. Measured at 8,192-token
+chunks: each XTX is 312 MiB short and the R9700 is left with 8.3 GiB free.
+
+The ownership split is used when the model graph is declared (`RadBuildCtx::expert_split`), before the arena is
+known. So the planner plans with the stated split, derives a fitting one, and plans once more:
+
+```
+plan(split = stated)
+u_i    = expert bytes per owned expert (one expert in every routed layer), rank i
+fit_i  = floor_even((room_i - statics_i - kv_min_i - reserves_i) / u_i)   # kv_min_i: the rank's per-sequence state
+if every split_i <= fit_i:  done                                        # today's plan, byte for byte
+if sum(fit_i) < n_expert:   done                                        # cannot fit anywhere: today's behaviour
+new_i  = min(split_i, fit_i)
+give the remainder, two at a time, to the rank with the most spare (fit_i - new_i), ties by rank index
+plan(split = new)
+accept only if every rank is then resident and the cache holds more tokens than before; else keep the first plan
+log: "expert split 214,214,84 -> 208,208,96: ranks 0 and 1 short 312 MiB beside their arena"
+```
+
+- A change of ownership, not a second copy: each expert still has one owner, so the all-reduce sums do not change.
+  Which card computes an expert changes, and gfx1201 and gfx1100 round differently: compare top log
+  probabilities, not bytes.
+- The split in use goes into the stored plan and the start log, so a replay loads the same experts.
+- Manifest field `expert-split-fit: fixed | spill`, default `fixed`. With `fixed`, a fall-back gives one warning
+  that names the short card, the cache tokens lost and the split that would fit. `spill` moves only when asked.
+
+Review (bigcherry-3, 28 December): run the case with a hand-written split first, no code. If that is not better than
+the shipped layout, build only the warning. If the spill is built: beside `vram_experts_first`, not in rad0126;
+reuse `vram_budget_suggested_experts`; keep at least the model's top-k on every card and the mover's spare slots;
+run the kernel refusal check on the new split; order the cards by the stated split; leave out helper cards, stated
+cache or pool sizes and fleet claims; check whether a tuning key holds the local expert count; key the stored plan on
+the stated split and mode and keep the split in use.
+- Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
+  sum kept), and a recording-builder test that the second plan is made once.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
