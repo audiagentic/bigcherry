@@ -160,3 +160,41 @@ streams in each comparison. The reverse load arm averaged 3.142 rounds per
 step over 2,380 steps. The shares at depths two, three and four were 29.9%,
 33.6% and 36.5%. The calibration log counted 740 four-sequence and 662
 eight-sequence steps. No lawless rows were reported.
+
+## Flash-Next sampling on 2130.9.0
+
+The pilot stopped on a grouped result. The three starts used the same
+four-card configuration and kernel lists as the reverse comparison.
+Each served 800 raw completions with 200 seeds per prompt. All 32 prompt
+and token positions exceeded one bit of entropy in every arm. There were
+zero unspeculated rows. Proposals per reached first position were 3.000,
+3.000 and 2.371 for stock A, stock B and load. The adaptive log counted
+1,314 drafting steps with 2.756 rounds per step and 241 eight-sequence
+calibration steps. The average includes the final drain.
+
+| Pilot table | Stock A/B mean TV | Stock 95% limit | A/load | B/load | Smallest adjusted p vs load |
+|---|---:|---:|---:|---:|---:|
+| Raw | 0.52805 | 0.52438 | 0.51031 | 0.51766 | 1.0000 |
+| Grouped | 0.06102 | 0.05602 | 0.04797 | 0.05516 | 0.0128 |
+
+Both stock repeat means exceeded their own permutation limits. Neither
+candidate mean did. For the fourth prompt about the secret to a great
+story, position six produced the only corrected rejection. The grouped
+counts were as follows.
+
+| Token ID | Stock A | Stock B | Load |
+|---|---:|---:|---:|
+| 279 | 14 | 7 | 4 |
+| 264 | 13 | 9 | 6 |
+| 13 | 6 | 5 | 10 |
+| 11 | 16 | 7 | 3 |
+| Other | 151 | 172 | 177 |
+
+Grouped TV against load was 0.150 for A (permutation p = 0.000200,
+Holm p = 0.0128) and 0.050 for B (p = 0.3323). With bins fixed from
+all three arms, the exact two-arm check enumerated assignments of 200
+observations per side, weighting each bin allocation by the product of
+its binomial coefficients and dividing by the number of ways to choose
+200 of 400. The upper-tail probabilities were 0.000158 and 0.3296.
+The exact check corroborates the screen. It cannot distinguish a lasting
+effect of drafting from variation among starts.

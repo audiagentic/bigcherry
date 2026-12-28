@@ -106,3 +106,37 @@ def test_replication_has_disjoint_seeds(monkeypatch):
     assert [r["seed"] for r in arm["rows"]] == list(range(28001, 32001))
     with pytest.raises(ValueError):
         list(law.sample("url", "glimmer", 1, 0, 200, replicate=True))
+
+
+def test_pooled_stock_tv_uses_correct_denominators():
+    pool = np.array([[1], [1], [1], [0], [0], [0]])
+    d = compare.distances(pool, 1000, np.random.default_rng(10), first_size=2)
+    assert d[0, 0] == .75
+    # Either both sampled ids equal (six of fifteen choices), or they differ.
+    assert compare.permutation_p(d)[0] == pytest.approx(.4, abs=.05)
+    assert np.all(np.isin(d, [0, .75]))
+
+
+def test_flash_rejects_pilot_and_checks_inputs(monkeypatch):
+    monkeypatch.setattr(law, "post", lambda *_: dict(token_ids=[9]*24, finish_reason="length"))
+    monkeypatch.setattr(law, "measured", lambda url, model, n, run: dict(rows=run()))
+    batch, = law.sample("url", "flashnext", 2, 0, 1000, fresh=True)
+    assert [r["seed"] for r in batch["rows"]] == list(range(48001, 52001))
+    assert compare.samples([batch], 2, 1000, offset=40000).shape == (4, 1000, 9)
+    with pytest.raises(ValueError):
+        compare.samples([batch], 2, 1000)
+    with pytest.raises(ValueError):
+        list(law.sample("url", "flashnext", 0, 0, 200, fresh=True))
+
+
+def test_stock_gate_blocks_candidate(monkeypatch):
+    arms = [[dict(model="flashnext", stats=dict(rows_unspec=0))] for _ in range(3)]
+    monkeypatch.setattr(compare, "samples", lambda *args, **kw: np.zeros((4, 1000, 9)))
+    def drift(pool, draws, rng):
+        d = np.zeros((draws + 1, 16))
+        d[0] = 1
+        return d
+    monkeypatch.setattr(compare, "distances", drift)
+    result = compare.flash_summary(arms)
+    assert result["decision"] == "stock drift"
+    assert "focus_tv" not in result
