@@ -25,7 +25,7 @@ sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import CANDIDATE_COMMIT
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 SERVING_COMPONENT = REPO / "engines" / "radiance" / "components" / "serving"
 _GENERATED_CODEC: dict[str, Path] = {}

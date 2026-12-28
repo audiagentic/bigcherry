@@ -12,7 +12,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _vtp_promotion_support import load_patch_files, patched_pinned_source
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 PKG19 = "rad0019_vtp14_n2_tp_ownership_fp8"
 PKG30 = "rad0030_int8_pipelined_prefill"

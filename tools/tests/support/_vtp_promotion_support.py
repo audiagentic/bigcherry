@@ -5,6 +5,7 @@ IDs, determines which edits precede a focal patch.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import tomllib
 from pathlib import Path
@@ -156,3 +157,20 @@ def assert_focal_guards_unique(testcase, target: str) -> None:
     for a in mine:
         for b in others:
             testcase.assertFalse(a == b or a.startswith(b) or b.startswith(a), (target, a, b))
+
+
+def radiance_checkout() -> Path | None:
+    candidates = [os.environ.get("RADIANCE_SRC")]
+    for parent in REPO.parents:
+        candidates.append(str(parent / "vendor" / "radiance"))
+    for c in candidates:
+        if not c:
+            continue
+        path = Path(c)
+        if not ((path / ".git").exists() or ((path / "HEAD").is_file() and (path / "objects").is_dir())):
+            continue
+        r = subprocess.run(["git", "-C", c, "rev-parse", "--verify", "-q", CANDIDATE_COMMIT + "^{commit}"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            return Path(c)
+    return None

@@ -31,6 +31,7 @@ from ..core import components as components_module
 from ..core import engines, paths, tree_activity
 from ..core.context import ProjectContext
 from ..engine_adapters import BumpCheckError, adapter
+from ..patch.package_tests import package_test_files
 from ..patch import apply as patch_apply
 from ..patch import build_evidence
 from ..patch import disposition as patch_disposition
@@ -652,24 +653,25 @@ def classify_patch_coverage(
 PATCH_TESTS_DIR = Path("tools") / "tests" / "patch"
 
 
-def select_patch_test_modules(repo_root: Path, engine: str) -> list[str]:
-    """The offline patch test modules a bump of ``engine`` can affect (MEN24).
+def select_patch_tests(repo_root: Path, engine: str) -> list[str]:
+    """The offline patch test files a bump of ``engine`` can affect (MEN24), relative to ``repo_root``.
 
-    An engine owns the test files named ``test_<engine>_*.py``. A bump of an engine that owns files runs exactly those;
-    a bump of an engine that owns none (llama.cpp, whose tests predate the convention) runs every file no other engine
-    owns. An engine cannot affect another engine's tests, so neither selection crosses over."""
+    In the central folder an engine owns the files named ``test_<engine>_*.py``. A bump of an engine that owns files runs
+    exactly those; a bump of an engine that owns none (llama.cpp, whose tests predate the convention) runs every file no
+    other engine owns. To those come the tests in the engine's own patch packages (RUM56). Neither selection crosses
+    over to another engine."""
     from ..core import engines
 
-    files = sorted(path.stem for path in (repo_root / PATCH_TESTS_DIR).glob("test_*.py"))
-    owned = [stem for stem in files if stem.startswith(f"test_{engine}_")]
-    if owned:
-        selected = owned
-    else:
-        others = tuple(f"test_{other}_" for other in engines.names(repo_root) if other != engine)
-        selected = [stem for stem in files if not stem.startswith(others)]
+    files = sorted(path.name for path in (repo_root / PATCH_TESTS_DIR).glob("test_*.py"))
+    selected = [name for name in files if name.startswith(f"test_{engine}_")]
     if not selected:
-        raise ValueError(f"no patch test modules select for engine {engine!r} under {PATCH_TESTS_DIR}")
-    return selected
+        others = tuple(f"test_{other}_" for other in engines.names(repo_root) if other != engine)
+        selected = [name for name in files if not name.startswith(others)]
+    chosen = [(PATCH_TESTS_DIR / name).as_posix() for name in selected]
+    chosen += [path.relative_to(repo_root).as_posix() for path in package_test_files(repo_root, engine)]
+    if not chosen:
+        raise ValueError(f"no patch tests select for engine {engine!r} under {PATCH_TESTS_DIR} or its packages")
+    return chosen
 
 
 def exec_capable_tempdir(fallback_parent: Path) -> Path | None:
@@ -705,8 +707,10 @@ def run_patch_tests(repo_root: Path, engine: str) -> list[str]:
         env["TMPDIR"] = str(scratch)
     try:
         completed = subprocess.run(
-            [sys.executable, "-m", "unittest", *select_patch_test_modules(repo_root, engine)],
-            cwd=repo_root / PATCH_TESTS_DIR,
+            # pytest: many patch tests are plain `def test_` functions, which unittest does not run.
+            [sys.executable, "-m", "pytest", "-q", "-rfE", "-p", "no:cacheprovider",
+             *select_patch_tests(repo_root, engine)],
+            cwd=repo_root,
             env=env,
             capture_output=True,
             text=True,
@@ -715,9 +719,9 @@ def run_patch_tests(repo_root: Path, engine: str) -> list[str]:
         if scratch is not None:
             shutil.rmtree(scratch, ignore_errors=True)
     failing = [
-        line.split(": ", 1)[1].strip()
+        line.split(" ", 1)[1].strip()
         for line in (completed.stdout + completed.stderr).splitlines()
-        if line.startswith(("FAIL: ", "ERROR: "))
+        if line.startswith(("FAILED ", "ERROR "))
     ]
     if completed.returncode != 0 and not failing:
         failing = [f"patch test suite exited {completed.returncode} without a parsable failure"]

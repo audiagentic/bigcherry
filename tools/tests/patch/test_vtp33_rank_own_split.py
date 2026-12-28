@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import assert_focal_guards_unique, assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 PATCHES = REPO / "engines/radiance/patches"
 PKG = PATCHES / "rad0029_rank_own_split"

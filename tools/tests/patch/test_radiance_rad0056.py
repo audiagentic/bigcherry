@@ -23,7 +23,7 @@ from _vtp_promotion_support import (
 )
 from bigcherry.patch import patchset
 from bigcherry.patcher import apply_all
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 PACKAGE = "rad0056_b16i8_kv"
 ABI44 = "rad0048_abi44_kv_contract"

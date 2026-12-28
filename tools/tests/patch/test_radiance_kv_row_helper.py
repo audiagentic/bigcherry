@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files
 from bigcherry.patcher import apply_all
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 PACKAGE = "rad0056_b16i8_kv"
 ROWS = "libr4d/r4d_rows.cpp"
