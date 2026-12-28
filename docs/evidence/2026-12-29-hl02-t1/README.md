@@ -27,6 +27,13 @@ design (0.3 ms a layer or 10 % of the call) is not reached.** Lab transfer test,
 
 On three cards the R9700 finishes last in every arm, at the same time with and without the push.
 
+The likely reason (from the figures, not a separate run): its own link limits the call. One message out at 7.0 GB/s and
+one in at 6.74 GB/s, in turn, is 3.05 ms, and the GLM15 6c2 work found that this card does work in turn. Relief of the
+shared path cannot help then. More pieces do not help either (8 and 16 pieces: 3.04 ms, VTP36).
+
+On two XTX the pusher itself is the limit: one thread writes 10.5 GB/s against 13.4 for a pull, and it waits for a whole
+step before it copies.
+
 ## What the CPU write path showed
 
 A ready word written by the CPU into the card's memory, after the data and an HDP flush with read back, was **not seen**
@@ -34,9 +41,12 @@ by a kernel already polling it: the CPU view held the new value and the kernel r
 1 MiB, first iteration). With the ready word in host memory, written after the same flush and read back, every word of
 every run was correct. Any later design with a CPU write path should keep the ready word in host memory.
 
+The likely cause, not proven: the poll keeps hitting its own copy of the word in the card's L2. The data was right
+because nothing read those lines before the ready word. **Rule for any later use: a kernel never touches a line of the
+slot before its ready word is seen.**
+
 ## Limits
 
 - One pusher thread, which copies a step when the source's flag for it is complete. Another transport could differ; the
   earlier one-shot figure (17 % at 10 MiB, 14 November) does not carry over to this pattern.
-- Why the gain disappears was not measured.
 - The slot was not tested for faults, lifetime or reuse under error: none of that work follows from this result.
