@@ -207,11 +207,13 @@ struct EngineInputs {
     std::shared_ptr<PinnedManifest> config, admission;
 };
 EngineInputs engine_inputs(const v2::Manifest& manifest, bool measuring,
-                           std::optional<EngineAdmission::Quality> quality = std::nullopt) {
+                           std::optional<EngineAdmission::Quality> quality = std::nullopt,
+                           const std::string& split = {}) {
     const auto native = v2::native_config_view(manifest);
     if (!native) throw PlanFailed("native engine start: the admitted manifest carries no native YAML snapshot");
-    const auto admission = engine_admission_from_manifest(manifest, measuring, std::move(quality));
+    auto admission = engine_admission_from_manifest(manifest, measuring, std::move(quality));
     if (!admission) throw PlanFailed(v2::render_human("native engine admission", admission.error()));
+    if (measuring) admission.value().effective_expert_split = split;
     return {std::make_shared<PinnedManifest>(std::string(native->yaml_utf8)),
             std::make_shared<PinnedManifest>(engine_admission_to_json(admission.value()).dump())};
 }
@@ -4499,6 +4501,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                   << "); keeping the ordinary host pool for this start\n";
     };
     const auto chose_zero_pool = [&] { return !ordinary_pool && measuring_pool == 0 && initial_pool != 0; };
+    // Ownership is settled once, before any derived pool changes. A replay already has a winner.
+    std::string measured_split;
+    bool ownership_settled = false;
     for (int round = 0; round <= kMaxHostPoolChanges; ++round) {
     try {
         const Json round_facts = detect(round_options.sys_root);
@@ -4630,7 +4635,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         fs::create_directories(attempt_dir);
         const fs::path plan_path = attempt_dir / "plan.json";
         const fs::path ranks_path = attempt_dir / "rank-demand.json";
-        const fs::path measurement_log = attempt_dir / "engine-measuring.log";
+        fs::path measurement_log = attempt_dir / "engine-measuring.log";
         const fs::path absolute_engine = fs::absolute(engine);
         Json measured_plan, rank_demand;
         uint64_t measured_helpers_mib = 0;
@@ -4687,25 +4692,29 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         measured_helpers_mib = helper_resident_mib(group.pids);
         require_segment(handoff);
         launch.root.require_matches(snapshot.resolution_root());
-        const EngineInputs measuring_inputs = engine_inputs(verified.parsed, true);
-        std::vector<std::string> measuring_argv = engine_argv(absolute_engine, measuring_inputs);
-        measuring_argv.insert(measuring_argv.end(),
-                              {"--plan-memory", plan_path.string(), "--plan-memory-ranks", ranks_path.string()});
-        if (hooks.engine_cards)
-            require_callback(hooks.engine_cards.invoke("session.hooks.engine_cards",
-                                                       verified.parsed.spec.processes.engine.device.gpus),
-                             "measuring engine cards");
-        const pid_t measuring_pid = spawn(
-            measuring_argv,
-            launch.environment, measurement_log,
-            [&](pid_t pid) {
-                if (hooks.started)
-                    require_callback(hooks.started.invoke("session.hooks.started", ChildKind::measuring_engine,
-                                                          "native v3 measuring engine", pid, measurement_log),
-                                     "native v3 measuring engine registration");
-            },
-            measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
-        const int measuring_status = wait_measuring_engine(measuring_pid, group, measuring);
+        const auto measure = [&](const fs::path& plan_path, const fs::path& ranks_path,
+                                 const fs::path& measurement_log, const std::string& split) {
+            const EngineInputs measuring_inputs = engine_inputs(verified.parsed, true, std::nullopt, split);
+            std::vector<std::string> measuring_argv = engine_argv(absolute_engine, measuring_inputs);
+            measuring_argv.insert(measuring_argv.end(),
+                                  {"--plan-memory", plan_path.string(), "--plan-memory-ranks", ranks_path.string()});
+            if (hooks.engine_cards)
+                require_callback(hooks.engine_cards.invoke("session.hooks.engine_cards",
+                                                           verified.parsed.spec.processes.engine.device.gpus),
+                                 "measuring engine cards");
+            const pid_t measuring_pid = spawn(
+                measuring_argv,
+                launch.environment, measurement_log,
+                [&](pid_t pid) {
+                    if (hooks.started)
+                        require_callback(hooks.started.invoke("session.hooks.started", ChildKind::measuring_engine,
+                                                              "native v3 measuring engine", pid, measurement_log),
+                                         "native v3 measuring engine registration");
+                },
+                measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
+            return wait_measuring_engine(measuring_pid, group, measuring);
+        };
+        const int measuring_status = measure(plan_path, ranks_path, measurement_log, measured_split);
         if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0 ||
             !fs::is_regular_file(plan_path) || !fs::is_regular_file(ranks_path) ||
             fs::file_size(plan_path) == 0 || fs::file_size(ranks_path) == 0 ||
@@ -4726,12 +4735,55 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             }
             throw PlanFailed(why);
         }
+        measured_plan = parse_plan_json(read_file(plan_path), plan_path.string());
+        rank_demand = parse_plan_json(read_file(ranks_path), ranks_path.string());
+        const fs::path proposal = plan_path.string() + ".proposal";
+        if (!ownership_settled && handoff.empty() && fs::is_regular_file(proposal)) {
+            ownership_settled = true;
+            const Json first = parse_plan_json(read_file(proposal), proposal.string());
+            const std::string split = first.at("split").get<std::string>();
+            const auto fixed = decode_engine_plan(measured_plan, plan_path.string());
+            check_plan_for_configuration(round_values, fixed);
+            decode_engine_rank_demand(rank_demand, selected_bdfs, ranks_path.string());
+            const fs::path other = attempt_dir / "moved";
+            fs::create_directory(other);
+            const fs::path plan = other / "plan.json", ranks = other / "rank-demand.json";
+            const fs::path log = other / "engine-measuring.log";
+            const int status = measure(plan, ranks, log, split);
+            if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+                const auto load = [](const fs::path& path) {
+                    if (!fs::is_regular_file(path) || fs::file_size(path) > v2::kMaxDocumentBytes)
+                        throw PlanFailed("invalid expert split measurement " + path.string());
+                    return parse_plan_json(read_file(path), path.string());
+                };
+                Json candidate = load(plan), demand = load(ranks);
+                const auto moved = decode_engine_plan(candidate, plan.string());
+                check_plan_for_configuration(round_values, moved);
+                decode_engine_rank_demand(demand, selected_bdfs, ranks.string());
+                if (candidate.value("effective_expert_split", "") != split)
+                    throw PlanFailed("measured engine did not apply the proposed expert ownership");
+                const auto score = [](const Json& receipt, const Json& ranks) {
+                    const auto off = receipt.at("missing_slots").get<int64_t>();
+                    const auto tokens = ranks.at("cache_tokens").get<int64_t>();
+                    if (off < 0 || tokens <= 0) throw PlanFailed("invalid expert split score");
+                    return std::make_pair(off, -tokens);
+                };
+                if (score(load(plan.string() + ".proposal"), demand) < score(first, rank_demand)) {
+                    measured_split = split;
+                    measured_plan = std::move(candidate);
+                    rank_demand = std::move(demand);
+                    measurement_log = log;
+                }
+            } else {
+                std::cerr << "bc-serve: WARNING proposed expert split " << split
+                          << " failed measurement, retaining original ownership. See " << log << '\n';
+            }
+        }
+        ownership_settled = true;
         release_measuring_helpers(group, baseline, in, measuring);
         if (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity)
             throw PlanFailed("native v3 helper worker changed during measurement");
 
-        measured_plan = parse_plan_json(read_file(plan_path), plan_path.string());
-        rank_demand = parse_plan_json(read_file(ranks_path), ranks_path.string());
         }
         const auto decoded_plan = decode_engine_plan(measured_plan, plan_path.string());
         const EngineRankDemand decoded_ranks =
