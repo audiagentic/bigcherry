@@ -135,9 +135,14 @@ Evidence: `docs/evidence/2026-11-14-hl02-gate-b/README.md`.
 ## T1: the two-shot's byte pattern, pull against push (`twoshot_push.hip`)
 
 The first test of the design of 29 December 2026 in HL02; it can stop the item. One kernel a card sums BF16 partials
-in two phases, in blocks and pieces, so that a phase 2 piece exists only after its phase 1 piece has been summed.
-Arms: pull at the layout's shares, push into one card at the same shares, and pull at other shares. Every result word
+in two phases in the production exchange's order: a card writes its part into the owner's host buffer, the owner
+writes its reduced shard once, one handshake a step, one thread a peer polls, and piece p+1 goes out and piece p-1
+comes in as one loop before piece p is summed. `--blocks 4 --pieces 4` as the 27B and NemoChonk layouts (Glimmer: 8
+pieces). Arms: pull at the layout's shares, push into one card at the same shares, and pull at other shares. Every result word
 is verified on the card, with data that changes each iteration. Every GPU wait ends after 100 ms. Not run on cards yet.
+
+Check before believing an arm: the pull arm at the layout's shares must be within 15 % of the production exchange's
+own time for the same bytes (the timeline option or `--profile-ops`).
 
 Before the run: take `--shares` from the engine log of the current release, and find the card for `--push` with
 `run_matrix.py` (the card whose reads slow the others). `--plan` prints the bytes per card without touching a device.

@@ -1,18 +1,20 @@
-// HL02 T1: the exact two-shot's byte pattern, GPU pull from host memory against a CPU push into one card.
-// One kernel a card sums BF16 partials of all cards in two phases, in blocks and pieces, with the real dependencies:
-// a phase 2 piece is published only after its phase 1 piece has been received and summed. Every result word is
+// HL02 T1: the exact two-shot's pattern, GPU pull from host memory against a CPU push into one card.
+// One kernel a card sums BF16 partials of all cards in two phases, in blocks and pieces, in the order of the
+// production exchange (libr4d two-shot as kernel-shared/exchange rewrites it, ts_fuse=1 and ts_once=1): a card writes
+// its part into the owner's host buffer, the owner writes its reduced shard once, one handshake a step, one thread a
+// peer polls, and piece p+1 goes out and piece p-1 comes in as one loop before piece p is summed. Every result word is
 // verified on the card with data that changes every iteration. Lab only; needs a lease on every visible card.
 //
 // Build: hipcc -O2 -mavx2 --offload-arch=gfx1100 --offload-arch=gfx1201 twoshot_push.hip -o twoshot_push -lpthread -lhsa-runtime64
 // Usage: twoshot_push --shares 64,64,0 [--alt 32,96,0 --alt 0,128,0] [--push 0] [--ready slot|host]
-//        [--sizes 1048576,10485760] [--pieces 4] [--iters 30] [--cpu 0] [--reverse]
+//        [--sizes 1048576,10485760] [--pieces 4] [--blocks 4] [--iters 30] [--cpu 0] [--reverse]
 //        twoshot_push --plan --shares 64,64,0      (byte counts only, touches no device)
 // --shares: each card's part of the sum in 128ths, one value a card. Take them from the engine log of the layout.
 // --push: the HIP ordinal whose reads slow the others, found by measurement (host_attributes, run_matrix.py).
 //
 // Arms: pull at --shares, push into card --push at --shares, pull at each --alt.
 // Not proven by this file: that CPU writes are visible in time. They are flushed as core/device/aql.cpp does it (store
-// fence, then the HDP register). A stale read shows as a wrong word or a timeout, and the run stops.
+// fence, the HDP register, a read back). A stale read shows as a wrong word or a timeout, and the run stops.
 #include <hip/hip_runtime.h>
 #include <hsa/hsa.h>
 #include <hsa/hsa_ext_amd.h>
@@ -39,24 +41,39 @@
 #define HK(x) do { hsa_status_t s_ = (x); if (s_ != HSA_STATUS_SUCCESS) { fprintf(stderr, "FAIL %s: hsa %d\n", #x, (int)s_); exit(2); } } while (0)
 
 static constexpr int MAXD = 3;
-static constexpr int BLOCKS = 8, THREADS = 256, MAXP = 16;
-static constexpr uint32_t ALIGN = 64;                  // elements (128 bytes): every range boundary
-static constexpr int ITEMS = BLOCKS * MAXP;            // flag words a card and phase
+static constexpr int THREADS = 256, MAXB = 16, MAXP = 16;
+static constexpr int ITEMS = MAXB * MAXD;              // flag words a card: [block][source]
 static constexpr double KERNEL_WAIT_MS = 100.0;        // every GPU wait ends after this
 static constexpr double PUSHER_WAIT_US = 1.0e6;
 
-struct Range { uint32_t lo, hi; };
-
-// Block b, piece p of a message of n elements, and card o's part of it by the shares.
-__host__ __device__ inline Range piece_range(uint32_t n, int pieces, int b, int p) {
-  const uint32_t units = n / ALIGN, k = (uint32_t)(b * pieces + p), total = (uint32_t)(BLOCKS * pieces);
-  return {(uint32_t)((uint64_t)units * k / total) * ALIGN, (uint32_t)((uint64_t)units * (k + 1) / total) * ALIGN};
+// The message in 16-byte words, split into one shard a card by the shares. Block b owns words [w0, w0 + w) of the
+// shard space in every shard (clamped to the shard), and piece j of that run is pw words of it, as upstream does it.
+struct Geometry {
+  uint32_t off[MAXD + 1];
+  uint32_t w, pw;
+  int world, blocks, pieces;
+};
+static Geometry geometry(uint32_t words, const std::vector<uint32_t>& share, int blocks, int pieces) {
+  Geometry g{};
+  g.world = (int)share.size(); g.blocks = blocks; g.pieces = pieces;
+  uint32_t before = 0, longest = 0;
+  for (int o = 0; o < g.world; ++o) {
+    g.off[o] = (uint32_t)((uint64_t)words * before / 128);
+    before += share[o];
+    g.off[o + 1] = (uint32_t)((uint64_t)words * before / 128);
+    longest = std::max(longest, g.off[o + 1] - g.off[o]);
+  }
+  g.w = (longest + blocks - 1) / blocks;
+  g.pw = (g.w + pieces - 1) / pieces;
+  return g;
 }
-__host__ __device__ inline Range owner_range(Range piece, const uint32_t* share, int o) {
-  const uint32_t units = (piece.hi - piece.lo) / ALIGN;
-  uint32_t before = 0;
-  for (int i = 0; i < o; ++i) before += share[i];
-  return {piece.lo + units * before / 128 * ALIGN, piece.lo + units * (before + share[o]) / 128 * ALIGN};
+struct Range { uint32_t lo, hi; };   // words within a shard
+__host__ __device__ inline Range piece_of(const Geometry& g, int b, int j, int o) {
+  const uint32_t len = g.off[o + 1] - g.off[o], w0 = (uint32_t)b * g.w;
+  const uint32_t w1 = w0 + g.w < len ? w0 + g.w : len;
+  const uint32_t lo = w0 + (uint32_t)j * g.pw;
+  const uint32_t hi = lo + g.pw < w1 ? lo + g.pw : w1;
+  return {lo < hi ? lo : 0, lo < hi ? hi : 0};
 }
 
 // Card r's partial: BF16 in [1, 1.5), new in every generation.
@@ -72,54 +89,44 @@ __device__ inline uint16_t f32_to_bf16(float f) {
 }
 
 struct Job {
-  uint32_t n, gen, share[MAXD];
-  int world, rank, pieces;
+  Geometry g;
+  uint32_t base;                           // this iteration's flag values are base + 1 .. base + pieces + 1
+  int rank;
   unsigned long long wait_ticks;
-  const uint16_t* partial;                 // this card's partial, card memory
-  uint16_t* result;                        // card memory
-  uint16_t* my_part;                       // host: phase 1, what the others reduce
-  uint16_t* my_red;                        // host: phase 2, this card's reduced ranges
-  const uint16_t* src_part[MAXD];          // where phase 1 is read from: a peer's host buffer or the slot
-  const uint16_t* src_red[MAXD];
-  unsigned* my_flag1; unsigned* my_flag2;  // host, ITEMS words each
-  const unsigned* wait1[MAXD];             // the peers' flags, or this card's ready words when it is pushed to
-  const unsigned* wait2[MAXD];
+  const uint4* partial;                    // this card's partial, card memory
+  uint4* result;                           // card memory
+  uint4* my_red;                           // host: this card's reduced shard, written once
+  uint4* peer_part[MAXD];                  // host: the region of owner o that this card writes its part into
+  const uint4* src_part[MAXD];             // where this card reads what source r wrote for it: its host buffer or the slot
+  const uint4* src_red[MAXD];              // where owner o's reduced shard is read from
+  unsigned* peer_flags[MAXD];              // host: owner o's flag words
+  const unsigned* wait;                    // this card's flag words (host), or its ready words in the slot
   volatile unsigned* abort_flag;           // host
 };
 
-__device__ inline bool wait_word(const unsigned* word, const Job& j) {
+// One thread a peer polls, as production does. The abort word is host memory: read it only now and then.
+__device__ inline void wait_word(const unsigned* word, unsigned value, const Job& j) {
   const unsigned long long t0 = wall_clock64();
-  while (__hip_atomic_load(word, __ATOMIC_ACQUIRE, __HIP_MEMORY_SCOPE_SYSTEM) != j.gen) {
+  unsigned round = 0;
+  while ((int)(__hip_atomic_load(word, __ATOMIC_ACQUIRE, __HIP_MEMORY_SCOPE_SYSTEM) - value) < 0) {
     __builtin_amdgcn_s_sleep(2);
-    if (*j.abort_flag || wall_clock64() - t0 > j.wait_ticks) { *j.abort_flag = 1u; return false; }
+    if (wall_clock64() - t0 > j.wait_ticks || ((++round & 63u) == 0 && *j.abort_flag)) { *j.abort_flag = 1u; return; }
   }
-  return true;
 }
 
-__device__ inline void publish(unsigned* flag, const Job& j) {
+// Publish this block's step to every peer, then wait for every peer's. `stop` is shared memory: thread 0 decides for
+// the block, so every thread leaves or stays together.
+__device__ inline bool handshake(const Job& j, int b, unsigned step, unsigned* stop) {
+  const unsigned value = j.base + step;
   __threadfence_system();
   __syncthreads();
-  if (threadIdx.x == 0) __hip_atomic_store(flag, j.gen, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_SYSTEM);
-}
-
-__device__ inline void copy_range(uint16_t* dst, const uint16_t* src, Range r) {
-  uint4* d = reinterpret_cast<uint4*>(dst + r.lo);
-  const uint4* s = reinterpret_cast<const uint4*>(src + r.lo);
-  for (uint32_t i = threadIdx.x; i < (r.hi - r.lo) / 8; i += blockDim.x) d[i] = s[i];
-}
-
-__device__ inline void send_phase1(const Job& j, int b, int p) {
-  const Range piece = piece_range(j.n, j.pieces, b, p);
-  for (int o = 0; o < j.world; ++o)
-    if (o != j.rank) copy_range(j.my_part, j.partial, owner_range(piece, j.share, o));
-  publish(&j.my_flag1[b * MAXP + p], j);
-}
-
-// Wait for every peer's word of this piece. All threads wait, so none reads before the word is seen.
-// `stop` is shared memory: thread 0 decides for the block, so every thread leaves or stays together.
-__device__ inline bool await(const unsigned* const* words, const Job& j, int b, int p, unsigned* stop) {
-  for (int o = 0; o < j.world; ++o)
-    if (o != j.rank) wait_word(&words[o][b * MAXP + p], j);
+  if (threadIdx.x == 0)
+    for (int o = 0; o < j.g.world; ++o)
+      if (o != j.rank) __hip_atomic_store(j.peer_flags[o] + b * MAXD + j.rank, value, __ATOMIC_RELEASE, __HIP_MEMORY_SCOPE_SYSTEM);
+  if ((int)threadIdx.x < j.g.world) {
+    const int r = (int)threadIdx.x;
+    if (r != j.rank) wait_word(j.wait + b * MAXD + r, value, j);
+  }
   __syncthreads();
   if (threadIdx.x == 0) *stop = *j.abort_flag;
   __syncthreads();
@@ -127,76 +134,93 @@ __device__ inline bool await(const unsigned* const* words, const Job& j, int b, 
   return !*stop;
 }
 
-// Eight elements a load: single 16-bit loads from host memory would time the access pattern, not the link.
+// Phase 1: piece p of this card's part of every peer's shard, into that owner's region.
+__device__ inline void send(const Job& j, int b, int p) {
+  for (int o = 0; o < j.g.world; ++o) {
+    if (o == j.rank) continue;
+    const Range x = piece_of(j.g, b, p, o);
+    for (uint32_t k = x.lo + threadIdx.x; k < x.hi; k += blockDim.x) j.peer_part[o][j.g.off[o] + k] = j.partial[j.g.off[o] + k];
+  }
+}
+
+// Phase 2 in: piece p of every peer's reduced shard.
+__device__ inline void assemble(const Job& j, int b, int p) {
+  for (int o = 0; o < j.g.world; ++o) {
+    if (o == j.rank) continue;
+    const Range x = piece_of(j.g, b, p, o);
+    for (uint32_t k = x.lo + threadIdx.x; k < x.hi; k += blockDim.x) j.result[j.g.off[o] + k] = j.src_red[o][j.g.off[o] + k];
+  }
+}
+
+// send(ps) and assemble(pa) as one loop, one word in and one word out a pass, so both link directions carry bytes.
+__device__ inline void send_assemble(const Job& j, int b, int ps, int pa) {
+  for (int o = 0; o < j.g.world; ++o) {
+    if (o == j.rank) continue;
+    const Range s = piece_of(j.g, b, ps, o), a = piece_of(j.g, b, pa, o);
+    const uint32_t off = j.g.off[o];
+    uint32_t ks = s.lo + threadIdx.x, ka = a.lo + threadIdx.x;
+    for (; ks < s.hi && ka < a.hi; ks += blockDim.x, ka += blockDim.x) {
+      const uint4 in = j.src_red[o][off + ka];
+      j.peer_part[o][off + ks] = j.partial[off + ks];
+      j.result[off + ka] = in;
+    }
+    for (; ks < s.hi; ks += blockDim.x) j.peer_part[o][off + ks] = j.partial[off + ks];
+    for (; ka < a.hi; ka += blockDim.x) j.result[off + ka] = j.src_red[o][off + ka];
+  }
+}
+
+// This card's shard: fp32 from 0.0f in ascending rank, the reduced word stored to the result and once to the host.
 __device__ inline void reduce(const Job& j, int b, int p) {
-  const Range r = owner_range(piece_range(j.n, j.pieces, b, p), j.share, j.rank);
-  for (uint32_t i = r.lo / 8 + threadIdx.x; i < r.hi / 8; i += blockDim.x) {
-    const uint4 own = reinterpret_cast<const uint4*>(j.partial)[i];
-    float sum[8];
-    const uint16_t* h = reinterpret_cast<const uint16_t*>(&own);
-    #pragma unroll
-    for (int e = 0; e < 8; ++e) sum[e] = bf16_to_f32(h[e]);
-    for (int o = 0; o < j.world; ++o) {
-      if (o == j.rank) continue;
-      const uint4 peer = reinterpret_cast<const uint4*>(j.src_part[o])[i];
-      const uint16_t* q = reinterpret_cast<const uint16_t*>(&peer);
+  const Range x = piece_of(j.g, b, p, j.rank);
+  const uint32_t off = j.g.off[j.rank];
+  for (uint32_t k = x.lo + threadIdx.x; k < x.hi; k += blockDim.x) {
+    float sum[8] = {};
+    for (int r = 0; r < j.g.world; ++r) {
+      const uint4 v = r == j.rank ? j.partial[off + k] : j.src_part[r][off + k];
+      const uint16_t* q = reinterpret_cast<const uint16_t*>(&v);
       #pragma unroll
       for (int e = 0; e < 8; ++e) sum[e] += bf16_to_f32(q[e]);
     }
     uint4 out;
-    uint16_t* v = reinterpret_cast<uint16_t*>(&out);
+    uint16_t* h = reinterpret_cast<uint16_t*>(&out);
     #pragma unroll
-    for (int e = 0; e < 8; ++e) v[e] = f32_to_bf16(sum[e]);
-    reinterpret_cast<uint4*>(j.result)[i] = out;
-    reinterpret_cast<uint4*>(j.my_red)[i] = out;
+    for (int e = 0; e < 8; ++e) h[e] = f32_to_bf16(sum[e]);
+    j.result[off + k] = out;
+    j.my_red[off + k] = out;
   }
-  publish(&j.my_flag2[b * MAXP + p], j);
 }
 
-__device__ inline void assemble(const Job& j, int b, int p) {
-  const Range piece = piece_range(j.n, j.pieces, b, p);
-  for (int o = 0; o < j.world; ++o)
-    if (o != j.rank) copy_range(j.result, j.src_red[o], owner_range(piece, j.share, o));
-  __syncthreads();
-}
-
-// Piece p + 1 is sent before piece p is summed, so both link directions carry bytes at once.
+// Step s publishes "phase 1 of piece s-1 is out and piece s-2 of my shard is reduced".
 __global__ void two_shot(Job j) {
   __shared__ unsigned stop;
-  const int b = blockIdx.x;
-  send_phase1(j, b, 0);
-  for (int p = 0; p < j.pieces; ++p) {
-    if (p + 1 < j.pieces) send_phase1(j, b, p + 1);
-    if (!await(j.wait1, j, b, p, &stop)) return;
-    reduce(j, b, p);
-    if (p > 0) {
-      if (!await(j.wait2, j, b, p - 1, &stop)) return;
-      assemble(j, b, p - 1);
+  const int b = blockIdx.x, pieces = j.g.pieces;
+  send(j, b, 0);
+  if (!handshake(j, b, 1u, &stop)) return;
+  for (int p = 0; p < pieces; ++p) {
+    if (p > 0 && p + 1 < pieces) {
+      send_assemble(j, b, p + 1, p - 1);
+      reduce(j, b, p);
+    } else {
+      if (p + 1 < pieces) send(j, b, p + 1);
+      reduce(j, b, p);
+      if (p > 0) assemble(j, b, p - 1);
     }
+    if (!handshake(j, b, 2u + (unsigned)p, &stop)) return;
   }
-  if (!await(j.wait2, j, b, j.pieces - 1, &stop)) return;
-  assemble(j, b, j.pieces - 1);
+  assemble(j, b, pieces - 1);
 }
 
 __global__ void fill_partial(uint16_t* out, uint32_t n, int r, uint32_t gen) {
   for (uint32_t i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x) out[i] = partial_value(i, r, gen);
 }
-// The expected word: fp32 sum in the order the reducing card adds, own partial first.
-__global__ void verify_result(const uint16_t* got, uint32_t n, uint32_t gen, int world, int pieces, const uint32_t share0,
-                              const uint32_t share1, const uint32_t share2, unsigned* bad) {
-  const uint32_t share[MAXD] = {share0, share1, share2};
+// The expected word: fp32 sum of every card's value in ascending rank, over the whole message.
+__global__ void verify_result(const uint16_t* got, uint32_t n, uint32_t gen, int world, unsigned* bad) {
   unsigned wrong = 0;
-  for (int b = blockIdx.x; b < BLOCKS; b += gridDim.x)
-    for (int p = 0; p < pieces; ++p)
-      for (int o = 0; o < world; ++o) {
-        const Range r = owner_range(piece_range(n, pieces, b, p), share, o);
-        for (uint32_t i = r.lo + threadIdx.x; i < r.hi; i += blockDim.x) {
-          float sum = bf16_to_f32(partial_value(i, o, gen));
-          for (int q = 0; q < world; ++q)
-            if (q != o) sum += bf16_to_f32(partial_value(i, q, gen));
-          wrong += got[i] != f32_to_bf16(sum);
-        }
-      }
+  for (uint32_t i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x) {
+    float sum = 0.0f;
+    for (int r = 0; r < world; ++r) sum += bf16_to_f32(partial_value(i, r, gen));
+    wrong += got[i] != f32_to_bf16(sum);
+  }
   if (wrong) atomicAdd(bad, wrong);
 }
 
@@ -232,16 +256,17 @@ static hsa_status_t pick_pool(hsa_amd_memory_pool_t p, void* raw) {
 struct Slot {
   int fd = -1; size_t alloc = 0, data = 0;
   uint8_t* gpu = nullptr; uint8_t* cpu = nullptr;
-  size_t part(int k) const { return data * (size_t)k; }
-  size_t red(int k) const { return data * (size_t)(MAXD - 1 + k); }
-  size_t ready(int phase, int peer) const { return data * (size_t)(2 * (MAXD - 1)) + (size_t)(phase * MAXD + peer) * ITEMS * sizeof(unsigned); }
-  size_t bytes() const { return ready(2, 0); }
+  size_t part(int r) const { return data * (size_t)r; }           // what source r wrote for the pushed card
+  size_t red(int o) const { return data * (size_t)(MAXD + o); }   // owner o's reduced shard
+  size_t ready() const { return data * (size_t)(2 * MAXD); }
+  size_t bytes() const { return ready() + ITEMS * sizeof(unsigned); }
 };
 
 struct Card {
   uint16_t *partial = nullptr, *result = nullptr;
-  uint16_t *host_part = nullptr, *host_red = nullptr;
-  unsigned *flag1 = nullptr, *flag2 = nullptr, *host_ready = nullptr;
+  uint8_t *host_part = nullptr;            // MAXD regions of one message: what each source wrote for this card
+  uint8_t *host_red = nullptr;
+  unsigned *flags = nullptr, *host_ready = nullptr;
   unsigned* bad = nullptr;
   hipStream_t s{};
 };
@@ -253,76 +278,69 @@ static void dmabuf_sync(int fd, uint64_t flags) {
   do { rc = ioctl(fd, DMA_BUF_IOCTL_SYNC, &s); } while (rc < 0 && (errno == EAGAIN || errno == EINTR));
   if (rc < 0) { fprintf(stderr, "FAIL DMA_BUF_IOCTL_SYNC errno %d\n", errno); exit(2); }
 }
-static void push_nt(uint8_t* dst, const uint8_t* src, size_t n) {   // 32-byte aligned, n a multiple of 128
-  for (size_t i = 0; i < n; i += 128) {
-    __m256i a = _mm256_load_si256((const __m256i*)(src + i)), b = _mm256_load_si256((const __m256i*)(src + i + 32));
-    __m256i c = _mm256_load_si256((const __m256i*)(src + i + 64)), d = _mm256_load_si256((const __m256i*)(src + i + 96));
-    _mm256_stream_si256((__m256i*)(dst + i), a); _mm256_stream_si256((__m256i*)(dst + i + 32), b);
-    _mm256_stream_si256((__m256i*)(dst + i + 64), c); _mm256_stream_si256((__m256i*)(dst + i + 96), d);
-  }
+// 16-byte aligned, n a multiple of 16.
+static void push_nt(uint8_t* dst, const uint8_t* src, size_t n) {
+  size_t i = 0;
+  if (((uintptr_t)dst & 31) && n) { _mm_stream_si128((__m128i*)dst, _mm_load_si128((const __m128i*)src)); i = 16; }
+  for (; i + 32 <= n; i += 32) _mm256_stream_si256((__m256i*)(dst + i), _mm256_loadu_si256((const __m256i*)(src + i)));
+  if (i < n) _mm_stream_si128((__m128i*)(dst + i), _mm_load_si128((const __m128i*)(src + i)));
 }
-static void host_writes_out(volatile uint32_t* hdp) { _mm_sfence(); *hdp = 1u; _mm_sfence(); }
-static bool complete_flag(const unsigned* f, uint32_t gen) { return __atomic_load_n(f, __ATOMIC_ACQUIRE) == gen; }
+// As core/device/aql.cpp host_writes_out: the flush is a posted write, and reading the register back waits for it.
+static void host_writes_out(volatile uint32_t* hdp) { _mm_sfence(); *hdp = 1u; (void)*hdp; }
 
 struct Arm { std::string name; std::vector<uint32_t> share; bool push; };
 
 struct Bytes { uint64_t send1, recv1, send2, recv2; };
-static Bytes bytes_of(uint32_t n, const std::vector<uint32_t>& share, int pieces, int r) {
+static Bytes bytes_of(const Geometry& g, int r) {
   Bytes t{};
-  uint32_t s[MAXD]{}; std::copy(share.begin(), share.end(), s);
-  const int world = (int)share.size();
-  for (int b = 0; b < BLOCKS; ++b) for (int p = 0; p < pieces; ++p) {
-    const Range piece = piece_range(n, pieces, b, p);
-    for (int o = 0; o < world; ++o) {
-      const Range x = owner_range(piece, s, o);
-      const uint64_t len = 2ull * (x.hi - x.lo);
-      if (o == r) { t.recv1 += len * (world - 1); t.send2 += len; }
-      else { t.send1 += len; t.recv2 += len; }
-    }
+  for (int o = 0; o < g.world; ++o) {
+    const uint64_t len = 16ull * (g.off[o + 1] - g.off[o]);
+    if (o == r) { t.recv1 += len * (g.world - 1); t.send2 += len; }
+    else { t.send1 += len; t.recv2 += len; }
   }
   return t;
 }
 
-// The pushed card's CPU thread: copies each peer's piece into the slot when the peer's flag is complete, then sets the
-// ready word. It gives up after PUSHER_WAIT_US without progress.
-static void pusher(int cpu, int d, const Arm& arm, std::vector<Card>& cards, Slot& slot, uint32_t n, int pieces, uint32_t gen,
-                   unsigned* ready, volatile uint32_t* hdp, volatile unsigned* abort_flag, std::atomic<int>& go) {
+// The pushed card's CPU thread. A source's flag at step s says: its phase 1 piece s-1 and its shard's piece s-2 are in
+// host memory. Every step that is ready is copied, the flush is done once, then the ready words are written and flushed.
+static void pusher(int cpu, int d, std::vector<Card>& cards, Slot& slot, const Geometry& g, uint32_t base, unsigned* ready,
+                   volatile uint32_t* hdp, volatile unsigned* abort_flag, std::atomic<int>& arrived, std::atomic<int>& go) {
   pin(cpu);
-  uint32_t share[MAXD]{}; std::copy(arm.share.begin(), arm.share.end(), share);
-  const int world = (int)arm.share.size();
-  struct Item { int phase, peer, k, b, p; };
-  std::vector<Item> todo;
-  for (int p = 0; p < pieces; ++p) for (int b = 0; b < BLOCKS; ++b) for (int phase = 0; phase < 2; ++phase) {
-    int k = 0;
-    for (int o = 0; o < world; ++o) if (o != d) todo.push_back({phase, o, k++, b, p});
-  }
-  while (!go.load(std::memory_order_acquire)) {}
+  unsigned next[MAXB][MAXD]{};
+  int left = 0;
+  for (int b = 0; b < g.blocks; ++b) for (int r = 0; r < g.world; ++r) if (r != d) { next[b][r] = 1; left += g.pieces + 1; }
   dmabuf_sync(slot.fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
+  arrived.fetch_add(1);
+  while (!go.load(std::memory_order_acquire)) {}
   double last = now_us();
-  while (!todo.empty() && !*abort_flag) {
-    for (size_t i = 0; i < todo.size();) {
-      const Item it = todo[i];
-      const Card& src = cards[it.peer];
-      const unsigned* flag = (it.phase ? src.flag2 : src.flag1) + it.b * MAXP + it.p;
-      if (!complete_flag(flag, gen)) { ++i; continue; }
-      // Phase 1: the peer's bytes that card d reduces. Phase 2: the peer's own reduced range.
-      const Range x = owner_range(piece_range(n, pieces, it.b, it.p), share, it.phase ? it.peer : d);
-      const size_t off = 2ull * x.lo, len = 2ull * (x.hi - x.lo);
-      const size_t base = it.phase ? slot.red(it.k) : slot.part(it.k);
-      push_nt(slot.cpu + base + off, (const uint8_t*)(it.phase ? src.host_red : src.host_part) + off, len);
-      unsigned* word = ready + (it.phase * MAXD + it.peer) * ITEMS + it.b * MAXP + it.p;
-      if ((uint8_t*)word >= slot.cpu && (uint8_t*)word < slot.cpu + slot.alloc) {
-        host_writes_out(hdp);
-        __atomic_store_n(word, gen, __ATOMIC_RELEASE);
-        host_writes_out(hdp);
-      } else {
-        host_writes_out(hdp);
-        __atomic_store_n(word, gen, __ATOMIC_RELEASE);
+  struct Done { int b, r; unsigned value; };
+  std::vector<Done> done;
+  while (left && !*abort_flag) {
+    done.clear();
+    for (int b = 0; b < g.blocks; ++b) for (int r = 0; r < g.world; ++r) {
+      const int s = (int)next[b][r];
+      if (r == d || s > g.pieces + 1) continue;
+      const unsigned seen = __atomic_load_n(cards[d].flags + b * MAXD + r, __ATOMIC_ACQUIRE);
+      if ((int)(seen - (base + s)) < 0) continue;
+      if (s <= g.pieces) {
+        const Range x = piece_of(g, b, s - 1, d);
+        const size_t at = slot.part(r) + 16ull * (g.off[d] + x.lo);
+        if (x.hi > x.lo) push_nt(slot.cpu + at, cards[d].host_part + at, 16ull * (x.hi - x.lo));   // slot.part(r) is also the region's offset
       }
-      todo.erase(todo.begin() + i);
-      last = now_us();
+      if (s >= 2) {
+        const Range x = piece_of(g, b, s - 2, r);
+        const size_t at = 16ull * (g.off[r] + x.lo);
+        if (x.hi > x.lo) push_nt(slot.cpu + slot.red(r) + at, cards[r].host_red + at, 16ull * (x.hi - x.lo));
+      }
+      done.push_back({b, r, base + s});
+      next[b][r] = s + 1;
     }
-    if (now_us() - last > PUSHER_WAIT_US) *abort_flag = 1u;
+    if (done.empty()) { if (now_us() - last > PUSHER_WAIT_US) *abort_flag = 1u; continue; }
+    host_writes_out(hdp);
+    for (const Done& x : done) __atomic_store_n(ready + x.b * MAXD + x.r, x.value, __ATOMIC_RELEASE);
+    host_writes_out(hdp);
+    left -= (int)done.size();
+    last = now_us();
   }
   dmabuf_sync(slot.fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE);
 }
@@ -331,7 +349,7 @@ int main(int argc, char** argv) {
   std::vector<size_t> sizes{1048576, 10485760};
   std::vector<uint32_t> shares;
   std::vector<std::vector<uint32_t>> alts;
-  int iters = 30, pieces = 4, push_card = 0, cpu = 0; bool reverse = false, plan = false, ready_in_slot = true;
+  int iters = 30, pieces = 4, blocks = 4, push_card = 0, cpu = 0; bool reverse = false, plan = false, ready_in_slot = true;
   auto list = [](const std::string& s) { std::vector<long long> v; size_t p = 0; while (p < s.size()) { size_t q = s.find(',', p); if (q == std::string::npos) q = s.size(); v.push_back(atoll(s.substr(p, q - p).c_str())); p = q + 1; } return v; };
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -341,6 +359,7 @@ int main(int argc, char** argv) {
     else if (a == "--alt") alts.push_back(u32s());
     else if (a == "--sizes") { sizes.clear(); for (auto x : list(next())) sizes.push_back((size_t)x); }
     else if (a == "--pieces") pieces = atoi(next().c_str());
+    else if (a == "--blocks") blocks = atoi(next().c_str());
     else if (a == "--iters") iters = atoi(next().c_str());
     else if (a == "--push") push_card = atoi(next().c_str());
     else if (a == "--cpu") cpu = atoi(next().c_str());
@@ -353,7 +372,7 @@ int main(int argc, char** argv) {
   auto good = [&](const std::vector<uint32_t>& s) { uint32_t t = 0; for (auto x : s) t += x; return (int)s.size() == world && t == 128; };
   if (world < 2 || world > MAXD || !good(shares) || !std::all_of(alts.begin(), alts.end(), good)) {
     fprintf(stderr, "--shares (and each --alt) needs 2..%d values that sum to 128\n", MAXD); return 1; }
-  if (pieces < 1 || pieces > MAXP || iters < 2 || push_card < 0 || push_card >= world) { fprintf(stderr, "bad --pieces, --iters or --push\n"); return 1; }
+  if (blocks < 1 || blocks > MAXB || pieces < 1 || pieces > MAXP || iters < 2 || push_card < 0 || push_card >= world) { fprintf(stderr, "bad --blocks, --pieces, --iters or --push\n"); return 1; }
   for (auto s : sizes) if (s % 128 || s < 65536 || s > (32u << 20)) { fprintf(stderr, "size must be a multiple of 128 in 64 KiB..32 MiB\n"); return 1; }
 
   std::vector<Arm> arms{{"pull", shares, false}, {"push", shares, true}};
@@ -361,7 +380,7 @@ int main(int argc, char** argv) {
   if (reverse) std::reverse(arms.begin(), arms.end());
 
   for (auto s : sizes) for (auto& a : arms) for (int r = 0; r < world; ++r) {
-    const Bytes t = bytes_of((uint32_t)(s / 2), a.share, pieces, r);
+    const Bytes t = bytes_of(geometry((uint32_t)(s / 16), a.share, blocks, pieces), r);
     printf("{\"plan\":\"%s\",\"bytes\":%zu,\"card\":%d,\"send1\":%llu,\"recv1\":%llu,\"send2\":%llu,\"recv2\":%llu}\n", a.name.c_str(), s, r,
            (unsigned long long)t.send1, (unsigned long long)t.recv1, (unsigned long long)t.send2, (unsigned long long)t.recv2);
   }
@@ -381,13 +400,11 @@ int main(int argc, char** argv) {
     int khz = 0; CK(hipDeviceGetAttribute(&khz, hipDeviceAttributeWallClockRate, d));
     wait_ticks[d] = (unsigned long long)(KERNEL_WAIT_MS * khz);
     CK(hipMalloc(&c.partial, maxs)); CK(hipMalloc(&c.result, maxs)); CK(hipMalloc(&c.bad, sizeof(unsigned)));
-    CK(hipHostMalloc((void**)&c.host_part, maxs, host_flags)); CK(hipHostMalloc((void**)&c.host_red, maxs, host_flags));
-    CK(hipHostMalloc((void**)&c.flag1, ITEMS * sizeof(unsigned), host_flags));
-    CK(hipHostMalloc((void**)&c.flag2, ITEMS * sizeof(unsigned), host_flags));
-    CK(hipHostMalloc((void**)&c.host_ready, 2 * MAXD * ITEMS * sizeof(unsigned), host_flags));
+    CK(hipHostMalloc((void**)&c.host_part, MAXD * maxs, host_flags)); CK(hipHostMalloc((void**)&c.host_red, maxs, host_flags));
+    CK(hipHostMalloc((void**)&c.flags, ITEMS * sizeof(unsigned), host_flags));
+    CK(hipHostMalloc((void**)&c.host_ready, ITEMS * sizeof(unsigned), host_flags));
     CK(hipStreamCreateWithFlags(&c.s, hipStreamNonBlocking));
-    memset(c.flag1, 0, ITEMS * sizeof(unsigned)); memset(c.flag2, 0, ITEMS * sizeof(unsigned));
-    memset(c.host_ready, 0, 2 * MAXD * ITEMS * sizeof(unsigned));
+    memset(c.flags, 0, ITEMS * sizeof(unsigned)); memset(c.host_ready, 0, ITEMS * sizeof(unsigned));
   }
 
   // The slot and the flush register of the pushed card.
@@ -419,19 +436,29 @@ int main(int argc, char** argv) {
     if (m == MAP_FAILED) { fprintf(stderr, "FAIL mmap DMA-BUF errno %d\n", errno); return 2; }
     slot.gpu = (uint8_t*)va; slot.cpu = (uint8_t*)m;
     dmabuf_sync(slot.fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
-    memset(slot.cpu + slot.ready(0, 0), 0, slot.bytes() - slot.ready(0, 0));
+    memset(slot.cpu + slot.ready(), 0, ITEMS * sizeof(unsigned));
     host_writes_out(hdp);
     dmabuf_sync(slot.fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE);
   }
 
-  uint32_t gen = 0;
+  // Card names, for the rows.
+  std::string names;
+  for (int d = 0; d < nd; ++d) {
+    hipDeviceProp_t prop{}; CK(hipGetDeviceProperties(&prop, d));
+    char pci[32]{}; CK(hipDeviceGetPCIBusId(pci, sizeof(pci), d));
+    names += std::string(d ? ";" : "") + prop.name + " " + pci;
+  }
+
+  uint32_t gen = 0, base = 0;
   for (size_t S : sizes) {
     const uint32_t n = (uint32_t)(S / 2);
     for (int it = 0; it < iters; ++it) {
       std::vector<Arm> order = arms; std::rotate(order.begin(), order.begin() + (it % order.size()), order.end());
       for (const Arm& arm : order) {
         ++gen;
+        base += MAXP + 2;
         *abort_flag = 0;
+        const Geometry g = geometry((uint32_t)(S / 16), arm.share, blocks, pieces);
         for (int d = 0; d < nd; ++d) {
           Card& c = cards[d]; CK(hipSetDevice(d));
           fill_partial<<<256, 256, 0, c.s>>>(c.partial, n, d, gen);
@@ -441,44 +468,38 @@ int main(int argc, char** argv) {
         std::vector<Job> jobs(nd);
         for (int d = 0; d < nd; ++d) {
           Job& j = jobs[d]; Card& c = cards[d]; j = Job{};
-          j.n = n; j.gen = gen; j.world = world; j.rank = d; j.pieces = pieces; j.wait_ticks = wait_ticks[d];
-          for (int o = 0; o < world; ++o) j.share[o] = arm.share[o];
-          j.partial = c.partial; j.result = c.result; j.my_part = c.host_part; j.my_red = c.host_red;
-          j.my_flag1 = c.flag1; j.my_flag2 = c.flag2; j.abort_flag = abort_flag;
+          j.g = g; j.base = base; j.rank = d; j.wait_ticks = wait_ticks[d]; j.abort_flag = abort_flag;
+          j.partial = reinterpret_cast<const uint4*>(c.partial); j.result = reinterpret_cast<uint4*>(c.result);
+          j.my_red = reinterpret_cast<uint4*>(c.host_red);
           const bool pushed = arm.push && d == push_card;
-          int k = 0;
-          for (int o = 0; o < world; ++o) {
+          j.wait = !pushed ? c.flags : ready_in_slot ? reinterpret_cast<unsigned*>(slot.gpu + slot.ready()) : c.host_ready;
+          for (int o = 0; o < nd; ++o) {
             if (o == d) continue;
-            if (pushed) {
-              unsigned* base = ready_in_slot ? reinterpret_cast<unsigned*>(slot.gpu + slot.ready(0, 0)) : c.host_ready;
-              j.src_part[o] = reinterpret_cast<uint16_t*>(slot.gpu + slot.part(k));
-              j.src_red[o] = reinterpret_cast<uint16_t*>(slot.gpu + slot.red(k));
-              j.wait1[o] = base + o * ITEMS;
-              j.wait2[o] = base + (MAXD + o) * ITEMS;
-              ++k;
-            } else {
-              j.src_part[o] = cards[o].host_part; j.src_red[o] = cards[o].host_red;
-              j.wait1[o] = cards[o].flag1; j.wait2[o] = cards[o].flag2;
-            }
+            j.peer_part[o] = reinterpret_cast<uint4*>(cards[o].host_part + slot.part(d));
+            j.peer_flags[o] = cards[o].flags;
+            j.src_part[o] = reinterpret_cast<const uint4*>(pushed ? slot.gpu + slot.part(o) : c.host_part + slot.part(o));
+            j.src_red[o] = reinterpret_cast<const uint4*>(pushed ? slot.gpu + slot.red(o) : cards[o].host_red);
           }
         }
-        std::atomic<int> go{0};
+        std::atomic<int> arrived{0}, go{0};
         std::vector<double> t0(nd), t1(nd);
         std::vector<std::thread> th;
         for (int d = 0; d < nd; ++d) th.emplace_back([&, d] {
           pin(cpu + 2 * (d + 1)); CK(hipSetDevice(d));
+          arrived.fetch_add(1);
           while (!go.load(std::memory_order_acquire)) {}
           t0[d] = now_us();
-          two_shot<<<BLOCKS, THREADS, 0, cards[d].s>>>(jobs[d]);
+          two_shot<<<blocks, THREADS, 0, cards[d].s>>>(jobs[d]);
           CK(hipStreamSynchronize(cards[d].s));
           t1[d] = now_us();
         });
         std::thread push;
         if (arm.push) {
-          unsigned* ready = ready_in_slot ? reinterpret_cast<unsigned*>(slot.cpu + slot.ready(0, 0)) : cards[push_card].host_ready;
-          push = std::thread(pusher, cpu, push_card, std::cref(arm), std::ref(cards), std::ref(slot), n, pieces, gen, ready, hdp,
-                             abort_flag, std::ref(go));
+          unsigned* ready = ready_in_slot ? reinterpret_cast<unsigned*>(slot.cpu + slot.ready()) : cards[push_card].host_ready;
+          push = std::thread(pusher, cpu, push_card, std::ref(cards), std::ref(slot), std::cref(g), base, ready, hdp,
+                             abort_flag, std::ref(arrived), std::ref(go));
         }
+        while (arrived.load() < nd + (arm.push ? 1 : 0)) {}
         go.store(1, std::memory_order_release);
         for (auto& t : th) t.join();
         if (push.joinable()) push.join();
@@ -491,14 +512,19 @@ int main(int argc, char** argv) {
         for (int d = 0; d < nd; ++d) {
           Card& c = cards[d]; CK(hipSetDevice(d));
           unsigned bad = 0;
-          verify_result<<<BLOCKS, THREADS, 0, c.s>>>(c.result, n, gen, world, pieces, jobs[d].share[0], jobs[d].share[1], jobs[d].share[2], c.bad);
+          verify_result<<<256, 256, 0, c.s>>>(c.result, n, gen, world, c.bad);
           CK(hipMemcpyAsync(&bad, c.bad, sizeof(unsigned), hipMemcpyDeviceToHost, c.s)); CK(hipStreamSynchronize(c.s));
           total += bad;
           char buf[96]; snprintf(buf, sizeof buf, "%s{\"card\":%d,\"us\":%.2f,\"bad\":%u}", d ? "," : "", d, t1[d] - t0[d], bad);
           per += buf;
         }
         const double mk = *std::max_element(t1.begin(), t1.end()) - *std::min_element(t0.begin(), t0.end());
-        printf("{\"arm\":\"%s\",\"bytes\":%zu,\"iter\":%d,\"makespan_us\":%.2f,\"bad\":%u,\"cards\":[%s]}\n", arm.name.c_str(), S, it, mk, total, per.c_str());
+        std::string share_text;
+        for (size_t o = 0; o < arm.share.size(); ++o) share_text += (o ? "," : "") + std::to_string(arm.share[o]);
+        printf("{\"arm\":\"%s\",\"bytes\":%zu,\"iter\":%d,\"shares\":\"%s\",\"pieces\":%d,\"blocks\":%d,\"ready\":\"%s\",\"push_card\":%d,"
+               "\"cards_named\":\"%s\",\"makespan_us\":%.2f,\"bad\":%u,\"cards\":[%s]}\n",
+               arm.name.c_str(), S, it, share_text.c_str(), pieces, blocks, ready_in_slot ? "slot" : "host", push_card,
+               names.c_str(), mk, total, per.c_str());
         fflush(stdout);
         if (total) { fprintf(stderr, "FAIL arm %s: %u wrong words\n", arm.name.c_str(), total); return 3; }
       }
