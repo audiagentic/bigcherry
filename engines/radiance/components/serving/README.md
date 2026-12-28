@@ -524,7 +524,11 @@ to 0.35 GiB/s), so a requested stop saves it first, through the engine's
 `POST /admin/prefix-cache/save`, while the engine still runs. The engine's stop
 then gets that save's time on top of its grace, for the shutdown save that adds
 the newest conversations still in card memory; if that one is cut off, the first
-file stays. Such a stop writes the file twice, and `bc-serve stop` waits for it. A full folder refuses the newer file and leaves the
+file stays. Such a stop writes the file twice, and `bc-serve stop` waits for it.
+Two limits. The folder can need twice the cache during the second write, and a
+start checks room for one; if it fills, the first file stays. The save request
+sends no API key, like the owner's other requests to the engine, so an engine
+that asks for one refuses it and has the stop grace only. A full folder refuses the newer file and leaves the
 older ones; only a start short of memory removes them. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
