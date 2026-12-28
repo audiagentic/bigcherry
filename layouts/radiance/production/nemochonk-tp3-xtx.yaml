@@ -31,7 +31,6 @@ x-bigcherry:
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
   min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
-  power: {profile: stock}
   description: "NemoChonk Nano 95B-A7B IQ8R, dense on two XTX cards, R9700 attention, a shared cache with BF16 keys and INT8 values, with adaptive MTP up to depth 3"
   ranks:
     - {arch: "gfx1100", count: 2}
