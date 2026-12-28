@@ -328,6 +328,12 @@ def _provenance_fields(rec: dict, read_blob) -> dict[tuple[str, str], Any]:
     inputs = {}
     for item in rec["provenance"]["inputs"]:
         inputs.setdefault(item["role"], []).append(item["blob"]["sha256"])
+        if item["role"] == "run_info":
+            origin = _decoded_blob(read_blob(item["blob"])).get("build_origin")
+            # Only expose known labels, never paths or arbitrary blob contents.
+            fields[("build", "origin")] = (
+                origin if origin in ("release-bundle", "qualification", "build-tree") else "unknown"
+            )
     for role, hashes in inputs.items():
         group = "heat" if "heat" in role.lower() else (
             "policy" if "policy" in role.lower() or "calibration" in role.lower()
@@ -352,7 +358,8 @@ def _provenance_fields(rec: dict, read_blob) -> dict[tuple[str, str], Any]:
     return fields
 
 
-def _differences(baseline: dict, rows: Sequence[dict], store: run_records.RunRecordStore) -> list[dict]:
+def _differences(baseline: dict, rows: Sequence[dict], store: run_records.RunRecordStore,
+                 warnings: list[str]) -> list[dict]:
     embedded = {b["sha256"]: base64.b64decode(b["base64"]) for b in baseline["blobs"]}
     old = [
         _provenance_fields(row["record"], lambda ref: embedded[ref["sha256"]])
@@ -372,6 +379,14 @@ def _differences(baseline: dict, rows: Sequence[dict], store: run_records.RunRec
             values = {_as_json(f.get(key, "<missing>")) for f in cohort}
             return [json.loads(x) for x in sorted(values)]
         before, after = unique(old), unique(new)
+        if (category, path) == ("build", "origin") and (
+            before != after or len(before) != 1 or "unknown" in before
+        ):
+            warnings.append(
+                f"Build provenance differs or is unverified (baseline {', '.join(before)}, "
+                f"candidate {', '.join(after)}). Compare builds of the same origin before "
+                "attributing a timing change to code."
+            )
         if _as_json(before) != _as_json(after):
             differences.append({
                 "category": category, "path": path,
@@ -452,10 +467,11 @@ def compare_records(
         warnings.append("session_id missing: cannot verify same-session A/B; same-session comparisons are preferred")
     elif len(old_sessions) != 1 or len(now_sessions) != 1 or old_sessions != now_sessions:
         warnings.append("different or mixed sessions: same-session A/B is preferred; inspect host-facts and feature-state differences")
+    differences = _differences(baseline, current, store, warnings)
     return {
         "baseline": baseline["name"], "launches": len(current),
         "warnings": warnings,
-        "provenance_differences": _differences(baseline, current, store),
+        "provenance_differences": differences,
         "metrics": output, "failed": failed,
     }
 

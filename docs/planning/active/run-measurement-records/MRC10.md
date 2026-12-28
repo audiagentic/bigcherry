@@ -21,13 +21,17 @@ Parity compares a candidate against the installed release. The release is built 
 
 ## Steps
 
-- [ ] Make the like-for-like comparison the default or require it when the arms differ in build provenance (local vs release), and say so in the compare output
+- [x] Label mixed and unverified build origins in parity comparisons. Require matching origins for attribution to a code change. Keep the metric verdict visible.
 - [ ] Compare the two builds' toolchain, configure options and installed layout and find the source of the offset
 - [ ] Revisit the cold_ttft_s tolerance: two launches give spreads as small as 0.04% while the same build moves 0.9% between sessions
 
 ## Detailed Solution & Technical Design
 
+The 28 December source review found that the run record hashed run.json but comparison displayed only the hash. Build ID, binary digest and revision do not tell a reader whether both arms came from release bundles.
 
+The parity harness records the verified bundle or qualification source first. Without either receipt, a CMake cache plus Ninja build file identifies a build tree. A catalog fallback alone cannot identify the measured engine's origin. The comparison reads the stored run_info blob on each side and warns for different origins, mixed cohorts or unknown origin (including older parity records). The warning applies to the whole report. It changes neither the cold TTFT tolerance nor the exit code.
+
+Keep this item pending. On the next same-source false regression, retain both source identities, executable hashes, toolchains, configure flags and runtime member lists. Alternate repeated launches of one build as a control, then the release and local build of one tag under the same session conditions. Report the individual cold TTFTs, within-session spread and between-session drift before proposing a tolerance change.
 
 ## Code Samples & Guidance
 
@@ -35,11 +39,11 @@ Parity compares a candidate against the installed release. The release is built 
 
 ## Files
 
-
+tools/lab/radiance/flashnext-parity.sh, tools/lab/radiance/flashnext_parity.py, tools/bigcherry/core/results.py and their parity and results tests.
 
 ## Validation
 
-An A A session of one build, and a release versus local-build session of one tag, recorded under docs/evidence.
+Card-free tests cover verified origins, unknown legacy inputs, equal and mixed origins, and unchanged timing verdicts. The remaining evidence requires an A A session of one build and a release versus local-build session of one tag, recorded under docs/evidence.
 
 ## Effort & Risk
 
@@ -67,3 +71,8 @@ An A A session of one build, and a release versus local-build session of one tag
 - 2026-12-21T23:34:14.469111+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:15.123143+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:47.734349+00:00 (updated-by): Updated: order=6, priority='P1'
+
+## Reviews
+
+- RV9878
+- 2026-12-28T12:03:27.236503+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:files, section:validation

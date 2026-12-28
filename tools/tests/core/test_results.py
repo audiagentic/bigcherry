@@ -13,7 +13,7 @@ from bigcherry.core import host_facts, results, run_records
 def make_record(store, number, *, session="ab-1", decode=40, prefill=1000, ttft=30,
                 heat=b"heat-A", policy="active", kernel="7.0", config=None,
                 gated=True, repeats=None, layout="tp3", workload="long",
-                stamp=None):
+                stamp=None, run_info=None):
     def blob(data):
         return store.put_blob(data)
     config = {"kv": "fp8"} if config is None else config
@@ -62,6 +62,8 @@ def make_record(store, number, *, session="ab-1", decode=40, prefill=1000, ttft=
             "reason_detail": "", "observed_at": "2026-11-19T00:00:00Z",
         }],
     }
+    if run_info is not None:
+        doc["provenance"]["inputs"].append({"role": "run_info", "blob": blob(json.dumps(run_info).encode())})
     return {"sha256": store.put_record(doc), "record": doc}
 
 
@@ -157,6 +159,21 @@ def test_provenance_bundle_embedded_and_integrity_checked_without_store(tmp_path
         results.validate_baseline(other)
     # No original run folders, store or source files are needed to inspect baseline.
     assert results.validate_baseline(encoded)["name"] == "portable"
+
+
+@pytest.mark.parametrize("old,new,warn", [
+    ("build-tree", "build-tree", False),
+    ("release-bundle", "qualification", True),
+    (None, "build-tree", True),
+    (None, None, True),
+])
+def test_build_origin_warning_keeps_timing_verdict(tmp_path, old, new, warn):
+    store = run_records.RunRecordStore(tmp_path)
+    baseline = results.make_baseline(store, cohort(store, run_info={"build_origin": old} if old else {}), "base")
+    current = cohort(store, 3, run_info={"build_origin": new} if new else {})
+    outcome = results.compare_records(store, baseline, current)
+    assert any("Build provenance" in w for w in outcome["warnings"]) == warn
+    assert not outcome["failed"]
 
 
 def test_provenance_diff_and_cross_session_guidance(tmp_path):

@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_120349_parity-reports-warn-when-the-c_9059",
+  "files": [
+    "tools/bigcherry/core/results.py",
+    "tools/lab/radiance/flashnext-parity.sh",
+    "tools/lab/radiance/flashnext_parity.py",
+    "tools/tests/core/test_results.py",
+    "tools/tests/lab/test_flashnext_parity.py"
+  ],
+  "plan-item-ids": [
+    "MRC10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record build origin in parity run metadata and compare verified run_info inputs for differing, mixed or unknown origins. Keep measurement verdicts unchanged.",
+  "timestamp-utc": "2026-12-28T12:03:49.228316Z",
+  "user-summary-candidate": "Parity reports warn when the compared builds come from different or unverified sources so a timing difference can be checked against like builds."
+}
