@@ -27,6 +27,7 @@
 #include "v2/manifest.h"
 #include "v2/p1_producer.h"
 #include "v2/s8_rules.h"
+#include <thread>
 #include <algorithm>
 #include <charconv>
 #include <cerrno>
