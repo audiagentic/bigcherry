@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_201323_a-flash-next-test-layout-exerc_2758",
+  "files": [
+    "layouts/radiance/test/flashnext-4gpu-load.yaml",
+    "layouts/radiance/index.toml",
+    "layouts/radiance/test/README.md",
+    "engines/radiance/components/serving/native_variant_contract_test.cpp",
+    "docs/evidence/ENG22-law/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a test layout for the sampled Flash-Next load-aware four-draft configuration. Check the three differing draft options in the native variant contract and record both sampling runs.",
+  "timestamp-utc": "2026-12-28T20:13:23.547169Z",
+  "user-summary-candidate": "A Flash-Next test layout exercises adaptive drafting up to four tokens with the original helper hand-off."
+}

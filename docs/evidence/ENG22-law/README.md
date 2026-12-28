@@ -220,3 +220,30 @@ Reject load if any of the following occurs.
 - Either table has mean TV p below 0.01.
 - The fourth prompt at position six has TV p below 0.01 with the five
   bins fixed in the pilot table above.
+
+The stock comparison cleared the first check (grouped mean TV 0.053391,
+p = 0.08079). The pooled comparison passed all three remaining checks.
+
+| Load vs pooled stock | Mean TV | Mean p | Minimum cell p | Minimum Holm p |
+|---|---:|---:|---:|---:|
+| Raw | 0.323070 | 0.75162 | 0.04350 | 1.000 |
+| Grouped | 0.052430 | 0.64424 | 0.01460 | 1.000 |
+
+| Fourth prompt, position six | 279 | 264 | 13 | 11 | Other |
+|---|---:|---:|---:|---:|---:|
+| Stock A | 54 | 30 | 25 | 38 | 853 |
+| Stock B | 58 | 31 | 32 | 21 | 858 |
+| Load | 50 | 32 | 31 | 44 | 843 |
+
+The fixed bins gave TV 0.0185 (p = 0.39616). The pilot rejection did
+not recur. These checks can miss small shifts. All three starts completed
+4,000 requests each with zero unspeculated rows. Both stock starts
+proposed 3.000 drafts per first position reached and load proposed 2.256.
+Load logged 6,541 drafting steps, 2.579 rounds per step, 1,128 calibration
+steps at eight sequences and zero lawless rows.
+
+The [test layout](../../../layouts/radiance/test/flashnext-4gpu-load.yaml)
+keeps the measured stock power profile and original helper hand-off.
+Both timing pairs and the sampling checks used that hand-off. Production
+added two lanes in #4024 during the fresh check. The measured gains do not establish
+the benefit with those lanes enabled.
