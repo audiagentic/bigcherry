@@ -68,7 +68,7 @@ At eight clients the sampled stock counters gave median three-draft break-even t
 | 1 | 146.6 / 146.3 | 144.3 / 144.3 |
 | 8 | 435.2 / failed | 400.9 / unrun |
 
-These are median aggregate tokens/s for sampled seeds 7, 41 and 101 at temperature 0.8, 256 tokens per request. A1 completed 24/24 rounds. B1 completed 17, including the eight-client greedy pattern round. The first sampled pattern round at eight clients (seed 7) ended with a truncated stream. Device 2 reported a fatal page-not-present fault in `r4dchain_attn_decode<8,16,128,16,16,0,3429939,1,4>`, 8,192 bytes below argument +8. The fault report identifies the executing packet, not the cause. Greedy text hashes matched alone but differed in both four-client rounds and the completed eight-client round. Stop here. No reverse pair or speed claim. Require a diagnosis, clean completion and output checks before reconsidering this setting.
+These are median aggregate tokens/s for sampled seeds 7, 41 and 101 at temperature 0.8, 256 tokens per request. A1 completed 24/24 rounds. B1 completed 17, including the eight-client greedy pattern round. The first sampled pattern round at eight clients (seed 7) ended with a truncated stream. Device 2 reported a fatal page-not-present fault in `r4dchain_attn_decode<8,16,128,16,16,0,3429939,1,4>`, 8,192 bytes below argument +8. The fault report identifies the executing packet, not the cause. The greedy comparison is **A1 against B1 only**, matching prompt and stream. Both single-client hashes matched. At four clients all 4/4 hashes differed for each prompt class. At eight clients 7/8 differed for pattern. Each arm ran each greedy input once. Neither arm has a within-arm repeat, so this does not establish stock nondeterminism or attribute the difference to short blocks. Stop here. No reverse pair or speed claim. Require a diagnosis, clean completion and output checks before reconsidering this setting.
 
 ### Exposure of the production 27B
 
@@ -162,6 +162,7 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T12:59:09.217894+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:notes
 - 2026-12-28T13:03:15.723026+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples
 - 2026-12-28T14:10:39.950408+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution
+- 2026-12-28T14:12:24.952231+00:00 (updated-by): Updated: section:detailed_solution
 
 ## Reviews
 
