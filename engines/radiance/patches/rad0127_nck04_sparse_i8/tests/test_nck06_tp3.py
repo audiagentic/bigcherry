@@ -22,7 +22,7 @@ from _vtp_promotion_support import radiance_checkout
 def compile_dot_oracle(root, hip, binary):
     """Compile only. The operator runs the device test under a GPU lease."""
     shim = ROOT / "engines/radiance/shim"
-    fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/nck03_dot.hip"
+    fixture = Path(__file__).resolve().parent / "fixtures/nck03_dot.hip"
     source = root / "dot.hip"
     start = hip.index("struct MxMeta {")
     stop = hip.index("\n}", hip.index("float mx_relu2c_f32(", start)) + 2
@@ -82,7 +82,7 @@ class NemoRanks(unittest.TestCase):
         helpers = source[source.index("constexpr int down_outputs"):source.index(
             "__global__ __launch_bounds__(256) void dot_decode_pair"
         )]
-        fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/nck26_down.cpp"
+        fixture = Path(__file__).resolve().parent / "fixtures/nck26_down.cpp"
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / "writers"
             subprocess.run(
@@ -142,18 +142,24 @@ class NemoRanks(unittest.TestCase):
             if experiment == "nck06-tp3" and (binary := os.getenv("NCK_DOT_TEST_OUT")):
                 compile_dot_oracle(root, hip, binary)
             bringup = (root / "core/engine_bringup.cpp").read_text()
-            block = bringup.split("/* NCK06_RESIDENT */", 1)[1].split(
+            block = bringup.split("/* NCK06_SPARES */", 1)[1].split(
                 "/* ---- uneven worlds: each rank's own prefill staging ring", 1
             )[0]
             # rad0144's per-rank step (NCK27) follows rad0126's block and is not part of it.
             block = block.split("/* BC_RSC53: the per-rank step.", 1)[0]
-            fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/nck08_resident.cpp"
+            header = (root / "core/mem/vram_budget.h").read_text()
+            rule = header[header.index("struct VramExpertsFirst {"):]
+            rule = rule[:rule.index("\n}", rule.index("inline VramExpertsFirst vram_partial_fit")) + 2]
+            guards = bringup[bringup.index("        const char* excluded = cfg_.kv_cache_tokens"):]
+            guards = guards[:guards.index("        if (!cfg_.effective_expert_split.empty()")]
+            fixture = Path(__file__).resolve().parent / "fixtures/nck08_resident.cpp"
             cpp = root / "resident.cpp"
             plan = (root / "core/bc_plan_memory.cpp").read_text()
             cap = plan.split('extern "C" int bc_serving_remote_settings', 1)[1]
             cap = cap[cap.index("void bc_plan_memory_helper_cap"):].split("void bc_plan_memory_note_ranks", 1)[0]
             cpp.write_text(
                 fixture.read_text().replace("// NCK08_BODY", block).replace("// NCK22_CAP", cap)
+                .replace("// NCK23_RULE", rule).replace("// NCK23_GUARDS", guards)
             )
             binary = root / "resident"
             subprocess.run(["g++", "-std=c++17", cpp, "-o", binary], check=True)
@@ -522,7 +528,7 @@ using v8s_t = short __attribute__((vector_size(16)));
         + fmt
         + unpack
         + helpers
-        + (Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/nck04_sparse.cpp").read_text()
+        + (Path(__file__).resolve().parent / "fixtures/nck04_sparse.cpp").read_text()
     )
     path.write_text(source)
     exe = root / "mixed"

@@ -70,7 +70,7 @@ class RankOwnSplitTests(unittest.TestCase):
             self.assertTrue(all(e.status == "already-applied" for f in again for e in f.results))
             cxx = shutil.which("c++")
             self.assertIsNotNone(cxx, "requires C++ compiler for rank spare contract")
-            fixture = Path(__file__).resolve().parents[5] / "tools/tests/patch/fixtures/radiance_rank_spare_test.cpp"
+            fixture = Path(__file__).resolve().parent / "fixtures/radiance_rank_spare_test.cpp"
             exe = root / "rank-spare-test"
             build = subprocess.run([cxx, "-std=c++17", "-O0", "-ffunction-sections",
                                     "-fdata-sections", "-Wl,--gc-sections",

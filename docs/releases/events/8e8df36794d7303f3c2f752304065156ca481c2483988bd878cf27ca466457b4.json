@@ -1,0 +1,16 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_111429_archiving-a-patch-needs-no-edi_7592",
+  "files": [
+    "tools/bigcherry/patch/unit_ownership.py",
+    "tools/tests/patch/test_unit_ownership.py",
+    "docs/reference/patches/PATCH_AUTHORING.md"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Unit-sharing and naming-exception entries that name an archived patch are no longer stale-entry failures.",
+  "timestamp-utc": "2026-12-28T11:14:29.439096Z",
+  "user-summary-candidate": "Archiving a patch needs no edit of the sharing and naming lists."
+}

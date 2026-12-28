@@ -1,13 +1,13 @@
 ---
 id: RWQ01
-order: 1
+order: 18
 plan: patching-radiance-wire-quality
 state: pending
 created-at: '2026-10-15T00:00:00+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
-priority: P0
+priority: P2
 work: M
 ---
 
@@ -77,7 +77,7 @@ Dependencies: none; blocks RWQ02 quality attribution, RWQ03 selector scope, RWQ0
 
 2026-11-30 RV4873: Reopen only actual exposed multi-rank transport benefit; TP1 primary Flash-Next; VTP36/MEN17 retain existing exact and dense WHT6 qualification.
 
-## Taken over on 28 December 2026: trying and qualifying a candidate ([RWQ05](../../completed/patching-radiance-wire-quality/RWQ05.md); includes RWQ02, RWQ03 and RWQ06)
+## Taken over on 28 December 2026: trying and qualifying a candidate (RWQ05; includes RWQ02, RWQ03 and RWQ06)
 
 It needs the attribution above and waits for the same decision of the owner, so it is now the second half of this item.
 
@@ -102,3 +102,4 @@ It needs the attribution above and waits for the same decision of the owner, so 
 - 2026-11-30T04:23:51.234861+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:18.064655+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.477835+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T11:53:48.831963+00:00 (updated-by): Updated: order=18, priority='P2'

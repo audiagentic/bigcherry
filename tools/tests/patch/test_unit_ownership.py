@@ -91,6 +91,23 @@ class NamingTests(unittest.TestCase):
         self.assertIn("no longer introduced", u.compare({}, {}, {}, {}, [], {(layer, "Gone")}, RULES)[0])
 
 
+class ArchivedPatchTests(unittest.TestCase):
+    def test_an_entry_for_an_archived_patch_is_not_stale_but_a_mistyped_one_is(self):
+        sharing = {"r4d_a": {"layers": ["patch:rad0000_gone", "rewrite:libr3d-bc"]}}
+        allowed = {("patch:rad0000_gone", "Name")}
+        self.assertEqual(u.compare({}, {}, {}, sharing, [], allowed, RULES, archived={"rad0000_gone"}), [])
+        self.assertEqual(len(u.compare({}, {}, {}, sharing, [], allowed, RULES, archived={"rad0000_other"})), 2)
+
+
+    def test_an_entry_kept_for_an_archived_patch_does_not_cover_a_new_layer(self):
+        layers = ["patch:rad0000_gone", "rewrite:x"]
+        shared = {"r4d_a": ["patch:rad0001_new", "rewrite:x"]}
+        def found(entry):
+            return u.compare({}, {}, shared, {"r4d_a": {"layers": entry}}, [], set(), RULES, archived={"rad0000_gone"})
+        self.assertEqual(len(found(layers)), 1)
+        self.assertEqual(found(layers + ["patch:rad0001_new"]), [])
+
+
 class RealTreeTests(unittest.TestCase):
     def test_the_real_tree_passes(self):
         self.assertEqual(u.problems("radiance"), [])

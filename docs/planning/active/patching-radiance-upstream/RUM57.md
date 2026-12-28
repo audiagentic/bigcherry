@@ -1,13 +1,13 @@
 ---
 id: RUM57
-order: 0
+order: 14
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-19T15:16:19.428526+00:00'
 breadth: ''
 skill: ''
 created-by: agent
-priority: P1
+priority: P2
 work: M
 ---
 
@@ -355,3 +355,4 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 - 2026-12-25T10:19:34.321449+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.339917+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.016026+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T11:53:48.452107+00:00 (updated-by): Updated: order=14, priority='P2'

@@ -1,6 +1,6 @@
 ---
 id: VTP36
-order: 0
+order: 15
 plan: run-dense-27b-virtual-tp
 state: pending
 created-at: '2026-11-12T22:44:13.590288+00:00'
@@ -8,7 +8,7 @@ breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P1
+priority: P2
 ---
 
 # Three-card 27B on Radiance 2.12: baseline, waits between the cards, and the split of work per card
@@ -524,3 +524,4 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-12-25T10:19:12.871176+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T10:19:34.560163+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:12.755622+00:00 (state-transition): State: deferred → pending
+- 2026-12-28T11:53:48.574828+00:00 (updated-by): Updated: order=15, priority='P2'

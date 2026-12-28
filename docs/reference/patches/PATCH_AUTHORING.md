@@ -44,6 +44,7 @@ engines/llamacpp/patches/<patch-id>/
 
     README.md              # required for validation-ready status
     validation.toml        # required for a new validation execution
+    tests/                 # this patch's offline tests (pytest), with their fixtures/
     validation/             # optional custom validators/fixtures
         checks.py
         fixtures/
@@ -366,12 +367,19 @@ temporary checkout. Cover at least:
   qualify a patch (a pin or digest that moved since the run is a provenance
   note, not a disqualifier).
 
+A patch's tests live in `<package>/tests/test_*.py` and find the package from their own path
+(`Path(__file__).resolve().parents[1]`), so archiving the patch moves them with it. Such a test names only its own
+patch and what it `requires`. A test under `tools/tests` names no live patch: use a made-up id (`rad0000_example`),
+or add the file with its reason to the list in `tools/tests/hygiene/test_patch_ids_in_tests.py`, which checks both for
+the Radiance patches. Archiving also needs no edit of `unit-sharing.toml` or `naming-exceptions.toml`: an entry that
+names an archived patch is left alone.
+
 Run the repository gates while iterating:
 
 ```text
 PYTHONPATH=tools python -m bigcherry patch-lint --json
 PYTHONPATH=tools python -m bigcherry check --quick
-PYTHONPATH=tools python -m unittest discover -s tools/tests
+PYTHONPATH=tools python -m pytest        # tools/tests and the packages' tests
 ```
 
 Then use `patch-rebase-check` and the workflow in

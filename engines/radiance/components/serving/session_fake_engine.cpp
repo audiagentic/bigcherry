@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
             kernels = parsed;
         }
         json native_tuning = {{"p2p", nullptr}, {"pipelined_prefill", nullptr}, {"pipelined_prefill_min_rows", nullptr},
-                              {"prefill_governor", nullptr}, {"tp_ownership", nullptr}, {"expert_split", nullptr}, 
+                              {"prefill_governor", nullptr}, {"tp_ownership", nullptr}, {"expert_split", nullptr}, {"expert_split_fit", nullptr},
                               {"busy_prefill_chunk", nullptr},
                               {"state_cache_dtype", nullptr}, {"tp_wire_min_kb", nullptr}};
         if (const char* configured_tuning = std::getenv("TEST_NATIVE_INSPECT_TUNING"))
@@ -321,6 +321,8 @@ int main(int argc, char** argv) {
             }
             m["quality"] = admission.at("quality");
         }
+        m["effective_expert_split"] = admission.at("effective_expert_split");
+        m["expert_split_reason"] = admission.at("expert_split_reason");
         m["host_pool_mib"] = admission.at("host").at("pool_mib_per_rank");
         if (const char* context = std::getenv("TEST_NATIVE_INSPECT_MAX_CONTEXT")) m["max_context"] = std::atoll(context);
         if (const char* settings = std::getenv("TEST_NATIVE_INSPECT_SETTINGS")) {
@@ -626,6 +628,18 @@ int main(int argc, char** argv) {
                 rank["bdf"] = bdf;
                 ranks["gpu"].push_back(rank);
             }
+        }
+        if (std::getenv("TEST_FAKE_MOVE_OFF")) {
+            const std::string split = m.at("effective_expert_split");
+            if (!split.empty()) {
+                plan_doc["effective_expert_split"] = split;
+                plan_doc["expert_split_reason"] = m.at("expert_split_reason");
+                if (std::getenv("TEST_FAKE_INVALID_MOVE")) ranks["gpu"] = json::array();
+            }
+            ranks["cache_tokens"] = split.empty() ? 2048 : fake_env("TEST_FAKE_MOVE_CACHE", 2048);
+            std::ofstream(plan + ".proposal")
+                << json{{"split", split.empty() ? "10,14,12" : ""}, {"reason", " rank 0 short 16 MiB"},
+                        {"missing_slots", split.empty() ? 2 : fake_env("TEST_FAKE_MOVE_OFF", 2)}};
         }
         std::ofstream(plan) << plan_doc.dump(2) << '\n';
         std::ofstream(arg_after(argc, argv, "--plan-memory-ranks")) << ranks.dump(2) << '\n';

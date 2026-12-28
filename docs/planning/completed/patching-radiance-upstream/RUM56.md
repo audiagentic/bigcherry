@@ -1,14 +1,14 @@
 ---
 id: RUM56
-order: 0
+order: 3
 plan: patching-radiance-upstream
-state: in_progress
+state: completed
 created-at: '2026-12-19T10:59:15.365345+00:00'
 breadth: ''
 skill: advanced
 created-by: agent
 work: L
-priority: P2
+priority: P0
 ---
 
 # Keep each patch self-contained: its settings, exceptions and tests declared in its own folder
@@ -21,9 +21,9 @@ Archiving a patch should be moving its folder and removing its recipe line. Toda
 
 1. [x] Collection and lookup: one shared lookup of a patch's tests (central folder and `<package>/tests`), package tests run with pytest; root conftest; shared test helpers in `tools/tests/support`; CI paths (#3986).
 2. [x] Move the single-patch tests into their packages (#3990, 17 files).
-3. [x] Tests naming a patch and its `requires`: moved into that patch's package (20 files). Their order and membership asserts stay: they name only what the patch requires and are archived with it. The one positional assert (last entries of a list) became an order check.
-4. [ ] What is left central (tool tests that borrow a patch, tests across unrelated patches): made-up fixtures or a short allow list, and the hygiene check over `tools/tests` and package tests.
-5. [ ] Unit-sharing and naming exceptions from the packages.
+3. [x] Tests naming a patch and its `requires`: moved into that patch's package (#3994, 20 files); the one positional assert became an order check.
+4. [x] Hygiene check (#3996): a central test names no live patch unless listed with a reason; a package test names only its patch and its `requires`.
+5. [x] Unit-sharing and naming exceptions: not moved into the packages. An entry naming an archived patch is no longer a stale-entry failure, which meets the same aim without changing any manifest.
 
 ## Detailed Solution & Technical Design
 
@@ -64,9 +64,9 @@ Removed 28 December: the earlier sketches (generated lists, `patch refs`) are re
 
 ## Validation
 
-Archive one patch with serving flags in a throwaway branch: only its folder and recipe line change, and patch-lint, patch tests, release and core tests and composition pass. Composed source and the serving contract are identical before and after each migration step.
-
-Step 1 result reproduced by the scratch classifier on 4dc5dcfc2: 64 of 65 live patches referenced outside their folder; 63 via lists (30 outside recipes.toml), 55 via 363 test lines in 79 files, 48 via comments, 3 via message strings, 0 code branches on ids.
+- Host suites pass after each slice.
+- Trial on 28 December, each in turn: `rad0137_helper_code_preload`, `rad0099_allow_mixed_arch` and `rad0036_prefill_governor` moved to `archive/` with their recipe mentions removed and nothing else edited. The patch, release, hygiene and package tests passed each time (2577 to 2580 passed, 99 skipped, 0 failed).
+- Left for a hand edit: the 14 central test files on the hygiene list, when one of the patches they read is archived; `serving.toml` and `model_constant_guard.toml` where they name the patch.
 
 ## Effort & Risk
 
@@ -130,3 +130,7 @@ Replaced by the design of 28 December.
 - 2026-12-28T07:04:10.359934+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T07:54:37.281094+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T08:20:31.033543+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T09:16:22.619845+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T11:14:29.283603+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-28T11:14:29.384278+00:00 (state-transition): State: in_progress → completed
+- 2026-12-28T11:53:46.823411+00:00 (updated-by): Updated: order=3, priority='P0'

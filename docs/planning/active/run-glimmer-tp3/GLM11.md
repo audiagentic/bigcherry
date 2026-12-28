@@ -1,6 +1,6 @@
 ---
 id: GLM11
-order: 6
+order: 4
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
@@ -20,9 +20,29 @@ rewritten for the RX 7900 XTX. The item stays open and its acceptance criteria a
 upstream's RDNA3 kernels improve, or when a fork offers a faster kernel or one upstream lacks. [RUM71](../patching-radiance-upstream/RUM71.md) keeps looking for those. No new unit goes
 through a compatibility header in the meantime.
 
-Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). Scope is every kernel unit BigCherry builds through an imitation: headers in engines/radiance/shim (bc_gfx11_compat.h, bc_gfx11_i8.h, bc_gfx11_fp8.h, bc_gfx11_attn.h, bc_attn_native.h, bc_attn_fp8_f16.h, bc_moe_native.h, r3_compat.h), forced includes, and wrapper units that compile another card's text. That covers libr3d-bc (19 build lines include bc_gfx11_compat.h), libr2d-bc (r3_compat.h forced into its units), hc_read, had_quant_act_fp8 and the gfx1100 path of the IQR source, not only attention. The shim costs a layout conversion around each gfx12 matrix instruction; native global attention for Glimmer ran about twice as fast on the harness.
+Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared source means one kernel source with a native path for each card, chosen at compile time (docs/reference/engines/radiance/KERNEL_LIBRARIES.md rule 2). The compiled inventory below supersedes the earlier source counts. Keep the current faster implementations and record any new upstream comparison before proposing a switch.
 
 ## Steps
+
+### Compiled inventory at 118324c40 (28 December 2026)
+
+**No additional loss-free switch is established.** Keep the faster kernels. The 26 W2A8 comparisons all favoured upstream and #3995 already removed the local row. The combined serving checks for the earlier switches are in [#3976's evidence](../../../evidence/2026-12-28-glm11-upstream/README.md). A missing comparison is an open question.
+
+Count each HIP object once per target. The stock lane `770bc3a82131413279d755f562908a40` has the same kernel sources, build rules and shim headers as this revision. Its Ninja dependencies show **21 shipped objects** (10 XTX compute, 10 XTX exchange, one RX 6900 XT helper) and **eight experimental objects**. An include alone does not prove a conversion runs. The totals exclude tests, header search paths, inactive preprocessor branches and host-only CMake rules.
+
+1. On the next upstream change, run `ninja -C <component-build> -t deps` and group dependencies under `engines/radiance/shim/` by output object. Check generated `units/*.hip` and forced includes against each target's CMake sources. Use `nm -g --defined-only` to map launch and scratch symbols back to the object defining them.
+2. For the ten `libr3d-bc` objects and `libr2d-bc/moe_unit`, use the row table below. The `moe` object also supplies run maps used by `moe_iqr`. The `attn` object defines row 53 even though the registration lives with GQA8. Neither `libr4d-bc/had_quant_act_fp8.hip` nor the shared IQR GEMM contributes a gfx1100 shim object here. Their gfx1100 includes are inactive on the gfx1201 target.
+3. Keep the following ten `libexchange_gfx11` objects together. None has a comparable standalone upstream timing under the shipped protocol. A candidate must preserve the wire format, operation order, waits and store completion on every participating card. Compare a whole exchange including any fused work before replacing it.
+
+| Exchange objects (omit .hip) | Dependency |
+|---|---|
+| `r4d_ar_entry`, `r4d_fused_quant`, `r4d_quant_act_fp8` | The dispatcher links both quantizer helpers. |
+| `r4d_ar_gather_2rank`, `r4d_ar_gather_Nrank` | Gather participants must agree on the protocol. |
+| `r4d_ar_oneshot_2rank_exact`, `r4d_ar_oneshot_2rank_wht6`, `r4d_ar_oneshot_Nrank_exact`, `r4d_ar_twoshot_Nrank_exact`, `r4d_ar_ln_had_quant_i8` | Compare matching rank counts and exact, compressed or fused operations separately. |
+
+The experimental targets have no production timing decision. Keep them out of the shipped comparison. In `libr3d-exp` the six objects are `i8a8`, `r4d_ds41_elem`, `r4d_ds41_sparse`, `r4d_ds41_ggml`, `r4d_ds41_ggml_mr` and `r4d_ggml_wmma`. In `libr2d-exp`, `r4d_moe_mxfp4` and `r4d_nemochonk_elem_bf16` use the same forced `r3_compat.h` as the shipped helper. Evaluate an experiment against native upstream only if proposed for promotion.
+
+4. Reopen a switch only with matching format, geometry, scratch and chain behaviour. Measure both orders at served sizes and weight by actual launches. Check accuracy and run one paired serving comparison per affected layout. The [rank-zero screen](../../../evidence/2026-12-28-glm11-upstream/screen.md) includes declared alternatives, so its sums alone cannot decide a mixed result. Do not replace a faster unit with a new compatibility layer or move emulation into a rewrite rule.
 
 ### Why each unit stays (28 December)
 
@@ -47,14 +67,14 @@ Figures of 23 December are from 2.12.1 ([that run](../../../evidence/2026-12-23-
 | `grouped_r4d_moe_mxfp4` | 1 | NemoChonk | No upstream version of the fused product and squared ReLU |
 | `grouped_r4d_gdp` | 5 | NemoChonk | Faster: upstream takes 2.3 times as long and needs 29 MB of scratch |
 | `grouped_r4d_router_sigmoid` | 3 | NemoChonk | No upstream version with the correction and top-10 scatter |
-| `attn` | 21 | BF16 test layout | Time is mixed. Ours needs 38 MB of scratch against 67 MB and has the prefill split the layout uses |
+| `attn` | 21 | BF16 test layout | Upstream/local is 1.02/0.99. Ours needs 38 MB of scratch against 67 MB and has the prefill split the layout uses |
 | `attn` | 53 | INT8 test layouts | Faster: upstream takes 3.3 times as long |
-| `attn_h128_gqa8` | 50 | INT8 test layouts | Faster: upstream takes 1.8 times as long |
-| `attn_window` | scratch for the packed window row | Glimmer | No upstream version for the 16/8 cache |
+| `attn_h128_gqa8` | 50 | INT8 test layouts | The 21-case screen sums to 2.14× and 2.08× upstream/local. Individual sizes are mixed |
+| `attn_window` | launch and scratch for the packed window row | Glimmer | No upstream version for the 16/8 cache |
 | `moe_iqr` | 18 | IQ4R test layout, helpers | Accuracy: part of the owned IQR set, [KSR05](../../../evidence/2026-12-28-ksr05-closing/README.md). No speed claim |
 | ten exchange units | libexchange_gfx11 | 27B, Glimmer, NemoChonk, Qwen4 | Every rank must run one protocol. Upstream's rows use another and cannot meet a gfx1201 rank |
 | expert unit of `libr2d-bc` | W4 | Flash-Next's helper on the RX 6900 XT | No upstream version for `w4nl64a8h` |
-| the same unit | gather, INT8 | the same helper, Qwen4 helper trials | Local gather wins at every width-2560 size and through 128 rows at width 2048. The two INT8 shapes together favour local |
+| the same unit | gather, INT8 | the same helper, Qwen4 helper trials | Gather upstream/local is 1.14/1.13 at width 2560 and 0.40/0.40 at 2048. Local wins through 128 rows at 2048. INT8 at 1024 × 2048 is 0.86/0.87 and at 2048 × 512 is 2.03/2.04. Keep the pair. |
 
 [Remaining comparisons](../../../evidence/2026-12-28-glm11-gaps/README.md) on 2130.7.0 cover both library orders. Row 45 (`s09_gemm_w2a8`) leaves the XTX plugin. Upstream won all 26 cases across 27B, Qwen4, Glimmer and NemoChonk. The four sums of upstream time range from 0.48 to 0.56 times local time.
 
@@ -86,7 +106,7 @@ The item stays open until no unit includes a compatibility header (Acceptance Cr
 
 Keep `attn_window` for a separate native rewrite. Its object supplies both `bc_rad_attn_window_h128_gqa16_b16i8` and the scratch callback for the packed window row.
 
-Before b starts, check the order of b to f with launches per step times isolated kernel time, from the graphs and timings already
+Before b starts, check the order of the remaining units with launches per step times isolated kernel time, from the graphs and timings already
 saved. No new card run for that. Units of libr3d-exp are experimental: rewrite one only if it is promoted, otherwise delete it with its
 experiment.
 
@@ -735,3 +755,10 @@ This adds no step and no condition to the work above. Use it when the 4-bit expe
 - 2026-12-28T07:01:51.816318+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T08:15:38.468234+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T08:36:40.666340+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T11:53:46.914412+00:00 (updated-by): Updated: order=4
+
+## Reviews
+
+- RV9877
+- 2026-12-28T11:58:00.587302+00:00 (updated-by): Updated: section:description, section:steps
+- 2026-12-28T11:58:35.677261+00:00 (updated-by): Updated: section:steps

@@ -1,6 +1,6 @@
 ---
 id: RSC48
-order: 0
+order: 17
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-23T09:55:30+00:00'
@@ -206,7 +206,7 @@ Each must fail once on purpose: `nc` from sequence 0, a block table offset by th
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first.
 
-## Taken over on 28 December 2026: 8-bit block keys ([ENG07](../../completed/tuning-radiance-engine/ENG07.md))
+## Taken over on 28 December 2026: 8-bit block keys (ENG07)
 
 Same attention code, same aim: more room on the cards. It does not hold up the score table.
 
@@ -230,3 +230,4 @@ Same attention code, same aim: more room on the cards. It does not hold up the s
 - 2026-12-27T12:20:52.746079+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:19:25.244421+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.800632+00:00 (updated-by): Updated: section:title, section:notes
+- 2026-12-28T11:53:48.756587+00:00 (updated-by): Updated: order=17
