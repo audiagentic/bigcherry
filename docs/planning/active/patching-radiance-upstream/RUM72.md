@@ -411,6 +411,15 @@ Risks:
 
 25 December. Private trial inputs confirmed through the lead. Step 1 waits for host or builder access, then bigcherry-4 builds and bigcherry-2 runs the image. The registry, visibility and distribution of converted weights remain undecided.
 
+**Step 1 loader check, 29 December 2026** (release 2130.8.0, card-free, `tools/lab/radiance/image-loader-check.py`): Ubuntu base 24.04.5 plus the runtime packages, the release at /opt/radiance and a reduced SDK at /opt/rocm-7.2.4, resolved by the image's own loader.
+
+- All 96 ELF files load (release, curl, jq, comgr). `radiance`, `bc-serve`, `curl` and `jq` start. Removing `libavutil.so.58` makes the check fail.
+- Packages needed beyond the base: `libavformat60 libavcodec60 libavutil58 libswscale7 libswresample4 curl jq libelf1t64 libdrm-amdgpu1` and their dependencies (115 packages). `libelf1t64` and `libdrm-amdgpu1` were not in the plan.
+- SDK part: `libamdhip64`, `libhsa-runtime64`, `librocprofiler-register`, `libamd_comgr` and `.info/version`, 183 MiB. The RUNPATH finds them; no search path setting is needed. Release 571 MiB, system libraries 168 MiB.
+- The release needs at most GLIBC 2.38; Ubuntu 24.04 has 2.39.
+- **Licences:** Ubuntu's `libavcodec60` links `libx264`, `libx265` and `libxvidcore` (GPL-2+), so an image with it carries GPL codecs. Proposed: build FFmpeg 6.1 with upstream's configure line (LGPL, same sonames) instead. Decide before the generator is written.
+- Not shown: the SDK came from the development container, not the rocm base image; libraries opened at run time are only listed (the unresolved names are optional: GL interop, profiler, SPIR-V, unversioned names); nothing ran on a card.
+
 ## Change Log
 
 - 2026-12-23T23:54:46.894053+00:00 (created-by): Created by bigcherry-3
@@ -432,3 +441,4 @@ Risks:
 
 - RV9881
 - RV9882
+- 2026-12-28T15:11:24.371255+00:00 (updated-by): Updated: section:notes
