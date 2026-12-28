@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_004818_the-27b-xtx-packed-prefill-ker_3180",
+  "files": [
+    "docs/evidence/2026-12-28-glm11-prefill-gqa6/README.md",
+    "docs/planning/active/run-glimmer-tp3/GLM11.md",
+    "engines/radiance/components/kernel-shared/packed/generate.py",
+    "engines/radiance/components/kernel-shared/packed/prefill.inc",
+    "engines/radiance/components/libr3d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr3d-bc/attention/README.md",
+    "engines/radiance/components/libr3d-bc/attention/attn_decode_rows.cpp",
+    "tools/tests/release/test_attn_decode_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "GLM11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Generate the native packed H256 GQA6 page-16 prefill reader for XTX with matching 48-slot split and scratch calculations.",
+  "timestamp-utc": "2026-12-28T00:48:18.551674Z",
+  "user-summary-candidate": "The 27B XTX packed prefill kernel used 24\u201355% less device time in isolated tests with unchanged three-card cache capacity. Client follow-ups took 1\u201311 ms longer in the serving check."
+}
