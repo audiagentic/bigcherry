@@ -86,6 +86,23 @@ the BigCherry version, what is added, how to build, and links to `bigcherry/READ
 one file outside `bigcherry/` that the publisher writes, and it checks that upstream's text below is unchanged. `main`
 and the upstream tags hold no commit of ours.
 
+## Image packaging edits (RUM72, not yet applied)
+
+`engines/radiance/fork/packaging.toml` holds the edits to upstream's `Dockerfile`, `docker/build.sh` and `build.sh`
+for BigCherry's image; `tools/bigcherry/release/engine_fork_packaging.py` applies them, each exactly once, and
+`tools/tests/patch/test_fork_packaging.py` checks them against the pinned upstream. A generated fork does not carry
+them yet, and no image has been built.
+
+- The image installs a published release with `bc-release install` (folder given as `docker/build.sh -R DIR`); nothing
+  of it is stripped or rebuilt. `docker build --target build` compiles this branch only to compare device code.
+- ROCm 7.2.4, the SDK part kept at `/opt/rocm-7.2.4`; FFmpeg 6.1.7 built with upstream's LGPL configure line.
+- Upstream's LLVM, test and pdfium steps are left out: the LLVM patch is for ROCm 10.1, the release is tested by
+  BigCherry's CI and carries no pdfium.
+- The entry point is `bc-serve front`; plain `radiance` is `--entrypoint radiance`.
+
+When a pin bump changes replaced text, the test names the edit: compare upstream's new text, update the edit and the
+`sha256` of a span.
+
 ## Early warning
 
 Two checks say that publication would fail or has not happened. Neither holds a key of the fork or writes to it.

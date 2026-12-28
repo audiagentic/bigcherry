@@ -97,6 +97,7 @@ jobs:
           engines/llamacpp/patches/**
           engines/radiance/patches/**
           engines/radiance/tests/**
+          engines/radiance/fork/**
           layouts/**
           # the patch tests compile the engine-side serving and component sources
           engines/radiance/components/**
