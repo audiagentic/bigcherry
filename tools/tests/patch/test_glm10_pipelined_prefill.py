@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bigcherry.patch import patchset, registry
 from bigcherry.patcher import apply_patch
 from _vtp_promotion_support import CANDIDATE_COMMIT, recipe
-from test_vtp14_n1_rank_code_selection import radiance_checkout
+from _vtp_promotion_support import radiance_checkout
 
 NAME = "rad0128_glm10_pipelined_prefill"
 PACKAGES = REPO / "engines/radiance/patches"

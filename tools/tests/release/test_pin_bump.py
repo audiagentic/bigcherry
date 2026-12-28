@@ -2280,36 +2280,42 @@ class LaneBuildPhaseTests(unittest.TestCase):
 
 
 class PatchTestSelectionTests(unittest.TestCase):
-    """MEN24: a bump runs only the bumped engine's offline patch tests."""
+    """MEN24: a bump runs only the bumped engine's offline patch tests, central and in its packages (RUM56)."""
 
     REPO = Path(__file__).resolve().parents[3]
 
     def test_radiance_bump_selects_only_radiance_tests(self) -> None:
-        selected = pin_bump.select_patch_test_modules(self.REPO, "radiance")
-        self.assertTrue(selected)
-        self.assertTrue(all(name.startswith("test_radiance_") for name in selected), selected)
-        self.assertIn("test_radiance_patch_packages", selected)
+        selected = pin_bump.select_patch_tests(self.REPO, "radiance")
+        self.assertIn("tools/tests/patch/test_radiance_patch_packages.py", selected)
+        self.assertTrue(all(name.startswith(("tools/tests/patch/test_radiance_", "engines/radiance/patches/"))
+                            for name in selected), selected)
 
     def test_llamacpp_bump_excludes_radiance_tests(self) -> None:
-        selected = pin_bump.select_patch_test_modules(self.REPO, "llamacpp")
+        selected = pin_bump.select_patch_tests(self.REPO, "llamacpp")
         self.assertTrue(selected)
-        self.assertFalse([name for name in selected if name.startswith("test_radiance_")])
+        self.assertFalse([name for name in selected if "radiance" in name])
 
-    def test_selected_modules_exist_and_are_scoped(self) -> None:
-        on_disk = {p.stem for p in (self.REPO / pin_bump.PATCH_TESTS_DIR).glob("test_*.py")}
-        radiance = set(pin_bump.select_patch_test_modules(self.REPO, "radiance"))
-        llamacpp = set(pin_bump.select_patch_test_modules(self.REPO, "llamacpp"))
-        self.assertLessEqual(radiance | llamacpp, on_disk)
+    def test_every_central_file_belongs_to_one_engine(self) -> None:
+        central = {p.relative_to(self.REPO).as_posix() for p in (self.REPO / pin_bump.PATCH_TESTS_DIR).glob("test_*.py")}
+        radiance = {n for n in pin_bump.select_patch_tests(self.REPO, "radiance") if n.startswith("tools/")}
+        llamacpp = set(pin_bump.select_patch_tests(self.REPO, "llamacpp"))
         self.assertFalse(radiance & llamacpp)
-        self.assertEqual(radiance | llamacpp, on_disk)
+        self.assertEqual(radiance | llamacpp, central)
 
-    def test_run_patch_tests_passes_only_selected_modules(self) -> None:
-        with patch.object(pin_bump.subprocess, "run") as run:
-            run.return_value = subprocess.CompletedProcess([], 0, "", "")
-            pin_bump.run_patch_tests(self.REPO, "radiance")
-        command = run.call_args.args[0]
-        self.assertEqual(command[:3], [sys.executable, "-m", "unittest"])
-        self.assertEqual(command[3:], pin_bump.select_patch_test_modules(self.REPO, "radiance"))
+    def test_a_failing_test_in_a_package_fails_the_check_and_an_archived_one_is_not_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def write(relative: str, body: str) -> None:
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text(body, encoding="utf-8")
+            write("tools/tests/patch/test_radiance_ok.py", "def test_ok():\n    pass\n")
+            write("engines/radiance/patches/rad0001_x/tests/test_rad0001_x.py", "def test_broken():\n    assert 0\n")
+            write("engines/radiance/patches/archive/rad0002_y/tests/test_rad0002_y.py", "def test_old():\n    assert 0\n")
+            context = type("Context", (), {"work_root": root / "work"})()
+            with patch.object(pin_bump.ProjectContext, "resolve", return_value=context):
+                failing = pin_bump.run_patch_tests(root, "radiance")
+        self.assertEqual(len(failing), 1, failing)
+        self.assertIn("test_broken", failing[0])
 
 
 if __name__ == "__main__":
