@@ -18,7 +18,7 @@ Governing designs: [native YAML launch](../../../design/radiance-native-yaml-lau
 
 Completed RSC04/07–10 obligations transferred to RSC11 are historical or residual acceptance, not duplicate implementation. S18 order: A contract/roster/callers, B measured facts/helpers/power, C native entry and caller migration, D shared representative installed acceptance and affected paths. Routine releases retain Gate E plus affected-path gates. Capture and run manifests may remain evidence only (WSL01). Live policy remains separately qualified (RHP09/11/12); calibration and derived kernel/lane settings stay with their existing owners. Every changed default passes the existing RHP12 cohort. No source or hardware qualification is implied by this index.
 
-Post-baseline native serving consolidation is owned by [RUM16](../../completed/patching-radiance-upstream/RUM16.md) (former RSC29). RHP13 owns deferred dynamic placement accounting; RSC27 and RSC30 retain independent scope.
+Post-baseline native serving consolidation is owned by [RUM16](../../completed/patching-radiance-upstream/RUM16.md) (former RSC29). RHP13 (later) owns dynamic placement accounting; RSC27 and RSC30 retain independent scope.
 
 ## Shared Radiance feature checklist
 

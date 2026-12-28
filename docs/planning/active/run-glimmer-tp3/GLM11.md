@@ -24,6 +24,8 @@ Owner rule (2026-12-21, restated 2026-12-23): no shims and no facades. Shared so
 Never more than one branch at a time.
 1. Done: row 22, the 27B's prefill with the 16/8 cache (#3965), and row 23, its decode (#3961).
 2. The table of our XTX kernels against upstream's, unit by unit: coverage and time at the sizes the layouts use (codex-nck13). It decides which of ours stay, by the rule below.
+   The same pull request takes the rows KSR05 judged: six deletions (`to-upstream` in `shadows.toml`) and three size limits, listed on
+   [its closing page](../../../evidence/2026-12-28-ksr05-closing/README.md). One served comparison per changed layout covers them all.
 3. Then the units that still include a compatibility header, one pull request each, in the order of the inventory below.
 4. The item closes when no unit includes one.
 
@@ -587,7 +589,7 @@ The thresholds in "GLM11 order 3" (1 % of a step, 2 % loss) are history. The own
 
 Next, when a branch place is free: a rule on M, N, K and alignment, tested on shapes that did not help to choose it, then one PR for XTX decode together with the shapes that win the steady bench at 33 to 64 rows. The rule must not list model shapes.
 
-2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../completed/run-glimmer-tp3/GLM16.md).
+2026-12-27, this item is the removal of the shim headers only. The guard list (`tools/tests/release/test_kernel_library_boundaries.py`) names what is left. The IQ8R kernel for 17 to 64 rows is sought for speed and is now step 5 of [GLM16](../../active/run-glimmer-tp3/GLM16.md).
 
 ### Native XTX packed decode, row 23 (28 December)
 

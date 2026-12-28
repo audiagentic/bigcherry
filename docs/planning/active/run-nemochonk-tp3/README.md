@@ -37,11 +37,11 @@ Record each missing shared capability once and link affected models to it.
 | [NCK16](../../completed/run-nemochonk-tp3/NCK16.md) | Time-weighted expert placement and hot replicas | NCK13 routes, NCK08 controls |
 | [NCK17](../../completed/run-nemochonk-tp3/NCK17.md) | Asymmetric R9700 plus expert workers, arm C | NCK08 A/B, NCK16 routes, NCK10 for fourth card |
 | [NCK18](../../completed/run-nemochonk-tp3/NCK18.md) | Adaptive MTP and suffix proposal economics | NCK07 undrafted reference |
-| [NCK19](../../completed/run-nemochonk-tp3/NCK19.md) (deferred) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
+| [NCK19](../../active/run-nemochonk-tp3/NCK19.md) (later) | Sparse scorer, selection and shared-KV cost | NCK04 BF16 control, NCK13 reference |
 | [NCK20](../../completed/run-nemochonk-tp3/NCK20.md) | Isolated Strata comparison | NCK02 and matched NCK11 workloads |
 | [NCK21](../../completed/run-nemochonk-tp3/NCK21.md) | Eight-client verification cost and provider parity | NCK18, RSC39–41 |
 | [NCK22](../../completed/run-nemochonk-tp3/NCK22.md) | **Stopped** (25 December): Four cards: what the 6900 XT can add over the best three-card layout | NCK10, NCK13, NCK16 results |
-| [NCK23](../../completed/run-nemochonk-tp3/NCK23.md) | **Deferred as speed work** (27 December): decode, XTX kernels, joined exchange, prompts in two pieces | NCK22 timing |
+| [NCK23](NCK23.md) | **Later** (speed work): decode, XTX kernels, joined exchange, prompts in two pieces | NCK22 timing |
 | [NCK24](../../completed/run-nemochonk-tp3/NCK24.md) | **Closed** (25 December): Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](../../completed/run-nemochonk-tp3/NCK25.md) | **Closed** (27 December), in production: 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
 | [NCK26](../../completed/run-nemochonk-tp3/NCK26.md) | **Merged into NCK23** (27 December): XTX kernels, with the measurements so far | NCK23 profile, NCK24 |
