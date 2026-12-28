@@ -25,7 +25,7 @@ x-bigcherry:
   schema: 1
   description: "flashnext-4gpu with a bf16_i8 cache (not the default: i8 is)"
   variant-of: "flashnext-4gpu"
-  differs: ["models.flashnext.kv-cache-dtype", "models.flashnext.draft-depth", "models.flashnext.draft-depth-load", "models.flashnext.draft-verify", "models.flashnext.num-speculative-tokens", "server.kernels", "x-bigcherry.handoff.small-lanes", "x-bigcherry.min-release"]
+  differs: ["models.flashnext.kv-cache-dtype", "models.flashnext.draft-depth", "models.flashnext.draft-depth-load", "models.flashnext.draft-verify", "models.flashnext.num-speculative-tokens", "server.kernels", "x-bigcherry.handoff.small-lanes", "x-bigcherry.min-release", "x-bigcherry.handoff.heat"]
   ranks:
     - {arch: "gfx1201", count: 1}
   helpers:

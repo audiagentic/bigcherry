@@ -127,10 +127,10 @@ def test_a_release_configs_bundle_seed_is_spelled_out_for_a_copy_elsewhere(tmp_p
     (release / "heat").mkdir()
     base = release / "configs" / BASE.name
     base.write_bytes(BASE.read_bytes())
-    seed = release / "heat" / "flashnext-mixed.hot-first"
+    seed = release / "heat" / "flashnext-rum57.hot-first"
     seed.write_text("seed\n")
     result, out = run(tmp_path, base=base)
     assert result.returncode == 0, result.stderr
     assert f'heat: "{seed}"' in out.read_text() or f"heat: {seed}" in out.read_text()
-    assert "@layouts/heat/flashnext-mixed.hot-first" not in "\n".join(
+    assert "@layouts/heat/flashnext-rum57.hot-first" not in "\n".join(
         line for line in out.read_text().split("\n") if "handoff:" in line)
