@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (71)
+## Engine patches (72)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -84,6 +84,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0143_rsc61_kv_on_step](../../../../engines/radiance/patches/rad0143_rsc61_kv_on_step/SUMMARY.md) | `validated` | Where one rank's expert prefetch is open, the KV tiers copy on the compute stream, one batch beside a step (a flush or a save keeps its size), and open no queue of their own. With both queues open the decode step was about 4 % slower on qwen4-r9700-iq4r at four requests. Tensor-parallel ranks and engines that hand KV to another keep their queue. Replies do not change. |
 | [rad0144_rsc53_experts_first](../../../../engines/radiance/patches/rad0144_rsc53_experts_first/SUMMARY.md) | `validated` | With no stated cache size, an expert-tiered model that can lend cache space keeps every expert resident when it fits. If a rank falls short and the ranks own whole experts, `expert-split-fit: spill` tries one redistribution in pairs. It keeps the new split only if fewer experts need host memory or the same number fit with more cache tokens. `fixed` keeps the original owners. Both modes reserve mover slots and try to keep a prompt chunk per session or the stated model length, whichever is larger. With no stated length, if that floor cannot fit, the engine retries with one chunk for the whole cache and warns about the reduced context. Quality runs and standalone engine starts size eligible ranks separately too. Only a measuring start through `bc-serve` can compare a new split. Helper layouts keep the previous all-or-nothing rule. Stated pools and `kv-cache-priority: kv-first` skip redistribution. |
 | [rad0146_rsc63_table_direct](../../../../engines/radiance/patches/rad0146_rsc63_table_direct/SUMMARY.md) | `validated` | The n-gram table copy reads the container with direct I/O, one `DirectFile` a reader thread. |
+| [rad0148_rsc65_stall_names_ranks](../../../../engines/radiance/patches/rad0148_rsc65_stall_names_ranks/SUMMARY.md) | `untested` | When a step goes quiet, the report now describes each rank thread with its stack, and each card's busy figure. |
 
 ## Components (12)
 

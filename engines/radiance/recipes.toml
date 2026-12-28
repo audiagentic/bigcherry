@@ -281,3 +281,7 @@ patches = []
 [experiment.kv-conversation]
 description = "RSC44: host tier victims chosen by conversation rank; no ranking method is registered."
 patches = ["rad0133_kv_ranked_cuts"]
+
+[experiment.stall-ranks]
+description = "RSC65: step stall reports name the rank threads and card busy figures."
+patches = ["rad0148_rsc65_stall_names_ranks"]
