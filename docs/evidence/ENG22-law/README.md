@@ -198,3 +198,25 @@ its binomial coefficients and dividing by the number of ways to choose
 200 of 400. The upper-tail probabilities were 0.000158 and 0.3296.
 The exact check corroborates the screen. It cannot distinguish a lasting
 effect of drafting from variation among starts.
+
+### Independent Flash-Next check after the pilot
+
+We fixed the following rule after the pilot and excluded its data. Three
+fresh starts ran in order on 2130.9.0 with eight clients, the same four
+prompts in rotation, 24 requested tokens and 1,000 seeds per prompt per
+start. Stock A used seeds 40001–44000, load 48001–52000 and stock B
+44001–48000. Use `eng22_law.py flash --count 1000` with arm indices
+0, 2 and 1 respectively, then pass the three output files to
+`eng22_compare.py flash`.
+
+First compare the two stock starts. A grouped mean TV permutation p below
+0.01 leaves load undecided. Otherwise compare load with pooled stock.
+Use 10,000 permutations per prompt, keeping each completion together.
+Group outcomes with fewer than 20 observations across the compared arms.
+Reject load if any of the following occurs.
+
+- Any raw or grouped cell rejects at 0.05 after Holm correction across
+  all 128 tests.
+- Either table has mean TV p below 0.01.
+- The fourth prompt at position six has TV p below 0.01 with the five
+  bins fixed in the pilot table above.
