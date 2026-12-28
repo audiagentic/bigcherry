@@ -68,9 +68,9 @@ jobs:
           pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
           clone=work/upstream/radiance.git
           mkdir -p work/upstream
-          [ -d "$clone" ] || git clone -q --bare https://codeberg.org/audumla/bigcherry-radiance.git "$clone"
+          [ -d "$clone" ] || git clone -q --bare https://github.com/audiagentic/bigcherry-radiance.git "$clone"
           git -C "$clone" cat-file -e "$pin^{commit}" 2>/dev/null \
-            || git -C "$clone" fetch -q https://codeberg.org/audumla/bigcherry-radiance.git "+refs/*:refs/*"
+            || git -C "$clone" fetch -q https://github.com/audiagentic/bigcherry-radiance.git "+refs/*:refs/*"
           git clone -q --shared --no-checkout "$clone" "$RUNNER_TEMP/radiance"
           git -C "$RUNNER_TEMP/radiance" checkout -q --detach "$pin"
       - name: Serving tests that read the layouts

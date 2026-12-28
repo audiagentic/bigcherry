@@ -48,12 +48,15 @@ once the only rule — which is why the marker supersedes it.
 
 ## Read-only pre-bump triage
 
-For each new Radiance version tag, the mirror sync workflow opens a bump issue
-and runs `pin-triage --compose --json` against that tag in the published build
-image. Each issue gets a summary and a link to the full JSON artifact. A
-composition stop (exit 1 with a valid report) is a finding. A missing or
-invalid report fails the job and links the issue to the run. The job reads the
-public mirror, requires no card, and leaves the pin unchanged.
+Radiance is built from our public fork, `github.com/audiagentic/bigcherry-radiance`. The upstream repository at
+`codeberg.org/StillDeadcode/radiance` has been unreachable since 24 December 2026, and nothing watches for new upstream
+versions. When the owner names a new upstream, a new version needs these steps by hand, before the pin moves:
+
+1. Fetch the new commits and `v*` tags from it into a full clone, and check that the history continues from the pin and
+   that no existing tag changed.
+2. Push them to the fork: the commits to a branch named `upstream`, and the new tags. Do not move `main`: the publisher
+   refuses a fork whose `main` is ahead of every released pin, and moves it itself with the release.
+3. Run `pin-triage --compose --json` on the new tag (below), and record the findings on a bump issue.
 
 Before moving a pin, run `python3 -m bigcherry --engine <engine> pin-triage <target-ref>`.
 Add `--json` for a machine-readable report. This only reads the

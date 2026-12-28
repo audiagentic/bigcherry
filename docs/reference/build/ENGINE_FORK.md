@@ -1,4 +1,4 @@
-# Engine fork: `bigcherry-radiance` on GitHub and Codeberg
+# Engine fork: `bigcherry-radiance` on GitHub
 
 BigCherry's patches and components are the source of BC Radiance. The fork is a **generated publication** of each
 release: upstream Radiance plus everything we add, as ordinary Git history that anyone can read, compare and build.
@@ -6,7 +6,8 @@ Nobody edits it, and nobody publishes it by hand.
 
 **Status.** [RUM70](../../planning/active/patching-radiance-upstream/RUM70.md) provides source generation,
 one-pass Git reconciliation, a standalone build and the CI job that publishes to GitHub. Asset transfer is off.
-The [pin bump](PIN_BUMP.md) still uses upstream Radiance.
+Builds, checks and the publisher fetch Radiance from the fork itself, which holds upstream's commits and
+version tags unchanged; [pin bump](PIN_BUMP.md) says how a new upstream version gets there.
 
 ## Standalone build
 
@@ -92,9 +93,7 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 - **Pull requests.** When a change touches what the generator reads, PR CI generates the tree from the checked-out commit
   (**Radiance fork preview**, part of `ci-pass`). It runs the generator's own checks, then checks that every component that
   is not experimental has files and that no excluded path is there. It does not build the tree, so a file that a build
-  reads but no setting declares shows only in the fork build workflow. When the source host (Codeberg) is unreachable the
-  check passes with a warning and nothing is generated; any other failure of the clone fails it. The publisher needs no such
-  case: without a clone it fails before it writes, and its next run takes up every release that is still pending.
+  reads but no setting declares shows only in the fork build workflow.
 - **Daily.** **Radiance fork watch** runs `engine-fork status` against the public GitHub fork. It keeps one issue with the
   label `fork-watch` when a release has been published for more than 24 hours and is not in the fork, or when the status
   run fails (an unreachable host is tried three times). The issue is rewritten only when its text changes and closes by
@@ -104,8 +103,8 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 
 | Name | Role | Remote in a working copy |
 |---|---|---|
-| upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0 | `upstream` (fetch only) |
-| `bigcherry-radiance` on GitHub | published copy, with the binaries of every release | `origin` |
+| upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0; unreachable since 24 December 2026 | none |
+| `bigcherry-radiance` on GitHub | published copy, with the binaries of every release; the source every build fetches | `origin` |
 | `bigcherry-radiance` on Codeberg | deferred (owner, 27 December): not written. Meant as a published copy that links to the binaries | `codeberg` |
 
 The publisher writes GitHub only.
