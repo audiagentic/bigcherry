@@ -42,6 +42,7 @@ jobs:
           tools/bigcherry/release/layout_check.py
           tools/bigcherry/release/layout_tests.py
           .github/workflows/layout-check.yml
+          tools/tests/release/test_layout_graphs.py
           PATTERNS
       - id: fork
         env:

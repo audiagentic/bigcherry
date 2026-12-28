@@ -1,0 +1,18 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_190717_a-new-test-layout-without-its_5025",
+  "files": [
+    "layouts/radiance/graphs.json",
+    "tools/tests/release/test_layout_graphs.py",
+    "tools/tests/release/test_libr3d_bc_op_schemas.py",
+    ".github/workflows/layout-check.yml",
+    ".github/workflows/pr-ci.yml"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add the recorded graph for glimmer15-tp3-iq8r-bf16i8-short2 (#4022), and check in the layout check that every packed layout with libr3 in its list has one; the check needs no built library.",
+  "timestamp-utc": "2026-12-28T19:07:17.743011Z",
+  "user-summary-candidate": "A new test layout without its recorded graph is now caught on its own pull request."
+}

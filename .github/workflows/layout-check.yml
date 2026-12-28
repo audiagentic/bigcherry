@@ -48,6 +48,8 @@ jobs:
           docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$GITHUB_WORKSPACE:/src:ro" -v "$RUNNER_TEMP/release:/release:ro" \
             -w /src '${{ needs.image.outputs.image }}' \
             python3 tools/bigcherry/release/layout_check.py --release-root /release --release-version "$RELEASE_VERSION"
+          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=tools:. -v "$GITHUB_WORKSPACE:/src:ro" -w /src \
+            '${{ needs.image.outputs.image }}' python3 -m unittest tools.tests.release.test_layout_graphs
 
   serving-tests:
     needs: [image]
