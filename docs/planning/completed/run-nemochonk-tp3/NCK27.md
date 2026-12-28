@@ -2,7 +2,7 @@
 id: NCK27
 order: 8
 plan: run-nemochonk-tp3
-state: pending
+state: completed
 created-at: '2026-12-23T20:18:45.761730+00:00'
 breadth: ''
 skill: advanced
@@ -42,10 +42,10 @@ Found while reviewing the session limits (RSC48). It does not come from that cha
 
 **B. The host memory pinned for nothing.** After A. The steps as before:
 
-1. [ ] Unit test that reproduces the wrong pool from the numbers above.
-2. [ ] Report the resident experts of each rank in the engine's plan, taken from the final per-rank pools.
-3. [ ] Use them in the launcher's pool calculation.
-4. [ ] Card run: start, one long prompt, one image, 1 and 8 clients, against the same release without the change.
+1. [x] Unit test that reproduces the wrong pool from the numbers above.
+2. [x] Report the resident experts of each rank in the engine's plan, taken from the final per-rank pools.
+3. [x] Use them in the launcher's pool calculation.
+4. [x] Card run: start, one long prompt, one image, 1 and 8 clients, against the same release without the change.
 
 bigcherry-4 implements B after A. bigcherry-3 reviews.
 
@@ -239,7 +239,13 @@ The first implementation is limited to proving full residency for all ranks of a
 
 2026-12-27: a first version of the per-rank count (step 2) exists, not reviewed or merged: [diff](../../../evidence/2026-12-27-unmerged-branches/nck27-resident-experts.diff).
 
-2026-12-27: part A done on the cards, [record](../../../evidence/2026-12-27-nck27/README.md). Part B is open.
+2026-12-27: part A done on the cards, [record](../../../evidence/2026-12-27-nck27/README.md).
+
+2026-12-28: part B merged (#3963), [record](../../../evidence/2026-12-27-nck27/README.md). Host pool buffers 4.95 GB
+against 62.6 GB, same cache size, images answered. Differences from Validation above: the short-rank and missing-proof
+cases ran as C++ and session tests without cards, not injected on the cards; near-limit retrieval was not run, since
+the cache size, the experts' placement and the kernels are unchanged. The part B plan of a retry within the same start
+was dropped (see "Sealing and serving"). Partial residency stays a follow-up without a plan item: no layout needs it.
 
 Open point for part B: on 164/164/184 the start report prints `prefill staging 1.15 GiB` although no ring exists. Fix that line with part B.
 
@@ -256,3 +262,4 @@ Open point for part B: on 164/164/184 the start report prints `prefill staging 1
 
 **Open:** the start report of the 164/164/184 layout prints `prefill staging 1.15 GiB` from the common split although no
 ring is allocated there. It is a report line only, and part B does not change it.
+- 2026-12-28T01:22:36.343424+00:00 (state-transition): State: pending → completed

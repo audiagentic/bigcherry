@@ -66,3 +66,6 @@ differed once on each build (one of the starts of part A, one of part B), so tha
 Known answers 3 of 3 (fresh start) and 3 of 3 (stored start), a returning 32K conversation served from the cache
 (30,720 tokens, 0.63 s) and 96 checkpoint slots were measured before the RAM cache was sized by the final split.
 The final build's start from its stored plan reused it, with the same pools, RAM cache and text.
+
+On the merged build, three 224 x 224 images of one colour each (red, green, blue) were answered with the colour, with
+the same pools and no faults. The vision tower is in host memory in this layout.

@@ -43,7 +43,7 @@ bytes, under the floor of 2,902,323,200. The config states no cache size, so the
 is the weights a rank reads across PCIe from the pinned host pool. The engine's own "N% of it" line is not used here: it
 is the experts' share of the card memory left for experts plus cache, not the share of the experts that are resident.
 
-The NemoChonk row uses the 2026-12-24 [NCK27 launcher control](../../planning/active/run-nemochonk-tp3/NCK27.md).
+The NemoChonk row uses the 2026-12-24 [NCK27 launcher control](../../planning/completed/run-nemochonk-tp3/NCK27.md).
 With a shared budget of 1,048,576 tokens, the engine reported 1,048,640 usable tokens after rounding.
 All experts stayed resident across the 164/164/184 split. A direct engine start with an 8,192 MiB host pool had
 reported 1,243,872 tokens without a stated budget. The launcher raised that pool to 18,336 MiB per rank.

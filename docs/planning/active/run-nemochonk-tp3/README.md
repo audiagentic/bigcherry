@@ -45,7 +45,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK24](../../completed/run-nemochonk-tp3/NCK24.md) | **Closed** (25 December): Prefill: whole shared expert on every card, then a two-piece pipeline | gfx1100 MXFP4 kernel fix, NCK23 measurement 4 |
 | [NCK25](../../completed/run-nemochonk-tp3/NCK25.md) | **Closed** (27 December), in production: 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
 | [NCK26](../../completed/run-nemochonk-tp3/NCK26.md) | **Merged into NCK23** (27 December): XTX kernels, with the measurements so far | NCK23 profile, NCK24 |
-| [NCK27](NCK27.md) | Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
+| [NCK27](../../completed/run-nemochonk-tp3/NCK27.md) | **Done** (28 December): Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
 
 ## Fast lab screens for NCK14–20
 
