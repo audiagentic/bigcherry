@@ -17,14 +17,18 @@ priority: P2
 
 Owner, 28 December 2026: a design, no build yet. Image weights (the vision tower) should be on a card only while an image is being read, so that the memory serves the cache or the experts the rest of the time.
 
-Upstream 2.13.0 has two fixed settings, chosen at start: `vision-tower-placement: vram` keeps the tower on every card, `ram` leaves it in host memory and reads it over the link for each image. NemoChonk on three cards, time to first token on 2130.7.0:
+Upstream 2.13.0 has two fixed settings, chosen at start: `vision-tower-placement: vram` keeps the tower on every card, `ram` leaves it in host memory and reads it over the link for each image. Time to first token on three cards, 2130.7.0:
 
-| Image | Tower in RAM | Tower on the cards |
-|---|---:|---:|
-| 640 x 288 (281 prompt tokens) | 4.4 s | 0.77 s |
-| 2048 x 2048 (3,097 prompt tokens) | 55 s | 12.6 s |
+| Model | Image | Prompt tokens | Tower in RAM | Tower on the cards |
+|---|---|---:|---:|---:|
+| NemoChonk | 640 x 288 | 281 | 4.4 s | 0.77 s |
+| NemoChonk | 2048 x 2048 | 3,097 | 55 s | 12.6 s |
+| Glimmer | 640 x 288 | 376 | about 19 s | 0.66 s |
+| Glimmer | 2048 x 2048 | 4,252 | over 120 s (the test's limit) | 16 s |
 
-Other requests wait too: a pass runs between steps, and a 2048 x 2048 image is one pass. With the tower in RAM every running reply stops for most of those 55 s.
+Both production layouts keep the tower in RAM today.
+
+Other requests wait too: a pass runs between steps, and a 2048 x 2048 image is one pass. With the tower in RAM every running reply stops for most of that time.
 
 **Finding.** Every rank runs the whole tower, and the engine reads back only rank 0's result. It then copies those rows to all cards with the prompt. The work and the tower memory of the other cards are not used. So the design has two parts, and the first may be enough for some models:
 
@@ -126,7 +130,7 @@ So several images in one request and requests in a row use one copy. If there ar
 | Layout | Today | Expected |
 |---|---|---|
 | NemoChonk, three cards | RAM | large images about 13 s instead of 55 s, no cache or experts lost |
-| Glimmer, three cards | RAM; its first timing timed out, no figure yet | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
+| Glimmer, three cards | RAM; a large image takes over 120 s | the same; on the cards the tower costs 680,000 of 2.43 million tokens |
 | 27B, three cards | 879 MiB on each card | a few per cent more cache, images as now plus the copy |
 | Qwen4, two cards | 852 MiB on each card | that memory for experts; the tower competes with them for the loan |
 | Flash-Next, one engine card | 857 MiB | about 800 more experts on the card by upstream's own count for a similar case |
@@ -251,7 +255,7 @@ Step 0: S. Step 1: M. Step 2: M, the main work is the shared loan. Step 3: S.
 
 ## Notes
 
-2026-12-28: created at the owner's request, passed on by the lead. Design only; the source of 2.13.0 was read, nothing was run for it. The image times are the lead's measurement of the same day. Tower sizes, cache sizes and free memory are from start logs of 2130.7.0. Glimmer's timing was not complete: with the tower on the cards a 2048 x 2048 image (4,252 prompt tokens) took 16 s; with it in RAM one request timed out in the first run (less than six minutes in all, start included), so there is no figure yet.
+2026-12-28: created at the owner's request, passed on by the lead. Design only; the source of 2.13.0 was read, nothing was run for it. The image times are the lead's measurement of the same day. Tower sizes, cache sizes and free memory are from start logs of 2130.7.0. NemoChonk's cache and expert figures with the tower on the cards are still to come (step 0).
 
 The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table.
 
