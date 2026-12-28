@@ -2,17 +2,15 @@
 
 ## Summary
 
-libr4d's all-reduce meets its peers through a `Rendezvous g_rv` kept in the library's own static storage. Kernel
-libraries are dlopened `RTLD_LOCAL`. In a world where the XTX ranks run libr3 (BigCherry's gfx1100 build of the libr4d
-source) and the R9700 rank runs libr4d, each library counts only its own ranks. No barrier ever reaches `world`, so
-declare fails after the 60 s timeout. That was reproduced on cards with `--tp 2 --rank-devices`. This patch makes
-every library built from the libr4d source share one rendezvous.
+libr4d's all-reduce meets its peers through a rendezvous kept in the library's own static storage. Kernel libraries are
+dlopened `RTLD_LOCAL`. In a group where the XTX ranks run `libexchange_gfx11` and the R9700 rank runs `libexchange`, each
+library would count only its own ranks. No barrier would reach the group's size, and declare would fail after 60 s. That was
+reproduced on cards with `--tp 2 --rank-devices`. This patch gives the libraries one slot in the engine to meet in.
 
 ## Outcome
 
-Untested (not promoted). On cards, with rad0016, mixed XTX+R9700 TP2 declares and serves Qwen3.8-27B fp8 correctly; the receipt shows the rendezvous shared by libr3.so and libr4d.so. The patch applies to v1.17.0 on top of rad0016 and is idempotent. libr3's `r3_rewrite.py --check` passes
-on the patched libr4d source. `bc_shared_slot_test` covers sharing, refusal and concurrency. The mixed-card
-all-reduce has not yet been run on hardware.
+Validated and in production: every layout with ranks of two GPU architectures starts through it. `bc_shared_slot_test` covers
+sharing, refusal and concurrency.
 
 ## Detail
 
@@ -24,13 +22,12 @@ all-reduce has not yet been run on hardware.
     never destroyed, so no callback into an unloaded library remains.
   - A key asked for again with a different size or alignment is refused with the reason.
   - `bc_shared_slot_users(key)` names the libraries that resolved a key.
-- **`kernelcommon/rad_ar_entry.h`** keeps upstream's code. Small hooks, turned on by libr4d's `r4d_ar_entry.hip`
-  (libr3d-bc builds the same unit), call `bc_ar_share.h`: the group's rendezvous from the shared slot, a failed rank
-  waking its peers, and published buffers handed to the engine until the build succeeds.
-  - `g_rv` becomes the shared slot. The key records the layout: size, alignment, rank bound, and the mutex, cv and
-    link sizes.
-  - A host that does not export the service (r4d_selftest, kbench, test binaries) runs a single library and keeps
-    a local rendezvous.
+- **The libraries' part** is not in this patch. `components/kernel-shared/exchange` holds the rules for
+  `kernelcommon/rad_ar_entry.h` and `share.h`: the group's rendezvous from the shared slot, a failed rank waking its
+  peers, and published buffers handed to the engine until the build succeeds.
+  - `BC_EXCHANGE_KEY` in `bc_shared_slot.h` is the slot's key, `exchange/v3/group=` and the group's number. The libraries and the
+    engine's receipt use the same constant.
+  - A host that does not export the service (kbench, test binaries) runs a single library and keeps a local rendezvous.
   - A host that exports the service but refuses the slot gets a *poisoned* rendezvous: every barrier fails at
     once, with the reason. There is no fallback to the local copy, which would bring the deadlock back.
   - The barrier poisons the rendezvous and wakes every waiter on timeout, so the other ranks fail now instead of
@@ -53,7 +50,6 @@ Activation: the TP3 world over (XTX, XTX, R9700) starts and serves only with thi
 Identity: TP3 6/6/12 against an exact TP2 reference over 42,761 positions: KLD mean 0.00307, p99.9 0.084, top-1 96.80%, PPL x0.9993; the production TP2 wht6 wire scores 0.00391 / 0.111 / 96.57% on the same corpus (VTP14.md, N7, build a0979ca2). Launchers qwen27b-tp3, -int8 and -capacity start from their layouts with greedy output identical to hand-flag runs.
 A/B: control cannot run (mixed-library world hangs without the chain); TP3 6/6/12 serves 64-65 tok/s at about 0.05 s TTFT, correct (VTP14.md milestone table); w8a8 TP3 KLD against BF16 within TP2's median/p99/p99.9 (VTP14.md N6).
 
-### RUM58: hooks in upstream's code
+### KSR13: the engine part only
 
-The rendezvous and lifecycle code is upstream's. rad0017 adds hooks to `kernelcommon/rad_ar_entry.h` that call
-`src/bc_ar_share.h` (hash-pinned in patch.py); rad0021 and rad0032 edit the same upstream header.
+The patch no longer edits `libr4d` or `kernelcommon`. Only the two exchange libraries use the shared rendezvous.

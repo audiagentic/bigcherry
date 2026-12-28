@@ -3,9 +3,9 @@
 # fails the lint, so nothing is added here without a reason.
 
 [[exception]]
-layer = "patch:rad0032_ts3_duplex"
+layer = "rewrite:kernel-shared"
 name = "r4d_ts_push_assemble"
-reason = "predates the naming rule"
+reason = "one form for both cards (kernel-shared/exchange), so no architecture suffix"
 
 [[exception]]
 layer = "patch:rad0056_b16i8_kv"

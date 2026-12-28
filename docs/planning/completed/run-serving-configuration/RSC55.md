@@ -242,7 +242,7 @@ Medium. The main risk is too many warnings, so that nobody reads them. Each warn
 
 ## Notes
 
-Related: [NCK27](../../active/run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](../../completed/run-serving-configuration/RSC53.md) measures the best cache sizes.
+Related: [NCK27](../run-nemochonk-tp3/NCK27.md) fixes the cause of the NemoChonk case. [RSC49](../../completed/run-serving-configuration/RSC49.md) step 2 (report what really runs) continues here for the start; its report after a run stays there. [RSC53](../../completed/run-serving-configuration/RSC53.md) measures the best cache sizes.
 
 The figures come from the two start logs and measurement receipts of 2026-12-24 on build 1091e756. Nothing was built or run for this design. Line and function names are from 2.12.1 and must be checked after the 2.13.0 port.
 

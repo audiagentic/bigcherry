@@ -1,6 +1,6 @@
 ---
 id: RSC38
-order: 11
+order: 4
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-21T11:01:44.067970+00:00'
@@ -18,6 +18,14 @@ work: L
 Owner asked on 2026-12-21 whether bc-serve is too custom and whether upstream functions such as autoloading can be passed through. Upstream Radiance serves several models behind one port (docs/MULTIMODEL.md: on-demand load by the request's model name, park or unload of idle models, idle TTL, groups, hot reload). bc-serve's managed start refuses a config with more than one model (engines/radiance/components/serving/bc_serving_managed_bind.cpp), a scoping choice of RSC02, not a measured rejection. The stock entry (radiance --config) is still in the engine. Related: bc-model regenerates BC_ROOT/configs/NAME.yaml from the release at every start, so a local config change is lost.
 
 ## Steps
+
+### What is left, in the owner's order: place 4 of 6 (28 December)
+
+1. Pull request 1, the front, is on main (#3960). A live swap from the 27B to Glimmer and back passed.
+2. Pull request 2 (M, bigcherry-4, after NCK27): conversations stay in RAM over a swap, with its card window (3c and 3d).
+3. Pull request 3 (S to M): the disk option. Then the item closes.
+
+### All steps
 
 1. [x] Study of bc-serve and upstream's fleet, 2026-12-22. The split design was rejected by the owner the same day.
 2. [x] Proof with serve and stop, 2026-12-23: 27B, Glimmer, 27B, with the conversation kept. The fault it found (the newest conversation was lost when the RAM cache was full) is fixed in rad0082. Results in the notes. Flash-Next with its helpers was not part of it; step 3d covers it.

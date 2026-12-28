@@ -1,5 +1,5 @@
 """RCS29 collectives: libr4d's host-mailbox collective rows (ar_gather_2rank_host, ar_oneshot_2rank_exact_host, ar_oneshot_2rank_wht6_host, ar_oneshot_2rank_wht6_lane_host,
-ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host, ar_twoshot_3rank_exact_host, and ar_twoshot_8rank_exact_host for its band cut) are served by the exchange libraries from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
+ar_rmsnorm_had_quant_iq8r_host, ar_hc_write_host, ar_gather_hc_write_host and the three-rank ar_gather_3rank_host, ar_oneshot_3rank_exact_host and ar_twoshot_3rank_exact_host) are served by the exchange libraries from libr4d's units r4d_ar_entry, r4d_ar_gather_2rank,
 r4d_ar_oneshot_2rank_exact, r4d_ar_oneshot_2rank_wht6 and r4d_ar_ln_had_quant_i8 and the three-rank units r4d_ar_gather_Nrank, r4d_ar_oneshot_Nrank_exact (also r4d_ar_wide_dims) and r4d_ar_twoshot_Nrank_exact.
 
 libr4d does not list these rows: it derives each from the peer-to-peer row at load (r4d_rows.cpp host_twins). derived_rows() applies the same derivation to the pinned
@@ -22,9 +22,10 @@ from bigcherry.core import paths
 from bigcherry.core.component_coupling import component_tables
 
 try:
-    from . import libr4d_rows as lr
+    from . import exchange_source, libr4d_rows as lr
 except ImportError:  # run as a script (--refresh, or the generator)
     sys.path.insert(0, str(Path(__file__).parent))
+    import exchange_source
     import libr4d_rows as lr
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
@@ -33,7 +34,7 @@ PLUGIN = ENGINE / "components" / "libexchange"
 OVERLAY = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_collective_rows.json"
 BASE = ["ar_gather_2rank", "ar_oneshot_2rank_exact", "ar_oneshot_2rank_wht6", "ar_oneshot_2rank_wht6_lane", "ar_rmsnorm_had_quant_iq8r", "ar_hc_write", "ar_gather_hc_write",
-        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact", "ar_twoshot_8rank_exact"]
+        "ar_gather_3rank", "ar_oneshot_3rank_exact", "ar_twoshot_3rank_exact"]
 ROWS = [n + "_host" for n in BASE]
 # The rows keep libr4d's names (no _bc suffix): ranks of different cards must issue the same collective kernels by name (RankContract below).
 ROW_MAP = {n: n for n in ROWS}
@@ -89,6 +90,15 @@ HOST_INIT = {"r4d_rad_ar_init": "r4d_rad_ar_host_init", "r4d_rad_ar_ln_init": "r
              "r4d_rad_ar_ln_win_init": "r4d_rad_ar_ln_win_host_init"}
 UNITS = ["r4d_ar_entry", "r4d_ar_gather_2rank", "r4d_ar_oneshot_2rank_exact", "r4d_ar_oneshot_2rank_wht6", "r4d_ar_ln_had_quant_i8",
          "r4d_ar_oneshot_Nrank_exact", "r4d_ar_gather_Nrank", "r4d_ar_twoshot_Nrank_exact"]
+# The axes of the three-rank two-shot that libr4d does not have: (key, values, default). They stand before libr4d's in both tables.
+OUR_AXES = [("ts_coded_min", [0, 524288, 1048576, 2097152, 4194304, 8388608], 0),
+             ("ts_once", [0, 1], 0),
+             ("ts_pieces", [1, 2, 4, 8, 16], 1),
+             ("ts_pieces_low", [1, 2, 4], 1),
+             ("ts_pieces_low_min", [0, 24576, 32768, 40960, 45056, 49152, 53248, 61440, 73728, 98304], 0),
+             ("ts_pieces_min", [0, 524288, 1048576, 2097152, 4194304, 8388608], 0),
+             ("ts_fuse", [0, 1], 0),
+             ("ts_duplex", [0, 1], 0)]
 HAVE_SRC = lr.R4D.is_file()
 REF = os.environ.get("BC_REFERENCE_SO")
 # The whole of libr4d's two derivation functions, as a digest of their tokens (comments and layout ignored). host_twin() above is a hand mirror of them: ANY change to either
@@ -187,18 +197,6 @@ def _number(expression):
     return sum(int(x) for x in expression.split("+"))
 
 
-def band_cuts(rows, ops):
-    """{op: {numel or M: cut points}} of the device rows of each op in `ops`. The engine splits an op into size bands at every bound of every row offered to the rank, whether
-    or not that row can ever be selected there, so a bound is `<= c` for `<= c` and for `>= c + 1` alike."""
-    out = {op: {} for op in ops}
-    for r in rows:
-        if r["op"] in out and r["domain"] == "RAD_DOMAIN_DEVICE":
-            for key, kind, value, _ in r["constraints"]:
-                if key in ("numel", "M") and kind in ("RAD_C_GE", "RAD_C_LE"):
-                    out[r["op"]].setdefault(key, set()).add(_number(value) - (kind == "RAD_C_GE"))
-    return {op: {key: sorted(v) for key, v in sorted(keys.items())} for op, keys in sorted(out.items())}
-
-
 def exact_rows_at(rows, world):
     """The all-reduce and all-gather rows of `rows` a `world`-rank group can select on the exact wire (the only wire --rank-devices admits), over the host mailbox."""
     def offers(r):
@@ -213,8 +211,7 @@ def rank_contract(src_root=None):
     root = src_root or lr.SRC
     rows = list(lr.pp_rows(lr.preprocess(root / "libr4d" / "r4d_rows.cpp", lr.r4d_include_dirs(root)), "kKernels").values())
     twins = [h for h in map(host_twin, rows) if h]
-    ops = {t["op"] for t in derived_rows(root).values()}
-    return {"band_cuts": band_cuts(rows, ops), "exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
+    return {"exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
 
 
 def host_init_map(src):
@@ -235,7 +232,7 @@ class CollectiveRows(unittest.TestCase):
 
     def test_row_table_matches_libr4d_host_twins_in_every_field(self):
         owned = lr.owned_rows(self.path)
-        self.assertEqual(len(owned), 11)
+        self.assertEqual(len(owned), len(ROWS))
         lr.pp_compare(self, owned, self.fx["rows"], ROW_MAP)
 
     def test_every_field_class_is_checked(self):
@@ -299,7 +296,9 @@ class CollectiveRows(unittest.TestCase):
     def test_tunable_tables_match_libr4d(self):
         got = owned_tunables(BC / "ar_tunables.h")
         for a in ("tAr", "tArLane"):
-            self.assertEqual(got[a], self.fx["tunables"][a], a)
+            ours, theirs = got[a][:len(OUR_AXES)], got[a][len(OUR_AXES):]
+            self.assertEqual([(t["key"], t["values"], int(t["default"])) for t in ours], OUR_AXES, a)
+            self.assertEqual(theirs, self.fx["tunables"][a], a)
             self.assertTrue(all(t["count_matches"] for t in got[a]), a)
         text = (BC / "ar_tunables.h").read_text(encoding="utf-8")
         for old, new in (("{ \"nthreads\", kArNthreads, (int)(sizeof(kArNthreads) / sizeof(kArNthreads[0])), 1024,", "{ \"nthreads\", kArNthreads, (int)(sizeof(kArNthreads) / sizeof(kArNthreads[0])), 512,"),
@@ -309,12 +308,13 @@ class CollectiveRows(unittest.TestCase):
             with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
                 p = Path(td) / "m.h"
                 p.write_text(text.replace(old, new, 1), encoding="utf-8")
-                self.assertNotEqual(owned_tunables(p), self.fx["tunables"], old)
+                changed = {a: rows[len(OUR_AXES):] for a, rows in owned_tunables(p).items()}
+                self.assertNotEqual(changed, self.fx["tunables"], old)
 
     def test_three_rank_piece_floor(self):
         """Run the common entry's actual decision with the overlay's readers."""
         self._need_source()
-        entry = (lr.SRC / "kernelcommon/rad_ar_entry.h").read_text(encoding="utf-8")
+        entry = exchange_source.generated(lr.SRC)["rad_ar_entry.h"]
         start = entry.index("    const long ts_floor = RAD_AR_FN(cfg_ar_ts_pieces_min)")
         stop = entry.index(";", entry.index("    const long ts_fuse =", start)) + 1
         program = r"""
@@ -322,7 +322,7 @@ class CollectiveRows(unittest.TestCase):
 #include <cstdio>
 #include <initializer_list>
 #include <mutex>
-#include "r4d_args.h"
+#include "exchange.h"
 #define RAD_AR_FN(name) r4d_##name
 #define RAD_AR_TAG "host"   /* the slice prints the floor line once */
 #define R4D_AR_TS_MAX_PIECES 16
@@ -428,7 +428,7 @@ class RankContract(unittest.TestCase):
 
     Scope: the contract is for the qualified mixed-card topology, host mailbox (--p2p off) at three ranks on the exact wire. At two ranks the registered rows (gather,
     one-shot exact, wht6, wht6 lane, the fused norm / quantiser, the two hc_write rows) have libr4d's names and descriptors, but no two-card MIXED group is qualified and
-    libr4d's two-rank row set is not required to be complete here. Four and eight ranks are not served by this table (the 8-rank row is there for its band cut), and the
+    libr4d's two-rank row set is not required to be complete here. More than three ranks are not served by this table, and the
     lossy wire is refused by --rank-devices admission. Launch-protocol parity is shown by serving, not by this test."""
 
     @classmethod
@@ -439,20 +439,13 @@ class RankContract(unittest.TestCase):
     def test_every_collective_row_has_libr4ds_name(self):
         self.assertEqual(sorted(r["name"] for r in self.owned), sorted(self.fx["rows"]))
 
-    def test_every_collective_op_has_libr4ds_band_cuts(self):
-        ops = {r["op"] for r in self.owned}
-        self.assertEqual(ops, set(self.fx["rank_contract"]["band_cuts"]))
-        self.assertEqual(band_cuts(self.owned, ops), self.fx["rank_contract"]["band_cuts"])
-        without = [r for r in self.owned if r["name"] != "ar_twoshot_8rank_exact_host"]
-        self.assertNotEqual(band_cuts(without, ops), self.fx["rank_contract"]["band_cuts"], "the 8-rank row is the only source of the 8192 cut")
-
     def test_three_ranks_have_exactly_libr4ds_exact_rows(self):
         self.assertEqual(exact_rows_at(self.owned, 3), self.fx["rank_contract"]["exact_rows_at_3_ranks"])
         self.assertEqual(len(self.fx["rank_contract"]["exact_rows_at_3_ranks"]), 3)
 
     def test_no_other_libr3d_bc_table_adds_a_cut_to_a_collective_op(self):
         """A cut from any row of the plugin moves a band, so the collective ops' rows live in this table alone."""
-        ops = set(self.fx["rank_contract"]["band_cuts"])
+        ops = {r["op"] for r in self.owned}
         for path in [*component_tables(BC), *component_tables(PLUGIN), *component_tables(OVERLAY)]:
             if path.name == "collectives_rows.cpp":
                 continue
@@ -468,13 +461,13 @@ DRIVER = r'''
 #include <string>
 #include <vector>
 #include "rad_abi.h"
-#include "r4d_args.h"
+#include "exchange.h"
 
 int main(int argc, char** argv) {
     void* so = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!so) { std::fprintf(stderr, "%s\n", dlerror()); return 2; }
 #define REF(name) auto ref_##name = reinterpret_cast<decltype(&name)>(dlsym(so, #name)); if (!ref_##name || ref_##name == &name) { std::fprintf(stderr, "no reference " #name "\n"); return 2; }
-    REF(r4d_cfg_ar) REF(r4d_cfg_ar_ts_min) REF(r4d_cfg_ar_ts_pieces) REF(r4d_cfg_ar_ts_pieces_low) REF(r4d_cfg_ar_ts_pieces_low_min) REF(r4d_cfg_ar_ts_pieces_min) REF(r4d_cfg_ar_ts_fuse) REF(r4d_cfg_ar_ts_duplex) REF(r4d_cfg_ar_ts_once)
+    REF(r4d_cfg_ar) REF(r4d_cfg_ar_ts_min)
     const char* keys[] = {"nblocks", "nthreads", "drain", "acq", "pub", "ts_min", "ts_pieces", "ts_pieces_low", "ts_pieces_low_min", "ts_pieces_min", "ts_fuse", "ts_duplex", "ts_once"};
     const long long numels[] = {1, 131071, 131072, 131073, 4194304};
     const int worlds[] = {2, 3, 4, 8};
@@ -498,12 +491,16 @@ int main(int argc, char** argv) {
         r4d_cfg_ar(&a, &mine);
         ref_r4d_cfg_ar(&a, &ref);
         ++cases;
-        if (std::memcmp(&mine, &ref, sizeof(mine)) != 0 || r4d_cfg_ar_ts_min(&a) != ref_r4d_cfg_ar_ts_min(&a) || r4d_cfg_ar_ts_pieces(&a) != ref_r4d_cfg_ar_ts_pieces(&a) ||
-            r4d_cfg_ar_ts_pieces_low(&a) != ref_r4d_cfg_ar_ts_pieces_low(&a) ||
-            r4d_cfg_ar_ts_pieces_low_min(&a) != ref_r4d_cfg_ar_ts_pieces_low_min(&a) ||
-            r4d_cfg_ar_ts_pieces_min(&a) != ref_r4d_cfg_ar_ts_pieces_min(&a) || r4d_cfg_ar_ts_fuse(&a) != ref_r4d_cfg_ar_ts_fuse(&a) ||
-            r4d_cfg_ar_ts_duplex(&a) != ref_r4d_cfg_ar_ts_duplex(&a) || r4d_cfg_ar_ts_once(&a) != ref_r4d_cfg_ar_ts_once(&a))
+        if (std::memcmp(&mine, &ref, sizeof(mine)) != 0 || r4d_cfg_ar_ts_min(&a) != ref_r4d_cfg_ar_ts_min(&a))
             ++bad;
+        // The readers of our own axes, which libr4d does not have: the supplied value, else the table's default.
+        const long long got[] = {r4d_cfg_ar_ts_pieces(&a), r4d_cfg_ar_ts_pieces_low(&a), r4d_cfg_ar_ts_pieces_low_min(&a), r4d_cfg_ar_ts_pieces_min(&a),
+                                 r4d_cfg_ar_ts_fuse(&a), r4d_cfg_ar_ts_duplex(&a), r4d_cfg_ar_ts_once(&a)};
+        const long long absent[] = {1, 1, 0, 0, 0, 0, 0};
+        for (int i = 0; i < 7; ++i) {
+            const int k = 6 + i;  // their places in keys[]
+            if (got[i] != (supplied == -1 || supplied == k ? 3 + 2 * k : absent[i])) ++bad;
+        }
         if (supplied == -2) {
             if (mine.drain == 1) ++fenced; else ++unfenced;
             const bool want = world == 4;
@@ -517,7 +514,7 @@ int main(int argc, char** argv) {
 
 
 class ArLaunchConfig(unittest.TestCase):
-    """The owned r4d_cfg_ar and ts_* readers (config.cpp), compiled for the host, answer exactly what libr4d's built ones answer: defaults, each key supplied, all supplied,
+    """The owned r4d_cfg_ar and ts_* readers (config.cpp), compiled for the host, answer exactly what libr4d's built ones answer (ours, which it does not have, answer the supplied value or the default): defaults, each key supplied, all supplied,
     the world size from the parameter or the launch, and the four-rank fence even with no tensor and below the old 131072-element threshold."""
 
     def test_owned_readers_equal_the_references(self):

@@ -121,16 +121,16 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0018_vtp14_n2_tp_ownership` | 410 | `--shard-attn` and `--tp-attn-split` split evenly; no per-rank counts |
 | `rad0019_vtp14_n2_tp_ownership_fp8` | 323 | as rad0018, for the Qwen int8 plugin |
 | `rad0020_vtp14_tp3_pipelined_prefill` | 187 | `arch/qwen35_fp8` pipelines at two ranks only, with no options |
-| `rad0021_vtp14_weighted_twoshot_3rank` | 149 | `ar_twoshot_3rank_exact` (libr4d) shards evenly |
-| `rad0024_ts3_decode` | 98 | no weighted three-rank path at decode sizes |
+| `rad0021_vtp14_weighted_twoshot_3rank` | 149 | `ar_twoshot_3rank_exact` (libr4d) shards evenly; now a rule of `libexchange` (KSR13) |
+| `rad0024_ts3_decode` | 98 | no weighted three-rank path at decode sizes; now a rule of `libexchange` (KSR13) |
 | `rad0025_multiseq_pipelined_prefill` | 342 | upstream runs more than one sequence serially (`pipe_ready`) |
 | `rad0026_mixed_pipelined_prefill` | 232 | upstream runs a step with decode rows serially (`pipe_ready`) |
 | `rad0027_mixed_one_pipelined_prefill` | 305 | as rad0026 |
 | `rad0028_rank_consistent_block_drafts` | 221 | candidates are merged over ranks, each rank still selects its own token |
 | `rad0029_rank_own_split` | 127 | upstream re-splits uneven worlds under `expert_tiered` only; this is the dense case |
 | `rad0030_int8_pipelined_prefill` | 43 | the fused fold still assumes one scale group |
-| `rad0032_ts3_duplex` | 350 | no duplex pieces in the three-rank two-shot |
-| `rad0033_ts3_once` | 259 | the second hop still writes one copy per peer |
+| `rad0032_ts3_duplex` | 350 | no duplex pieces in the three-rank two-shot; now a rule of `libexchange` (KSR13) |
+| `rad0033_ts3_once` | 259 | the second hop still writes one copy per peer; now a rule of `libexchange` (KSR13) |
 | `rad0048_abi44_kv_contract` | 299 | no `bf16_i8` KV type |
 | `rad0049_qwen4exp_e4m3_kv` | 322 | no `fp8` KV for Qwen4exp; no shipped config uses it (see below) |
 | `rad0050_b16_kv_runtime_contract` | 460 | no `bf16_i8` KV type |
