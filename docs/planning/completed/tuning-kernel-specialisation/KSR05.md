@@ -50,7 +50,8 @@ Rewritten on 27 December. The finished slices, and the old text of the open ones
   `server.kernels`; `bigcherry.analysis.kernel_lists` (in the Radiance CI build) holds it against every layout's stated list: 21 of 33
   choose the same rows, the 12 that would gain libgeneric fallback rows are named in `kernel_lists_keep.txt`.
 - [x] **2b. Remove `server.kernels` from the layouts that compare equal.** Done for the test layouts (#3967). The four production layouts
-  that compare equal keep their stated list. It names the same libraries, so nothing runs differently; removing it is the owner's choice.
+  that compare equal kept their stated list; the owner then had it removed (28 December, needs 2130.7.0): the row tables of that release
+  choose the same rows for all four. `flashnext-4gpu` keeps its list, as the composed one would add fallback rows.
 - [x] **3. The 16 shadow rows without a measurement.** Judged by the owner's rule: ten stay with their reason in `shadows.toml` and six go
   to upstream, three of them only if the served Qwen4 comparison in GLM11 is no slower, because the bench cannot replay them.
 - [x] **4. Patches on library sources**: one line each on keep, move or drop, with rad0112, 0114, 0115 and 0116 (upstream launch rules, from RUM60). A patch marked drop leaves in the same pull request.

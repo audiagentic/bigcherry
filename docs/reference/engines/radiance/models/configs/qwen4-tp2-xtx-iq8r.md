@@ -21,7 +21,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0, 1]` |
-| `server.kernels` | `libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libref` |
+| `server.kernels` | Composed from `archs.yaml` |
 | `model` | `qwen4-35b-a3b-iq8r-df2.rad` |
 | `tp` | `2` |
 | `tp-wire` | `exact` |
@@ -40,6 +40,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `p2p` | `off` |
 | `expert-split` | `128,128` |
 | `x-bigcherry.ranks` | `gfx1100 x 2` |
+| `x-bigcherry.min-release` | `2130.7.0` |
 | `x-bigcherry.memory` | `host-kv-mib auto` |
 
 ## Stock and BigCherry parts
