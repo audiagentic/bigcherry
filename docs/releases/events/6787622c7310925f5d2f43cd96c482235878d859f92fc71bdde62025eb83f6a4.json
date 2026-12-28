@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261228_073415_each-bc-radiance-release-now-a_8273",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM70.md",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM70 closed: bc-radiance-2130.8.0 was published to the public fork by the CI job with no command typed. The fork reference says that it holds code and tags, not binaries.",
+  "timestamp-utc": "2026-12-28T07:34:15.609051Z",
+  "user-summary-candidate": "Each BC Radiance release now appears in the public GitHub fork by itself, as code and tags."
+}
