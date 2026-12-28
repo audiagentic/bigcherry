@@ -7,6 +7,7 @@ arm=${2:?arm}
 lab=$(cd "$(dirname "$0")" && pwd)
 case "$layout" in
   flashnext-4gpu|flashnext-4gpu-bf16i8) model=flashnext ;;
+  glimmer15-tp3-iq8r-bf16i8) model=glimmer ;;
   qwen27b-tp3-long-q8) model=qwen27b ;;
   qwen4-tp2-xtx-iq8r) model=qwen4 ;;
   *) echo "unknown ENG22 layout" >&2; exit 2 ;;
@@ -15,6 +16,9 @@ settings=()
 set_model() { settings+=(--set "models.$model.$1"); }
 case "$arm" in
   stock) ;;
+  short2)
+    [[ $model == glimmer ]] || exit 2
+    set_model draft-short-from=2 ;;
   token|block|traversal) set_model draft-coupling=on; set_model "draft-verify=$arm" ;;
   window) set_model draft-window=adaptive ;;
   block-window) set_model draft-verify=block; set_model draft-window=adaptive ;;
@@ -23,6 +27,7 @@ case "$arm" in
     set_model draft-depth=adaptive
     if [[ $arm == load ]]; then
       [[ $model == flashnext ]] || exit 2
+      set_model num-speculative-tokens=4
       set_model draft-depth-load=on
     fi ;;
   mtp3|mtp4)
@@ -32,7 +37,8 @@ case "$arm" in
   *) echo "unknown ENG22 arm" >&2; exit 2 ;;
 esac
 mkdir "$OUT"
-python3 "$lab/arm_yaml.py" --bundle-root "$RELEASE" --base "${CONFIGS:-$RELEASE/configs}/$layout.yaml" --out "$OUT/arm.yaml" \
+configs=${CONFIGS:-$RELEASE/configs}
+python3 "$lab/arm_yaml.py" --bundle-root "$configs/.." --base "$configs/$layout.yaml" --out "$OUT/arm.yaml" \
   --set x-bigcherry.power.profile=stock "${settings[@]}"
 if [[ ${3:-} == --render-only ]]; then exit 0; fi
 [[ $# == 2 && ${AGENT_LEASE:-} == gpu ]] || { echo "expected gpu lease" >&2; exit 2; }

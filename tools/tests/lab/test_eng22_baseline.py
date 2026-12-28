@@ -159,3 +159,31 @@ def test_private_layout_uses_installed_heat(tmp_path):
     seed.touch()
     arm_yaml.resolve_bundle_seeds(arm, arm, release)
     assert arm.read_text() == f'heat: "{seed}"'
+
+
+@pytest.mark.parametrize("layout,model,arm,changes", [
+    ("glimmer15-tp3-iq8r-bf16i8", "glimmer", "short2", {"draft-short-from": 2}),
+    ("flashnext-4gpu", "flashnext", "load", {
+        "draft-verify": "traversal", "draft-depth": "adaptive",
+        "draft-depth-load": "on", "num-speculative-tokens": 4,
+    }),
+])
+def test_eng22_render_changes_only_requested_fields(tmp_path, layout, model, arm, changes):
+    import os
+    from pathlib import Path
+    import subprocess
+
+    import yaml
+
+    script = Path(bench.__file__).with_name("eng22-arm.sh")
+    layouts = script.parents[3] / "layouts/radiance"
+
+    def render(name):
+        out = tmp_path / name
+        env = dict(os.environ, RELEASE=str(tmp_path), CONFIGS=str(layouts / "production"), OUT=str(out))
+        subprocess.run(["bash", str(script), layout, name, "--render-only"], env=env, check=True)
+        return yaml.safe_load((out / "arm.yaml").read_text())
+
+    expected = render("stock")
+    expected["models"][model].update(changes)
+    assert render(arm) == expected
