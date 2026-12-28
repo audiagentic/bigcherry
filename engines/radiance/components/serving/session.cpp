@@ -5438,6 +5438,16 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     evidence.model_identity = container_identity(m.spec.intent.model);
     evidence.fresh_facts = fresh;
     evidence.effective_spec = draft_manifest.document.at("spec");
+    // The unmeasured draft still has the session's derived heat.live.
+    // Match the measured writer before comparing telemetry. Measured policy
+    // and calibration consumers are known only from the stored placement.
+    if (m.spec.handoff && evidence.effective_spec.contains("handoff")) {
+        const auto& placement = source.at("spec").at("handoff").at("placement");
+        Json provenance = Json::object();
+        drop_unconsumed_histogram(evidence.effective_spec, provenance, draft.resolved.provenance,
+                                  learned_placement_on(draft.resolved) || placement.contains("live_policy") ||
+                                      placement.contains("live_calibration"));
+    }
     evidence.live_moves = live_moves_on(resolved);
     attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
                               &*native_snapshot);
