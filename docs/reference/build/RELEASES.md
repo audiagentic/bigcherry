@@ -115,25 +115,18 @@ engine binary and runtime home default to the verified prefix. Explicit
 config folders cannot bypass release verification or substitute a different
 build's engine/home. The native verifier is linked directly into `bc-serve`,
 not reimplemented or launched through Python/shell.
-For an installed production Flash-Next start, only the model location and
-run directory need host paths (plus any host-specific site/calibration inputs):
+For an installed production Flash-Next start, supply the external layouts, models and run directory.
 
 ```sh
 PREFIX=/path/to/installed-radiance/releases/bc-radiance-X.Y.Z
 "$PREFIX/radiance_home/bin/bc-serve" serve flashnext-4gpu \
-  --model-root /path/to/models --run-dir /path/to/runs/flashnext-production \
-  --power-profile stock
+  --configs /path/to/layouts/radiance/production --model-root /path/to/models \
+  --run-dir /path/to/runs/flashnext-production
 ```
-
-The released `configs/flashnext-4gpu.yaml` (like each shipped config) selects the reviewed
-`@layouts/heat/flashnext-mixed.hot-first` seed under the same verified prefix.
-Both this seed and `perf51.rank0.hot-first` ship as immutable, manifest-digested
-`heat/` files copied from their tagged repository sources. No repository
-pathname or `--set handoff.heat` is needed. With helpers, the session owner
-defaults recording to `<run-dir>/heat.live` at a 1-second interval, and passes
-the same effective path through planning and the manifest writer. A site,
-profile or `--set` may explicitly override either path; `handoff.histogram
-= "off"` explicitly disables recording. These defaults do not replace
+The external layout `flashnext-4gpu.yaml` selects the `@layouts/heat/flashnext-mixed.hot-first` seed.
+Keep the heat files with the layouts. With helpers, the session owner records `<run-dir>/heat.live` at a
+one-second interval by default. Change `heat` or `histogram` under `x-bigcherry.handoff` in the layout.
+Set `histogram: "off"` there to disable recording. These defaults do not replace
 hardware acceptance, the installed-verification gate or a separately selected
 live-policy calibration input.
 
@@ -170,7 +163,7 @@ The scoped release asset contains only engine **binaries and data**: `bin/radian
 
 **Architecture-plugin retention (RSP01 F2c review, 2026-11-18).** The upstream loader scans and stages every `architectures/*.so` and does not apply the `--kernels` filter to architecture or quantizer plugins. The shipped configs identify external `.rad` model files, not their embedded architecture-plugin and quantization IDs. Without checking all pinned model headers and their supported fallback IDs, no smaller architecture allowlist is proven to preserve loading. Retain the complete architecture plugin directory rather than infer a family from a model filename. This is a deliberate compatibility reservation, **not** a claim that the bundle is model-minimal; shrinking it requires a reviewed model-to-plugin inventory and a coverage test for every shipped config. `kernels.rkb` and `kernels_moe.rkb` are benchmark-only fixtures and are excluded from the runtime manifest and native installer.
 
-Native `bc-serve start CONFIG` / `serve CONFIG` / `stop` / `status` (RSC02 and RSC12) must own config resolution, the memory plan, ordered helpers, host checks, power/gfxoff, calibration and heat placement with no fallback to Python. The native session owner, helpers and guards have landed through RSC02 step 5, but final step-6 native-mode parity and RSC04 hardware acceptance are not complete; the obsolete shell/Python start commands have been removed from the development tree. Host ROCm SDK, hardware, models, site configuration and selected heat/policy/calibration inputs remain external.
+Native `bc-serve start CONFIG` / `serve CONFIG` / `stop` / `status` (RSC02 and RSC12) must own config resolution, the memory plan, ordered helpers, host checks, power/gfxoff, calibration and heat placement with no fallback to Python. The native session owner, helpers and guards have landed through RSC02 step 5, but final step-6 native-mode parity and RSC04 hardware acceptance are not complete; the obsolete shell/Python start commands have been removed from the development tree. Host ROCm SDK, hardware, models, layouts and selected heat/policy/calibration inputs remain external.
 
 Rollback retains the **current and previous** verified engine release, with the previous reverified on rollback. **Existing installs are never converted** or their v1 receipts rewritten; a fresh reinstall from a tag replaces other older installs under the two-release retention policy. The one previously published unscoped `bc-radiance-1170.0.0` archive keeps exactly its phase-1 SHA-pinned `PUBLISHED_LEGACY_ASSETS` exception, not eligibility for the new standalone format. Unsafe or partial upgrades never displace the active verified release. The native installer, current/previous retention and atomic rollback are
 implemented. Production `bc-serve serve CONFIG` from a newly installed tag

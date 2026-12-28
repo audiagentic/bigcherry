@@ -14,6 +14,13 @@ A serving config is **one native Radiance YAML file**, `production/NAME.yaml` or
 (`bc-serve start NAME`). There is no other catalogue: the RSC12 TOML files and the layout files are gone. Plan: RUM04, design:
 [radiance-native-config-x-bigcherry.md](../../docs/design/radiance-native-config-x-bigcherry.md).
 
+**Upgrading from TOML overlays.** Remove `--site`, `--profile` and `--set` from launch commands.
+Copy the layout to a private directory and edit that YAML, keeping any relative heat files available.
+Review memory limits before starting. Site-only hard caps and floors no longer apply automatically.
+Use `x-bigcherry.memory` to specify the host pool, KV target and system reserve, and `budget-mib`
+on a helper group for its budget. Inspect the result with
+`bc-serve explain NAME --configs DIR --model-root ROOT --json`.
+
 Start with [the offline feature report](../../docs/guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
 for a new container or to compare two candidate files.
 See [Deploying a Radiance model](../../docs/guides/RADIANCE_EXTENSIONS.md) for kernel selection,
@@ -109,8 +116,7 @@ From `rad0130_context_defaults`, in every release after bc-radiance 2120.5.0.
 For example, `memory: {host-kv-mib: '2x session', host-system-reserve: 0.2}`.
 
 A layout that states nothing gets the larger of 12,288 MiB and `auto` (compared before free memory and checkpoints
-limit either), and the start log says which. Under a site hard cap on `host_kv_mib` it stays at 12,288 MiB, so that the
-larger target cannot make the start refuse.
+limit either), and the start log says which.
 Expressions are parsed at config load; malformed, zero, negative and nonfinite multipliers are
 refused by name (`memory.host_kv_mib`). There is no pool-plus-one minimum or concurrency cap.
 Finished conversations can add retained history beyond concurrent sessions.
@@ -120,8 +126,8 @@ Every target, including a fixed amount, is capped by host room after other consu
 checkpoint storage, while leaving a system reserve free. `memory.host_system_reserve`
 (YAML `host-system-reserve`) accepts integer MiB or a fraction of MemTotal strictly between
 zero and one. Its proposed contract default is **0.2 (20%)**, pending owner confirmation:
-about 38 GiB on a 188 GiB system. The effective reserve is the maximum of this request,
-the calibrated reserve and the site's hard floor. Effective room uses MemAvailable
+about 38 GiB on a 188 GiB system. The effective reserve is the larger of this request and
+the calibrated reserve. Effective room uses MemAvailable
 and respects effective memory cgroups and live driver pin headroom.
 This is not a measured pin-registration capacity guarantee.
 

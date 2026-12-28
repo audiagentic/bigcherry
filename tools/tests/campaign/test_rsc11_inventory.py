@@ -50,10 +50,14 @@ def local_host(*, devices=()):
 
 class InventoryContractTests(unittest.TestCase):
     def test_detector_json_and_live_role_bdfs_are_authoritative(self):
-        with patch.object(ri, "_run", return_value=explained()) as run:
+        with patch.object(ri, "_run", return_value={"manifest": explained()}) as run:
             selection = ri.resolve("flashnext-tp2xtx-r9700", host=local_host(
                 devices=(Device(0, "gfx1030", "wrong", 1, BDFS[0]),)))
-        self.assertIn("--explain", run.call_args.args[1])
+        args = run.call_args.args[1]
+        self.assertEqual(args[:2], ["explain", "flashnext-tp2xtx-r9700"])
+        self.assertIn("--configs", args)
+        self.assertIn("--model-root", args)
+        self.assertFalse({"--site", "--profile", "--set"} & set(args))
         self.assertIn("--json", run.call_args.args[1])
         self.assertEqual(selection.engine_bdfs, BDFS[:2])
         self.assertEqual(selection.resolved.engine_indices, (8, 4))
@@ -66,14 +70,14 @@ class InventoryContractTests(unittest.TestCase):
         # a layout's engine groups (XTX, XTX, R9700): bc-serve names the rank devices; the adapter keeps the order
         doc = explained(engines=BDFS[:3], helpers=())
         doc["values"]["layout"].update(name="qwen27b-tp3-long-q8", rank_devices=list(BDFS[:3]))
-        with patch.object(ri, "_run", return_value=doc):
+        with patch.object(ri, "_run", return_value={"manifest": doc}):
             selection = ri.resolve("qwen27b-tp3-long-q8")
         self.assertEqual(selection.engine_bdfs, BDFS[:3])
         self.assertEqual(selection.resolved.engine_indices, (8, 4, 2))
         self.assertEqual(selection.resolved.engine_arch, "gfx1100+gfx1201")
         self.assertEqual(selection.resolved.engine_plugin, "libr3d-bc.so,libr3d.so,libr4d-bc.so,libr4d.so")
         del doc["values"]["layout"]["rank_devices"]
-        with patch.object(ri, "_run", return_value=doc), self.assertRaisesRegex(ri.InventoryError, "rank devices"):
+        with patch.object(ri, "_run", return_value={"manifest": doc}), self.assertRaisesRegex(ri.InventoryError, "rank devices"):
             ri.resolve("qwen27b-tp3-long-q8")
 
     def test_malformed_and_duplicate_detector_bdfs_and_ordinals_fail_closed(self):
@@ -96,11 +100,11 @@ class InventoryContractTests(unittest.TestCase):
             (explained(helpers=(BDFS[0],)), "duplicate engine/helper"),
         ]
         for doc, reason in cases:
-            with self.subTest(reason=reason), patch.object(ri, "_run", return_value=doc), self.assertRaisesRegex(ri.InventoryError, reason):
+            with self.subTest(reason=reason), patch.object(ri, "_run", return_value={"manifest": doc}), self.assertRaisesRegex(ri.InventoryError, reason):
                 ri.resolve("flashnext-tp2xtx-r9700")
         doc = explained()
         doc["process_helpers"][0]["hip_ordinal"] = 3
-        with patch.object(ri, "_run", return_value=doc), self.assertRaisesRegex(ri.InventoryError, "disagrees with detected"):
+        with patch.object(ri, "_run", return_value={"manifest": doc}), self.assertRaisesRegex(ri.InventoryError, "disagrees with detected"):
             ri.resolve("flashnext-tp2xtx-r9700")
 
     def test_bdf_scoped_power_override_must_match_detector(self):

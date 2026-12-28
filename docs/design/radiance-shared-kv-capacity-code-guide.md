@@ -300,7 +300,7 @@ RSC16 owns acceptance, compatibility cutover and superseded-patch retirement.
 No extra plan IDs: these are work packages with independent evidence and
 commits inside existing owners. Do not reopen completed RSC03/10/11/14 or
 change in-progress RSC12 (variants/reuse), RHP16/20 (live expert policy).
-RSC15 owns deferred site/profile TOML/--set retirement; do not pull it into
+RSC15 owns site/profile TOML/--set retirement; do not pull it into
 this change. ENG04 owns format/context quality, ENG03 concurrency speed,
 ENG07 QSA quantization, RAD38 mixed precision, MEN17 release acceptance;
 PVPS14 checkpoint correctness investigation remains independent. VTP33 is
@@ -459,7 +459,7 @@ explicitly refuse unqualified shared mode rather than silently resize it.
 If material, RSC16 opens a capability-specific follow-up with host map,
 transfer and quality gates. Live VRAM growth and tensor ownership changes
 are separate fleet/placement work; do not touch until evidence demands
-it. Site/profile cleanup RSC15 remains deferred. No new plans merely
+it. No new plans merely
 for speculative improvements; each investigation produces measured
 reason to proceed or a documented no-change decision.
 

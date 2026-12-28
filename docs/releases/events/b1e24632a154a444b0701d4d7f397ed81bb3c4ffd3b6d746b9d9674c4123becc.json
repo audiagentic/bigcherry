@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261228_041854_use-one-native-yaml-layout-for_4233",
+  "files": [
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "tools/bigcherry/engine_adapters/radiance_inventory.py",
+    "layouts/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC15"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove site/profile TOML and CLI assignment parsing from bc-serve, including legacy schema limits and cache inputs. Pass measured session values as typed decisions and route inventory through named layout inspection.",
+  "timestamp-utc": "2026-12-28T04:18:54.488034Z",
+  "user-summary-candidate": "Use one native YAML layout for serving settings. Edit a private copy for overrides and inspect it with bc-serve explain NAME --json. The old --site, --profile, --set, --validate and --explain options are retired."
+}

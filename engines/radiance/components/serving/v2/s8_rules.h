@@ -57,7 +57,7 @@ struct S8HelperRoom {
   int64_t owned_experts = 0; // actual owner-map set, never inferred by Python
 };
 
-// A setting's value when no calibration record applies, and where it came from (site.toml, layouts.toml, a seed).
+// A setting's value when no calibration record applies, and where it came from (a layout or a seed).
 struct S8Setting {
   int64_t value = 0;
   std::string source;

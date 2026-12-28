@@ -55,11 +55,11 @@ s8::S8Measured fixture() {
   m.transport_shm = "/rsc11-s8-fixture";
   m.histogram_file = std::string("/measured/histogram.csv");
   m.live_policy_requested = true;
-  m.settings = {{"handoff.max_rows", {256, "site.toml:handoff.max_rows"}},
-                {"handoff.small_rows", {6, "site.toml:handoff.small_rows"}},
-                {"handoff.moe_down_tile", {1, "site.toml:handoff.moe_down_tile"}},
-                {"handoff.histogram_period_s", {60, "site.toml:handoff.histogram_period_s"}},
-                {"handoff.live_cadence_ns", {10000000000LL, "site.toml:handoff.live_cadence_ns"}}};
+  m.settings = {{"handoff.max_rows", {256, "layout.yaml:handoff.max_rows"}},
+                {"handoff.small_rows", {6, "layout.yaml:handoff.small_rows"}},
+                {"handoff.moe_down_tile", {1, "layout.yaml:handoff.moe_down_tile"}},
+                {"handoff.histogram_period_s", {60, "layout.yaml:handoff.histogram_period_s"}},
+                {"handoff.live_cadence_ns", {10000000000LL, "layout.yaml:handoff.live_cadence_ns"}}};
   return m;
 }
 
@@ -272,7 +272,7 @@ int main() {
          solved.value().skipped_records.size() == 5 &&
          solved.value().calibration_entries.empty() &&
          solved.value().provenance_by_path.at("/spec/handoff/transport/max_rows").origin == s8::Origin::kProfile &&
-         solved.value().evidence_by_path.at("/spec/handoff/transport/max_rows") == "site.toml:handoff.max_rows");
+         solved.value().evidence_by_path.at("/spec/handoff/transport/max_rows") == "layout.yaml:handoff.max_rows");
   auto updated = records(changed.scope);
   solved = s8::resolve_s8(changed, updated, now);
   assert(solved && solved.value().host.kv_mib == 1); // 8192x128 exactly 1 MiB
