@@ -20,6 +20,33 @@ int64_t mono_us() {
 /* What one numbered block costs the map: the key, the number and the node that holds them. */
 constexpr int64_t kNumberBytes = (int64_t)(sizeof(rad::BlockHash) + sizeof(uint64_t) + 2 * sizeof(void*));
 
+uint64_t mix(uint64_t z) {
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+    return z ^ (z >> 31);
+}
+
+/* Names a block and all before it, for numbering only; it is never written. The recorder has its own because the
+ * engine's chain_block_hash is in the prefix cache's object file, and linking it takes the cache, the block manager
+ * and the device calls into every binary that holds the scheduler, in place of the scheduler tests' fakes. */
+rad::BlockHash block_hash(rad::BlockHash h, const int32_t* tokens, int32_t n,
+                          const std::vector<rad::MMContentKey>& keys, int64_t begin) {
+    const auto fold = [&h](uint64_t w) {
+        h.lo = mix(h.lo + 0x9e3779b97f4a7c15ull + w);
+        h.hi = mix(h.hi ^ (h.lo + w));
+    };
+    fold((uint64_t)begin);
+    for (int32_t i = 0; i < n; ++i) fold((uint32_t)tokens[i]);
+    /* The images and adapters behind these token positions, as the cache keys on them. */
+    for (const rad::MMContentKey& k : keys) {
+        if (k.tok_begin >= begin + n || k.tok_end <= begin) continue;
+        fold(k.hash);
+        fold((uint64_t)(int64_t)k.tok_begin);
+        fold((uint64_t)(int64_t)k.tok_end);
+    }
+    return h;
+}
+
 }  // namespace
 
 std::unique_ptr<Recorder> Recorder::open(const Options& options, std::string* error) {
@@ -165,8 +192,7 @@ std::string Recorder::chain(const std::vector<int32_t>& tokens, int64_t first_to
     int64_t added = 0;
     size_t at = 0;
     for (; at + (size_t)b <= tokens.size(); at += (size_t)b) {
-        *tail = rad::chain_block_hash(*tail, tokens.data() + at, b, keys.data(), (int32_t)keys.size(),
-                                      first_token_index + (int64_t)at);
+        *tail = block_hash(*tail, tokens.data() + at, b, keys, first_token_index + (int64_t)at);
         const auto it = numbers_.find(*tail);
         if (it != numbers_.end()) {
             /* A block's hash names all before it, so a known block cannot follow a new one. */
