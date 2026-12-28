@@ -27,7 +27,7 @@ Found on main a6980fad1, card-free:
 
 ### What is left, in the owner's order: place 3 of 6 (28 December)
 
-1. Pull request 1 (bigcherry-3): the libraries make their own exchange source and four patches go to the archive.
+1. Done, 28 December: pull request 1, the libraries make their own exchange source and four patches are in the archive.
 2. Pull request 2 (S, bigcherry-3): the eight-rank row. Then the item closes.
 
 ### All steps
@@ -98,6 +98,11 @@ shared build rules sort `r4d_ar_*` units; GLM11 A1 and A2 touch the same files, 
 5. The card-free rendezvous test with the two libraries. The two patch tests (vtp31, vtp36) read the generated files.
 6. One start of qwen27b-tp3-long-q8: known answer, one prompt above 8,193 elements, and the log line naming both libraries
    under the new key. No timing: the device code is the same.
+
+**Result, 28 December.** 1: equal, apart from the dropped wrapper. 2: 1,946 device symbols in each exchange library, none
+changed, added or removed. 3: in libr4d only `r4d_ar_twoshot_wide_exact` and `r4d_ar_twoshot_coded_pieced` differ, with
+their chain forms; 22,026 other symbols are the same. 4 and 5: pass, with all 54 component tests. 6: right answer at 15,329 prompt
+tokens, 779 exchange bands on every rank as before, both libraries named in the shared rendezvous line, no faults.
 
 **Also in the PR:** recipes, patch list and generated feature page, libexchange README. The patch figures stay with the
 archived patches.

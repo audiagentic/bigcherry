@@ -2,7 +2,7 @@
 id: RUM75
 order: 2
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-24T08:20:40.313265+00:00'
 breadth: ''
 skill: intermediate
@@ -15,7 +15,7 @@ work: S
 
 ## Description
 
-This is reduction 7 of [RUM60](../../completed/patching-radiance-upstream/RUM60.md), which asked for one owned header with all calls and one line at each site. Reading rad0002 shows that most of this is done:
+This is reduction 7 of [RUM60](RUM60.md), which asked for one owned header with all calls and one line at each site. Reading rad0002 shows that most of this is done:
 
 | Part of rad0002 | Lines |
 |---|---:|
@@ -31,8 +31,7 @@ So this is a small clean-up, not a redesign. It is worth doing for two reasons. 
 ### What is left, in the owner's order: place 2 of 6 (28 December)
 
 1. Steps 1 to 3 are on main (#3953).
-2. Step 4, one pull request (codex-rum64-212): fewer call sites in the engine, with one start of `flashnext-4gpu` before the merge.
-3. The item closes with it.
+2. Step 4 is #3964. Nothing is left.
 
 ### All steps
 
@@ -41,7 +40,7 @@ One PR for steps 1 to 3, one for step 4. Both after KSR08 PR 4, and not beside K
 - [x] 1. **Move the five files** to `engines/radiance/components/moe-remote/engine/`, with rad0106's changes to them applied. Text unchanged otherwise. The build finds them through `native_build.cmake` (below), so no upstream build file is edited.
 - [x] 2. **Retire rad0106.** Its edits are in those files and in `tests/arch_fakes.h`, which joins step 3. rad0140 also edits two of the files (`bc_moe_remote.cpp`, `bc_moe_remote_engine.h`): those edits go into the moved files, and rad0140 keeps the rest.
 - [x] 3. **Test fakes** move to `engine/bc_moe_remote_fakes.h`; `arch_fakes.h` keeps one include line. `moe_remote_hook.cpp` includes the real header instead of its own copy of the tables, and the test that compares the two copies goes.
-- [ ] 4. **Fewer call sites in the engine** (table below). This changes where calls are made, so it needs a card run before the merge.
+- [x] 4. **Fewer call sites in the engine** (table below). This changes where calls are made, so it needs a card run before the merge.
 
 **Before step 1.** Wait for KSR08 PR 4 and coordinate the CMake source list with KSR13 step 2. Inventory both rad0106 and rad0140 before moving files. Both are still in serving-core. Preserve the effect of the latter on idle workers. A clean compose must demonstrate that no active edit targets a moved file. Recheck the public fork source list and helper build inputs.
 
@@ -157,6 +156,8 @@ Small. Moving files changes the build identity of the engine and the helper, so 
 
 ## Notes
 
+2026-12-28: step 4 as built (#3964): 41 edits in 12 upstream files, `ctx.h` and `ctx.cpp` untouched. The file and layer stagers were read as well: they reset scheduling state and touch neither the ticket cell, the counting slot nor the mailbox, so the ordering change holds. One `flashnext-4gpu` start gave both known answers with all three helpers at work, and a stop during a streamed request left no ticket open. No timing was taken.
+
 2026-12-27, bigcherry-3: codex-rum64-212's design for steps 1 to 4 reviewed and approved with the corrections above. Codex found the rad0140 edits and the bind test gate.
 
 2026-12-24 (AEDT), bigcherry-3: design by reading rad0002 on the 2.12.1 fork preview; nothing was built. Planned implementer: codex-rum64-212.
@@ -164,3 +165,4 @@ Small. Moving files changes the build identity of the engine and the helper, so 
 ## Change Log
 
 - 2026-12-24T08:20:40.313265+00:00 (created-by): Created by bigcherry-3
+- 2026-12-28T01:05:46.519900+00:00 (state-transition): State: pending → completed
