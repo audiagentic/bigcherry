@@ -1,0 +1,19 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_164933_prepared-the-edits-for-a-bigch_4490",
+  "files": [
+    "engines/radiance/fork/packaging.toml",
+    "tools/bigcherry/release/engine_fork_packaging.py",
+    "tools/tests/patch/test_fork_packaging.py",
+    "docs/reference/build/ENGINE_FORK.md",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/patch-offline-validation.yml"
+  ],
+  "plan-item-ids": [
+    "RUM72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM72: exact, apply-once edits to upstream Radiance 2.13.0 Dockerfile, docker/build.sh and build.sh for a BigCherry image (installs a published release, ROCm 7.2.4, FFmpeg 6.1.7 LGPL, bc-serve front), tested against the pin. Not yet applied by fork generation; no image built.",
+  "timestamp-utc": "2026-12-28T16:49:33.797395Z",
+  "user-summary-candidate": "Prepared the edits for a BigCherry container image of Radiance; no image is published yet."
+}
