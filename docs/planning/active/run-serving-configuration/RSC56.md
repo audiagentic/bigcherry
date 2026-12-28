@@ -550,7 +550,7 @@ Taken up on the lead's assignment of 29 December, design first.
 | Reload of a stopped lane queue, 12 fresh starts with two lanes | merged, RSC57 closed (#3854) | `lane_reload.h` |
 | Helper reads experts ahead with direct reads; combine | merged (#3891) | - |
 | Derived second lane (step 2 b) | not built | - |
-| The prequeue tables counted (16 A) | built: a derived budget is about 0.4 to 1 MiB a lane lower; records are kept by lane list, so each layout measures once again. On the next card start of a helper layout: compare the printed table bytes with the count, and free memory before and after (the card rounds allocations up) | `worker_footprint.h` |
+| The prequeue tables counted (16 A) | built: a derived budget is about 0.4 to 1 MiB a lane lower; records are kept by lane list, so each layout measures once again. As merged the budget counted only the default lane (a temporary read after destruction), which refused a fresh plan by 1 MiB; fixed before any release. On the next card start of a helper layout: compare the printed table bytes with the count, and free memory before and after (the card rounds allocations up) | `worker_footprint.h` |
 | A lane's memory in the planner | partly | the measuring helper's room report, taken after its lanes are prepared, caps derived budgets (`helper_memory.h`, #3243); the prequeue tables are allocated later and counted nowhere |
 | Prompts in two pieces (P5) | not built; replay never run; on hold | `docs/design/flashnext-tp2-prompt-pipeline.md` |
 
