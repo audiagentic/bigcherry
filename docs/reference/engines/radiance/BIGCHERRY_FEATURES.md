@@ -203,11 +203,17 @@ A helper card queues its next expert rows ahead of the hand-off, so each step wa
 
 Limits: Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's weight tables cannot be claimed the start goes on without it and the helper log says why. On the IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).
 
-Keys: `x-bigcherry.handoff.prequeue`. Works with **bc-serve**.
+Keys: `x-bigcherry.handoff.prequeue`, `x-bigcherry.handoff.small-lanes`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| flashnext | no | runs, effect not measured (bc-radiance-2121.2.0) |
+| flashnext | yes | runs, effect not measured (bc-radiance-2121.2.0) |
+
+```yaml
+x-bigcherry:
+  handoff:
+    small-lanes: [4, 32]
+```
 
 ## Experts that move while serving
 

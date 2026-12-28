@@ -42,7 +42,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
 | `x-bigcherry.variant-of` | `flashnext-4gpu` |
 | `x-bigcherry.differs` | `none` |
-| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 4, 32` |
 | `x-bigcherry.helper` | `combine true` |
 
 ## Stock and BigCherry parts
