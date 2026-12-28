@@ -41,8 +41,12 @@ def unit(root, stage, gqa):
             body = body.replace(old, new)
     if gqa == 6 and stage == "prefill":
         # Match the 48 workgroup processors on the XTX. Launch and scratch share the split rule.
-        for old, new in (("#define R3DH_P_SLOTS     20", "#define R3DH_P_SLOTS     48"),
-                         ("#define R3DH_P_UNITS_MAX 160", "#define R3DH_P_UNITS_MAX (8 * R3DH_P_SLOTS)")):
+        stock_slots, units_per_slot = 20, 8
+        for old, new in (
+            (f"#define R3DH_P_SLOTS     {stock_slots}", "#define R3DH_P_SLOTS     48"),
+            (f"#define R3DH_P_UNITS_MAX {units_per_slot * stock_slots}",
+             f"#define R3DH_P_UNITS_MAX ({units_per_slot} * R3DH_P_SLOTS)"),
+        ):
             if body.count(old) != 1:
                 raise ValueError(f"{name}: expected one {old}")
             body = body.replace(old, new)
