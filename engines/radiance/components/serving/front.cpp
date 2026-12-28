@@ -4,6 +4,7 @@
 #include "keep_disk.h"
 #include "session_control.h"
 #include "session_limits.h"
+#include "sha256.h"
 
 #include <httplib.h>
 #include <arpa/inet.h>
@@ -100,9 +101,8 @@ struct Options {
     // RSC38: where the models keep their RAM cache over a swap. In shared memory, one folder a front run folder, so
     // two fronts never read each other's files.
     fs::path kept() const {
-        std::ostringstream name;
-        name << "bc-front-" << getuid() << '-' << std::hex << std::hash<std::string>{}(run.string());
-        return fs::path("/dev/shm") / name.str();
+        return fs::path("/dev/shm") /
+               ("bc-front-" + std::to_string(getuid()) + "-" + sha256_hex(run.string()).substr(0, 16));
     }
 
     fs::path disk_folder() const { return work / "cache" / "kept" / kept().filename(); }

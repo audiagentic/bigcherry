@@ -495,7 +495,7 @@ void kept_ram_cache() {
         return dir;
     };
     struct Run { int code; std::string handed, log; };
-    const auto run = [](Case& c, const fs::path& dir, bool serves, const std::function<void()>& planned = [] {}) {
+    const auto run = [](Case& c, const fs::path& dir, bool serves, auto&& planned) {
         c.capture_owner_log = true;
         c.session.keep_cache_file = dir / "mine.kv";
         c.behaviour["keep_dump"] = (c.run / "kept-path").string();
@@ -516,7 +516,18 @@ void kept_ram_cache() {
         const fs::path dir = folder(c);
         file(dir / "mine.kv", "own");
         file(dir / "other.kv", "other");
-        const Run r = run(c, dir, true);
+        // RSC38: the plan sees the kept files' bytes as free, so another model's files never shrink this start's cache.
+        fs::resize_file(dir / "other.kv", 512ull << 20);
+        const auto available = [] { return bc::serving::detect(g_host).at("host").at("mem_available_mib").get<uint64_t>(); };
+        const uint64_t before = available();
+        const auto plan = c.session.plan;
+        c.session.plan = [&, plan](const fs::path& rd, const ss::Hooks& hooks) {
+            std::ofstream(c.run / "planned-with") << available();
+            return plan.require("session.test.kept_plan", rd, hooks);
+        };
+        const Run r = run(c, dir, true, [] {});
+        const uint64_t planned = std::stoull(text(c.run / "planned-with"));
+        assert(planned >= before + 512 && planned <= before + 513 && available() == before);
         assert(r.code == 0 && r.handed == (dir / "mine.kv").string());
         assert(!fs::exists(dir / "mine.kv") && fs::exists(dir / "other.kv"));   // untaken: removed; others stay
         assert(r.log.find("did not match") != std::string::npos);
@@ -526,7 +537,7 @@ void kept_ram_cache() {
         c.extra_sets = {"memory.host_kv_mib=0"};
         const fs::path dir = folder(c);
         file(dir / "mine.kv", "own");
-        const Run r = run(c, dir, true);
+        const Run r = run(c, dir, true, [] {});
         assert(r.code == 0 && r.handed.empty() && !fs::exists(dir / "mine.kv"));
         assert(r.log.find("the RAM cache is off") != std::string::npos);
     }
@@ -536,7 +547,7 @@ void kept_ram_cache() {
         const fs::path dir = folder(c);
         file(dir / "mine.kv", "own");
         ::chmod(dir.c_str(), 0770);
-        const Run r = run(c, dir, true);
+        const Run r = run(c, dir, true, [] {});
         assert(r.code == 0 && r.handed.empty() && fs::exists(dir / "mine.kv"));
         assert(r.log.find("conversations are not kept") != std::string::npos);
     }

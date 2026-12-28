@@ -151,6 +151,15 @@ inline bool learned_placement_on(const Resolved& r) {
     return r.values.contains("handoff") && r.values.at("handoff").value("learned_placement", std::string("off")) == "on";
 }
 Json detect(const std::filesystem::path& root = "/");
+// RSC38: host memory that a start can have back (kept caches in shared memory, which the owner drops before the engine
+// starts). While one of these lives, detect() counts it as free, so a plan is sized as if the files were not there.
+class ReclaimableHostMemory {
+public:
+    explicit ReclaimableHostMemory(uint64_t bytes);
+    ~ReclaimableHostMemory();
+    ReclaimableHostMemory(const ReclaimableHostMemory&) = delete;
+    ReclaimableHostMemory& operator=(const ReclaimableHostMemory&) = delete;
+};
 Json json_schema();
 // The resolver's schema defaults, {"section.key": value}. A member at its default says nothing a start did not already
 // know, so stored-plan comparisons leave it out: adding a defaulted option changes no stored plan.

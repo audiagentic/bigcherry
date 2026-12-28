@@ -1408,7 +1408,11 @@ class Owner {
                 record_["handoff_shm"] = name; // journal name even if the planner fails after helpers start
                 event("segment_selected");
             };
-            plan_ = s_.plan.require("session.plan", s_.run_dir, hooks);
+            {
+                // RSC38: size the start as if the kept files were free memory; the ones in its way go before the engine.
+                const ReclaimableHostMemory kept(keep::total(kept_files()));
+                plan_ = s_.plan.require("session.plan", s_.run_dir, hooks);
+            }
             if (s_.power_hook.begin_manifest && !power_admitted_)
                 throw PlanFailed("planner returned without DURABLE authenticated pre-measure power admission");
             if (s_.power_hook.verify_serving)
@@ -2253,10 +2257,18 @@ class Owner {
     }
     // Before the serving engine: hand it this config's file only when the next stop can write it and this start can
     // hold it beside itself; otherwise remove it, so that no older conversation comes back later.
-    void choose_keep_file(const v2::HostResources& host, uint64_t slot_bytes, uint64_t free, std::optional<int64_t> demand) {
+    void choose_keep_file(const v2::HostResources& host, uint64_t slot_bytes, uint64_t free, std::optional<int64_t> demand,
+                          bool shared_memory) {
         keep_file_.clear();
         if (!keeping_) return;
         std::error_code error;
+        // There the file option changes the engine's memory plan: the RAM cache becomes a copy of its own.
+        if (shared_memory) {
+            fs::remove(s_.keep_cache_file, error);
+            fs::remove(s_.keep_cache_disk_file, error);
+            std::cerr << "bc-serve: conversations are not kept: a card shares memory with the CPU\n";
+            return;
+        }
         if (!s_.keep_cache_disk_file.empty()) {
             const auto slots = static_cast<uint64_t>(host.checkpoint_slots.value_or(0));
             const auto mib = static_cast<uint64_t>(host.kv_mib);
@@ -2307,7 +2319,8 @@ class Owner {
         const auto tp = spec.processes.engine.scheduler.tp;
         const auto slot_bytes = spec.plan.engine_memory->expected.checkpoints.slot_bytes;
         for (;;) {
-            const auto live = measure_session_live_room(admitted, detect(sys_root), sys_root);
+            const Json facts = detect(sys_root);
+            const auto live = measure_session_live_room(admitted, facts, sys_root);
             if (!live)
                 throw PlanFailed(v2::render_human("native serving pre-exec room", live.error()));
             auto inputs = *spec.plan.resource_inputs;
@@ -2315,15 +2328,23 @@ class Owner {
             inputs.cgroup_headroom_bytes = live.value().cgroup_headroom_bytes;
             inputs.pin_available_bytes = live.value().pin_available_bytes;
             const auto refusal = v2::require_measured_host_room(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib);
+            const auto room = static_cast<uint64_t>(std::min(inputs.mem_available_bytes, inputs.cgroup_headroom_bytes));
+            const auto demand = v2::measured_host_demand(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib);
             if (!refusal) {
+                const auto& cards = spec.processes.engine.device.gpus;
+                bool shared_memory = false;
+                for (const auto& card : facts.at("gpus"))
+                    if (card.value("shares_host_memory", false) &&
+                        std::find(cards.begin(), cards.end(), card.at("bdf").get<std::string>()) != cards.end())
+                        shared_memory = true;
                 kept_files();
-                choose_keep_file(spec.resources.host, slot_bytes,
-                                 static_cast<uint64_t>(std::min(inputs.mem_available_bytes, inputs.cgroup_headroom_bytes)),
-                                 v2::measured_host_demand(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib));
+                choose_keep_file(spec.resources.host, slot_bytes, room, demand, shared_memory);
                 return;
             }
-            // RSC38: kept conversations give way before a start is refused, oldest first and this config's own last.
-            if (refusal->code == v2::ConfigErrorCode::admission_refused && !kept_files().empty()) {
+            // RSC38: kept conversations give way before a start is refused, oldest first and this config's own last. Only
+            // when memory is what is short: a file holds none of what a pin limit counts.
+            if (refusal->code == v2::ConfigErrorCode::admission_refused && demand &&
+                room < static_cast<uint64_t>(*demand) && !kept_files().empty()) {
                 drop_kept(kept_.front());
                 kept_.erase(kept_.begin());
                 continue;

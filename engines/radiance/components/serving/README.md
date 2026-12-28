@@ -508,11 +508,12 @@ A swap stops the engine. Its RAM cache of conversations is kept over the stop
 returning conversation need not read its whole prompt again. The front passes
 each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
 The files are host memory: the oldest ones, and last the starting model's own,
-are dropped when a start needs the room, each with a log line. The cache in card
-memory is not kept. Nothing is kept for a model without a RAM cache, for a
-config with resumable checkpoints (`nemochonk-tp3-xtx`: the save could outlast
-the stop grace), or when the folder or host cannot hold the file beside the
-start. A file that does not match the engine is removed. `--keep-cache off`
+are dropped when a start needs the room, each with a log line. A start is sized
+as if they were free memory, so they never make the next model's cache smaller.
+The cache in card memory is not kept. Nothing is kept for a model without a RAM
+cache, for a config with resumable checkpoints (`nemochonk-tp3-xtx`: the save
+could outlast the stop grace), for a card that shares memory with the CPU, or
+when the folder or host cannot hold the file beside the start. A file that does not match the engine is removed. `--keep-cache off`
 drops conversations at a swap and removes what was kept. The files stay when the
 front exits: delete the folder to free the memory. `bc-serve serve` alone does
 the same with `--keep-cache-dir DIR`.
