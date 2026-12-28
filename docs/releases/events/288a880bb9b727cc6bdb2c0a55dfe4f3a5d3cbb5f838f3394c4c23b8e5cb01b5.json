@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_200529_a-layout-with-helpers-can-ask_1223",
+  "files": [
+    "engines/radiance/components/serving/serving.cpp",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "docs/reference/engines/radiance/SETTINGS.md"
+  ],
+  "plan-item-ids": [
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC56 16B: x-bigcherry.handoff.small-lanes: auto resolves to [small_rows, min(small_rows x sessions, 32, max_rows)] where the helper's experts are native W4, pre-queueing applies and neither small_rows nor a helper budget is stated; else one lane, with the reason in the start log.",
+  "timestamp-utc": "2026-12-28T20:05:29.730068Z",
+  "user-summary-candidate": "A layout with helpers can ask for the faster multi-client hand-off with small-lanes: auto instead of naming lane sizes."
+}

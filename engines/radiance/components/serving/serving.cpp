@@ -37,6 +37,10 @@ namespace bc::serving {
 namespace {
 namespace fs = std::filesystem;
 
+/* The widest second lane "auto" derives: the largest a card run measured (RSC56 step B, 2026-12-26, flashnext-4gpu with lanes
+ * 4 and 32: 24-46 % less time a decode step at 2-8 clients, no change at one). Larger steps use the large lane. */
+constexpr uint64_t kMeasuredSideLaneRows = 32;
+
 struct Field {
     std::string key, kind, origin, category, lifecycle;
     Json fallback;
@@ -115,9 +119,10 @@ const std::vector<Field>& schema_fields() {
         add("handoff.small_rows", "integer", 8,
             "launcher COMMON R3_MOE_WORKER_SMALL_ROWS=8", "tuned",
             "startup-only", 1);
-        add_optional("handoff.small_lanes", "integer_array",
+        add_optional("handoff.small_lanes", "lane_list",
                      "RSC56: the helper's pre-queued small lanes, up to four ascending row counts; a stated list replaces "
-                     "helper_profile.yaml's and the single small_rows lane. Not with small_rows", 1, UINT32_MAX);
+                     "helper_profile.yaml's and the single small_rows lane, and is not stated with small_rows. auto: the "
+                     "small_rows lane and, where it can be pre-queued, a second one of small_rows x sessions rows", 1, UINT32_MAX);
         add("handoff.moe_down_tile", "boolean", true,
             "launcher COMMON R3_MOE_WORKER_MOE_DOWN_TILE=1");
         add("handoff.skip_owned", "boolean", true,
@@ -303,7 +308,9 @@ void validate_value(const Field& field, const Json& v, const std::string& source
             std::find(field.choices.begin(), field.choices.end(),
                       v.get<std::string>()) == field.choices.end())
             throw std::runtime_error(where + ": invalid enum value " + v.dump());
-    } else if (field.kind == "integer" || field.kind == "integer_array") {
+    } else if (field.kind == "lane_list" && v.is_string()) {
+        if (v.get<std::string>() != "auto") throw std::runtime_error(where + ": expected auto or an integer array");
+    } else if (field.kind == "integer" || field.kind == "integer_array" || field.kind == "lane_list") {
         auto check = [&](const Json& x) {
             if (!x.is_number_integer() ||
                 (x.is_number_unsigned() && x.get<uint64_t>() > INT64_MAX) ||
@@ -896,6 +903,9 @@ Json json_schema() {
         } else if (f.kind == "host_system_reserve") {
             prop["oneOf"] = Json::array({Json{{"type", "integer"}, {"minimum", 0}, {"maximum", UINT32_MAX}},
                 Json{{"type", "number"}, {"exclusiveMinimum", 0}, {"exclusiveMaximum", 1}}});
+        } else if (f.kind == "lane_list") {
+            prop["oneOf"] = Json::array({Json{{"type", "string"}, {"enum", {"auto"}}},
+                Json{{"type", "array"}, {"items", {{"type", "integer"}, {"minimum", f.lo}, {"maximum", f.hi}}}}});
         } else if (f.kind == "integer" || f.kind == "integer_array") {
             prop["type"] = f.kind == "integer" ? "integer" : "array";
             Json item = {{"type", "integer"}, {"minimum", f.lo}, {"maximum", f.hi}};
@@ -1063,6 +1073,46 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
             put(values, provenance, *field_for("handoff.small_rows"), verify, "derived",
                 "the MTP verify width of a native W4 helper: engine.num_speculative_tokens + 1 rows a decode step",
                 Json::array({"engine.num_speculative_tokens", "engine.model", "handoff.prequeue"}));
+    }
+    // RSC56: small_lanes "auto" is the small_rows lane and, for steps of several decoding sessions, a second lane. A lane is
+    // worth its card memory only where it pre-queues, and the second one only where this derivation knows the first. One
+    // lane is written as an empty list, which is the small_rows lane.
+    if (exists(values, "handoff.small_lanes") && value_at(values, "handoff.small_lanes") == "auto") {
+        const uint64_t base = value_at(values, "handoff.small_rows").get<uint64_t>();
+        // The YAML's max-num-seqs reaches service.max_sessions only further down, so read it from the YAML's settings here.
+        const uint64_t sessions = native ? uint64_t(native->max_sequences)
+                                         : value_at(values, "service.max_sessions").get<uint64_t>();
+        const uint64_t side = std::min<uint64_t>({base * sessions, kMeasuredSideLaneRows,
+                                                  value_at(values, "handoff.max_rows").get<uint64_t>()});
+        const std::string rows_by = provenance.at("handoff.small_rows").at("origin").get<std::string>();
+        std::string why;
+        if (engine_only)
+            why = "the layout has no helper";
+        else if (value_at(values, "handoff.prequeue") == "off")
+            why = "handoff.prequeue is off";
+        else if (!value_at(values, "helper.power_save").get<bool>())
+            why = "helper.power_save is off, so the lanes are shared and do not pre-queue";
+        else if (value_at(values, "handoff.live_moves") == "on")
+            why = "handoff.live_moves is on, which does not pre-queue";
+        else if (!exists(values, "engine.model") || !value_at(values, "engine.model").is_string() ||
+                 !helper_experts_are_native_w4(value_at(values, "engine.model").get<std::string>()))
+            why = "the model's experts are not native W4";
+        else if (rows_by != "schema-default" && rows_by != "derived")
+            why = "small_rows is set by " + rows_by;
+        else if (std::find(budget_derived.begin(), budget_derived.end(), false) != budget_derived.end() ||
+                 !provenance.contains("memory.helper_budgets_mib") ||
+                 provenance.at("memory.helper_budgets_mib").at("origin") != "discovered")
+            why = "a helper budget is stated";
+        else if (side <= base)
+            why = std::to_string(sessions) + " session(s) need no more than the " + std::to_string(base) + "-row lane";
+        put(values, provenance, *field_for("handoff.small_lanes"), why.empty() ? Json::array({base, side}) : Json::array(),
+            "derived",
+            why.empty() ? "auto: lanes of " + std::to_string(base) + " and " + std::to_string(side) + " rows (small_rows; " +
+                              "small_rows x " + std::to_string(sessions) + " sessions, at most " +
+                              std::to_string(kMeasuredSideLaneRows) + ")"
+                        : "auto: one lane of small_rows, because " + why,
+            Json::array({"handoff.small_rows", "service.max_sessions", "handoff.max_rows", "handoff.prequeue",
+                         "helper.power_save", "handoff.live_moves", "engine.model", "memory.helper_budgets_mib"}));
     }
     if (value_at(values, "layout.name") != name)
         throw std::runtime_error("layout.name: resolution inconsistency");
@@ -1366,7 +1416,7 @@ Resolved resolve(const Options& options, const Json& facts, const NativeEngineSe
     const auto max_rows = value_at(values, "handoff.max_rows").get<uint64_t>();
     const auto small = value_at(values, "handoff.small_rows").get<uint64_t>();
     // A stated ladder replaces small_rows (worker_footprint.h small_classes), so only the single lane is held to max_rows.
-    if (!exists(values, "handoff.small_lanes")) {
+    if (!exists(values, "handoff.small_lanes") || value_at(values, "handoff.small_lanes").empty()) {
         if (small > max_rows)
             throw std::runtime_error("handoff: require small_rows <= max_rows");
     } else {
