@@ -353,6 +353,40 @@ the stated split and mode and keep the split in use.
 - Card-free tests: the split function (fits: unchanged; one card short: moved; no room: unchanged; even counts;
   sum kept), and a recording-builder test that the second plan is made once.
 
+### Hand split at 8,192 and the arena breakdown (28 December)
+
+**Hand split 208/208/96, 8,192-token chunks, test copy.** All experts resident, cache 2,349,616 tokens (214/214/84:
+1,048,656; shipped 2,048 chunks: 2,674,912). 32K prompts 3,710 to 3,810 tok/s (shipped 3,660 to 3,730), 120K 3,790
+to 3,950 (3,630 to 3,670). Decode, 128 and more tokens: one client 263 to 287 tok/s, eight 864 to 933 (shipped on the
+same build 279 to 286 and 838 to 923). One start each, known answers correct, no fault lines. The spill is worth
+building.
+
+**What the arena holds** (`--debug-graph` buffer plans, 2,048 / 8,192 / 16,384). XTX transient peak 1.07 / 2.16 /
+4.33 GiB, R9700 1.04 / 2.32 / 4.39; persistent 49 / 121 / 217 MiB; scratch 24 / 96 / 192. The transient figure is the
+packed peak of live buffers. Largest, MiB:
+
+| Buffer | 2,048 | 8,192 | 16,384 |
+|---|---:|---:|---:|
+| Expert up output `mistrallarge5_moe.egu` (chunk x 10 slots x 4,096, BF16) | 160 | 640 | 1,280 |
+| Expert activations `.eff.q` (E4M3) | 80 | 320 | 640 |
+| Routed down output `.edn` | below the list | below the list | 240 |
+| `wres` | below the list | below the list | 288 |
+
+The plan lists only the largest buffers; the rest is not itemised. The vision tower's buffers share the same space
+and add nothing.
+
+**Why it is that large.** The NemoChonk graph never sets the routed pass size (`NemoChonkMoe::Config::rows` stays 0),
+so one pass is the whole chunk and every expert plane is chunk x 10 slots on every card. `MoeQ` already loops over
+passes, and `qwen4exp_fp8` and `flint` cap a pass at 2,048 rows. Each card also allocates all 10 slots a token while
+it owns 214 or 84 of 512 experts; the used share was not measured.
+
+**Design: cap the NemoChonk routed pass at 2,048 rows.** `mc.rows = min(max_tok, 2048)` for the main routed block.
+Shipped chunks of 2,048 keep one pass and the same plan. From the shapes, not measured: about 0.7 GiB a card less at
+8,192 and 1.7 GiB at 16,384. Check before building: the latent block's all-reduce runs once a pass or after the last
+(`step_routed_compute` and `step_routed_ar_norm` are separate calls); the route report after the last pass; prompt
+speed, since each pass launches the expert kernels again. Order: this first, then the spill only if a card is still
+short.
+
 ## Change Log
 
 - 2026-12-23T14:53:32.574047+00:00 (created-by): Created by bigcherry-3
