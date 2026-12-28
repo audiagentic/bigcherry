@@ -612,7 +612,8 @@ void serve_command_keeps_the_cache() {
     for (const auto& [key, value] : native.inputs.native_admission->runtime_overrides) ::setenv(key.c_str(), value.c_str(), 1);
     const fs::path dir = c.run / "kept";
     std::vector<std::string> words = {BC_SERVE_EXE, "serve", "qwen27b-tp3-long-q8", "--run-dir", c.run.string(),
-        "--configs", BC_CONFIGS_DIR, "--site", native.inputs.options.site.string(), "--sys-root", g_host.string(),
+        "--configs", BC_CONFIGS_DIR, "--native-config", native.yaml.string(), "--site", native.inputs.options.site.string(),
+        "--sys-root", g_host.string(),
         "--model-root", (g_host / "model-root").string(), "--engine-binary", BC_FAKE_ENGINE,
         "--set", "service.max_context=8192", "--set", "memory.host_pool_mib=1024", "--keep-cache-dir", dir.string()};
     std::vector<char*> argv;
