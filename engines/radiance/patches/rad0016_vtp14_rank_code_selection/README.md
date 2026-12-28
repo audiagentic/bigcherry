@@ -60,7 +60,7 @@ On cards (with rad0017), mixed XTX+R9700 TP2 serves Qwen3.8-27B fp8 correctly. E
 
 ### Validation
 
-- `tools/tests/patch/test_vtp14_n1_rank_code_selection.py` checks:
+- `engines/radiance/patches/rad0016_vtp14_rank_code_selection/tests/test_vtp14_n1_rank_code_selection.py` checks:
   - the contract;
   - that guards are unique and recognise their own text;
   - idempotence;

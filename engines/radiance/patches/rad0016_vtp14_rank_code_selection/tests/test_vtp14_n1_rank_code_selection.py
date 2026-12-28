@@ -11,21 +11,18 @@ from __future__ import annotations
 import os
 import re
 import subprocess
-import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import (CANDIDATE_COMMIT, assert_focal_guards_unique, assert_promoted_recipe,
                                    load_patch_files, patched_pinned_source,
                                    radiance_checkout)
 
-PACKAGE = REPO / "engines/radiance/patches/rad0016_vtp14_rank_code_selection"
+PACKAGE = Path(__file__).resolve().parents[1]
 PIN = CANDIDATE_COMMIT
 
 

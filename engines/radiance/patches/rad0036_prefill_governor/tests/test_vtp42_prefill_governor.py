@@ -1,19 +1,16 @@
 """VTP42/rad0036: card-free patch checks for the prefill governor on the pinned Radiance source."""
 from __future__ import annotations
 
-import sys
 import tomllib
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import assert_promoted_recipe, serving_chain_to, load_patch_files, patched_pinned_source
 from _vtp_promotion_support import radiance_checkout
 
 PATCHES = ROOT / "engines/radiance/patches"
-PKG = PATCHES / "rad0036_prefill_governor"
+PKG = Path(__file__).resolve().parents[1]
 RETIRED = ("rad0034_prefill_concurrency", "rad0035_prefill_order")
 
 

@@ -1,0 +1,15 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261228_073510_patch-tests-now-sit-with-their_3179",
+  "files": [
+    "tools/bigcherry/release/pin_bump.py",
+    "engines/radiance/patches"
+  ],
+  "plan-item-ids": [
+    "RUM56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Seventeen single-patch test files moved from tools/tests into their patch packages; the bump check reports no failures when pytest exits zero.",
+  "timestamp-utc": "2026-12-28T07:35:10.973345Z",
+  "user-summary-candidate": "Patch tests now sit with their patches."
+}

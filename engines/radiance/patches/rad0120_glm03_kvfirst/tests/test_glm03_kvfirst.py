@@ -9,7 +9,6 @@ import io
 import os
 import shutil
 import subprocess
-import sys
 import tarfile
 import tempfile
 import tomllib
@@ -18,13 +17,11 @@ from pathlib import Path
 
 from glm03_harness import GLIMMER, HARNESS
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 from _vtp_promotion_support import CANDIDATE_COMMIT, apply_all, load_patch_files, recipe as read_recipe
 from _vtp_promotion_support import radiance_checkout
 
-NAME = "rad0120_glm03_kvfirst"
+NAME = Path(__file__).resolve().parents[1].name
 
 
 class Glimmer3RankSpecTests(unittest.TestCase):

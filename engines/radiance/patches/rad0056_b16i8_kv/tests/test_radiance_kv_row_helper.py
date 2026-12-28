@@ -3,20 +3,17 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "tools"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+REPO = Path(__file__).resolve().parents[5]
 
 from _vtp_promotion_support import CANDIDATE_COMMIT, load_patch_files
 from bigcherry.patcher import apply_all
 from _vtp_promotion_support import radiance_checkout
 
-PACKAGE = "rad0056_b16i8_kv"
+PACKAGE = Path(__file__).resolve().parents[1].name
 ROWS = "libr4d/r4d_rows.cpp"
 OWNED = "libr4d/bc_kv_rows.h"
 

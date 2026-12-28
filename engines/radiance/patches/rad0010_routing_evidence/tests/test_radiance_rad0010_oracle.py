@@ -12,8 +12,8 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[3]
-HEADER = ROOT / "engines/radiance/patches/rad0010_routing_evidence"
+ROOT = Path(__file__).resolve().parents[5]
+HEADER = Path(__file__).resolve().parents[1]
 
 CPP = r"""
 int rad_event_query(int value) { return value == 1 ? 1 : 0; }

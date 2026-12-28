@@ -9,9 +9,9 @@ from pathlib import Path
 
 from bigcherry.patch.apply import apply_patch
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 SPEC = importlib.util.spec_from_file_location(
-    "rad0138", ROOT / "engines/radiance/patches/rad0138_stream_reload/patch.py")
+    "rad0138", Path(__file__).resolve().parents[1] / "patch.py")
 PATCH = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PATCH)
 
