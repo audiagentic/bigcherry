@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261227_225936_one-layout-that-cannot-be-serv_2831",
+  "files": [
+    "engines/radiance/components/serving/CMakeLists.txt",
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/config_init.cpp",
+    "engines/radiance/components/serving/config_init.h",
+    "engines/radiance/components/serving/front.cpp",
+    "engines/radiance/components/serving/front_catalog.h",
+    "engines/radiance/components/serving/front_queue_test.cpp",
+    "engines/radiance/components/serving/front_test.py",
+    "docs/planning/active/run-serving-configuration/RSC38.md"
+  ],
+  "plan-item-ids": [
+    "RSC38"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve front reads layouts from --configs or BIGCHERRY_CONFIGS only, leaves out a layout this engine cannot serve with its reason, and stops when none is left. The catalogue test covers every repository layout in the layout check.",
+  "timestamp-utc": "2026-12-27T22:59:36.499046Z",
+  "user-summary-candidate": "One layout that cannot be served no longer stops the shared port; the log names it and the reason."
+}
