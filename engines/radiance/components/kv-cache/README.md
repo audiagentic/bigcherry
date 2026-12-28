@@ -31,6 +31,25 @@ to distinguish cache encoding, host capacity and prefix reuse. Test
 eviction, cancellation and correct resume with fixed model and placement.
 Use the [existing recorder](../recorder/README.md) for host tier counters.
 
+## Traffic recorder
+
+Off by default. A layout that states both keys records the shape of each request's cache traffic, one file per engine
+start (`kv-trace-<time>-<pid>.txt`, mode 0600) in the directory:
+
+```yaml
+kv-trace: <work-root>/kv-traces
+kv-trace-max-mib: 256      # recording stops here; the engine runs on
+```
+
+The file holds numbers only: no text, token ids or hashes. It does show when requests arrived, how long their prompts
+and replies were and how much of an earlier one each shared. Read it as text ([the line format](trace_record.h)); to
+delete a trace, delete the file. Keep real traces in the work root and put only summaries in the repository.
+
+The directory must exist: otherwise the engine warns, records nothing and runs on. A file with `D` lines has lost
+events, so do not use its replay to decide anything.
+[trace_record.cpp](trace_record.cpp) writes it from its own thread; [engine/trace_hooks.cpp](engine/trace_hooks.cpp)
+is the scheduler's side.
+
 ## Conversation policy under test
 
 The CPU test `bc_kv_conversation_order_test` calls `make_conversation()` directly.

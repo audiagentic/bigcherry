@@ -157,6 +157,10 @@ patches = ["rad0091_f1_native_routed_test"]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
 
+[experiment.kv-trace]
+description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."
+patches = ["rad0147_rsc67_kv_trace"]
+
 [experiment.rsc53-experts-first]
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
 patches = []
