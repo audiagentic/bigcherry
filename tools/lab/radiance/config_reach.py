@@ -21,6 +21,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from bigcherry import serving_layouts  # noqa: E402
+
 ENC = re.compile(r"^\s{6}\S+\s{2,}(\S+)\s{2,}")
 FAMILIES = {
     "mxfp4": re.compile(r"e2m1|mxfp4", re.I),
@@ -58,6 +61,8 @@ def main() -> int:
     for cfg in sorted(args.configs.glob("*.yaml")):
         doc = yaml.safe_load(cfg.read_text())
         kernels = doc.get("server", {}).get("kernels", "")
+        if "ranks" in doc.get("x-bigcherry", {}):
+            kernels = serving_layouts.kernel_list(doc)
         for name, m in (doc.get("models") or {}).items():
             path = m.get("model")
             if not path:

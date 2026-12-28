@@ -1,9 +1,13 @@
 """Generate isolated native KL jobs for NCK13 and NCK14. Does not use a GPU."""
 
 import argparse
+import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from bigcherry import serving_layouts  # noqa: E402
 
 CONFIGS = Path(__file__).resolve().parents[3] / "layouts/radiance/test"
 
@@ -39,7 +43,7 @@ def model_config(root, devices, arm, chunk, minimum):
             model["pipelined-prefill"] = "on"
             model["pipelined-prefill-min-rows"] = minimum
     return {
-        "server": {"kernels": config["server"]["kernels"]},
+        "server": {"kernels": serving_layouts.kernel_list(config)},
         "models": {"nemochonk": model},
     }
 

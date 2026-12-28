@@ -1,5 +1,5 @@
-#include "front.h"
 #include "callback_boundary.h"
+#include "front.h"
 #include "front_catalog.h"
 #include "session_control.h"
 #include "session_limits.h"
@@ -109,11 +109,20 @@ struct Descriptor {
     ~Descriptor() { close(fd); }
 };
 
+// Whether the client has left. A check that throws counts as a departure.
+struct Client {
+    callback::Guarded<bool()> closed;
+    bool gone() const {
+        const auto answer = closed.invoke("front.client");
+        return !answer || answer.value();
+    }
+};
+
 struct Ticket {
     std::condition_variable changed;
     bool admitted = false;
     std::string error;
-    callback::Guarded<bool()> disconnected;
+    Client client;
     httplib::Client engine;
     explicit Ticket(int port) : engine("127.0.0.1", port) {}
 };
@@ -179,9 +188,9 @@ class Front {
     }
 
     void relay(const Route& route, const std::string& path, const std::string& body,
-               const callback::Guarded<bool()>& disconnected, httplib::Response* res, httplib::DataSink* sink) {
+               const Client& client, httplib::Response* res, httplib::DataSink* sink) {
         Ticket ticket(route.port);
-        ticket.disconnected = disconnected;
+        ticket.client = client;
         std::unique_lock lock(mutex);
         const Id id = ++serial;
         jobs.emplace(id, &ticket);
@@ -203,7 +212,7 @@ class Front {
                     apply(queue.dispatch(Clock::now()));
                     if (ticket.admitted || !ticket.error.empty()) break;
                     guard.unlock();
-                    if (disconnected.require("front.disconnected") || (sink && !sink->write(": waiting\n\n", 11))) return;
+                    if (client.gone() || (sink && !sink->write(": waiting\n\n", 11))) return;
                     guard.lock();
                 }
             }
@@ -213,7 +222,7 @@ class Front {
                 return fail(why);
             }
         }
-        if (disconnected.require("front.disconnected")) return;
+        if (client.gone()) return;
         httplib::Request request;
         request.method = "POST";
         request.path = path;
@@ -235,7 +244,7 @@ class Front {
                     upstream_error.append(data, std::min(size, limit - upstream_error.size()));
                     return upstream_error.size() < limit;
                 }
-                return !disconnected.require("front.disconnected") && sink->write(data, size);
+                return !client.gone() && sink->write(data, size);
             };
         }
         {
@@ -303,11 +312,11 @@ class Front {
             if (!d.route) return error(res, d.status, "unknown or ambiguous model: " + Json(d.names).dump());
             doc["model"] = d.route->model;
             if (!doc.value("stream", false))
-                return relay(*d.route, req.path, doc.dump(), req.is_connection_closed, &res, nullptr);
+                return relay(*d.route, req.path, doc.dump(), Client{req.is_connection_closed}, &res, nullptr);
             res.set_chunked_content_provider("text/event-stream",
-                [this, route = *d.route, path = req.path, body = doc.dump(), closed = req.is_connection_closed]
+                [this, route = *d.route, path = req.path, body = doc.dump(), client = Client{req.is_connection_closed}]
                 (size_t, httplib::DataSink& sink) {
-                    relay(route, path, body, closed, nullptr, &sink);
+                    relay(route, path, body, client, nullptr, &sink);
                     sink.done();
                     return true;
                 });
@@ -469,7 +478,7 @@ public:
                     if (!ticket->admitted) continue;
                     // httplib clears an earlier stop when send starts. Cover
                     // cancellation between the final check and the actual send.
-                    if (ticket->error.empty() && ticket->disconnected.require("front.disconnected")) ticket->error = "client disconnected";
+                    if (ticket->error.empty() && ticket->client.gone()) ticket->error = "client disconnected";
                     if (!ticket->error.empty()) ticket->engine.stop();
                     next = std::min(next, Clock::now() + 2s);
                 }

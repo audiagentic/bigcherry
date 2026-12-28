@@ -7,6 +7,8 @@ import os
 import re
 from pathlib import Path
 
+import yaml
+
 from bigcherry import serving_layouts
 from bigcherry.core import paths
 
@@ -86,10 +88,10 @@ def shipped_configs():
     """{config stem: its kernel list and whether it starts a gfx1100 helper}, read from the packed layouts of layouts/radiance."""
     out = {}
     for path in serving_layouts.packed_files(paths.REPO_ROOT):
-        text = path.read_text(encoding="utf-8")
-        m = re.search(r"^  kernels: (\S+)", text, re.M)
-        helpers = re.search(r"^  helpers:\n((?:    - .*\n)+)", text, re.M)   # not `ranks:`, which lists the engine's own cards in the same form
-        out[path.stem] = {"kernels": m.group(1).split(",") if m else [], "gfx1100_helper": bool(helpers) and 'arch: "gfx1100"' in helpers.group(1)}
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        helpers = data["x-bigcherry"].get("helpers", [])
+        out[path.stem] = {"kernels": serving_layouts.kernel_list(data).split(","),
+                          "gfx1100_helper": any(h["arch"] == "gfx1100" for h in helpers)}
     return out
 
 

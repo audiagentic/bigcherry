@@ -161,6 +161,9 @@ def rewrite_inputs(context: ProjectContext, root: Path, out: Path) -> Path:
     if not edits:
         return root
     shutil.copytree(root / source, out / source)
+    common = "kernelcommon"      # a rules file may also rewrite a header of this folder (`# also-source:`)
+    if (root / common).is_dir():
+        shutil.copytree(root / common, out / common)
     results = patcher.apply_all(edits, out)
     return out if all(result.ok for result in results) else root
 

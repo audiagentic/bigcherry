@@ -31,3 +31,26 @@ def packed_files(root: Path) -> tuple[Path, ...]:
         entries = tomllib.loads(index.read_text(encoding="utf-8")).get("test", {})
         skipped = {f"{name}.yaml" for name, entry in entries.items() if entry.get("packed") is False}
     return tuple(path for path in layout_files(root) if path.name not in skipped)
+
+
+def composed_list(layout: dict, archs: dict) -> list[str]:
+    """The list bc-serve composes for a layout without server.kernels (serving.cpp, the engine kernel projection)."""
+    ranks = layout["x-bigcherry"]["ranks"]
+    cards = list(dict.fromkeys(r["arch"] for r in ranks))
+    stem = lambda name: name.removesuffix(".so")  # noqa: E731
+    out = [stem(archs[c]["exchange"]) for c in cards] if sum(r.get("count", 1) for r in ranks) > 1 else []
+    out += [stem(p) for c in cards for p in archs[c]["engine-plugins"]]
+    if layout["x-bigcherry"].get("helpers"):
+        out += [stem(archs[c]["mailbox"]) for c in cards]
+    return list(dict.fromkeys(out + ["libref"]))
+
+
+def kernel_list(layout: dict) -> str:
+    """Materialize the list for tools that read a layout without going through bc-serve."""
+    import yaml
+
+    server = layout.get("server", {})
+    if "kernels" in server:
+        return server["kernels"]
+    archs = Path(__file__).resolve().parents[2] / "engines/radiance/archs.yaml"
+    return ",".join(composed_list(layout, yaml.safe_load(archs.read_text(encoding="utf-8"))["arch"]))

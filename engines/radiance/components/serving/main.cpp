@@ -85,7 +85,7 @@ void usage() {
            "                      (default for serve/start/quality/explain: live-policy-calibration.toml in --work-root, if present)\n"
            "  records-rekey [--dry-run] CONFIG --work-root DIR --model-root DIR [explain's options]   (once per config, before its model\n"
            "      is moved: key its stored plan by the container, not path and mtime)\n"
-           "  records-migrate --root DIR [--root DIR ...] [--apply]   (convert stored manifests with retired helper settings; dry run unless --apply)\n"
+           "  records-migrate --root DIR [--root DIR ...] [--apply]   (convert stored manifests written in an older form; dry run unless --apply)\n"
            "  calibration-migrate --store FILE [--model-root DIR] [--layouts-from DIR] [--dry-run]   (convert a store to the one row form; backs up first)\n"
            "No process is started by these commands.\n"
            "\n"

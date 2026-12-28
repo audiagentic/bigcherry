@@ -38,7 +38,7 @@ class SpechubGfx11Tests(unittest.TestCase):
                 config = yaml.safe_load(
                     serving_layouts.layout_path(paths.REPO_ROOT, filename).read_text()
                 )
-                libraries = config["server"]["kernels"].split(",")
+                libraries = serving_layouts.kernel_list(config).split(",")
                 self.assertEqual(libraries.count("spechub_gfx11"), 1)
                 self.assertEqual(libraries.count("spechub"), int(mixed))
                 self.assertEqual(len(libraries), len(set(libraries)))

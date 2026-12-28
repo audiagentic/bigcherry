@@ -1,5 +1,6 @@
 """Render the standalone build from the release's engine and component declarations."""
 
+import re
 from graphlib import TopologicalSorter
 from pathlib import PurePosixPath
 from shlex import quote
@@ -7,14 +8,15 @@ from shlex import quote
 _HEADER = r"""#!/usr/bin/env bash
 set -euo pipefail
 usage() {
-    echo "Usage: $0 --rocm DIR --out DIR [--targets gfx1201]" >&2
+    echo "Usage: $0 --rocm DIR --out DIR [--targets LIST]   (a semicolon list; default: all, see below)" >&2
+    echo "Default targets: @TARGETS@" >&2
     exit 2
 }
 bc=$(cd -- "$(dirname -- "$0")" && pwd -P)
 src=$(dirname -- "$bc")
 rocm=
 out=
-targets=gfx1201
+targets='@TARGETS@'
 while (($#)); do
     [[ -n ${2:-} ]] || usage
     case "$1" in
@@ -34,8 +36,12 @@ export PATH="$rocm/bin:$PATH"
 prefix="$out/prefix"
 
 stage() {
-    local dir=$1 rel=$2 file
+    local dir=$1 rel=$2 keep=${3:-} file
     local -a found=()
+    if [[ -n $keep && -f "$out/$home/$rel" ]]; then
+        echo "Keeping the engine build's $rel"
+        return
+    fi
     for file in "$dir/$home/$rel" "$dir/$rel"; do
         if [[ -f "$file" ]]; then found+=("$file"); fi
     done
@@ -61,10 +67,19 @@ def _path(value):
 _ENGINE_TARGETS_BEFORE_DECLARED = {"moe-remote": ["r3_moe_worker", "libr3moe"]}
 
 
+def targets(engine):
+    """The GPU targets build.sh builds by default. A release without the setting keeps upstream's gfx1201."""
+    found = engine.get("fork", {}).get("targets", ["gfx1201"])
+    if not found or not all(re.fullmatch(r"gfx[0-9a-f]+(-[0-9]+)?(-generic)?", name) for name in found):
+        raise ValueError(f"invalid GPU targets: {found!r}")
+    return ";".join(found)
+
+
 def render(engine, components):
     build = engine["build"]
+    engine_builds = engine.get("fork", {}).get("engine-builds", [])
     lines = [
-        _HEADER,
+        _HEADER.replace("@TARGETS@", targets(engine)),
         "home=" + _path(build["runtime-home"]),
         "common=(-G Ninja -DBUILD_TESTING=OFF",
     ]
@@ -78,18 +93,22 @@ def render(engine, components):
     ]
     for key, path in sorted(build["repo-paths"].items()):
         lines.append("    " + quote("-D" + key + "=") + '"$bc/"' + _path(path))
-    lines += [
-        ")",
-        'cmake -S "$src" -B "$out" "${common[@]}" "${engine[@]}"',
-        'cmake --build "$out" --target '
-        + " ".join(map(quote, build["runtime-targets"])),
-        'cmake --install "$out" --prefix "$prefix"',
-    ]
     components = {
         name: item
         for name, item in components.items()
         if not item.get("experimental", False)
     }
+    # A copy an earlier run staged must not look like the engine's own.
+    replaced = [o for name in engine_builds if name in components for o in components[name]["outputs"]]
+    lines += [")"]
+    if replaced:
+        lines.append("rm -f -- " + " ".join('"$out/$home/"' + _path(o) for o in replaced))
+    lines += [
+        'cmake -S "$src" -B "$out" "${common[@]}" "${engine[@]}"',
+        'cmake --build "$out" --target '
+        + " ".join(map(quote, build["runtime-targets"])),
+        'cmake --install "$out" --prefix "$prefix"',
+    ]
     order = TopologicalSorter()
     for name, item in components.items():
         after = item.get("build", {}).get("after", [])
@@ -123,7 +142,8 @@ def render(engine, components):
             'cmake -S "$bc/"' + directory + ' -B "$dir" "${common[@]}" "${options[@]}"',
             'cmake --build "$dir"',
         ]
+        keep = " keep" if name in engine_builds else ""
         for output in item["outputs"]:
-            lines.append('stage "$dir" ' + _path(output))
+            lines.append('stage "$dir" ' + _path(output) + keep)
     lines.append('test -x "$out/"' + _path(build["binary"]))
     return "\n".join(lines) + "\n"

@@ -19,7 +19,7 @@ CONFIGS = paths.REPO_ROOT / "layouts" / "radiance"
 def kernel_lists():
     for cfg in serving_layouts.packed_files(paths.REPO_ROOT):
         text = yaml.safe_load(cfg.read_text())
-        raw = (text.get("server") or {}).get("kernels", "")
+        raw = serving_layouts.kernel_list(text)
         yield cfg.name, [k for k in str(raw).replace(":", ",").split(",") if k]
 
 

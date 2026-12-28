@@ -2,8 +2,7 @@ cards: [0, 1]
 server:
   host: 127.0.0.1
   port: 36080
-  # libr4d-bc, the IQR overlay, stays first. libr3d-bc's tuned hc_read row (n 2048, hc 4, inject gains) has no register spills: -2.0 ms a decode step over the general form.
-  kernels: libr4d-bc,libr3d-bc,libgeneric_gfx11,libgeneric,libr3d,libref
+  # libr3d-bc's tuned hc_read row (n 2048, hc 4, inject gains) has no register spills: -2.0 ms a decode step over the general form.
 models:
   qwen4:
     model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq4r-v4-df2.rad
@@ -25,6 +24,7 @@ models:
     p2p: "off"
 x-bigcherry:
   schema: 1
+  min-release: "2130.7.0"
   description: "Qwen4-35B-A3B IQ4R-V4 + DFlash2 tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. Measured on 2090.21.4: 10.75 ms a decode step, 229 tok/s one stream, about 600 tok/s at four streams, cold 8K prompt 1.1 s, 27K 2.7 s"
   ranks:
     - {arch: "gfx1100", count: 2}

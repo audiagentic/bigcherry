@@ -44,7 +44,14 @@ ccache-max-size = "20G"
 repo-inputs = ["engines/radiance/components/scheduling/CMakeLists.txt",
     "engines/radiance/components/kernel-shared/exchange/ar_tunables.h",
     "engines/radiance/components/kernel-shared/exchange/collectives_rows.cpp",
+    "engines/radiance/components/kernel-shared/exchange/coded3.h",
+    "engines/radiance/components/kernel-shared/exchange/coded3.inc",
     "engines/radiance/components/kernel-shared/exchange/config.cpp",
+    "engines/radiance/components/kernel-shared/exchange/exchange.h",
+    "engines/radiance/components/kernel-shared/exchange/r4d_ar_oneshot_2rank_exact.hip.rw",
+    "engines/radiance/components/kernel-shared/exchange/r4d_ar_twoshot_Nrank_exact.hip.rw",
+    "engines/radiance/components/kernel-shared/exchange/rad_ar_entry.h.rw",
+    "engines/radiance/components/kernel-shared/exchange/share.h",
     "engines/radiance/components/kernel-shared/gfx1030/had_quant_act_fp8.hip",
     "engines/radiance/components/kernel-shared/gfx1030/r2_i8_tile.h",
     "engines/radiance/components/kernel-shared/gfx1030/r3_mma16.h",
@@ -237,6 +244,13 @@ env = { KLD_REF_DIR = "{entry-dir}/kld-reference" }
 branch = "bc/{tag}"
 source = "radiance"
 prefix = "bigcherry"
+# The fork's build.sh covers every GPU family that upstream and our components have kernels for; `--targets` narrows it.
+# gfx1100 and gfx1030 are named beside their generic forms so those cards get code of their own.
+targets = ["gfx1201", "gfx12-generic", "gfx11-generic", "gfx1100", "gfx1150", "gfx1151", "gfx1152",
+           "gfx10-3-generic", "gfx1030", "gfx906", "gfx908"]
+# Components that build one card of a library the engine's own build also makes. The engine's file, when it made one,
+# covers more cards, so build.sh keeps it.
+engine-builds = ["libr3d", "libr2d"]
 own = [
     "engines/radiance/components", "engines/radiance/shim", "engines/radiance/rewrite",
     "engines/radiance/archs.yaml", "engines/radiance/calibration.yaml",

@@ -2,7 +2,7 @@
 id: RUM72
 order: 15
 plan: patching-radiance-upstream
-state: pending
+state: deferred
 created-at: '2026-12-23T23:54:46.894053+00:00'
 breadth: ''
 skill: advanced
@@ -14,6 +14,8 @@ priority: P2
 # Run BC Radiance the way upstream is run, with every BigCherry feature available and documented
 
 ## Description
+
+**Deferred by owner, 2026-12-28.** Reopen when the owner asks for the deployment work (image, compose files, quick start) again.
 
 Owner, 2026-12-24:
 
@@ -404,3 +406,4 @@ Risks:
 - 2026-12-25T10:28:20.536020+00:00 (updated-by): Updated: section:notes
 - 2026-12-25T11:08:26.822608+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
 - 2026-12-25T11:11:59.423654+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-28T00:26:05.841791+00:00 (state-transition): State: pending → deferred

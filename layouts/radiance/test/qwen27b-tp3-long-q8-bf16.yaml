@@ -2,7 +2,6 @@ cards: [0, 1, 2]
 server:
   host: 127.0.0.1
   port: 36080
-  kernels: libr4d-bc,libr3d-bc,libr4d,libgeneric_gfx11,libgeneric,libr3d,libref
 models:
   qwen27b:
     model: radiance/StillDeadcode/qwen3.8-27b-iq8r-dflash/qwen3.8-27b-iq8r-dflash.rad
@@ -50,9 +49,10 @@ x-bigcherry:
     # 6144 tokens, 4/6/8 streams +7.6 / +10.9 / +13.9%, bit-identical output (VTP31, VTP36).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_low_min=49152"
   schema: 1
+  min-release: "2130.7.0"
   description: "qwen27b-tp3-long-q8 with a 16-bit (bf16) cache: a smaller cache, no cache rounding"
   variant-of: "qwen27b-tp3-long-q8"
-  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish"]
+  differs: ["models.qwen27b.num-speculative-tokens", "models.qwen27b.draft-short-from", "models.qwen27b.kv-cache-dtype", "models.qwen27b.kv-cache-method", "models.qwen27b.prefix-cache-early-publish", "server.kernels", "x-bigcherry.min-release"]
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

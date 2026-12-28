@@ -25,6 +25,7 @@ import yaml
 
 from bigcherry import serving_layouts
 from bigcherry.core import paths
+from bigcherry.serving_layouts import composed_list
 
 # Ops of the coupled drafting: the sampler declares them only under --draft-coupling (sample/sampler.cpp).
 OPTION_GATED = {"mtp_couple_propose", "mtp_couple_verify", "mtp_trav_verify", "dflash_couple_propose"}
@@ -77,18 +78,6 @@ def card_rows(kernels: list[str], card: str, libraries: dict) -> dict:
     return dict(out)
 
 
-def composed_list(layout: dict, archs: dict) -> list[str]:
-    """The list bc-serve composes for a layout without server.kernels (serving.cpp, the engine kernel projection)."""
-    ranks = layout["x-bigcherry"]["ranks"]
-    cards = list(dict.fromkeys(r["arch"] for r in ranks))
-    stem = lambda name: name.removesuffix(".so")  # noqa: E731
-    out = [stem(archs[c]["exchange"]) for c in cards] if sum(r.get("count", 1) for r in ranks) > 1 else []
-    out += [stem(p) for c in cards for p in archs[c]["engine-plugins"]]
-    if layout["x-bigcherry"].get("helpers"):
-        out += [stem(archs[c]["mailbox"]) for c in cards]
-    return list(dict.fromkeys(out + ["libref"]))
-
-
 def stated_list(layout: dict) -> list[str]:
     """The list the layout states, with the exchange libraries bc-serve puts in front of two or more ranks."""
     stated = layout["server"]["kernels"].split(",")
@@ -120,8 +109,13 @@ def keeps_its_list() -> set[str]:
 
 def check(home: Path, root: Path = paths.REPO_ROOT) -> list[str]:
     archs = yaml.safe_load((root / "engines/radiance/archs.yaml").read_text(encoding="utf-8"))["arch"]
-    layouts = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in serving_layouts.layout_files(root)}
-    wanted = {k for d in layouts.values() for k in stated_list(d) + composed_list(d, archs)}
+    files = serving_layouts.layout_files(root)
+    layouts = {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in files}
+    # Production can keep an equivalent list for hosts running an older launcher.
+    tests = {p.stem for p in files if p.parent.name == "test"}
+    explicit = {name: d for name, d in layouts.items() if "kernels" in d["server"]}
+    wanted = {k for d in layouts.values() for k in composed_list(d, archs)}
+    wanted.update(k for d in explicit.values() for k in stated_list(d))
     with tempfile.TemporaryDirectory(dir=home.parent) as scratch:
         provide_engine_symbols(home, Path(scratch))
         missing = sorted(k for k in wanted - NOT_BUILT if not (home / "kernels" / f"{k}.so").is_file())
@@ -130,12 +124,16 @@ def check(home: Path, root: Path = paths.REPO_ROOT) -> list[str]:
         libraries = {k: read_library(home / "kernels" / f"{k}.so") if (home / "kernels" / f"{k}.so").is_file() else ([], set())
                      for k in wanted}
     keep, problems = keeps_its_list(), []
-    for name, layout in layouts.items():
+    for name in sorted(keep - explicit.keys()):
+        problems.append(f"{name}: missing explicit list required by {KEEP_FILE.name}")
+    for name, layout in explicit.items():
         diff = differences(layout, archs, libraries)
         if diff and name not in keep:
             problems.append(f"{name}: the composed list differs from server.kernels for {len(diff)} ops: {', '.join(diff[:6])}")
         elif not diff and name in keep:
             problems.append(f"{name}: compares equal now; take it out of {KEEP_FILE.name}")
+        elif not diff and name in tests and not NOT_BUILT.intersection(stated_list(layout)):
+            problems.append(f"{name}: redundant server.kernels, use the composed list")
     return problems
 
 
@@ -146,7 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     for line in problems:
         print(line, file=sys.stderr)
     if not problems:
-        print("kernel lists: every layout not named in kernel_lists_keep.txt chooses the same rows with the composed list")
+        print("kernel lists: composed providers present and release overrides accounted for")
     return 1 if problems else 0
 
 
