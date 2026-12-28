@@ -1,0 +1,19 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261228_231201_a-test-layout-makes-the-fixed_9546",
+  "files": [
+    "layouts/radiance/heat/README.md",
+    "layouts/radiance/heat/flashnext-rum57.hot-first",
+    "layouts/radiance/index.toml",
+    "layouts/radiance/test/README.md",
+    "layouts/radiance/test/flashnext-4gpu-ranked.yaml",
+    "tools/bigcherry/analysis/kernel_lists_keep.txt"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Register a Flash-Next test variant changing just the hot-first ranking from the current four-card layout. Preserve the original ranking for other layouts.",
+  "timestamp-utc": "2026-12-28T23:12:01.615197Z",
+  "user-summary-candidate": "A test layout makes the fixed RUM57 mixed ranking available for evaluation. Production defaults are unchanged."
+}

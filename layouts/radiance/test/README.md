@@ -32,6 +32,7 @@ and authors no VRAM budget: the planner derives them.
 
 | Layout | Question |
 |---|---|
+| `flashnext-4gpu-ranked` | [Mixed prompt ranking](../../../docs/evidence/RUM57/README.md) with adaptive drafting and helper lanes of 5 and 32 rows. |
 | `flashnext-4gpu-no-tail` | What the RX 6900 XT tail contributes to `flashnext-4gpu`. |
 | `qwen4-r9700-iq4r-2xtx-helpers` | Whether two XTX expert helpers beat the R9700 alone (IQ4R). |
 | `qwen4-r9700-iq8r-2xtx-helpers` | The same with IQ8R. Needs `iq8r` in gfx1100's `formats` (`archs.yaml`). |
