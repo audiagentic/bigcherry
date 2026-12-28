@@ -101,7 +101,7 @@ CATALOG = (
             "Use a diagnostic composition to replay a captured route and verify IDs.", "moe", "diagnostic"),
     Feature("launch_order", "RUM61", "native rad0114 rad0116 rad0077", "",
             "Inspect ordered packets and collective barriers. Repeat a mixed-rank soak."),
-    Feature("step_trace", "NCK13", "recorder rad0055 rad0084 rad0085", "",
+    Feature("step_trace", "NCK13", "recorder rad0055 rad0084 rad0085 rad0148", "",
             "Separate phase timings and device stalls from uninstrumented throughput.", "", "diagnostic"),
     Feature("video_linear", "LTX03", "rad0060", "",
             "Check the video adapter's rank-local linear declarations.", "multi_rank", "diagnostic"),

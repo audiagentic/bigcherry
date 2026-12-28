@@ -44,6 +44,9 @@ kv-trace-max-mib: 256      # recording stops here; the engine runs on
 The file holds numbers only: no text, token ids or hashes. It does show when requests arrived, how long their prompts
 and replies were and how much of an earlier one each shared. Read it as text ([the line format](trace_record.h)); to
 delete a trace, delete the file. Keep real traces in the work root and put only summaries in the repository.
+
+The directory must exist: otherwise the engine warns, records nothing and runs on. A file with `D` lines has lost
+events, so do not use its replay to decide anything.
 [trace_record.cpp](trace_record.cpp) writes it from its own thread; [engine/trace_hooks.cpp](engine/trace_hooks.cpp)
 is the scheduler's side.
 
@@ -100,3 +103,18 @@ On a three-rank Qwen 27B start with `responsive` and a 931,504-token pool,
 the start log and `/sessions` both reported 29,108 entries (23,368,368,128
 bytes). Two 15,329-token requests returned the expected word. Neither
 request forced a reclaim wait, so this checks reporting only.
+
+### When overlap fills RAM
+
+Keep prefixes that a request has used again ahead of one-off prefixes for
+one host capacity of VRAM departures. Within each group the most recent use
+wins. Remove the deepest eligible end first on an exact tie so that shared
+starts remain available. A restored parent can be older than its children,
+so admitting that parent always costs an eligible end when RAM is full.
+
+The host carousel's `recent` case replays the order of 40 conversations
+and 18 returns. With 32,768 device entries and 49,152 host entries, all
+three returns to files 24, 23 and 22 reused their full prefixes. Files
+14, 13 and 12 had already left the cache. A strict rotation larger than
+the available space can lose every hit when each next request arrives
+just after its conversation was evicted.

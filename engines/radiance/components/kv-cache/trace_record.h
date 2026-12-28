@@ -80,6 +80,9 @@ private:
         int64_t tokens = 0;             /* prompt tokens */
         std::vector<int32_t> partial;   /* the prompt's tokens past that block */
         std::vector<rad::MMContentKey> keys;
+        int64_t bytes() const {
+            return (int64_t)(sizeof(Live) + partial.size() * sizeof(int32_t) + keys.size() * sizeof(rad::MMContentKey));
+        }
     };
 
     Recorder() = default;
@@ -110,6 +113,7 @@ private:
     /* Writer thread only. */
     std::unordered_map<rad::BlockHash, uint64_t, rad::BlockHashHash> numbers_;
     std::unordered_map<uint64_t, Live> live_;
+    int64_t live_bytes_ = 0;   /* a request whose end was dropped stays in live_, so it counts */
     uint64_t next_block_ = 1, next_req_ = 1;
 
     std::thread writer_;

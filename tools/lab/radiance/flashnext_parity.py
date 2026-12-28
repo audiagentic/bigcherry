@@ -194,7 +194,18 @@ def cmd_run_info(args) -> int:
     if "bin/radiance" not in members:
         raise ParityError(f"{build}: missing measured engine binary")
     pin = measured_radiance_pin(build, members["bin/radiance"])
+    # A catalog fallback identifies the checkout only. A bare runtime directory
+    # could equally be an unpacked release or a copy of a local build.
+    if pin["source"] in ("bundle.json", "source-bundle.json"):
+        origin = "release-bundle"
+    elif pin["source"] == "source-provenance.json":
+        origin = "qualification"
+    elif (build / "CMakeCache.txt").is_file() and (build / "build.ninja").is_file():
+        origin = "build-tree"
+    else:
+        origin = "unknown"
     _write(out / "run.json", {
+        "build_origin": origin,
         "schema": SCHEMA, "build": str(build), "build_identity": build_identity(build),
         "revision": git_revision(), "radiance_pin": pin,
         "date": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),

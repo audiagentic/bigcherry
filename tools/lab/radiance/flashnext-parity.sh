@@ -24,7 +24,8 @@
 # baseline: `bigcherry results baseline` over the OUT's launch records into --to (e.g.
 #   docs/reference/engines/radiance/baselines/flashnext-4gpu-parity.json); the baseline embeds each SHA-verified launch.
 # compare: `bigcherry results compare` of the OUT's launch records with a baseline: one-sided gates and provenance
-#   differences.
+#   differences. Mixed or unknown build origins produce a warning. Repeat with matching
+#   origins before attributing a timing regression to code. Gates and exit codes stay unchanged.
 set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 REPO=$(pwd)

@@ -152,6 +152,21 @@ int main() {
     CHECK(lines(path).back() == "Z reason=size");
     std::remove(path.c_str());
 
+    {
+        /* Requests whose ends never come count against the limit: 30 arrivals of one known prompt write well under
+         * 2000 bytes, and their live entries take it past. */
+        Recorder::Options o = options(where.c_str());
+        o.max_bytes = 2000;
+        auto r = Recorder::open(o, &error);
+        CHECK(r);
+        path = r->path();
+        for (uint64_t i = 0; i < 30; ++i) r->arrival(0, i, tokens(16, 7), none);
+        r->flush();
+        CHECK(!r->recording());
+    }
+    CHECK(lines(path).back() == "Z reason=size");
+    std::remove(path.c_str());
+
     Recorder::Options bad = options("/nonexistent/kv-trace");
     CHECK(!Recorder::open(bad, &error) && !error.empty());
     CHECK(rmdir(where.c_str()) == 0);

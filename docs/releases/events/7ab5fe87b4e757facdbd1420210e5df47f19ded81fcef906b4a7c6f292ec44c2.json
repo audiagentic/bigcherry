@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_122737_experimental-a-hung-steps-lo_2179",
+  "files": [
+    "engines/radiance/patches/rad0148_rsc65_stall_names_ranks/patch.py",
+    "engines/radiance/patches/rad0148_rsc65_stall_names_ranks/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC65"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Experiment stall-ranks (rad0148): rank threads register with the stall watch; a step stall report describes each with its stack and logs each card's gpu_busy_percent.",
+  "timestamp-utc": "2026-12-28T12:27:37.967028Z",
+  "user-summary-candidate": "Experimental: a hung step's log now shows what every rank thread is doing."
+}

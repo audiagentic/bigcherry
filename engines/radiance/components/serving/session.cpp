@@ -1676,10 +1676,11 @@ class Owner {
         // Missing end totals are evidence of absence, never a zero-filled snapshot.
         if (recorder_ready_)
             capture_final_recorder();
-        // RSC66: a kept cache on disk can take longer to write than the stop grace. Write it now, then allow the
+        // RSC66: a disk file or a resumable snapshot store can take longer to write than the stop grace. Write it now, then allow the
         // shutdown's own write that long on top.
         std::chrono::milliseconds save_time{0};
-        if (served_ && code == 0 && failures.empty() && !keep_file_.empty() && keep_file_ == s_.keep_cache_disk_file)
+        if (served_ && code == 0 && failures.empty() && !keep_file_.empty() &&
+            (keep_file_ == s_.keep_cache_disk_file || plan_.resumable_checkpoints))
             save_time = save_before_stop();
         // Stop every child, the engine first, each bounded; a survivor is never reported stopped.
         bool exited = true;
@@ -2344,13 +2345,11 @@ class Owner {
         if (!keeping_) return;
         std::error_code error;
         // Shared memory: the file option changes the engine's memory plan (the RAM cache becomes a copy of its own).
-        // Resumable checkpoints: the save can outlast the stop grace.
-        if (shared_memory || plan_.resumable_checkpoints) {
+        if (shared_memory) {
             fs::remove(s_.keep_cache_file, error);
             fs::remove(s_.keep_cache_disk_file, error);
             std::cerr << "bc-serve: conversations of this config are not kept: "
-                      << (shared_memory ? "a card shares memory with the CPU"
-                                        : "its resumable checkpoints are too much to save within the stop grace")
+                      << "a card shares memory with the CPU"
                       << "\n";
             return;
         }

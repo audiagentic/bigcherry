@@ -219,6 +219,7 @@ void Recorder::write(Event& e) {
         size_t used = 0;
         const std::string c = chain(e.tokens, 0, l.keys, &l.tail, &l.tail_number, &used);
         l.partial.assign(e.tokens.begin() + (std::ptrdiff_t)used, e.tokens.end());
+        live_bytes_ += l.bytes();
         line("A" + at + std::to_string(l.req) + " " + std::to_string(l.tokens) + " " + c);
     } else {
         const auto it = live_.find(e.id);
@@ -232,6 +233,7 @@ void Recorder::write(Event& e) {
         } else if (e.kind == 'T') {
             line("T" + at + req);
         } else {
+            live_bytes_ -= l.bytes();   /* before partial is moved from */
             const int64_t total = l.tokens + (int64_t)e.tokens.size();
             const int64_t first = l.tokens - (int64_t)l.partial.size();
             std::vector<int32_t> rest = std::move(l.partial);
@@ -242,7 +244,8 @@ void Recorder::write(Event& e) {
             live_.erase(it);
         }
     }
-    if (recording() && written_ + (int64_t)numbers_.size() * kNumberBytes > options_.max_bytes) stop("size");
+    if (recording() && written_ + (int64_t)numbers_.size() * kNumberBytes + live_bytes_ > options_.max_bytes)
+        stop("size");
 }
 
 }  // namespace bc::kv_trace
