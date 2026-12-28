@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_224429_helper-starts-can-reuse-the-st_2244",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_stored_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM57"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Apply the manifest writer\u2019s rule for unused derived route histograms to the fresh replay draft before comparing execution projections. Exercise stored replay with two helpers and no histogram consumer.",
+  "timestamp-utc": "2026-12-28T22:44:29.171030Z",
+  "user-summary-candidate": "Helper starts can reuse the stored plan directly when the session\u2019s default route histogram is unused."
+}
