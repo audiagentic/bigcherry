@@ -118,6 +118,17 @@ struct ReclaimPlan {
     void clear() { take.clear(); }
 };
 
+// A decimal ratio kept exact until rounding up to a whole host entry.
+struct Window {
+    enum Unit { Reserve, Percent, MiB, All } unit = Reserve;
+    int64_t numerator = 1, denominator = 1;
+    bool parse(std::string_view value);
+    int64_t entries(int64_t reserve, int64_t capacity, int64_t paged, int64_t bytes) const;
+    std::string_view method(std::string_view configured) const {
+        return unit == All ? "copy-all" : configured;
+    }
+};
+
 class CacheMethod {
 public:
     virtual ~CacheMethod() = default;
@@ -157,7 +168,7 @@ std::unique_ptr<CacheMethod> make_cache_method(std::string_view name);
 std::string cache_method_list();
 
 std::unique_ptr<CacheMethod> make_copy_all();
-std::unique_ptr<CacheMethod> make_overlap();
+std::unique_ptr<CacheMethod> make_overlap(Window window = {}, int64_t capacity = INT64_MAX, int64_t paged = 0, int64_t bytes = 1);
 // Not registered for serving until the tier implements ranked cuts.
 std::unique_ptr<CacheMethod> make_conversation();
 

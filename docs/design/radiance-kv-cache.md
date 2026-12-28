@@ -27,7 +27,14 @@ Each entry is held once, apart from the window and surplus. This is the `overlap
 every model but Qwen3.8-27B, copies everything published and so holds duplicates of VRAM; it goes once `overlap` with the
 rules below is qualified everywhere.
 
-The window as built: `clean_front` counts the copied entries at the front of the VRAM eviction list, and copies are
+[Window sizing](../reference/engines/radiance/SETTINGS.md#overlap-window) uses the greatest scheduler reserve
+across cached groups, converting each quarter-pool block count to whole entries before comparing. Percentage requests
+use the common paged token capacity across ranks. MiB requests use the actual host slot size after replicated groups
+are shared. Snapshot memory is separate. The same target guides surplus reuse, the front shortage check and host
+victims. Free slots may hold additional copies. The explicit `all` choice resolves to copy-all before admission because
+a full overlap window would still apply the history ranking and discard ties.
+
+The default window as built: `clean_front` counts the copied entries at the front of the VRAM eviction list, and copies are
 issued from there on until it reaches the reserve. The RSC30 draft's example for 27B on three cards is 2,048 tokens,
 about 96 MiB.
 

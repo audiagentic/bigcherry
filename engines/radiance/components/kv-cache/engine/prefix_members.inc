@@ -1,6 +1,7 @@
 /* BigCherry kv-cache component: the PrefixCache members our patches add (rad0082, rad0083), included as the last
  * line of the class (core/mem/prefix.h). Defined in prefix_bc.cpp. Ends in the private section. */
 public:
+    void configure_window(IdleTiers& tier, const bc::kv_cache::Window& window, int64_t tokens);
     /* A request adopted the entries covering tokens [from, upto): each counts one reuse. Adopted
      * entries a still-running request published early are counted too (Stats::early_*). */
     void note_adopted(const std::vector<int32_t>& tokens, const std::vector<MMContentKey>& mm, int64_t from,

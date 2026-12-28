@@ -86,6 +86,7 @@ struct NativeEngineSettings {
     // The native tuning projection (kNativeTuningFields). The engine validates YAML;
     // the resolver validates the manifest field types and ranges.
     std::map<std::string, nlohmann::json> tuning;
+    std::string overlap_size;
     std::string kv_cache_method;   // the host KV tier's cache method as authored; empty: not stated
     // Every option the YAML states, flag -> its values as the YAML wrote them, one per occurrence (inspector report engine.options). The stored plan
     // is keyed on these but for native_plan_neutral.h.

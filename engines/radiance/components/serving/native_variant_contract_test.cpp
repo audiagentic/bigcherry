@@ -129,6 +129,7 @@ std::set<std::string> native_paths(const std::string& path) {
         {"max-num-seqs", {"max_sequences"}},
         {"max-num-batched-tokens", {"settings.max_batched_tokens"}},
         {"kv-cache-dtype", {"settings.kv_dtype"}},
+        {"overlap-size", {"settings.overlap_size"}},
         {"kv-cache-method", {"settings.kv_cache_method"}},
         {"rope-scaling", {"settings.rope_scaling"}},
         {"num-speculative-tokens", {"settings.speculative_tokens"}},

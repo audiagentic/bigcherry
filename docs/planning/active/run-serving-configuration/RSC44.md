@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 25 December 2026. Waits for one comparison of `overlap` with copy-all on Flash-Next. Open, but nobody works on it now.
+Overlap sizing is active again after the carousel comparison on 28 December.
 
 Since 28 December 2026 this item also holds, at the end of the notes: three recall prompts of the soak, and a cache larger than card memory.
 
@@ -73,6 +73,28 @@ Three faults to fix with it:
 The card run passed and rad0135 is removed. To return to it, take the patch from main at 48a04ad29.
 
 `--checkpoint-slots` with a count of its own works only outside bc-serve today: a managed start refuses any count but its own.
+
+### Overlap size, 28 December 2026
+
+This work resumes the overlap comparison. Leave shipped layouts and the default method unchanged. Put `overlap-size` beside `kv-cache-method` in the model settings. Reject an explicit size with any other method. Validate the whole value during inspection and normal startup. Keep the policy, arithmetic and counters in components/kv-cache, with rad0082 supplying configuration and call sites. No new scheduler policy.
+
+```text
+R = max over participating groups of ceil((pool blocks / 4) / blocks per entry)
+C = usable host slots after sizing
+V = paged VRAM token capacity / tokens per entry
+auto (omitted) -> R, with immediate demand handled by the existing bounded flush
+reserve -> R
+responsive -> 2 * R
+all -> select copy-all before configuring the tier
+N x reserve -> N * R
+N% kv -> ceil(N * V / 100)
+N MiB -> ceil(N * 1048576 / host bytes per entry)
+target = min(C, max(R, requested))
+```
+
+Use checked integer arithmetic, case-insensitive units and optional spaces. Reject invalid expressions before allocation. Resolve against actual tier geometry, including zero capacity. Use one target for the prefix front, surplus copies and writeback victims. Preserve immediate reclaim demand and restore protections. Free host slots can still receive copies. Warn when overlap leaves no permanent room. A full overlap window lost 37% reuse versus copy-all in the review simulation. Use actual copy-all for all. Positive decimals are accepted and bare integers mean MiB.
+
+Report target entries and bytes at start and in /sessions beside cumulative reclaim wait count and time. Count a blocked room-making call once even with repeated flush batches. Exclude background writes. Test parsing, boundaries, zero tier, mixed groups, propagation, stats and the same carousel schedule for all choices plus copy-all. Record reused tokens and waits, then one short card check. Update SETTINGS, cache design and feature index. Run the offline suite.
 
 ## Code Samples & Guidance
 
@@ -238,3 +260,5 @@ Neither holds up the comparison that decides this item.
 - 2026-12-25T10:19:34.659754+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.048893+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.693681+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T06:20:42.121631+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T06:24:01.935127+00:00 (updated-by): Updated: section:description, section:detailed_solution

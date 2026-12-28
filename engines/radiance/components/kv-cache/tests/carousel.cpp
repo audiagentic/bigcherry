@@ -131,8 +131,12 @@ public:
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
         const bool by_step = std::strcmp(method_, "ov-step") == 0, by_batch = std::strcmp(method_, "ov-batch") == 0;
-        c.method = by_step || by_batch ? "overlap" : method_;
+        const bool sized = !by_step && !by_batch && std::strcmp(method_, "copy-all") && std::strcmp(method_, "overlap");
+        bc::kv_cache::Window window;
+        if (sized && !window.parse(method_)) { ok_ = false; return; }
+        c.method = window.method(sized || by_step || by_batch ? "overlap" : method_);
         ok_ = ok_ && tiers_.configure(c) >= 0 && tiers_.host_on();
+        if (ok_ && sized) pc_.configure_window(tiers_, window, kv_.total_blocks(G) * kBlock);
         if (ok_ && (by_step || by_batch))
             CacheMethodTestAccess::set(tiers_, std::make_unique<SizedOverlap>(
                                                    by_step ? std::max<int64_t>(1, step_tokens / kBlock) : max_copy));
@@ -463,7 +467,8 @@ std::vector<int> returns_of(const char* pattern, int convs, int visits, uint64_t
     return v;
 }
 
-constexpr const char* kMethods[] = { "copy-all", "overlap", "ov-step", "ov-batch" };
+constexpr const char* kMethods[] = { "copy-all", "overlap", "ov-step", "ov-batch",
+                                  "auto", "reserve", "responsive", "3x reserve", "10% kv", "2048mib", "all" };
 
 std::vector<Step> schedule_of(const char* pattern, const std::vector<int>& first, int grow, int cycles, int cmin,
                               int cmax, uint64_t seed) {
