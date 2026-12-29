@@ -127,7 +127,7 @@ class Journal:
 
 
 FAULT = re.compile(r"GPU fault|GPU reset|HSA_STATUS_ERROR|memory access fault|GPU page fault|"
-                   r"bc-serve exited|server did not (?:run|stop)|server .* is still running|"
+                   r"decode stalled|bc-serve exited|server did not (?:run|stop)|server .* is still running|"
                    r"never reached running|serve exit code [1-9]|connection reset by peer|"
                    r"remote end closed connection|timed out|timeout expired", re.IGNORECASE)
 

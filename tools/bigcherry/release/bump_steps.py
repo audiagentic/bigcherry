@@ -217,12 +217,29 @@ class RadianceBump:
             raise Stop("CODE_CHANGED", "pin-bump replaced the lane during hardware checks")
         return {"stamp": state["stamp"]}
 
+    def carried_losses(self, state):
+        for label, row in state.get("provenance", {}).get("carried", {}).items():
+            if plan := row.get("accepted"):
+                decision = self.decisions.get(label)
+                if not decision or decision["plan"] != plan:
+                    raise Stop("LOSS", f"{label} carried acceptance needs {plan} and its decider")
+                yield f"{label} accepted by {decision['by']} under {plan} (carried from {row['measured_build']})"
+
     def compare(self, candidate):
         command = self.gate_command(candidate)
-        saved = json.loads((self.out / "comparison.json").read_text())["done"]
+        state = json.loads((self.out / "comparison.json").read_text())
+        saved = state["done"]
+        for line in self.carried_losses(state):
+            print(line)
         for label, decision in self.decisions.items():
-            losses = saved.get(label, {}).get("confirmed", [])
-            if not losses or any("NOT CHECKED" in loss for loss in losses):
+            if label not in saved:
+                if label not in state.get("provenance", {}).get("carried", {}):
+                    print(f"{label} has no measurement yet, running without acceptance")
+                continue
+            losses = saved[label].get("confirmed", [])
+            if not losses:
+                continue
+            if any("NOT CHECKED" in loss for loss in losses):
                 raise Stop("LOSS", f"{label} needs a measured loss before acceptance")
             if (label.endswith("/speed") and any(loss != "mixed_first_s" for loss in losses)
                     and decision["by"] != "owner"):
@@ -265,6 +282,7 @@ class RadianceBump:
                 if row["result"] != "accepted " + decision["plan"]:
                     raise Stop("LOSS", label)
                 lines.append(f"{label} accepted by {decision['by']} under {decision['plan']}")
+        lines.extend(self.carried_losses(state))
         return "\n".join(lines) + "\n"
 
     def record(self, candidate):

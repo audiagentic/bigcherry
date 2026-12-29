@@ -311,7 +311,7 @@ def test_reject_unmeasured_acceptance(bump):
         bump.compare(bump.root)
 
 
-@pytest.mark.parametrize("message", ["Memory access fault by GPU", "unexpected exit"])
+@pytest.mark.parametrize("message", ["Memory access fault by GPU", "unexpected exit", "decode stalled"])
 def test_server_log_or_unexplained_death_stops_cards(tmp_path, message):
     import sys
 
@@ -370,3 +370,49 @@ def test_passed_candidate_survives_rebuild_for_carry(bump, monkeypatch):
     command = bump.gate_command(bump.root / "new")
     assert command[command.index("--carry-from") + 1] == previous["path"]
     assert "--carry-from" not in bump.gate_command(bump.root / "tested")
+
+
+def test_rebuild_measures_before_accepting_a_new_loss(bump, monkeypatch, capsys):
+    import json
+
+    path = bump.out / "comparison.json"
+    path.write_text('{"done": {}}')
+    bump.decisions = {"q/speed": {"by": "owner", "plan": "RUM84"}}
+
+    def measure(name, argv, code, **kwargs):
+        assert "--accept" not in argv
+        if name == "quality":
+            return 2
+        path.write_text(json.dumps({"done": {"q/speed": {"result": "FAIL", "new": 23}}}))
+        return 1
+
+    monkeypatch.setattr(bump, "cmd", measure)
+    with pytest.raises(Stop, match="q/speed") as error:
+        bump.compare(bump.root)
+    assert error.value.code == "LOSS"
+    assert "running without acceptance" in capsys.readouterr().out
+
+
+def test_carried_loss_keeps_its_named_decision(bump, monkeypatch):
+    import json
+
+    from bigcherry.release import runtime_assets
+
+    row = {"accepted": "RUM84", "measured_build": "first"}
+    state = {"stamp": "new", "builds": {"new": "second"}, "done": {},
+             "provenance": {"carried": {"q/speed": row}}}
+    (bump.out / "comparison.json").write_text(json.dumps(state))
+    (bump.out / "comparison.md").write_text("table")
+    bump.decisions = {"q/speed": {"by": "owner", "plan": "RUM84"}}
+
+    def measure(name, argv, code, **kwargs):
+        assert "--accept" not in argv
+        return 0
+
+    monkeypatch.setattr(bump, "cmd", measure)
+    monkeypatch.setattr(runtime_assets, "candidate_payload_sha256", lambda *a: "payload")
+    bump.compare(bump.root)
+    assert "q/speed accepted by owner under RUM84 (carried from first)" in bump.evidence(bump.root)
+    bump.decisions["q/speed"]["plan"] = "RUM90"
+    with pytest.raises(Stop, match="needs RUM84"):
+        bump.compare(bump.root)
