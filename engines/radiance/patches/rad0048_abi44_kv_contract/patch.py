@@ -196,16 +196,16 @@ PATCHES = (
                  '#include "rad_abi.h"\n#include <string.h>\n', '#include <string.h>'),
         _replace("abi44-kv-formats", "\n/* RadArchProbe::chain_pays. */",
                  _KV_LAYOUTS + "\n/* RadArchProbe::chain_pays. */", "#define RAD_KV_LAYOUTS(X)"),
-        _replace("abi44-build-context", _CTX_END,
-                 "    int64_t pipelined_prefill_min_rows;\n"
-                 "\n"
-                 "    RadKVLayout kv_layout;       /* zero selects the native kv_dtype */\n"
-                 "    uint32_t attn_prefill_fp8;   /* independent RAD_ATTN_FP8_* bits, zero is exact */\n"
-                 "} RadBuildCtx;", "RadKVLayout kv_layout;       /* zero selects the native kv_dtype */"),
-        _replace("abi44-kv-group", _GROUP_END,
-                 "     * rad_kv_block_size() after declaring the attention op that consumes this group. */\n"
-                 "    RadKVLayout kv_layout;  /* packed rows keep logical head_dim and use dtype RAD_U8 */\n"
-                 "} RadKVGroupDecl;", "RadKVLayout kv_layout;  /* packed rows keep logical head_dim"),
+        _replace("abi44-build-context", '} RadBuildCtx;',
+            '\n'
+            '    RadKVLayout kv_layout;       /* zero selects the native kv_dtype */\n'
+            '    uint32_t attn_prefill_fp8;   /* independent RAD_ATTN_FP8_* bits, zero is exact */\n'
+            '} RadBuildCtx;',
+            guard='RadKVLayout kv_layout;       /* zero selects the native kv_dtype */'),
+        _replace("abi44-kv-group", '} RadKVGroupDecl;',
+            '    RadKVLayout kv_layout;  /* packed rows keep logical head_dim and use dtype RAD_U8 */\n'
+            '} RadKVGroupDecl;',
+            guard='RadKVLayout kv_layout;  /* packed rows keep logical head_dim'),
         _replace("abi44-arch-probe", _PROBE_END,
                  "    uint32_t kv_layout_ok;  /* bit (1u << layout) for each supported packed format */\n"
                  "} RadArchProbe;", "uint32_t kv_layout_ok;"),
@@ -226,45 +226,12 @@ PATCHES = (
                  "ABI_FIELD(RadBatch, cu_seqlens_h)\n", "ABI_FIELD(RadBatch, cu_seqlens_h)"),
     )),
     FilePatch(path="tests/abi_layout_test.cpp", language="none", description="Check ABI49 layout", edits=(
-        _replace("abi44-test-doc", "taken at RAD_ABI_VERSION 38 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 53 and RAD_FORMAT_VER 2",
-                 "taken at RAD_ABI_VERSION 53 and RAD_FORMAT_VER 2"),
-        _replace("abi44-test-context-size", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)240);",
-                 "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);", "CHECK_EQ(sizeof(RadBuildCtx), (size_t)272);"),
-        _replace("abi44-test-batch-size", "CHECK_EQ(sizeof(RadBatch), (size_t)560);",
-                 "CHECK_EQ(sizeof(RadBatch), (size_t)568);", "CHECK_EQ(sizeof(RadBatch), (size_t)568);"),
-        _replace("abi44-test-probe-size", "CHECK_EQ(sizeof(RadArchProbe), (size_t)208);",
-                 "CHECK_EQ(sizeof(RadArchProbe), (size_t)216);", "CHECK_EQ(sizeof(RadArchProbe), (size_t)216);"),
-    )),
-    FilePatch(path="tests/abi_layout_table.h", language="none", description="Pin ABI49 layout extensions", edits=(
-        _replace("abi44-table-probe-size", '{ "RadArchProbe", "", 0, 208 },',
-                 '{ "RadArchProbe", "", 0, 216 },', '{ "RadArchProbe", "", 0, 216 },'),
-        _replace("abi44-table-probe", '{ "RadArchProbe", "control_vector_glp", 200, 8 },\n',
-                 '{ "RadArchProbe", "control_vector_glp", 200, 8 },\n'
-                 '{ "RadArchProbe", "kv_layout_ok", 208, 4 },\n',
-                 '{ "RadArchProbe", "kv_layout_ok", 208, 4 },'),
-        _replace("abi44-table-batch-size", '{ "RadBatch", "", 0, 560 },',
-                 '{ "RadBatch", "", 0, 568 },', '{ "RadBatch", "", 0, 568 },'),
-        _replace("abi44-table-batch", '{ "RadBatch", "mm_cu", 552, 8 },\n',
-                 '{ "RadBatch", "mm_cu", 552, 8 },\n'
-                 '{ "RadBatch", "cu_seqlens_h", 560, 8 },\n',
-                 '{ "RadBatch", "cu_seqlens_h", 560, 8 },'),
-        _replace("abi44-table-context-size", '{ "RadBuildCtx", "", 0, 240 },',
-                 '{ "RadBuildCtx", "", 0, 272 },', '{ "RadBuildCtx", "", 0, 272 },'),
-        _replace("abi44-table-context", '{ "RadBuildCtx", "attn_shard", 236, 4 },\n',
-                 '{ "RadBuildCtx", "attn_shard", 236, 4 },\n'
-                 '{ "RadBuildCtx", "tp_ownership", 240, 8 },\n'
-                 '{ "RadBuildCtx", "pipelined_prefill", 248, 4 },\n'
-                 '{ "RadBuildCtx", "pipelined_prefill_min_rows", 256, 8 },\n'
-                 '{ "RadBuildCtx", "kv_layout", 264, 4 },\n'
-                 '{ "RadBuildCtx", "attn_prefill_fp8", 268, 4 },\n',
-                 '{ "RadBuildCtx", "attn_prefill_fp8", 268, 4 },'),
-        _replace("abi44-table-group-size", '{ "RadKVGroupDecl", "", 0, 56 },',
-                 '{ "RadKVGroupDecl", "", 0, 64 },', '{ "RadKVGroupDecl", "", 0, 64 },'),
-        _replace("abi44-table-group", '{ "RadKVGroupDecl", "conv_width", 48, 8 },\n',
-                 '{ "RadKVGroupDecl", "conv_width", 48, 8 },\n'
-                 '{ "RadKVGroupDecl", "kv_layout", 56, 4 },\n',
-                 '{ "RadKVGroupDecl", "kv_layout", 56, 4 },'),
+        _replace("abi44-test-context-size", 'CHECK_EQ(sizeof(RadBuildCtx), ',
+                 'CHECK_EQ(offsetof(RadBuildCtx, tp_ownership), ', 'CHECK_EQ(offsetof(RadBuildCtx, tp_ownership), '),
+        _replace("abi44-test-batch-size", 'CHECK_EQ(sizeof(RadBatch), ',
+                 'CHECK_EQ(offsetof(RadBatch, cu_seqlens_h), ', 'CHECK_EQ(offsetof(RadBatch, cu_seqlens_h), '),
+        _replace("abi44-test-probe-size", 'CHECK_EQ(sizeof(RadArchProbe), ',
+                 'CHECK_EQ(offsetof(RadArchProbe, kv_layout_ok), ', 'CHECK_EQ(offsetof(RadArchProbe, kv_layout_ok), '),
     )),
     FilePatch(path="tests/bc_kv_layout_contract_test.c", language="none", create=True,
               description="Always-on ABI44 descriptor and row byte fixture", edits=(

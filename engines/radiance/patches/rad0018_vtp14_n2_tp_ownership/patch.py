@@ -55,20 +55,15 @@ def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None 
 
 
 ABI = FilePatch(path="abi/rad_builder.h", language="none", description="VTP14 N2 build context", edits=(
-    _edit(
-        "n2-ctx-field",
-        "    int      attn_shard;    /* --shard-attn resolved: shard attention heads across attn_world */\n"
-        "} RadBuildCtx;",
-        "    int      attn_shard;    /* --shard-attn resolved: shard attention heads across attn_world */\n"
-        "\n"
-        "    /* ---- BC_VTP14_N2_CTX (BigCherry rad0018) */\n"
-        "    /* --tp-ownership NAME: an asymmetric tensor-parallel ownership profile (rad_arch.h geom_from), or\n"
-        "     * null for the even division. An architecture that does not opt in refuses a profile.\n"
-        "     * Trailing and zero-defaulted. */\n"
-        "    const char* tp_ownership;\n"
-        "} RadBuildCtx;",
-        guard="BC_VTP14_N2_CTX",
-    ),
+    _edit("n2-ctx-field", '} RadBuildCtx;',
+            '\n'
+            '    /* ---- BC_VTP14_N2_CTX (BigCherry rad0018) */\n'
+            '    /* --tp-ownership NAME: an asymmetric tensor-parallel ownership profile (rad_arch.h geom_from), or\n'
+            '     * null for the even division. An architecture that does not opt in refuses a profile.\n'
+            '     * Trailing and zero-defaulted. */\n'
+            '    const char* tp_ownership;\n'
+            '} RadBuildCtx;',
+            guard='BC_VTP14_N2_CTX'),
 ))
 
 ABI_LAYOUT = FilePatch(path="abi/rad_abi_layout_rows.h", language="none", description="VTP14 N2 ABI layout fingerprint", edits=(
@@ -124,14 +119,11 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 N
 ))
 
 CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="VTP14 N2 option inventory", edits=(
-    _edit(
-        "n2-config-test",
-        "        { \"--max-source-pixels\", { \"1000000\" } },\n",
-        "        { \"--max-source-pixels\", { \"1000000\" } },\n"
-        "        { \"--tp-ownership\", { \"" + EXAMPLE + "\" } }, /* BC_VTP14_N2_CONFIG_TEST */\n",
-        guard="BC_VTP14_N2_CONFIG_TEST",
-        max_span=2,
-    ),
+    Edit(id="rad0018-options",
+         anchor=re.escape("const std::map<std::string, std::vector<std::string>> v = {\n"),
+         mode="insert_after", text='#include "bc_rad0018_options.inc"\n', guard=re.escape('#include "bc_rad0018_options.inc"'),
+         expect_matches=1, max_span_lines=2,
+         rationale="our option values come first in the table, from our own file"),
 ))
 
 ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description="VTP14 N2 build context", edits=(
@@ -407,4 +399,11 @@ MLP = FilePatch(path="arch/common/rad_block_mlp_q.h", language="none", descripti
     ),
 ))
 
-PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, RAD_ARCH, ATTN, GDN, MLP)
+OPTIONS = FilePatch(path="tests/bc_rad0018_options.inc", language="none", create=True, description="rad0018 option values", edits=(
+    Edit(id="rad0018-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0018: our option values, included in the first line of config_test's legal_values table. */"), text=(
+    "/* rad0018: our option values, included in the first line of config_test's legal_values table. */\n"
+    '        { "--tp-ownership", { "kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */\n'
+    )),
+))
+
+PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, RAD_ARCH, ATTN, GDN, MLP, OPTIONS)

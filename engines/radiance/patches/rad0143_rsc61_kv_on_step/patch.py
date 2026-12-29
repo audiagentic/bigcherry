@@ -170,41 +170,45 @@ TESTS = FilePatch(path="tests/mem_test.cpp", language="none", description="the t
     }
     if (shared) {
 """, "BC_RSC61: close() leaves a stream"),
-    edit("tests",
-         '#include "tests/tier_verify_mem_test.inc"\n',
-         """/* BC_RSC61: where the copies go, and the same bytes there and back on the step's stream. */
-TEST(kv_tiers_copy_on_the_step_stream_only_beside_an_open_prefetch) {
-    const std::vector<std::pair<bool, bool>> one{{true, true}};
-    CHECK(TierExec::on_step_stream(true, false, one));
-    CHECK(!TierExec::on_step_stream(false, false, one));                         /* no tiers */
-    CHECK(!TierExec::on_step_stream(true, true, one));                           /* a handoff */
-    CHECK(!TierExec::on_step_stream(true, false, {{true, false}}));              /* no prefetch */
-    CHECK(!TierExec::on_step_stream(true, false, {{false, true}}));              /* the mover kept its stream */
-    CHECK(!TierExec::on_step_stream(true, false, {{true, false}, {true, false}}));   /* tensor parallel */
-}
-TEST(kv_tiers_copy_one_batch_beside_a_step_only_on_its_stream) {
-    CHECK_EQ(TierExec::beside_batch(64, 16, true), 16);
-    CHECK_EQ(TierExec::beside_batch(8, 16, true), 8);
-    CHECK_EQ(TierExec::beside_batch(64, 16, false), 64);
-}
-TEST(kv_tiers_on_the_step_stream_move_the_same_bytes) {
-    for (const bool fragment : {false, true})
-        for (const bool verify : {false, true}) {
-            TransferCase tc;
-            tc.on_step = true;
-            tc.fragment = fragment;
-            tc.verify = verify;
-            run_transfer(tc);
-        }
-    TransferCase tc;
-    tc.on_step = true;
-    tc.mixed = true;
-    tc.verify = true;
-    tc.corrupt_rank = 0;
-    run_transfer(tc);
-}
-#include "tests/tier_verify_mem_test.inc"
-""", "kv_tiers_on_the_step_stream_move_the_same_bytes"),
+    Edit(id="rsc61-onstep-tests", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "bc_rad0143_mem_test.inc"\n', guard=re.escape('#include "bc_rad0143_mem_test.inc"'),
+         rationale="the on-step tests: one line at the end, so no upstream change can move it"),
 ))
 
-PATCHES = (HEADER, EXEC, BRINGUP, ENGINE, PRIV, PUMP, TICK, TESTS)
+TEST_FILE = FilePatch(path="tests/bc_rad0143_mem_test.inc", language="none", create=True, description="the KV tiers on the step stream", edits=(
+    Edit(id="rsc61-onstep-test-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* BC_RSC61: where the copies go, and the same bytes there and back on the step's stream. */"), text=(
+    "/* BC_RSC61: where the copies go, and the same bytes there and back on the step's stream. */\n"
+    'TEST(kv_tiers_copy_on_the_step_stream_only_beside_an_open_prefetch) {\n'
+    '    const std::vector<std::pair<bool, bool>> one{{true, true}};\n'
+    '    CHECK(TierExec::on_step_stream(true, false, one));\n'
+    '    CHECK(!TierExec::on_step_stream(false, false, one));                         /* no tiers */\n'
+    '    CHECK(!TierExec::on_step_stream(true, true, one));                           /* a handoff */\n'
+    '    CHECK(!TierExec::on_step_stream(true, false, {{true, false}}));              /* no prefetch */\n'
+    '    CHECK(!TierExec::on_step_stream(true, false, {{false, true}}));              /* the mover kept its stream */\n'
+    '    CHECK(!TierExec::on_step_stream(true, false, {{true, false}, {true, false}}));   /* tensor parallel */\n'
+    '}\n'
+    'TEST(kv_tiers_copy_one_batch_beside_a_step_only_on_its_stream) {\n'
+    '    CHECK_EQ(TierExec::beside_batch(64, 16, true), 16);\n'
+    '    CHECK_EQ(TierExec::beside_batch(8, 16, true), 8);\n'
+    '    CHECK_EQ(TierExec::beside_batch(64, 16, false), 64);\n'
+    '}\n'
+    'TEST(kv_tiers_on_the_step_stream_move_the_same_bytes) {\n'
+    '    for (const bool fragment : {false, true})\n'
+    '        for (const bool verify : {false, true}) {\n'
+    '            TransferCase tc;\n'
+    '            tc.on_step = true;\n'
+    '            tc.fragment = fragment;\n'
+    '            tc.verify = verify;\n'
+    '            run_transfer(tc);\n'
+    '        }\n'
+    '    TransferCase tc;\n'
+    '    tc.on_step = true;\n'
+    '    tc.mixed = true;\n'
+    '    tc.verify = true;\n'
+    '    tc.corrupt_rank = 0;\n'
+    '    run_transfer(tc);\n'
+    '}\n'
+    )),
+))
+
+PATCHES = (HEADER, EXEC, BRINGUP, ENGINE, PRIV, PUMP, TICK, TESTS, TEST_FILE)

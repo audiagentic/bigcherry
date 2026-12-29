@@ -37,22 +37,17 @@ def _edit(id: str, before: str, after: str, *, guard: str, max_span: int | None 
 
 
 ABI = FilePatch(path="abi/rad_builder.h", language="none", description="VTP14 pipelined prefill build context", edits=(
-    _edit(
-        "pipe-ctx-fields",
-        "    const char* tp_ownership;\n"
-        "} RadBuildCtx;",
-        "    const char* tp_ownership;\n"
-        "\n"
-        "    /* ---- BC_VTP14_PIPE_CTX (BigCherry rad0020) */\n"
-        "    /* --pipelined-prefill: BC_PIPE_AUTO (0, the plugin's own rule), BC_PIPE_ON or BC_PIPE_OFF;\n"
-        "     * --pipelined-prefill-min-rows: the narrowest pipelined step, 0 for the plugin's own.\n"
-        "     * Trailing and zero-defaulted. */\n"
-        "    int32_t pipelined_prefill;\n"
-        "    int64_t pipelined_prefill_min_rows;\n"
-        "} RadBuildCtx;\n"
-        "enum { BC_PIPE_AUTO = 0, BC_PIPE_ON = 1, BC_PIPE_OFF = 2 };",
-        guard="BC_VTP14_PIPE_CTX",
-    ),
+    _edit("pipe-ctx-fields", '} RadBuildCtx;',
+            '\n'
+            '    /* ---- BC_VTP14_PIPE_CTX (BigCherry rad0020) */\n'
+            "    /* --pipelined-prefill: BC_PIPE_AUTO (0, the plugin's own rule), BC_PIPE_ON or BC_PIPE_OFF;\n"
+            "     * --pipelined-prefill-min-rows: the narrowest pipelined step, 0 for the plugin's own.\n"
+            '     * Trailing and zero-defaulted. */\n'
+            '    int32_t pipelined_prefill;\n'
+            '    int64_t pipelined_prefill_min_rows;\n'
+            '} RadBuildCtx;\n'
+            'enum { BC_PIPE_AUTO = 0, BC_PIPE_ON = 1, BC_PIPE_OFF = 2 };',
+            guard='BC_VTP14_PIPE_CTX'),
 ))
 
 ABI_LAYOUT = FilePatch(path="abi/rad_abi_layout_rows.h", language="none", description="VTP14 pipelined prefill ABI layout fingerprint", edits=(
@@ -125,14 +120,11 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="VTP14 -
 ))
 
 CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="VTP14 option inventory", edits=(
-    _edit(
-        "pipe-config-test",
-        "        { \"--tp-ownership\", { \"",
-        "        { \"--pipelined-prefill\", { \"on\" } }, { \"--pipelined-prefill-min-rows\", { \"2048\" } }, /* BC_VTP14_PIPE_CONFIG_TEST */\n"
-        "        { \"--tp-ownership\", { \"",
-        guard="BC_VTP14_PIPE_CONFIG_TEST",
-        max_span=1,
-    ),
+    Edit(id="rad0020-options",
+         anchor=re.escape("const std::map<std::string, std::vector<std::string>> v = {\n"),
+         mode="insert_after", text='#include "bc_rad0020_options.inc"\n', guard=re.escape('#include "bc_rad0020_options.inc"'),
+         expect_matches=1, max_span_lines=2,
+         rationale="our option values come first in the table, from our own file"),
 ))
 
 ENGINE = FilePatch(path="core/engine_bringup.cpp", language="none", description="VTP14 pipelined prefill build context", edits=(
@@ -198,4 +190,11 @@ QWEN4 = FilePatch(
 """, guard="bc: pipelined-prefill requested:"),),
 )
 
-PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, QWEN, QWEN4)
+OPTIONS = FilePatch(path="tests/bc_rad0020_options.inc", language="none", create=True, description="rad0020 option values", edits=(
+    Edit(id="rad0020-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0020: our option values, included in the first line of config_test's legal_values table. */"), text=(
+    "/* rad0020: our option values, included in the first line of config_test's legal_values table. */\n"
+    '        { "--pipelined-prefill", { "on" } }, { "--pipelined-prefill-min-rows", { "2048" } }, /* BC_VTP14_PIPE_CONFIG_TEST */\n'
+    )),
+))
+
+PATCHES = (ABI, ABI_LAYOUT, RAD_CORE, CONFIG, CONFIG_TEST, ENGINE, QWEN, QWEN4, OPTIONS)

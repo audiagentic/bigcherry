@@ -192,6 +192,11 @@ the llama.cpp repin/transition procedure below is independent.
 - A pull request that changes a kernel also records the stored kernel answers again. Do not leave that to the next bump.
 - While a bump is open, watch upstream's releases and issues. Do not repair a loss again that upstream has accepted a fix for.
 - Nothing is sent to upstream without the owner's approval.
+- A patch does not edit an upstream test file (RUM79). Our tests are in files of our own, reached by one `#include` at
+  the end of the upstream file, or as the first lines of `config_test`'s option-value table. `patch-lint` refuses other
+  edits; those made before the rule are listed with a reason in `engines/radiance/patches/upstream-test-edits.toml`.
+- A field appended to an ABI struct is anchored on the closing line alone, and a size check names our first field in
+  place of the struct's size, so upstream may add fields without breaking either. `patch-lint` refuses a longer anchor.
 
 ### Lessons from the 2.4 bump (REL02)
 

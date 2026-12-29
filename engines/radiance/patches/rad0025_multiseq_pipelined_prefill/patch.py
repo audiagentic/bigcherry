@@ -45,9 +45,7 @@ def _edit(id: str, before: str, after: str, *, guard: str) -> Edit:
 ABI = FilePatch(path="abi/rad_runtime.h", language="none", description="VTP31 host cu_seqlens", edits=(
     _edit(
         "msp-abi",
-        "    const int32_t* mm_cu;\n"
         "} RadBatch;\n",
-        "    const int32_t* mm_cu;\n"
         "    /* BC_VTP31_MSP_ABI (rad0025): [n_seq + 1] host copy of cu_seqlens, or null (a driver that does\n"
         "     * not fill it), so a plugin can cut a step between sequences without reading the card. */\n"
         "    const int32_t* cu_seqlens_h;\n"
