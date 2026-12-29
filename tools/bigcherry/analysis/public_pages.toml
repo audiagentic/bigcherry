@@ -1,6 +1,8 @@
 # The layout behind each model page on the public forks (RUM81): our best tested one. Not published.
 
-# Release builds that records name by their hash.
+# Release builds that records name by their hash. One release can have two: a layout measured on an earlier build of
+# it whose result carries over. For 2.14.0, once released: 30c94da5... (NemoChonk) and 7b72064c... (the other four
+# layouts, carried over per the evidence page of the bump).
 [builds]
 "986442003437e19d5d69b2db5448079a95ebb0a8761ca09918313a138847d95f" = "2130.9.0"
 

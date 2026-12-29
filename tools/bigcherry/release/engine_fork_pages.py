@@ -27,7 +27,9 @@ def build(git, root, release, engine, fork, tag, upstream_tag, scratch):
         with tarfile.open(fileobj=io.BytesIO(git(root, "archive", "--format=tar", release, "--", *INPUTS, pages_folder))) as tar:
             tar.extractall(source, filter="data")
         # No token or key of the publish job reaches the release's code.
-        env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(source / "tools"), "PYTHONDONTWRITEBYTECODE": "1"}
+        # LD_LIBRARY_PATH: the runner's Python finds its own library through it.
+        env = {name: os.environ[name] for name in ("PATH", "LD_LIBRARY_PATH") if name in os.environ}
+        env |= {"PYTHONPATH": str(source / "tools"), "PYTHONDONTWRITEBYTECODE": "1"}
         subprocess.run([sys.executable, "-c", "from bigcherry.analysis import public_pages; public_pages.write()"],
                        cwd=source, env=env, check=True, timeout=600)
         folder = source / pages_folder

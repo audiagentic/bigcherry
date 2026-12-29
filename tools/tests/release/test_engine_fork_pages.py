@@ -40,7 +40,7 @@ class Pages(unittest.TestCase):
                 patch.object(engine_fork_pages.subprocess, "run", run):
             build()
         env = [e for e in seen if e is not None][-1]
-        self.assertEqual(sorted(env), ["PATH", "PYTHONDONTWRITEBYTECODE", "PYTHONPATH"])
+        self.assertLessEqual(set(env), {"PATH", "LD_LIBRARY_PATH", "PYTHONDONTWRITEBYTECODE", "PYTHONPATH"})
 
     def test_no_pages_for_another_engine_or_a_release_without_them(self):
         self.assertIsNone(build(engine="llamacpp"))
