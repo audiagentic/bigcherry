@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_001955_one-page-lists-which-layouts-a_3605",
+  "files": [
+    "docs/reference/engines/radiance/LAYOUTS_TRIED.md",
+    "docs/reference/engines/radiance/LAYOUTS.md",
+    "docs/evidence/2026-12-29-efficient-power-soak/README.md",
+    "docs/evidence/2026-12-29-flashnext-release-gate-6900-power/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC68",
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Records the efficient-power soaks of Glimmer and NemoChonk and the Flash-Next two-lane fresh start and RX 6900 XT power rule card checks, and adds one page of layouts and helper arrangements tried, per model, with result and evidence.",
+  "timestamp-utc": "2026-12-29T00:19:55.164304Z",
+  "user-summary-candidate": "One page lists which layouts and helper arrangements were measured and what came of them."
+}

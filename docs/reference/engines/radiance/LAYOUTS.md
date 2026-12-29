@@ -11,6 +11,7 @@ diagram under their model: [Qwen3.8-27B](models/qwen3.8-27b.md#configurations),
 their model pages.
 
 Every key a layout may contain, and what happens without it, is in [SETTINGS.md](SETTINGS.md).
+Layouts and helper arrangements already measured, with their results, are in [LAYOUTS_TRIED.md](LAYOUTS_TRIED.md).
 
 | Example | Engine ranks | Helpers |
 | --- | --- | --- |
