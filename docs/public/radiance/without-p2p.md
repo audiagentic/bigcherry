@@ -66,7 +66,9 @@ prompts in overlapping pieces, so not all of it comes from the card.
 The best number of pieces depends on the model. Glimmer reads long prompts fastest with eight, NemoChonk with four
 (prompts of 32K and 128K tokens 16 % sooner than with the default).
 
-**Newest:** a coded form that packs the exchanged numbers without loss. On Glimmer with eight clients reviewing
+### Lossless packing
+
+A coded form that packs the exchanged numbers without loss. On Glimmer with eight clients reviewing
 code it gave +2.5 % and +6.0 % in two runs. Our Glimmer setup has it on for large
 prompt steps. It shortens the steps that read prompts; a single long prompt and plain decoding did not change.
 

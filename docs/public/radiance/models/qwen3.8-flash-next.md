@@ -43,13 +43,17 @@ Using the two XTX as the engine instead read a 32K prompt about 22 % slower, wit
 
 ## Settings
 
-Replace the model path and the ranking file, and adjust `cards` to your own numbering.
+Replace the model path and the ranking file, and adjust `cards` to your own numbering (`bc-serve --detect` lists
+the cards). The model file is a `.rad` container with FP8 weights with IQ4R experts; the home page links upstream's documentation, which
+explains converting.
 
 <!-- generated:settings -->
 ```yaml
 cards:
 - 0
 server:
+  host: 127.0.0.1
+  port: 8000
   kernels: libr4d-bc,libr4d,libr3moe,spechub,libref
 models:
   mymodel:
@@ -70,6 +74,7 @@ models:
     rope-scaling: yarn:2
     prefill-interleave: 0
 x-bigcherry:
+  description: 'Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT'
   schema: 1
   ranks:
   - arch: gfx1201
@@ -93,39 +98,41 @@ x-bigcherry:
 ```
 <!-- /generated -->
 
-## Features switched on
+## Features set in these settings
+
+Other features are on by default.
 
 <!-- generated:features -->
 ### Experts and helpers
 
-- [Helper cards for experts](../BIGCHERRY_FEATURES.md#helper-cards-for-experts): Extra cards hold and compute experts that do not fit on the engine cards.
-- [Helpers sum their own results](../BIGCHERRY_FEATURES.md#helpers-sum-their-own-results): Helper cards add up their expert outputs before sending them back.
-- [Expert placement by use](../BIGCHERRY_FEATURES.md#expert-placement-by-use): Keeps the most used experts on the faster cards, from a record of earlier use.
-- [Helper prequeue](../BIGCHERRY_FEATURES.md#helper-prequeue): A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
+- **Helper cards for experts**: Extra cards hold and compute experts that do not fit on the engine cards.
+- **Helpers sum their own results**: Helper cards add up their expert outputs before sending them back.
+- **Expert placement by use**: Keeps the most used experts on the faster cards, from a record of earlier use.
+- **Helper prequeue**: A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
 
 ### Cache and sessions
 
-- [Conversation cache format](../BIGCHERRY_FEATURES.md#conversation-cache-format): Stores the key-value cache in fewer bytes, so longer conversations fit.
-- [Sessions and context length](../BIGCHERRY_FEATURES.md#sessions-and-context-length): Sets how many conversations run at once and how long each may be.
-- [Reuse of repeated text](../BIGCHERRY_FEATURES.md#reuse-of-repeated-text): Skips reading the part of a prompt that an earlier request already read.
+- **Conversation cache format**: Stores the key-value cache in fewer bytes, so longer conversations fit.
+- **Sessions and context length**: Sets how many conversations run at once and how long each may be.
+- **Reuse of repeated text**: Skips reading the part of a prompt that an earlier request already read.
 
 ### Drafting
 
-- [Drafting](../BIGCHERRY_FEATURES.md#drafting): Guesses several tokens ahead and checks them in one step, which makes replies faster.
-- [Draft depth that adjusts itself](../BIGCHERRY_FEATURES.md#draft-depth-that-adjusts-itself): Drafts further when the guesses are good and less when they are not.
+- **Drafting**: Guesses several tokens ahead and checks them in one step, which makes replies faster.
+- **Draft depth that adjusts itself**: Drafts further when the guesses are good and less when they are not.
 
 ### Serving and operations
 
-- [Replies keep flowing while a prompt is read](../BIGCHERRY_FEATURES.md#replies-keep-flowing-while-a-prompt-is-read): Shares each step between running replies and new prompts.
-- [Tool calls and thinking output](../BIGCHERRY_FEATURES.md#tool-calls-and-thinking-output): Formats tool calls and reasoning the way clients expect.
+- **Replies keep flowing while a prompt is read**: Shares each step between running replies and new prompts.
+- **Tool calls and thinking output**: Formats tool calls and reasoning the way clients expect.
 
 ### Kernels
 
-- [Kernel choice by card](../BIGCHERRY_FEATURES.md#kernel-choice-by-card): Picks the GPU kernel libraries and where large tables live, for each card type.
+- **Kernel choice by card**: Picks the GPU kernel libraries and where large tables live, for each card type.
 <!-- /generated -->
 
 [All features](../BIGCHERRY_FEATURES.md)
 
 ## Limits
 
-The window beyond 262,144 tokens uses static YaRN (factor 2). The ranking file is not shipped; the features page says how to make your own. Eight sessions share one cache, so they cannot all have the longest length at the same time. A long window does not promise good reasoning over the whole of it.
+The window beyond 262,144 tokens uses static YaRN (factor 2). The ranking file is not shipped; the features page says how to make your own. Eight sessions share the cache, so not all can be at the longest length at once.

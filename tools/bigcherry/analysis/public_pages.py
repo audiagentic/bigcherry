@@ -94,17 +94,14 @@ def settings(root: Path, model: dict) -> str:
     doc = yaml.safe_load(layout_path(root, model["layout"]).read_text(encoding="utf-8"))
     (_, entry), = doc["models"].items()
     x = {k: v for k, v in doc["x-bigcherry"].items() if k not in FRONT_DROPPED}
+    # bc-serve requires a description and a loopback address
+    x = {"description": f"{model['title']} on {model['cards']}", **x}
     if "heat" in x.get("handoff", {}):
         x["handoff"] = {**x["handoff"], "heat": feature_page.OWN_HEAT}
-    server = {k: v for k, v in doc["server"].items() if k == "kernels"}
-    out = {"cards": doc["cards"], **({"server": server} if server else {}),
+    server = {"host": "127.0.0.1", "port": 8000, **{k: v for k, v in doc["server"].items() if k == "kernels"}}
+    out = {"cards": doc["cards"], "server": server,
            "models": {"mymodel": {**entry, "model": "/path/to/model.rad"}}, "x-bigcherry": x}
     return "```yaml\n" + yaml.safe_dump(_shareable(out), sort_keys=False, width=110) + "```\n"
-
-
-def anchor(title: str) -> str:
-    """The heading anchor both hosts make."""
-    return re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
 
 
 def features(root: Path, model: dict) -> str:
@@ -113,7 +110,7 @@ def features(root: Path, model: dict) -> str:
     for feature in CATALOG:
         if feature_page.settings(feature, config):
             title, what = TEXT[feature.feature_id]
-            on.setdefault(feature.group, []).append(f"- [{title}](../{FEATURES}#{anchor(title)}): {what}")
+            on.setdefault(feature.group, []).append(f"- **{title}**: {what}")
     return "\n".join(f"### {group}\n\n" + "\n".join(on[group]) + "\n"
                      for group in feature_page.GROUPS if group in on)
 
@@ -126,7 +123,7 @@ def front_table(root: Path, present: str = "") -> str | None:
     when = sorted({measured_on(row) for _, row in found if row})
     # One caption when every row was measured on the same build and day, else each row says its own.
     own = len(when) > 1
-    lines = ["| Model | Cards | One client | Eight clients together |" + (" Measured on |" if own else ""),
+    lines = ["| Model | Cards | One client, t/s | Eight clients together, t/s |" + (" Measured on |" if own else ""),
              "| --- | --- | ---: | ---: |" + (" --- |" if own else "")]
     for model, row in found:
         cells = [f"[{model['title']}](bigcherry/docs/models/{model['slug']}.md)", model["cards"]]
@@ -180,11 +177,10 @@ def broken_links(pages: dict[str, str]) -> list[str]:
     bad = []
     for source, text in published.items():
         targets = re.findall(r"\]\(([^)\s]+)\)", text)
-        if source == "README.md":
-            # the front page names each page once, whatever the section of it
-            pages_named = [target.split("#")[0] for target in targets]
-            bad += [f"{source}: {page} is linked more than once"
-                    for page in sorted({p for p in pages_named if pages_named.count(p) > 1})]
+        # a page names another once, whatever the section of it
+        pages_named = [target.split("#")[0] for target in targets if not target.startswith("#")]
+        bad += [f"{source}: {page} is linked more than once"
+                for page in sorted({p for p in pages_named if pages_named.count(p) > 1})]
         for target in targets:
             if re.match(r"https?:|#|UPSTREAM_DOCS$", target):
                 continue

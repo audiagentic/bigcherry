@@ -40,7 +40,9 @@ Moving experts from the R9700 to the XTX, together with the BF16/INT8 cache, mad
 
 ## Settings
 
-Replace the model path, and adjust `cards` to your own numbering.
+Replace the model path, and adjust `cards` to your own numbering (`bc-serve --detect` lists
+the cards). The model file is a `.rad` container with IQ8R weights with an int8 output head; the home page links upstream's documentation, which
+explains converting.
 
 <!-- generated:settings -->
 ```yaml
@@ -48,6 +50,9 @@ cards:
 - 0
 - 1
 - 2
+server:
+  host: 127.0.0.1
+  port: 8000
 models:
   mymodel:
     model: /path/to/model.rad
@@ -70,6 +75,7 @@ models:
     draft-coupling: 'on'
     reasoning-effort-map: medium=high,xhigh=max
 x-bigcherry:
+  description: NemoChonk Nano 95B-A7B on 2 x RX 7900 XTX, Radeon AI PRO R9700
   tuning:
     tune-pin: all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1
   schema: 1
@@ -84,43 +90,45 @@ x-bigcherry:
 ```
 <!-- /generated -->
 
-## Features switched on
+## Features set in these settings
+
+Other features are on by default.
 
 <!-- generated:features -->
 ### Splitting across cards
 
-- [Several cards as one engine](../BIGCHERRY_FEATURES.md#several-cards-as-one-engine): Splits a model's work across two or more cards.
-- [Uneven work shares](../BIGCHERRY_FEATURES.md#uneven-work-shares): Gives each card its own share of each part of the model, so that unlike cards can work together.
-- [Expert shares by card](../BIGCHERRY_FEATURES.md#expert-shares-by-card): Sets how many experts each card computes.
+- **Several cards as one engine**: Splits a model's work across two or more cards.
+- **Uneven work shares**: Gives each card its own share of each part of the model, so that unlike cards can work together.
+- **Expert shares by card**: Sets how many experts each card computes.
 
 ### Without P2P
 
-- [Card-to-card exchange](../BIGCHERRY_FEATURES.md#card-to-card-exchange): Chooses how cards pass results to each other over PCIe.
+- **Card-to-card exchange**: Chooses how cards pass results to each other over PCIe.
 
 ### Cache and sessions
 
-- [Conversation cache format](../BIGCHERRY_FEATURES.md#conversation-cache-format): Stores the key-value cache in fewer bytes, so longer conversations fit.
-- [Sessions and context length](../BIGCHERRY_FEATURES.md#sessions-and-context-length): Sets how many conversations run at once and how long each may be.
-- [Conversations saved in host memory](../BIGCHERRY_FEATURES.md#conversations-saved-in-host-memory): Moves a conversation that leaves the card into RAM and brings it back without reading it again.
+- **Conversation cache format**: Stores the key-value cache in fewer bytes, so longer conversations fit.
+- **Sessions and context length**: Sets how many conversations run at once and how long each may be.
+- **Conversations saved in host memory**: Moves a conversation that leaves the card into RAM and brings it back without reading it again.
 
 ### Drafting
 
-- [Drafting](../BIGCHERRY_FEATURES.md#drafting): Guesses several tokens ahead and checks them in one step, which makes replies faster.
-- [Drafting with the model's own draft head](../BIGCHERRY_FEATURES.md#drafting-with-the-models-own-draft-head): Uses the draft head that ships with the model.
+- **Drafting**: Guesses several tokens ahead and checks them in one step, which makes replies faster.
+- **Drafting with the model's own draft head**: Uses the draft head that ships with the model.
 
 ### Serving and operations
 
-- [Replies keep flowing while a prompt is read](../BIGCHERRY_FEATURES.md#replies-keep-flowing-while-a-prompt-is-read): Shares each step between running replies and new prompts.
-- [Where the image encoder lives](../BIGCHERRY_FEATURES.md#where-the-image-encoder-lives): Keeps the vision part on a card or in RAM.
-- [Tool calls and thinking output](../BIGCHERRY_FEATURES.md#tool-calls-and-thinking-output): Formats tool calls and reasoning the way clients expect.
+- **Replies keep flowing while a prompt is read**: Shares each step between running replies and new prompts.
+- **Where the image encoder lives**: Keeps the vision part on a card or in RAM.
+- **Tool calls and thinking output**: Formats tool calls and reasoning the way clients expect.
 
 ### Kernels
 
-- [Kernel choice by card](../BIGCHERRY_FEATURES.md#kernel-choice-by-card): Picks the GPU kernel libraries and where large tables live, for each card type.
+- **Kernel choice by card**: Picks the GPU kernel libraries and where large tables live, for each card type.
 <!-- /generated -->
 
 [All features](../BIGCHERRY_FEATURES.md)
 
 ## Limits
 
-With several clients, repeated runs at temperature 0 can differ, because the draft depth adapts to timing. Eight sessions share one cache, so they cannot all have the longest length at the same time. A long window does not promise good reasoning over the whole of it.
+With several clients, repeated runs at temperature 0 can differ, because the draft depth adapts to timing. Eight sessions share the cache, so not all can be at the longest length at once.

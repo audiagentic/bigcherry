@@ -11,7 +11,7 @@ in main memory, and faster drafting. This branch is release RELEASE.
 Our best tested setup for each model. Each page has a diagram, settings and limits.
 
 <!-- generated:models -->
-| Model | Cards | One client | Eight clients together |
+| Model | Cards | One client, t/s | Eight clients together, t/s |
 | --- | --- | ---: | ---: |
 | [Qwen3.8-27B](bigcherry/docs/models/qwen3.8-27b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 162 | 551 |
 | [Qwen3.8-Flash-Next](bigcherry/docs/models/qwen3.8-flash-next.md) | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 141 | 382 |
@@ -23,9 +23,6 @@ Tokens a second on everyday prompts. BC Radiance 2140.0.0, 29 December 2026, sto
 <!-- /generated -->
 
 Figures are taken at stock power; we run the cards on a lower, more efficient power profile day to day.
-
-Our cards are two RX 7900 XTX (24 GB), one Radeon AI PRO R9700 (32 GB) and one RX 6900 XT (16 GB) in a single PC. They cannot
-read each other's memory; everything between them goes through main memory.
 
 ## What BigCherry adds
 
@@ -39,7 +36,7 @@ read each other's memory; everything between them goes through main memory.
 | Serving and operations | replies keep flowing while prompts are read; clean stop and restart |
 | Kernels | kernels chosen for each card |
 
-[What each feature does and how to turn it on](bigcherry/docs/BIGCHERRY_FEATURES.md)
+[All features: what each does and how to turn it on](bigcherry/docs/BIGCHERRY_FEATURES.md)
 
 ## Build
 
@@ -59,11 +56,14 @@ helper). [More about the build](bigcherry/README.md).
 Copy the settings from a model page to a file, set your paths, check it and start it:
 
 ```sh
-$RADIANCE_HOME/bin/bc-serve explain mymodel --native-config mymodel.yaml
-$RADIANCE_HOME/bin/bc-serve serve mymodel --native-config mymodel.yaml
+bc=$RADIANCE_HOME/bin/bc-serve
+$bc explain mymodel --native-config mymodel.yaml --model-root /path/to/models
+$bc serve mymodel --native-config mymodel.yaml --model-root /path/to/models --run-dir ./run --work-root ./work
+$bc stop --run-dir ./run    # when you are done
 ```
 
-The server speaks the OpenAI and Anthropic APIs. For everything else, such as other models and converting
+The server listens on this PC only and speaks the OpenAI and Anthropic APIs. `$bc --detect` lists your cards with
+their numbers. For everything else, such as other models and converting
 checkpoints, see [upstream Radiance's documentation](UPSTREAM_DOCS).
 
 ## Changes and licence

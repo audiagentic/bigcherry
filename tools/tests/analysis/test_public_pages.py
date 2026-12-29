@@ -4,6 +4,7 @@ from __future__ import annotations
 import shutil
 
 import pytest
+import yaml
 
 from bigcherry.analysis import public_pages
 from bigcherry.core.paths import REPO_ROOT
@@ -67,3 +68,10 @@ def test_the_front_page_names_a_page_once():
     assert public_pages.broken_links(once) == []
     twice = {"README.md": "[a](bigcherry/README.md#one) [b](bigcherry/README.md#two)"}
     assert public_pages.broken_links(twice) == ["README.md: bigcherry/README.md is linked more than once"]
+
+
+def test_a_settings_block_holds_what_bc_serve_requires():
+    for model in public_pages.models():
+        doc = yaml.safe_load(public_pages.settings(REPO_ROOT, model).strip().removeprefix("```yaml").removesuffix("```"))
+        assert doc["server"]["host"] == "127.0.0.1" and doc["server"]["port"]
+        assert doc["x-bigcherry"]["description"]

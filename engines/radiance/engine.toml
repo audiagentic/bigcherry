@@ -258,9 +258,9 @@ env = { KLD_REF_DIR = "{entry-dir}/kld-reference" }
 [fork]
 branch = "bc/{tag}"
 source = "radiance"
-# The About text of both forks, and the upstream documentation the front page links to (public, no login).
+# The About text of both forks, and upstream's own documentation the front page links to (public, no login).
 about = "BigCherry Radiance: the Radiance inference server for AMD GPUs with our kernels, mixed-card layouts, KV cache and scheduling. Generated from audiagentic/bigcherry; send changes there."
-upstream-docs = "https://radiance.stilldeadco.de/docs/"
+upstream-docs = "https://git.stilldeadco.de/radiance/radiance-ro/src/tag/{tag}/README.md"
 prefix = "bigcherry"
 # The fork's build.sh covers every GPU family that upstream and our components have kernels for; `--targets` narrows it.
 # gfx1100 and gfx1030 are named beside their generic forms so those cards get code of their own.
