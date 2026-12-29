@@ -491,6 +491,9 @@ each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
 The files are host memory: the oldest ones, and last the starting model's own,
 are dropped when a start needs the room, each with a log line. A start is sized
 as if they were free memory, so they never make the next model's cache smaller.
+Before starting helpers, the owner also checks that their mailbox fits in
+shared memory. If needed it moves older kept files to the configured disk
+folder or drops them, with the starting model’s file last.
 At shutdown the engine measures free space in each folder. In a memory-backed
 folder it also protects the host memory reserve. It selects the longest
 resumable prefix that fits for each conversation, starting with the most

@@ -2319,9 +2319,38 @@ class Owner {
         std::cerr << "bc-serve: kept cache " << file.path.filename().string() << " (" << file.bytes
                   << " bytes) dropped: this start needs the memory\n";
     }
+    // The helpers touch the entire mailbox before the engine starts. MemAvailable
+    // alone cannot tell us whether the POSIX shared-memory mount has room.
+    void room_for_mailbox(const v2::Manifest& manifest) {
+        const auto& spec = manifest.spec;
+        if (kept_.empty() || spec.processes.helpers.empty()) return;
+        struct stat folder{}, mount{};
+        if (::stat("/dev/shm", &mount) || ::stat(s_.keep_cache_file.parent_path().c_str(), &folder) ||
+            folder.st_dev != mount.st_dev) return;
+
+        namespace shm = r3::moe_shm;
+        bc::experts::Container model;
+        MoeShape shape{};
+        shm::v26::Layout layout{};
+        if (!model.open(spec.intent.model.c_str()) || !bc::experts::container_shape(model, &shape))
+            return; // A fixture or an unsupported container cannot justify dropping a file.
+        const shm::LayoutShape dimensions{shape.hidden, shape.top_k, shape.experts, shm::kMaxRows,
+                                         shm::kActGroup, shape.intermediate};
+        const shm::v26::Topology ranks{uint32_t(spec.processes.helpers.size()),
+                                       uint32_t(spec.processes.engine.scheduler.tp)};
+        if (shm::v26::layout_for(dimensions, model.layers, ranks, &layout) != shm::v26::Refusal::None)
+            throw PlanFailed("cannot size shared memory for the helper mailbox");
+        const auto available = [] { return uint64_t(fs::space("/dev/shm").available); };
+        if (available() >= layout.bytes) return;
+        std::cerr << "bc-serve: making room for " << layout.bytes << " helper mailbox bytes in /dev/shm\n";
+        keep::make_room(kept_, layout.bytes, available, [this](const keep::Kept& file) { drop_kept(file); });
+        if (kept_credit_) kept_credit_.emplace(keep::total(kept_));
+        if (available() < layout.bytes) throw PlanFailed("insufficient /dev/shm space for the helper mailbox");
+    }
     // Drop for the measuring pass what it needs for real. Where the pool does not fit even without the files, the
     // planner refuses it and nothing is dropped.
     void room_for_measuring(const v2::Manifest& draft, const fs::path& sys_root) {
+        room_for_mailbox(draft);
         if (!kept_credit_ || kept_.empty() || resources::preflight_host_pool(draft, detect(sys_root))) return;
         for (;;) {
             kept_credit_.reset();
@@ -2399,6 +2428,11 @@ class Owner {
     }
 
     void start_helpers() {
+        if (!plan_.helpers.empty() && !kept_.empty() && plan_.pinned_manifest) {
+            const auto manifest = plan_.admitted_manifest();
+            if (!manifest) throw PlanFailed(v2::render_human("helper mailbox", manifest.error()));
+            room_for_mailbox(manifest.value());
+        }
         // Fresh readiness log per launch: measuring-start output must never be mistaken for current
         // readiness.
         for (const auto& h : plan_.helpers) {
