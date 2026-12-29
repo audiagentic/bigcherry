@@ -55,6 +55,6 @@ bigcherry clean --builds --apply
 ```
 
 `--apply` is available only with `--builds`. For each candidate the cleaner takes the same
-`resource-locks/build-<build-plan-id>.lock` that campaign builds take, checks it is still a real build directory and
-removes the tree. The removals are journalled in `${BC_WORK_ROOT}/cleanup-records/build-gc-*.jsonl`: a `pending` and a
+`resource-locks/build-<build-plan-id>.lock` that campaign builds take, checks the directory and its age again,
+then scans live processes again before removing the tree. A process that started since the inventory protects its build. The removals are journalled in `${BC_WORK_ROOT}/cleanup-records/build-gc-*.jsonl`: a `pending` and a
 `removed` event per build with its path, size, age and the reason it was eligible. The cleaner also removes empty content-addressed recipe directories. The source cache is inventoried read-only and never garbage-collected here, and build logs are never removed.

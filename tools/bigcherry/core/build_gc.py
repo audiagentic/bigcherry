@@ -123,6 +123,22 @@ def _proc_references(proc_root: Path, owner_uid: int) -> tuple[list[tuple[str, s
     return refs, errors
 
 
+def _process_users(root: Path, proc_root: Path) -> dict[Path, list[str]]:
+    """Index one current snapshot of visible process references by build directory."""
+    proc_refs, _ = _proc_references(proc_root, root.stat().st_uid)   # a visible process keeps its build; unreadable ones do not block
+
+    base = root / "builds"
+    proc_by_build: dict[Path, list[str]] = {}
+    prefix = str(base) + os.sep
+    for target, reason in proc_refs:
+        normalized = os.path.realpath(target.removesuffix(" (deleted)"))
+        if normalized.startswith(prefix):
+            parts = normalized[len(prefix):].split(os.sep)
+            if len(parts) >= 2:
+                proc_by_build.setdefault(base / parts[0] / parts[1], []).append(reason)
+    return proc_by_build
+
+
 def _active_plans(active: Path) -> dict[str, list[str]]:
     refs: dict[str, list[str]] = {}
     for plan in active.rglob("*.md"):
@@ -316,17 +332,8 @@ def inspect(root: Path, *, policy, now: float | None = None,
     except BuildGCError as exc:
         mounts = set()
         mount_error = str(exc)
-    proc_refs, _ = _proc_references(proc_root, root.stat().st_uid)   # a visible process keeps its build; unreadable ones do not block
-
     base = root / "builds"
-    proc_by_build: dict[Path, list[str]] = {}
-    prefix = str(base) + os.sep
-    for target, reason in proc_refs:
-        normalized = os.path.realpath(target.removesuffix(" (deleted)"))
-        if normalized.startswith(prefix):
-            parts = normalized[len(prefix):].split(os.sep)
-            if len(parts) >= 2:
-                proc_by_build.setdefault(base / parts[0] / parts[1], []).append(reason)
+    proc_by_build = _process_users(root, proc_root)
     if base.is_symlink() or (base.exists() and not base.is_dir()):
         record(base, "build", "untrusted", ["build cache root is not a trusted directory"])
     elif base.is_dir():
@@ -518,6 +525,11 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                 age, _, errors = _age(path, time.time() if now is None else now)
                 if errors or age < policy.min_age_days or blocked_check():
                     skipped.append({"path": str(path), "reason": "build changed or cleanup blocked"})
+                    continue
+                # A process can start during the removal of earlier candidates.
+                users = _process_users(root, Path("/proc")).get(path)
+                if users:
+                    skipped.append({"path": str(path), "reason": users[0]})
                     continue
                 record = {
                     "path": str(path), "size_bytes": entry["size_bytes"],

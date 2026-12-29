@@ -336,6 +336,17 @@ class CacheInventory(unittest.TestCase):
         self.assertFalse(old.exists())
         self.assertEqual((outside / "data").read_text(), "precious")
 
+    def test_process_starting_after_inventory_keeps_its_build(self):
+        first = self.build("first", age=40)
+        late = self.build("late", age=30)
+        snapshots = [([], []), ([], []), ([(str(late / "binary"), "live process 42 exe")], [])]
+        with patch.object(build_gc, "_proc_references", side_effect=snapshots):
+            result = build_gc.apply(self.root, policy=retention.Policy(newest_k=0),
+                                    blocked_check=lambda: None)
+        self.assertFalse(first.exists())
+        self.assertTrue((late / "binary").exists())
+        self.assertEqual(result["skipped"], [{"path": str(late), "reason": "live process 42 exe"}])
+
     def test_a_visible_process_still_keeps_its_build(self):
         used = self.build("used", age=40)
         free = self.build("free", age=40)
