@@ -8,12 +8,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
 
 from ..core import paths
-from .engine_fork import check_public, commit, git, oid, oid_of
+from .engine_fork import check_diff, check_public, commit, git, oid, oid_of
 from .engine_fork_sync import HOSTS, address, ancestor, read_refs
 
 # the local tag the workflow generates under
@@ -24,6 +25,8 @@ MARK = "BigCherry-Commit: "
 def relabel(text: str, source: str) -> str:
     """The generated text names the local tag; say which main commit it is instead."""
     label = f"BigCherry main at {source[:12]}, not a release"
+    # the fork has no commit or tag to link to, and no bundle will follow
+    text = re.sub(r"\[Source at this tag\]\([^)]*\)\n\n|Bundle not yet attached\.\n\n", "", text)
     return (text.replace(TAG, source).replace("BC Radiance 0.0.0", label)
             .replace("release 0.0.0", label))
 
@@ -41,9 +44,11 @@ def rewrite(repo: str, head: str, root, source: str, scratch) -> str:
         text = git(repo, "cat-file", "blob", blob.decode()).decode()
         new = relabel(text, source)
         if new != text:
-            check_public(root, new)
             git(repo, "update-index", "--cacheinfo", mode.decode(), oid_of(repo, new.encode()), name.decode(), env=env)
-    return git(repo, "write-tree", env=env).decode().strip()
+    tree = git(repo, "write-tree", env=env).decode().strip()
+    # only what was changed here: the rest of each file was checked by `generate`, and holds upstream's own text
+    check_diff(root, repo, head, tree)
+    return tree
 
 
 def source_of(repo: str, tip: str) -> str | None:

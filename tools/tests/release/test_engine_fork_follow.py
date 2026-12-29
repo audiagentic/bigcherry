@@ -49,7 +49,10 @@ class Follow(unittest.TestCase):
             return fork.commit(str(repo), fork.oid(str(repo), "write-tree"), parents, "1700000000", "x")
 
         patched = snapshot({"engine": "upstream"}, [])
-        head = snapshot({"README.md": f"BC Radiance 0.0.0 at tree/bc-radiance-0.0.0 {text}"}, [patched])
+        # upstream's own README below ours may hold paths the private-text check would refuse in our words
+        front = (f"BC Radiance 0.0.0 at tree/bc-radiance-0.0.0 {text}\n\n[Source at this tag](x/tree/bc-radiance-0.0.0)"
+                 "\n\nBundle not yet attached.\n\nupstream forbiddenword\n")
+        head = snapshot({"README.md": front}, [patched])
         fork.git(str(repo), "tag", "bc-radiance-0.0.0", head)
         fork.git(str(repo), "update-ref", "refs/heads/bc/v1.0.0", head)
         return str(repo)
@@ -62,7 +65,7 @@ class Follow(unittest.TestCase):
         a = self.push("words", first)
         self.assertEqual(a["pushed"], ["FORGE", "GITHUB"])
         page = fork.git(self.hosts["FORGE"], "show", "bc/v1.0.0:README.md").decode()
-        self.assertEqual(page, f"BigCherry main at {first[:12]}, not a release at tree/{first} words")
+        self.assertEqual(page, f"BigCherry main at {first[:12]}, not a release at tree/{first} words\n\nupstream forbiddenword\n")
         self.assertEqual(self.push("words", first)["pushed"], [])
         second = self.main_commit("two")
         b = self.push("new words", second)
@@ -74,6 +77,7 @@ class Follow(unittest.TestCase):
         first = self.main_commit("one")
         with self.assertRaises(ValueError):
             self.push("forbiddenword", first)
+        self.assertEqual(sync.read_refs(self.hosts["FORGE"], self.hosts["FORGE"]), {})
         repo = self.generated("words")
         fork.git(repo, "push", "-q", self.hosts["FORGE"], "bc-radiance-0.0.0^{commit}:refs/heads/bc/v1.0.0")
         with self.assertRaisesRegex(ValueError, "not made from BigCherry"):

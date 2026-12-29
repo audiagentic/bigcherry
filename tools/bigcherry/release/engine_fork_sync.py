@@ -255,10 +255,11 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             r.branch: head,
             r.ref: tag,
         }
+        # a branch that follows main stays where main put it, on every host, also one a follow did not reach: moving
+        # that one would make the two diverge. The release is then its tag.
+        follows = any(followed(repo, refs.get(r.branch)) for refs in snapshots.values())
+        wanted_now = {name: obj for name, obj in desired.items() if not (follows and name == r.branch)}
         for host, refs in list(snapshots.items()):
-            # a branch that follows main stays where main put it; the release is its tag
-            wanted_now = {name: obj for name, obj in desired.items()
-                          if name != r.branch or not followed(repo, refs.get(name))}
             try:
                 if publish(repo, hosts[host], refs, wanted_now, dry_run=dry_run or status):
                     pending.append(f"{host}: {r.tag} {head}")
