@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_193809_expert-helpers-plan-only-weigh_4646",
+  "files": [
+    "engines/radiance/components/serving/experts.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/rank_demand.cpp",
+    "engines/radiance/components/serving/effective_features.h",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC72",
+    "RSC70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exclude protected routed layers from helper placement and charge them against the local reservation first. Verify a reduced reservation when the initial owner map leaves a helper empty. Surface planned-versus-held expert counts and protected-layer RAM context at startup.",
+  "timestamp-utc": "2026-12-29T19:38:09.453009Z",
+  "user-summary-candidate": "Expert helpers plan only weights they can load. Serving preserves the engine reservation for the hottest experts when a checked smaller reservation keeps every helper startable."
+}

@@ -69,6 +69,23 @@ Experts now: 9,722 on each RX 7900 XTX (22.95 GiB, full), 5,690 on the R9700, 1,
 
 **Second start, 30 December, with 1,048,576 stated: the size is met, the experts are not.** 1,048,588 tokens, but 4.15 GiB of experts in RAM while the RX 6900 XT had 3.25 GiB of its budget unused. The cause is a planner fault, described in [RSC72](RSC72.md). At the lead's order the speed runs A, E, E, A take place in this state, labelled as such. They show an upper limit of the cost. **Arms B, D and F wait for RSC72 step 0; E is then repeated.**
 
+**Speed A, E, E, A, 30 December.** One start each. A is production (656,400 tokens, no expert in RAM). E has 1,048,588 tokens and 4.15 GiB of experts in RAM. Its image encoder is also in RAM.
+
+| ms a step (tokens a step) | A, first | A, last | E, first | E, second |
+|---|---:|---:|---:|---:|
+| 1 client, easy | 18.78 (2.88) | 18.77 (2.88) | 20.88 (4.27) | 20.87 (4.27) |
+| 4 clients, easy | 31.63 (10.67) | 31.64 (10.67) | 28.76 (10.24) | 28.71 (10.24) |
+| 8 clients, easy | 49.06 (19.88) | 49.06 (19.88) | 42.28 (21.56) | 42.27 (21.56) |
+| 1 client, real | 19.03 (2.75) | 19.03 (2.78) | 18.45 (2.51) | 18.42 (2.51) |
+| 4 clients, real | 30.49 (9.66) | 31.96 (10.56) | 27.06 (9.57) | 27.04 (9.57) |
+| 8 clients, real | 47.36 (19.14) | 47.24 (19.88) | 42.90 (19.69) | 43.47 (18.96) |
+| Cold prompt, 24,338 tokens | 6.65 s | 6.64 s | 6.40 s | 6.39 s |
+| First token with an image | 0.52 s | 0.51 s | 1.17 s | 1.17 s |
+
+Steps at 4 and 8 clients are 9 to 14 % shorter in E although experts lie in RAM. The replies differ between A and E, so tokens/s are not comparable by themselves, above all at one client. An image costs 0.65 s more with the encoder in RAM.
+
+The busiest experts are a possible explanation. In A the plan that reserves them for the R9700 is given up ("helper_would_be_empty"), and the R9700 gets what the helpers leave. By the heat file it holds 207 of the 2,500 busiest experts in A and all 2,500 in E. So in A nearly every busy expert crosses a card link. E also differs in cache size and encoder placement. The RSC72 test holds them constant.
+
 First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 experts still on the R9700, and only 3.73 GiB of the RX 6900 XT's 8.14 GiB used. Without a stated size the cache gets only what the experts leave, so a larger helper budget changes nothing. E therefore states `kv-cache-tokens: 1048576`. The start must show: more than 1,000,000 tokens, no lowered setting, no expert in host memory, and the four cards' counts add up to 25,078.
 
 **F** asks whether the slowest card is needed. After the repair of RSC72 step 0, the R9700 (5,690) and the XTX pair (2 x 9,722) have room for 25,134 experts, and the model has 25,078. In December a layout without this card was slower (8.0 against 7.1 s for a prompt of 27,000 tokens), but then the missing experts were in host memory. With a tenth or a quarter of its old share the time hardly differed, so expect little for prompts. A result as good as A would free the card and its power. It cannot be combined with E.
@@ -136,3 +153,4 @@ Small: configuration only (F is about 40 minutes of cards), one start for the si
 ## Change Log
 
 - 2026-12-29T18:17:47.150924+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T19:38:01.358470+00:00 (updated-by): Updated: section:detailed_solution
