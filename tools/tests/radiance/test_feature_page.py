@@ -52,10 +52,34 @@ class FeaturePageTests(unittest.TestCase):
 
         self.assertEqual(feature_page.word([], "f", "m"), "no recorded test yet")
         self.assertEqual(one(answer="acted"), "runs, effect not measured (r1)")
-        self.assertEqual(one(answer="acted", evidence="e.md"), "proven (r1, [record](e.md))")
+        self.assertEqual(one(answer="acted", evidence="e.md"), "ran, effect not measured (r1, [record](e.md))")
         self.assertEqual(one(answer="idle"), "not proven")
         self.assertEqual(one(answer="ignored"), "not supported")
         self.assertEqual(one(answer="does_not_apply", reason="a dense model"), "does not apply: a dense model")
+
+    def test_groups_sources_and_records(self):
+        self.assertEqual({f.group for f in CATALOG}, set(feature_page.GROUPS))
+        page = (paths.REPO_ROOT / feature_page.PAGE).read_text()
+        for group in feature_page.GROUPS:
+            self.assertEqual(page.count(f"\n## {group}\n"), 1)
+        for file in serving_layouts.layout_files(paths.REPO_ROOT):
+            self.assertNotIn(file.stem, page)
+        for name in ("libexchange_gfx11.so", "libr4d-bc.so", "libr3moe.so", "libr2d-bc.so",
+                     "attn_decode_h128_gqa16w_b16i8kv_bc", "| `bf16_i8` | BF16 | INT8 |"):
+            self.assertIn(name, page)
+        for proof in feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS):
+            self.assertIn(proof["feature_id"], TEXT)
+            if "evidence" in proof:
+                self.assertTrue((paths.REPO_ROOT / feature_page.PAGE.parent / proof["evidence"]).is_file())
+            if "measurement" in proof:
+                self.assertIn(proof["measurement"], page)
+
+    def test_public_copy_uses_release_links(self):
+        page = feature_page.render(CONFIGS, feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS),
+                                   public=True)
+        self.assertIn("](without-p2p.md)", page)
+        self.assertIn("/releases/tag/bc-radiance-2130.10.0", page)
+        self.assertNotIn("../evidence/", page)
 
     def test_every_example_parses_and_names_no_layouts_path(self):
         import re
