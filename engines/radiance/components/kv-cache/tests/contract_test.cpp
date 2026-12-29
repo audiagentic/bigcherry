@@ -1557,11 +1557,12 @@ void save_drain() {
         PrefixCache::SaveSnapshot snap;
         CHECK(x.pc.prepare_save("id", nullptr, &snap, nullptr, true) == RAD_OK);
         // Give A and C the same recently touched start. The row ends still identify A, B and C.
-        const auto common = Cache::keys(2, 4).front();
+        const auto newest = Cache::keys(2, 4);
         for (auto& row : snap.rows)
-            if (row.id == 1) row.chain.front() = common;
+            if (row.chain.back() == first.back()) row.chain.front() = newest.front();
         x.pc.rank_save_rows(snap);
-        CHECK(snap.rows.size() == 3 && snap.rows[0].id == 3 && snap.rows[1].id == 2 && snap.rows[2].id == 1);
+        CHECK(snap.rows.size() == 3 && snap.rows[0].chain.back() == newest.back() &&
+              snap.rows[1].chain.back() == last.back() && snap.rows[2].chain.back() == first.back());
     }
     g_case = "an unsuccessful copy cuts only its own conversation";
     {
@@ -1577,7 +1578,7 @@ void save_drain() {
         CHECK(!x.pc.bind_save_copies(snap));
         CHECK(bc::kv_cache::bounded_view(snap, UINT64_MAX, view, 8, false));
         CHECK(view.ents.size() == 6 && view.rows.size() == 2);
-        for (const auto& row : view.rows) CHECK(row.chain.size() == (row.id == 1 ? 2 : 4));
+        for (const auto& row : view.rows) CHECK(row.chain.size() == (row.chain.front() == first.front() ? 2 : 4));
     }
     g_case = "a full host takes the most recent conversation";
     {
