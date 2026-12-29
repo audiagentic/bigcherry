@@ -78,6 +78,7 @@ Result<ServingPools> refit_serving_pools(int64_t claimable, int64_t statics,
 // residency, including spare slots, when raising the common cache target.
 struct RankPoolInput {
     int64_t claimable, statics, resident, spare, cache_ceiling;
+    bool all_resident = true;
 };
 Result<std::vector<ServingPools>> refit_rank_pools(
     const std::vector<RankPoolInput>& ranks, int64_t stage, int64_t kv,

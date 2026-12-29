@@ -1078,6 +1078,9 @@ class TestPlanMemoryPatch(unittest.TestCase):
             self.assertIn("vb.per_card.empty() && bc_plan::mode() == bc_plan::Mode::measure", plan)
             self.assertIn("if (vb.per_card.empty())\n            return v2::refit_serving_pools(", plan)
             self.assertIn("v2::refit_rank_pools(ranks, vb.stage", plan)
+            source = (root / "core/engine_bringup.cpp").read_text()
+            self.assertLess(source.index("if (per_card && facts[i].kv_ceiling == 0) continue;"),
+                            source.index("vram_budget_rank_split("))
             self.assertIn("rank %zu short by %lld MiB", plan)
             self.assertIn("!vb.per_card.empty() || p.vram.experts < p.vram.expert_floor", plan)
             for field in ("weights_mib", "kv_mib"):

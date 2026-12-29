@@ -180,7 +180,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
             if (facts[i].kv_ceiling > facts[small].kv_ceiling ||
                 (facts[i].kv_ceiling == facts[small].kv_ceiling && r.capacity < vb.per_card[small].capacity)) small = i;
             // On a streaming rank resident bytes already fill its entire expert allocation.
-            ranks.push_back({r.claimable, r.statics, r.experts, r.all_resident ? facts[i].expert_spare : 0, facts[i].kv_ceiling});
+            ranks.push_back({r.claimable, r.statics, r.experts, r.all_resident ? facts[i].expert_spare : 0,
+                             facts[i].kv_ceiling, r.all_resident});
         }
         auto pools = v2::refit_rank_pools(ranks, vb.stage, vb.kv, kv_one, vb.kv_ceiling,
                                           bc_serving_kv_backing_floor_ppm());
@@ -193,6 +194,11 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
             if (room < want)
                 RAD_INFO("BigCherry memory: rank %zu short by %lld MiB for its %lld MiB cache",
                          i, (long long)(want - room), (long long)want);
+            auto& card = vb.per_card[i];
+            if (pool.experts_bytes < card.experts) {
+                card.expert_off += card.experts - pool.experts_bytes;
+                card.experts = pool.experts_bytes;
+            }
             vb.per_card[i].weights_mib = pool.weights_mib;
             vb.per_card[i].kv_mib = pool.kv_mib;
         }
@@ -559,6 +565,15 @@ PATCHES = (
                 max_span_lines=1,
                 expect_matches=1,
                 rationale="Record the v1 plan while its measured facts are in scope, before the rank split and before any pool.",
+            ),
+            Edit(
+                id="bc-plan-memory-empty-cache",
+                anchor=r"^        for \(size_t i : cheaper\) \{$",
+                text="\n            if (per_card && facts[i].kv_ceiling == 0) continue;",
+                guard=r"if \(per_card && facts\[i\]\.kv_ceiling == 0\) continue;",
+                max_span_lines=1,
+                expect_matches=1,
+                rationale="Keep the minimum pool on ranks without cache groups even when the token probe returns zero.",
             ),
             Edit(
                 id="bc-plan-memory-ranks-post-split",

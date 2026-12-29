@@ -142,6 +142,7 @@ Result<std::vector<ServingPools>> refit_rank_pools(
         ceiling < 0 || ceiling > kMaxBytes)
         return make_error(ConfigErrorCode::invalid_value, kAt + ".vram", "invalid common cache target");
     if (auto e = check_kv_backing_floor_ppm(ppm)) return *e;
+    constexpr int64_t mib = int64_t{1} << 20;
     int64_t common = std::max(kv, kv_preferred(ceiling, one_session, ppm));
     for (const auto& rank : ranks) {
         if (rank.cache_ceiling < 0 || rank.cache_ceiling > kMaxBytes)
@@ -149,19 +150,38 @@ Result<std::vector<ServingPools>> refit_rank_pools(
         if (rank.spare < 0 || rank.spare > kMaxBytes || rank.resident < 0 || rank.resident > kMaxBytes - rank.spare)
             return make_error(ConfigErrorCode::invalid_value, kAt + ".vram.cards", "invalid rank residency");
         const int64_t keep = rank.resident + rank.spare;
+        // Pools::configure rejects zero even for a rank without cache groups.
+        const bool cache = rank.cache_ceiling > 0;
         auto fit = refit_serving_pools(rank.claimable, rank.statics, keep, stage,
-                                       keep, kv, one_session, ceiling, ppm);
+                                       keep, cache ? kv : mib, cache ? one_session : mib,
+                                       cache ? ceiling : 0, ppm);
         if (!fit) return fit.error();
+        // The engine rounds both pools up. Only a rank already streaming may
+        // return that rounding overhead to preserve one complete session.
+        if (cache && !rank.all_resident && fit.value().kv_bytes < one_session) {
+            auto rounded = refit_serving_pools(rank.claimable, rank.statics, keep, stage,
+                                               std::max<int64_t>(0, keep - 2 * mib),
+                                               one_session, one_session, ceiling, 0);
+            if (rounded && rounded.value().kv_bytes >= one_session) fit = rounded;
+        }
+        if (fit.value().kv_mib < 1)
+            return make_error(ConfigErrorCode::admission_refused, kAt + ".vram.cards",
+                              "rank cannot hold the mandatory 1 MiB pool beside its weights and staging");
         pools.push_back(fit.value());
-        // Radiance will size cheaper caches from the final common token count.
-        // A rank without a cache needs only weights and staging.
-        if (rank.cache_ceiling > 0)
-            common = std::min(common, fit.value().kv_bytes);
+        if (cache) common = std::min(common, fit.value().kv_bytes);
     }
-    constexpr int64_t mib = int64_t{1} << 20;
     for (size_t i = 0; i < ranks.size(); ++i) {
         auto& pool = pools[i];
-        pool.kv_bytes = ranks[i].cache_ceiling ? common : 0;
+        const auto& rank = ranks[i];
+        // If another card limits the cache, return unneeded rounding room to the experts.
+        if (pool.experts_bytes < rank.resident && common < one_session) {
+            auto final = refit_serving_pools(rank.claimable, rank.statics, rank.resident, stage,
+                                             std::max<int64_t>(0, rank.resident - 2 * mib),
+                                             common, common, ceiling, 0);
+            if (!final) return final.error();
+            pool = final.value();
+        }
+        pool.kv_bytes = rank.cache_ceiling ? common : mib;
         pool.kv_mib = (pool.kv_bytes + mib - 1) / mib;
     }
     return pools;
