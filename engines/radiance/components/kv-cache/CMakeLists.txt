@@ -1,6 +1,18 @@
 # The host KV tier's cache methods (docs/design/radiance-kv-cache-methods.md): BigCherry's own sources, compiled into
 # rad_core. The managed seam patch includes this file through BC_KV_CACHE_CMAKE (engine.toml repo-paths), so the engine
 # and its tests build the same files.
+# Replace the three cache units as a set. Refuse a changed source list before linking two owners.
+get_target_property(_bc_core_sources rad_core SOURCES)
+foreach(_unit IN ITEMS prefix kvtier prefix_file)
+  set(_upstream "${CMAKE_CURRENT_SOURCE_DIR}/mem/${_unit}.cpp")
+  if(NOT _upstream IN_LIST _bc_core_sources)
+    message(FATAL_ERROR "Missing Radiance cache source ${_upstream}")
+  endif()
+  list(REMOVE_ITEM _bc_core_sources "${_upstream}")
+  list(APPEND _bc_core_sources "${CMAKE_CURRENT_LIST_DIR}/engine/${_unit}.cpp")
+endforeach()
+set_property(TARGET rad_core PROPERTY SOURCES "${_bc_core_sources}")
+
 target_sources(rad_core PRIVATE "${CMAKE_CURRENT_LIST_DIR}/copy_all.cpp" "${CMAKE_CURRENT_LIST_DIR}/overlap.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/registry.cpp")
 # The cache and tier headers include member declarations from engine/.

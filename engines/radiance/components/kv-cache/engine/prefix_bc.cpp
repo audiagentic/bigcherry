@@ -1022,8 +1022,7 @@ bool PrefixCache::retain_tables(const std::vector<const std::vector<int32_t>*>& 
     return true;
 }
 
-/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
- * each of these; its own body stays in core/mem/prefix.cpp, compiled and unused, and origins.toml watches it. */
+/* The owned cache units call these policies. origins.toml tracks the upstream equivalents. */
 
 int64_t PrefixCache::bc_evict_lru(int64_t n) {
     /* Allocator pressure: what has no host copy is lost. */
@@ -1171,6 +1170,7 @@ void PrefixCache::bc_clear() {
     drop_wait_.clear();
     dead_roots_.clear();
     dead_root_pos_ = 0;
+    dead_root_.reset();
     dead_pending_ = false;
 
     for (auto& kvp : ck_by_prefix_) {

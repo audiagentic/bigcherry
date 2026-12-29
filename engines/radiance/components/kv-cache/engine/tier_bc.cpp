@@ -203,8 +203,7 @@ bool IdleTiers::copy_out(const BlockHash& key) const {
     return it != recs_.end() && it->second.pending && it->second.tier == KVTier::Device;
 }
 
-/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
- * each of these; its own body stays in core/mem/kvtier.cpp, compiled and unused, and origins.toml watches it. */
+/* The owned cache units call these policies. origins.toml tracks the upstream equivalents. */
 
 void IdleTiers::bc_plan_writeback(int64_t max_entries, std::vector<TierJob>* out) {
     if (!host_on() || max_entries <= 0) return;
