@@ -24,35 +24,21 @@ Available and off: the `copy-all` cache method, early prefix publication, the pr
 
 ## Performance
 
-[Radiance 2130.9.0 measurements](../../../../evidence/2026-12-29-glm16-exchange/README.md) used eight concurrent code reviews, stock power and three rounds per start. The only change was adding `ts_coded_min=524288` to the all-reduce pin.
+Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
 
-| Launch order | Plain tok/s | Coded tok/s | Gain |
-| --- | ---: | ---: | ---: |
-| Plain then coded | 142.64 | 146.18 | 2.48% |
-| Coded then plain | 144.26 | 152.95 | 6.03% |
+| Preset | Quick decode (t/s) | Quick prefill (t/s) |
+| --- | ---: | ---: |
+| glimmer15-tp3-iq8r-bf16i8 | 296.8 | 2321 |
 
-The threshold counts elements. At width 6,656, coding starts at 79 rows. Exchanges that overlap computation stay plain. Eight clients verifying three drafts each use at most 32 rows. The cold 32K prompt showed no repeatable gain.
+| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| glimmer15-tp3-iq8r-bf16i8 | 135.5 | 425.8 | 305.3 | 684.7 | 6.84 |
 
-Pinned exchange buffers across the three cards grew from about 501 to 869 MiB. Shared capacity fell by 2,064 tokens to 2,426,400. The per-request limit remains 1,048,576 tokens.
-
-Earlier [layout comparisons](../../../../evidence/2026-12-27-glimmer-production/README.md) and [windowed decode experiments](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) remain evidence for configuration and kernel choices. Bundle 2130.8.0 includes matrix-core decode and verification for sliding-window layers on R9700 with BF16 keys and INT8 values. Those development measurements do not qualify the released bundle.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 ## Production changes of 29 December 2026
 
-The production layout now drafts a shorter block when two or more sequences are decoding (`draft-short-from: 2`: three
-drafts in four rows instead of seven). It needs 2130.9.0 or later.
-
-| Clients | Tokens a second, against seven drafts |
-| --- | --- |
-| 1 | unchanged |
-| 4 | **+4 to +8 %** |
-| 8 | **+10 to +19 %** |
-
-Sampled medians at temperature 0.8 from two run orders, stock power, on the development build that became 2130.9.0
-([runs](../../../../planning/completed/tuning-radiance-engine/ENG22.md)). With several clients, greedy replies differ from
-those of the seven-draft block. A reference check of the output distribution passed; a sampled check stopped on one cell
-that an independent repeat did not reproduce. Equal distributions are not established
-([checks](../../../../evidence/ENG22-law/README.md)).
+The benchmark layout uses short drafting from two decoding sequences. The subsequent production change enables coded exchange for large prompt steps; it is not included in the measured layout revision. Earlier [exchange evidence](../../../../evidence/2026-12-29-glm16-exchange/README.md), [drafting evidence](../../../../evidence/ENG22-law/README.md) and [windowed decode evidence](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) describe the configuration choices and their limits.
 
 ## Configurations
 

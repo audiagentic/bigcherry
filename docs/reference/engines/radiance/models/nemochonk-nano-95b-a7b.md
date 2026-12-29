@@ -1,7 +1,7 @@
 # NemoChonk Nano 95B-A7B
 
 Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml). It uses the host's default power profile, on trial
-since 29 December 2026 (`power: {profile: stock}` goes back); the figures on this page are at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free.
+since 29 December 2026 (`power: {profile: stock}` goes back); earlier layout experiments used stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free.
 
 ## Features enabled
 
@@ -32,9 +32,17 @@ Use a matching 2.13.0 build. Set `CFG` to the full path of the native YAML file.
 
 ## Performance and context
 
-Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
+Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
 
-No completed current-release measurement for this layout was available when the record was captured. Exact-release quality and long-context concurrency remain unqualified.
+| Preset | Quick decode (t/s) | Quick prefill (t/s) |
+| --- | ---: | ---: |
+| nemochonk-tp3-xtx | 188.6 | 3746 |
+
+| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| nemochonk-tp3-xtx | 182.0 | 582.0 | 308.9 | 1112.7 | 3.10 |
+
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 Earlier [layout comparisons](../../../../evidence/2026-12-27-nck25/README.md) and [expert-first memory sizing](../../../../evidence/2026-12-27-nck27/README.md) are retained as development evidence. Bundle 2130.8.0 can omit the host expert pool when all ranks prove their experts fit on the cards; it falls back to the ordinary pool if that proof fails. The reported shared cache capacity is an allocation limit, not a long-context quality result.
 
