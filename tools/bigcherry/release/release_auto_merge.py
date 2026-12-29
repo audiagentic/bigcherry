@@ -22,8 +22,9 @@ import sys
 from pathlib import Path
 
 from .. import pin_transition
+from ..core import engines
 
-ENGINE = "radiance"
+ENGINE = engines.RADIANCE
 PACKAGE = "engines/radiance"
 COMPONENT = "bc-radiance"
 BRANCH = f"release-please--branches--main--components--{COMPONENT}"
