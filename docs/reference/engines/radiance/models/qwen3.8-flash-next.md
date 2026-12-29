@@ -35,31 +35,19 @@ Available and off: live expert moves (`live-moves`), learned placement, the RAM 
 
 ## Performance
 
-Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
+Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
 
-| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 170.0 | 3845 | 139.5 | 248.4 | 31.1 |
+| Preset | Quick decode (t/s) | Quick prefill (t/s) |
+| --- | ---: | ---: |
+| flashnext-4gpu | 190.8 | 3256 |
 
-| Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
-| --- | ---: | ---: | ---: |
-| flashnext-4gpu | 160.9 | 341.5 | 2.09 |
+| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| flashnext-4gpu | 139.9 | 378.1 | 161.8 | 412.3 | 2.22 |
 
-* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
-## Production changes of 29 December 2026
-
-The production `flashnext-4gpu` layout changed three times after the release tables above, which have none of these
-changes. Each was measured separately against the layout as it then was, so the gains do not add up to one figure, and the
-three together have not been compared with the 2130.8.0 layout.
-
-| Change | Measured | Conditions and limits |
-| --- | --- | --- |
-| Drafts up to four tokens, adaptive depth, `spechub` kernels, a small helper lane of five rows | **+6.5 to +23 %** tokens a second over three drafts at 1, 2, 4 and 8 clients, temperature 0.8, in both run orders; at temperature 0 with several clients small and mixed (-3 to +9 %) | 2130.9.0, `efficient` power; needs 2130.9.0 or later. The output distribution check passed with the earlier single hand-off lane and was not repeated with two ([measurements](../../../../evidence/ENG22-law/README.md)) |
-| Two helper hand-off lanes, the one in use queued ahead | **24 to 46 % less time a decode step** at 2 to 8 clients, unchanged at 1; same replies | Card run of 26 December with three drafts and lanes of 4 and 32 rows; production now has 5 and 32 ([measurements](../../../../evidence/2026-12-26-rsc56-step-b/README.md)) |
-| Expert placement by a learned ranking (`flashnext-rum57.hot-first`) | **Prose prompts of 27K tokens read 8 to 9 % faster** (8.65 and 8.71 s down to 7.93 s), on two excerpts of one novel only (the opening and chapter XL of *Pride and Prejudice*); eight-client decode and code prompts level | 128 one-client prompts: +0.5 % (95 % interval -0.7 to +1.7). No reply matched word for word at temperature 0; KL +0.0014 (95 % interval -0.0048 to +0.0103), so no quality loss is shown and a small one is not excluded ([measurements](../../../../evidence/RUM57/README.md)) |
-
-The ranking is a fixed file learned from earlier traffic. Experts do not move while serving.
+The production layout uses adaptive drafting up to four tokens, two helper lanes (5 and 32 rows) and a learned expert ranking. Earlier comparisons and quality limitations are retained in [drafting evidence](../../../../evidence/ENG22-law/README.md), [helper lane evidence](../../../../evidence/2026-12-26-rsc56-step-b/README.md) and [expert ranking evidence](../../../../evidence/RUM57/README.md). They are not current-release comparisons. See [detailed metrics](metrics/qwen3.8-flash-next.md).
 
 ## Configurations
 

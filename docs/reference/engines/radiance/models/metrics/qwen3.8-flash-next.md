@@ -4,17 +4,19 @@ Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
 ## Current release
 
-Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../../evidence/2026-11-24-gate-e-runs/README.md).
+Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
 
-| Preset | Decode t/s | Prefill t/s | Real 1 t/s | Real 8 aggregate t/s | Real 8 per submitted request t/s* |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 170.0 | 3845 | 139.5 | 248.4 | 31.1 |
+| Preset | Quick decode (t/s) | Quick prefill (t/s) |
+| --- | ---: | ---: |
+| flashnext-4gpu | 190.8 | 3256 |
 
-| Preset | Repetitive 1 t/s | Repetitive 8 aggregate t/s | Mixed-load first token (s) |
-| --- | ---: | ---: | ---: |
-| flashnext-4gpu | 160.9 | 341.5 | 2.09 |
+| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| flashnext-4gpu | 139.9 | 378.1 | 161.8 | 412.3 | 2.22 |
 
-* Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+
+Realistic one-request mean first-token time: 0.10 s. The [release record](../../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) separates engine step counters from client throughput.
 
 ## Earlier records
 
