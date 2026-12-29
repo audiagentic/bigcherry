@@ -58,8 +58,8 @@ Copy the settings from a model page to a file, set your paths, check it and star
 ```sh
 bc=$RADIANCE_HOME/bin/bc-serve
 $bc explain mymodel --native-config mymodel.yaml --model-root /path/to/models
-$bc serve mymodel --native-config mymodel.yaml --model-root /path/to/models --run-dir ./run --work-root ./work
-$bc stop --run-dir ./run    # when you are done
+$bc serve mymodel --native-config mymodel.yaml --model-root /path/to/models --run-dir "$PWD/run" --work-root "$PWD/work"
+$bc stop --run-dir "$PWD/run"    # when you are done
 ```
 
 The server listens on this PC only and speaks the OpenAI and Anthropic APIs. `$bc --detect` lists your cards with
