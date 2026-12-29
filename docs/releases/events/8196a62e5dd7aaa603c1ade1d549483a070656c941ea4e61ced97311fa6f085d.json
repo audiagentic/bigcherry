@@ -1,0 +1,19 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20261229_220741_page-changes-reach-the-public_5579",
+  "files": [
+    ".github/workflows/radiance-fork-follow.yml",
+    "tools/bigcherry/release/engine_fork_follow.py",
+    "tools/bigcherry/cli/main.py",
+    "docs/reference/build/ENGINE_FORK.md",
+    "tools/tests/release/test_engine_fork_follow.py",
+    "tools/tests/release/test_engine_fork_build.py"
+  ],
+  "plan-item-ids": [
+    "RUM81"
+  ],
+  "status": "unreleased",
+  "technical-summary": "radiance-fork-follow: skip the build when only Markdown pages and publication.json differ from the fork branch tip (engine-fork needs-build); code changes build gfx1201, gfx1100 and gfx1030 legs in parallel. Push runs only after all legs pass or a page-only skip, from main.",
+  "timestamp-utc": "2026-12-29T22:07:41.751192Z",
+  "user-summary-candidate": "Page changes reach the public forks in minutes, and code changes faster."
+}
