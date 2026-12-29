@@ -38,6 +38,8 @@ switch = true
 [layout.qwen4-tp2-xtx-iq8r]
 [layout.glimmer15-tp3-iq8r-bf16i8]
 [layout.nemochonk-tp3-xtx]
+# It reasons although thinking is off: the long-context answer needs more than the usual 40 tokens.
+reply_tokens = 256
 other_step = 1024
 
 [[equivalent]]

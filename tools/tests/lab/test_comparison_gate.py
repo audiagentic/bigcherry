@@ -247,3 +247,27 @@ def test_offline_plan(tmp_path, monkeypatch, capsys):
     text = capsys.readouterr().out
     assert "Estimated" in text and text.count("--all") == 5 and "NOT CHECKED" in text
     assert not (tmp_path / "comparison.json").exists()
+
+
+def test_selected_checks_then_the_rest_and_a_later_acceptance(tmp_path, monkeypatch, capsys):
+    calls = []
+
+    def measure(args, root, name, checks, ref):
+        calls.append(checks)
+        return {"long-prompt": sample(1), "switch": {"stop_s": 1.0, "reload_s": 1.0}}
+
+    monkeypatch.setattr(gate.live, "measure", measure)
+    args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, accept={}, checks={"switch"})
+    rows = [{"values": sample(1), "build": str(i)} for i in range(3)]
+    jobs = [(NAME, {"long-prompt": ({"key": "p"}, rows), "switch": ({"key": "s"}, []),
+                    "quality": ({"key": "q"}, [])}, None)]
+    store, ids = tmp_path / "rows", {"old": "a", "new": "b"}
+    assert gate.execute(args, jobs, ids, [], store) == 2
+    assert calls == [["switch"]] and not store.exists()
+    assert "INCOMPLETE: not run yet: " + NAME + "/long-prompt" in capsys.readouterr().out
+    args.checks = None
+    assert gate.execute(args, jobs, ids, [], store) == 1  # quality has no reference
+    assert calls[1:] == [["long-prompt"]]
+    args.accept = {NAME + "/quality": "RUM79"}
+    assert gate.execute(args, jobs, ids, [], store) == 0
+    assert len(calls) == 2 and store.exists()

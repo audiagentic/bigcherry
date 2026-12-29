@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_052903_the-pre-release-comparison-gat_8844",
+  "files": [
+    "tools/lab/radiance/comparison_gate.py",
+    "tools/lab/radiance/comparison_runs.py",
+    "tools/lab/radiance/comparison_gate.toml",
+    "tools/lab/radiance/comparison_gate.jsonl",
+    "tools/lab/radiance/needle_probe.py",
+    "tools/lab/radiance/README.md",
+    "tools/tests/lab/test_comparison_gate.py",
+    "docs/evidence/2026-11-24-gate-e-runs/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM80.md"
+  ],
+  "plan-item-ids": [
+    "RUM80"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Comparison gate: --checks runs a subset now and the rest on a later run (nothing stored until complete); --accept no longer resets a run; a per-layout reply token limit so a reasoning model can answer the long-context probe; the long-context key no longer includes the docs text; old-build (2130.9.0) records added; Gate E 2130.10.0 evidence row.",
+  "timestamp-utc": "2026-12-29T05:29:03.379308Z",
+  "user-summary-candidate": "The pre-release comparison gate can run its checks in two parts and no longer fails a reasoning model on the long-context check."
+}
