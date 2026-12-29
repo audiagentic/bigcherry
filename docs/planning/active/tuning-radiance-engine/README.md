@@ -21,7 +21,7 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 | 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
 | 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 7 | [HY01](../run-hy41/HY01.md) | The card-free checks are done; the download waits for the owner |
+| 7 | [HY01](../run-hy41/HY01.md) | The file is here and checked against Tencent's release; next a test layout for the R9700 alone, then one start |
 | 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, card-free, can start now; then one 27B pair |
 | 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 10 | [ENG26](ENG26.md) | Block length by measured speed: the replay from stored runs, card-free (owner) |
