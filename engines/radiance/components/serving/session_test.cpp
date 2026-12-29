@@ -2953,7 +2953,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                                                   {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
                 // 63 of the model's 64 routed experts reserved: one of the two helpers would have none (RSC51)
                 : n == "helper-empty" || n == "tail-empty" || n == "tail-no-fit"
-                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "63"},
+                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", n == "tail-no-fit" ? "41" : "63"},
                                  {"TEST_FAKE_CARD_BYTES", "1000"}}, n == "tail-empty" ? 2 : 0,
                                                                   n == "tail-empty" ? uint64_t{22} : uint64_t{0}}
                 // the single pass on the same fake card as helper-empty: the fake plan states the card's size
@@ -2975,7 +2975,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                                                       bc::test::free_port(), Json::object(),
                                                       bc::test::SessionLayout::helpers);
         // With a 1 MiB head the retry takes 41 experts off the reservation, leaving one for the tail.
-        // With a 2 MiB head the tail still gets none after the largest allowed reduction.
+        // With only 42 experts a one-expert engine reservation fills the head and still leaves the tail empty.
         if (n == "tail-empty" || n == "tail-no-fit") {
             Json layout{{"schema", 1}, {"description", "one head and one tail helper"},
                         {"ranks", Json::array({{{"arch", "gfx1201"}, {"count", 1}}})},
@@ -2984,12 +2984,21 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             native.inputs.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_XBIGCHERRY"] = layout.dump();
         }
         if (n == "tail-no-fit") {
-            auto& decisions = native.inputs.options.decisions;
-            auto budget = std::find_if(decisions.begin(), decisions.end(), [](const auto& setting) {
-                return setting.first == "memory.helper_budgets_mib";
-            });
-            assert(budget != decisions.end());
-            budget->second = Json::array({2, 1});
+            const auto model = g_host / "tail-no-fit.rad";
+            const auto heat = g_host / "tail-no-fit.hot-first";
+            bc::test::write_rad(model, 3, 14, 128, 128, {});
+            const std::vector<uint32_t> counts(128 * 14, 0);
+            std::ofstream(heat, std::ios::binary)
+                .write(reinterpret_cast<const char*>(counts.data()), static_cast<std::streamsize>(counts.size() * sizeof counts[0]));
+            native.yaml_bytes = "cards: [0]\nmodels:\n  tiny: {model: " + Json(model.string()).dump() + "}\n";
+            std::ofstream(native.yaml, std::ios::binary) << native.yaml_bytes;
+            auto& overrides = native.inputs.native_admission->runtime_overrides;
+            overrides["TEST_NATIVE_INSPECT_MODEL"] = model.string();
+            overrides["TEST_NATIVE_INSPECT_EXPECT_YAML"] = native.yaml_bytes;
+            for (auto& [name, value] : native.inputs.options.decisions) {
+                if (name == "engine.model") value = model.string();
+                if (name == "handoff.heat") value = heat.string();
+            }
         }
         const fs::path log = g_root / (std::string("engine-first-") + arm.name + ".measures");
         auto& env = native.inputs.native_admission->runtime_overrides;
@@ -3022,7 +3031,8 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             std::cerr << "test: " << n << " unplannable=" << start.summary.value("engine_first_unplannable", "") << std::endl;
             assert(start.summary.value("engine_first_unplannable", "")
                        .find(n == "tail-no-fit" ? "would own no experts" : "owned-expert selection refused") != std::string::npos);
-            assert(said.str().find("engine-first helper_would_be_empty: reserving 63 experts") != std::string::npos);
+            const std::string rejected = n == "tail-no-fit" ? "41" : "63";
+            assert(said.str().find("engine-first helper_would_be_empty: reserving " + rejected + " experts") != std::string::npos);
             assert(said.str().find("engine_first_fallback") == std::string::npos);
             assert(said.str().find("could not be planned") == std::string::npos);
             if (n == "helper-empty")
