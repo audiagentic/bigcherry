@@ -16,7 +16,7 @@ class Reconcile(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.up = self.bare("up")
-        self.hosts = {k: str(self.bare(k)) for k in ("github", "codeberg")}
+        self.hosts = {k: str(self.bare(k)) for k in ("github", "forge")}
         tree = git(self.up, "mktree", data=b"").decode().strip()
         self.one = commit(self.up, tree, [], "1700000000", "one")
         self.two = commit(self.up, tree, [self.one], "1700000001", "two")
@@ -97,7 +97,7 @@ class Reconcile(unittest.TestCase):
         self.assertEqual(len(self.calls), 5)
         self.assertFalse(self.run_pass()["errors"])
         self.assertEqual(len(self.calls), 5)
-        self.assertEqual(self.refs("github"), self.refs("codeberg"))
+        self.assertEqual(self.refs("github"), self.refs("forge"))
         self.assertEqual(self.refs("github")[sync.MAIN], self.two)
         with patch.object(sync, "push", side_effect=AssertionError):
             self.assertEqual(
@@ -115,21 +115,21 @@ class Reconcile(unittest.TestCase):
             self.run_pass()
         self.assertFalse(self.run_pass()["errors"])
         self.assertEqual(len(self.calls), 5)
-        self.assertEqual(self.refs("github"), self.refs("codeberg"))
+        self.assertEqual(self.refs("github"), self.refs("forge"))
 
     def test_unreachable_and_recovery(self):
-        hosts = {**self.hosts, "codeberg": str(self.root / "absent")}
+        hosts = {**self.hosts, "forge": str(self.root / "absent")}
         self.assertTrue(self.run_pass(hosts)["errors"])
         self.assertEqual(len(self.calls), 5)
         self.assertFalse(self.run_pass()["errors"])
-        self.assertEqual(self.refs("github"), self.refs("codeberg"))
+        self.assertEqual(self.refs("github"), self.refs("forge"))
 
     def test_foreign_heads(self):
         self.run_pass(batch=self.batch[:1])
-        remote = self.hosts["codeberg"]
+        remote = self.hosts["forge"]
         for ref in [sync.MAIN, self.batch[0].branch]:
             with self.subTest(ref=ref):
-                was = self.refs("codeberg")[ref]
+                was = self.refs("forge")[ref]
                 foreign = commit(
                     remote,
                     oid(remote, "rev-parse", was + "^{tree}"),
@@ -139,7 +139,7 @@ class Reconcile(unittest.TestCase):
                 )
                 git(remote, "update-ref", ref, foreign)
                 self.assertTrue(self.run_pass(batch=self.batch[:2])["errors"])
-                self.assertEqual(self.refs("codeberg")[ref], foreign)
+                self.assertEqual(self.refs("forge")[ref], foreign)
                 git(remote, "update-ref", ref, was)
 
     def test_tag_disagreement(self):
@@ -180,7 +180,7 @@ class Reconcile(unittest.TestCase):
         before = self.refs("github")
         self.assertTrue(self.run_pass()["errors"])
         self.assertEqual(before, self.refs("github"))
-        self.assertIn(self.batch[-1].ref, self.refs("codeberg"))
+        self.assertIn(self.batch[-1].ref, self.refs("forge"))
 
     def test_skip_failed_check_then_resume(self):
         def skip(repo, r, skipped):
@@ -276,10 +276,10 @@ class Reconcile(unittest.TestCase):
 
     def test_missing_one_tag_on_one_host(self):
         self.run_pass(batch=self.batch[:2])
-        self.run_pass({"codeberg": self.hosts["codeberg"]})
+        self.run_pass({"forge": self.hosts["forge"]})
         self.assertFalse(self.run_pass()["errors"])
         self.assertEqual(len(self.calls), 5)
-        self.assertEqual(self.refs("github"), self.refs("codeberg"))
+        self.assertEqual(self.refs("github"), self.refs("forge"))
 
     def test_unrecorded_gap_never_moves_branch_backwards(self):
         self.assertFalse(self.run_pass(batch=[self.batch[1]])["errors"])
@@ -297,3 +297,74 @@ class Reconcile(unittest.TestCase):
         self.assertFalse(self.refs("github"))
         self.assertFalse(self.run_pass()["errors"])
         self.assertEqual(len(self.calls), 5)
+
+    def test_a_host_whose_main_is_a_newer_upstream_release_is_published_and_main_stays(self):
+        tree = git(self.up, "mktree", data=b"").decode().strip()
+        newer = commit(self.up, tree, [self.two], "1700000002", "2.0")
+        git(self.up, "tag", "v3.0.0", newer)
+        git(self.up, "push", "-q", self.hosts["forge"], f"{newer}:{sync.MAIN}")
+        self.assertFalse(self.run_pass()["errors"])
+        self.assertEqual(self.refs("forge")[sync.MAIN], newer)
+        self.assertEqual(self.refs("forge")[self.batch[-1].ref], self.refs("github")[self.batch[-1].ref])
+
+
+class SyncUpstream(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source = self.bare("source")
+        self.hosts = {k: str(self.bare(k)) for k in ("FORGE", "GITHUB")}
+        self.tree = git(self.source, "mktree", data=b"").decode().strip()
+        self.commits, parent = [], []
+        for number in range(3):
+            parent = [commit(self.source, self.tree, parent, str(1700000000 + number), str(number))]
+            self.commits += parent
+        for name, at in (("v1.0.0", 0), ("v1.1.0", 1), ("v1.2.0-rc1", 2)):
+            git(self.source, "tag", name, self.commits[at])
+        git(self.source, "update-ref", sync.MAIN, self.commits[2])
+        for remote in self.hosts.values():
+            git(self.source, "push", "-q", remote, f"{self.commits[0]}:{sync.MAIN}", "refs/tags/v1.0.0")
+        self.counter = 0
+
+    def bare(self, name):
+        git(self.root, "init", "-q", "--bare", name)
+        return self.root / name
+
+    def run_sync(self, **kwargs):
+        self.counter += 1
+        return sync.sync_upstream(self.bare(str(self.counter)), str(self.source), self.hosts, **kwargs)
+
+    def refs(self, key):
+        return sync.read_refs(self.source, self.hosts[key])
+
+    def test_dry_run_lists_and_pushes_nothing(self):
+        before = self.refs("FORGE")
+        result = self.run_sync(dry_run=True)
+        self.assertEqual(sorted(result["pushed"]["FORGE"]), [sync.MAIN, "refs/tags/v1.1.0"])
+        self.assertEqual(self.refs("FORGE"), before)
+
+    def test_new_release_reaches_both_hosts_once_and_a_pre_release_does_not(self):
+        self.assertFalse(self.run_sync()["errors"])
+        for host in self.hosts:
+            self.assertEqual(self.refs(host)[sync.MAIN], self.commits[1])
+            self.assertIn("refs/tags/v1.1.0", self.refs(host))
+            self.assertNotIn("refs/tags/v1.2.0-rc1", self.refs(host))
+        self.assertEqual(self.run_sync(), {"errors": [], "pushed": {}})
+
+    def test_main_is_never_moved_back(self):
+        git(self.source, "push", "-q", self.hosts["FORGE"], f"{self.commits[2]}:{sync.MAIN}")
+        self.assertFalse(self.run_sync()["errors"])
+        self.assertEqual(self.refs("FORGE")[sync.MAIN], self.commits[2])
+
+    def test_a_foreign_main_or_a_changed_tag_leaves_that_host_alone(self):
+        remote = self.hosts["FORGE"]
+        foreign = commit(Path(remote), self.tree, [self.commits[0]], "1700000009", "foreign")
+        git(Path(remote), "update-ref", sync.MAIN, foreign)
+        git(Path(self.hosts["GITHUB"]), "tag", "-f", "v1.0.0", self.commits[0])
+        result = self.run_sync()
+        self.assertEqual(result["errors"], ["FORGE: foreign main"])
+        self.assertEqual(self.refs("FORGE")[sync.MAIN], foreign)
+        git(Path(self.hosts["GITHUB"]), "fetch", "-q", str(self.source), self.commits[1])
+        git(Path(self.hosts["GITHUB"]), "tag", "-f", "v1.0.0", self.commits[1])
+        self.assertIn("GITHUB: tag differs from upstream: refs/tags/v1.0.0", self.run_sync()["errors"])
