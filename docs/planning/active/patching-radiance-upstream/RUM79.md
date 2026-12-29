@@ -47,7 +47,7 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
 5. [ ] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011.
 6. [ ] **Card-free gates**: all patched sources compose, both syntax gates and the new one pass, component tests, full suite, `explain` for every shipped layout, shadow test against the built library. Then the graph listing of the five production layouts, old against new, with a reason for each row that changes.
 7. [ ] **One `pin-bump v2.14.0` run**, after the only merge of main into the branch.
-8. [ ] **One card window** (bigcherry-4), see Validation. Then merge and `pin-release`.
+8. [ ] **One card window** (bigcherry-4): the comparison gate of [RUM80](RUM80.md) and four checks for this version, see Validation. Then merge and `pin-release`.
 
 **Part C: ROCm 10.1 (after step 6, on the ported 2.14.0 source)**
 
@@ -150,24 +150,22 @@ Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches nam
 
 **Part B, card-free.** Step 6. For the cache: the five points of the decision, and tests for shared roots when expiry pauses, changed media and history, cancelled restores, an empty first rank, a smaller host arena at reload and a copy that fails half way.
 
-**Part B, cards.** 2.13.0 release against the new build, same session, order A B B A, only for what the graph listing or changed host code can affect:
+**Part B, cards.** About two and a half hours in all, with Gate E. The [comparison gate](RUM80.md) judges the new build against recorded results and starts 2.13.0 only where a result is outside the recorded spread or has no record. It covers speed at 1 and 8 clients, long prompts, long context, the 27B with drafting on, quality where arithmetic changed (`r3d_gemm_inta8_wmma`), and a switch to another model and back with a full cache. Beside it:
 
 1. Kernel replay of the units whose compiled code differs, on the card types that use them.
-2. KL on each layout that selects a kernel with changed arithmetic (`r3d_gemm_inta8_wmma`). NemoChonk needs a step-size control beside it.
-3. The five production layouts: tokens/s at 1 and 8 clients and one long cold prompt, plus a per-launch profile (start, end, barrier bit) if one is slower.
-4. Cache: a pressure run with several long sessions (reused tokens, waiting time to the first token), then save and restore over a restart, and a switch with a full cache into a folder with room for one and a half images: the last three conversations come back.
-5. Flash-Next: the same long prompt with `--prefill-staging` on and off.
-6. A model switch and back on the three-card 27B layout: exchange memory freed on all three cards while parked, equal answers after. This is the promotion record of rad0150.
-7. Glimmer: one image request.
-8. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`). KL with drafting off cannot see it. If the graph listing shows the row: the same prompts with drafting on, old form against new, accepted tokens per step and tokens/s at 1 and 8 clients, equal greedy text, prefill bands on every rank. A lower acceptance beyond the repeat spread brings the old form back.
+2. Flash-Next: the same long prompt with `--prefill-staging` on and off.
+3. Glimmer: one image request.
+4. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`), and KL with drafting off cannot see it. The gate's check of the 27B with drafting on covers it. If accepted tokens per step fall and the graph listing shows the row, run the same prompts with the old form against the new. A lower acceptance beyond the repeat spread brings the old form back.
+
+In the switch, the folder has room for one and a half images and the last three conversations must come back. The switch uses the three-card 27B layout: exchange memory is freed on all three cards while it is parked, and the answers are equal afterwards. This is the promotion record of rad0150. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
 
 **Part C, cards.** The same 2.14.0 source built with 7.2.4 and with repeatable 10.1:
 
 1. Kernel replay of the rows the production layouts select, on the XTX, the R9700 and the 6900 XT: output bytes and time. Kernels with other bytes are listed.
-2. If the replay shows no clear loss: the five production layouts, tokens/s at 1 and 8 clients and a long cold prompt, A B B A, and KL where output bytes differ.
+2. If the replay shows no clear loss: the comparison gate on the 10.1 build, against the results that part B stored, and KL where output bytes differ.
 3. One hour of mixed requests on the four-card layout with no reset or stall, since the runtime changes as well.
 
-If the replay already shows a loss that no compiler option removes, stop there and record it.
+The release of 2.14.0 does not wait for this part. If the replay already shows a loss that no compiler option removes, stop there and record it.
 
 Gate E runs on the installed release.
 
