@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_172650_planned-a-three-card-qwen4-la_2590",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC69.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan item RSC69: test layouts for Qwen4 on three cards (three ranks with uneven whole-expert split, cache on the two XTX), with arms, order, stop rule and card time.",
+  "timestamp-utc": "2026-12-29T17:26:50.044232Z",
+  "user-summary-candidate": "Planned: a three-card Qwen4 layout with more cache."
+}

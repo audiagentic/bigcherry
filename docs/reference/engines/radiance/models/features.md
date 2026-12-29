@@ -1,10 +1,10 @@
-# What BigCherry releases add to Radiance
+# What BigCherry releases added to Radiance, as of 22 December 2026
 
 One table of the features our releases offer over upstream Radiance. It was written on 2026-12-22 (AEDT) from the
 release patch set (`serving-core` in [recipes.toml](../../../../../engines/radiance/recipes.toml)), the shipped
 [configs](../../../../../layouts/radiance/README.md) and existing records. Nothing was run for it.
 
-The table compares the Radiance 2.11.0 releases with upstream 2.12. See the [RUM64 evidence](../../../../evidence/RUM64/README.md) for the changes selected for 2.12.
+The table compares the Radiance 2.11.0 releases with upstream 2.12. It has not been repeated for 2.13 or 2.14; for the current features see [BigCherry features](../BIGCHERRY_FEATURES.md). See the [RUM64 evidence](../../../../evidence/RUM64/README.md) for the changes selected for 2.12.
 
 - **yes**: upstream has it; our copy goes with the bump.
 - **candidate**: an upstream option may replace ours; not compared by a run.

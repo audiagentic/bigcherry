@@ -40,6 +40,8 @@ Implementer: codex-rum64-212. Review: bigcherry-3. One pull request for steps 1 
 
 Steps 6 to 9 are a second pull request, by the same implementer and reviewer.
 
+10. [ ] **Release figures on our own pages.** Done in [RUM88](RUM88.md); `bump-run` calls its command in phase 8.
+
 ## Detailed Solution & Technical Design
 
 **Who recorded a reference.** `recorded_by` beside `reference` in `comparison_gate.toml`. When it is missing, the reference counts as independent, as for the 27B (BF16) and Flash-Next. A new self-recorded reference is not needed at each release: it stays, and later builds are compared at the other step size as well.
@@ -65,7 +67,7 @@ python3 -m bigcherry --engine radiance bump-run v2.15.0 --old <installed release
 | 5 | **Quality, then timings and the model switch**, only what the change reaches | comparison gate | gpu, quiet host for timings | `QUALITY`, `LOSS`, `SWITCH` + layout and figure |
 | 6 | **Record.** Promote the candidate patches, write evidence, docs and release record, commit | gate results, `pin-bump` | build | `CODE_CHANGED`, `DOCS_FAILED` |
 | 7 | **Suite again, push, merge, release** | phase 3, `pin-release` | build | `CI_FAILED: <check>`, `HELD` |
-| 8 | **Gate E** on the published archive; its row goes into a small docs pull request | `gate-e.sh <tag> --wait` | gpu | `GATE_E` + layout |
+| 8 | **Gate E** on the published archive; its row and the release figures on every page go into one small docs pull request | `gate-e.sh <tag> --wait`, the command of RUM88 | gpu | `GATE_E` + layout, `PAGES_STALE: <page>` |
 
 **It calls existing commands and holds no rules of its own.** What passes is decided by the gate, `pin-bump`, CI and `pin-release`. The command only orders them, keeps their results and says where it stopped.
 
@@ -151,6 +153,7 @@ docs/standards/ARCHITECTURE_STANDARDS.md. No model name in the script's logic.
 - A reviewed branch that passes reaches the published release and Gate E with one command and no hand-over
 - Every stop names the check, the layout and the figure, and the same command goes on from there
 - No loss and no changed engine code reaches main without the name of who accepted or reviewed it
+- After a release no page of ours shows an older release's figures as the current ones: the Gate E row cannot merge without them
 - The start, the stops and the end of each run are recorded, so that the hands-on time of a bump can be compared with the next
 
 ## Notes
@@ -159,8 +162,11 @@ docs/standards/ARCHITECTURE_STANDARDS.md. No model name in the script's logic.
 
 Same day: the owner approved the second part (one command) and decided that a full pass merges with no human check ("Merge without check"). Both relayed by bigcherry-1.
 
+30 December 2026: step 10 added. The owner found the home and model pages still on 2130.10.0 after the 2.14.0 bump (relayed by bigcherry-1; corrected by hand in #4084).
+
 ## Change Log
 
 - 2026-12-29T11:11:26.415592+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T11:11:30.375061+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-29T14:04:41.377627+00:00 (updated-by): Updated: section:title, work='L', section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-29T17:14:13.075904+00:00 (updated-by): Updated: section:notes

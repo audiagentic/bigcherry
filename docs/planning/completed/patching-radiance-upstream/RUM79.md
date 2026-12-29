@@ -160,7 +160,7 @@ Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches nam
 2. Run the 27B admission case. Use `--checks quality,switch` for 27B and Flash-Next quality and a full-cache 27B → Flash-Next → 27B switch. For each layout without a reference, accept quality by name (`--accept LAYOUT/quality=RUM79`) only with matching replay bytes. A difference requires a reference. For NemoChonk, check a fixed greedy prompt against the old release and report any numerical change to the reviewer. Include a Glimmer image request.
 3. Resume for speed at one and eight clients, long prompts and long context in one quiet start per layout. Run Flash-Next staging on and off only if its ring changed. Allow about 15 minutes per suspected loss for confirmation.
 4. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`), and KL with drafting off cannot see it. The gate's check of the 27B with drafting on covers it. If accepted tokens per step fall and the graph listing shows the row, run the same prompts with the old form against the new. A lower acceptance beyond the repeat spread brings the old form back.
-5. The check of two models in one engine, for promotion of rad0150, moved to [RUM86](../../active/patching-radiance-upstream/RUM86.md). It was not run.
+5. The check of two models in one engine, for promotion of rad0150, moved to [RUM86](RUM86.md). It was not run then.
 
 In the switch, the folder has room for one and a half images and the last three conversations must come back. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
 
