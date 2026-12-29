@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 import unittest
 from unittest import mock
 
@@ -11,13 +12,15 @@ from bigcherry.patcher import Edit, FilePatch
 
 ROOT = ProjectContext.resolve(engine="radiance").patches_root
 LOAD = upstream_tests.patch_registry.load_implementation
+#: A package with a listed edit, read from the list so that archiving a patch needs no change here.
+LISTED = tomllib.loads((ROOT / upstream_tests.LIST_FILE).read_text(encoding="utf-8"))["keep"][0]
 
 
 def problems_with(*extra: FilePatch) -> list[str]:
     """The lint's findings with ``extra`` added to one real package."""
     def load(engine, descriptor, **kwargs):
         found = list(LOAD(engine, descriptor, **kwargs))
-        if descriptor.patch_id == "rad0142_draft_window_default":
+        if descriptor.patch_id == LISTED["patch"]:
             found.extend(extra)
         return found
 
@@ -52,12 +55,12 @@ class UpstreamTestEditTests(unittest.TestCase):
 
     def test_a_listed_edit_that_is_gone_is_reported(self) -> None:
         def load(engine, descriptor, **kwargs):
-            return [] if descriptor.patch_id == "rad0130_context_defaults" else LOAD(engine, descriptor, **kwargs)
+            return [] if descriptor.patch_id == LISTED["patch"] else LOAD(engine, descriptor, **kwargs)
 
         with mock.patch.object(upstream_tests.patch_registry, "load_implementation", load):
             found = upstream_tests.problems("radiance", ROOT)
-        self.assertEqual(len(found), 1)
-        self.assertIn("rad0130_context_defaults:context-test-token-limit is listed", found[0])
+        for edit_id in LISTED["edits"]:
+            self.assertTrue(any(f"{LISTED['patch']}:{edit_id} is listed" in line for line in found), found)
 
     def test_an_appended_field_is_anchored_on_the_closing_line_alone(self) -> None:
         for anchor, ok in ((re.escape("} RadBuildCtx;"), True),
