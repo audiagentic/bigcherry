@@ -336,3 +336,23 @@ The other listings show no such selection. The failed 2-XTX 27B
 declaration gave no graph. A fresh graph comparison and the four-document
 27B quality run are still required. Restoring the released kernel does
 not establish the cause of the device fault.
+
+## Glimmer long prompts
+
+The 2.14 recording fixture reproduced the failure before the fix. When
+a layer declared `gate_had_quant_i8g`, the pipeline issued two null
+handles and the output projection read unwritten `attn_out.q8` and
+`attn_out.s8` buffers. The serial path already used the fused operation.
+
+With the updated rad0128 header and tests, `museglimmer_test` passed
+227,043 checks in 50 cases. The fixture checks both 1,024-row pieces on
+the three ranks with 8, 8 and 16 query heads. It compares the issued
+handles against serial execution apart from exchange and length trimming,
+checks code and scale offsets, exercises both unfused alternatives and
+verifies that a control vector keeps the step serial. These checks cover
+dispatch and buffer addressing. Numerical agreement still needs a card run.
+
+As a negative control, using the shared activation's `cg()` instead of
+`g8` failed 192 offset checks. On a 1,024-column IQ8R shard the second
+piece started at scale 8,192 instead of 4,096. Only the layer's copy
+has `q8_fed` set, so the shared activation must use its INT8 group size.
