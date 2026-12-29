@@ -183,6 +183,14 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 
 ## 4. Qualify on leased hardware before publishing
 
+At every new Radiance version, first list the kernels that lose wave slots or spill more than in the installed release
+(no card, about a minute). Exit 0 means none, 1 lists them, 2 means a folder could not be read; follow up each listed
+row that a production layout selects ([RUM82](../../../docs/evidence/2026-12-30-rum82.md#cause-a-lost-wave-slot)).
+
+```
+python3 tools/lab/radiance/wave_scan.py "$installed" "$candidate"
+```
+
 Run the card-free suite and compare the selected kernels with the installed release. Keep the required
 `bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <state> --output <dir>`
 replay (see PIN_BUMP.md). On a quiet host run the comparison gate from the repository root.

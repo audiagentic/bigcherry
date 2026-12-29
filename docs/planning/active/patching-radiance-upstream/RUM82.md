@@ -35,6 +35,7 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 5. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
 6. [ ] Fix what repeats, or record why it stays.
    - The loss (about 43 ms, 1.3 to 1.7 %) is the same with pipelined prefill off, so it is most likely in work that both forms share. Next: per-operation profile of both releases with pipelining off, A B B A.
+   - Found: the R9700's windowed 16/8 attention row lost a wave slot (193 vector registers). Repair: the full barrier in that unit ([record](../../../evidence/2026-12-30-rum82.md#cause-a-lost-wave-slot)).
    - Open small candidate: the two-operation gate may read a cold prompt about 0.6 % faster (7 of 8 pairs; not proven). Any repeatable gain counts. No run of its own for now.
    - Open question: one Glimmer start read all three cold prompts about 9 % faster (2.27 s against 2.43 to 2.57 s in the other 15 starts) on the same build and settings; its log and set-up order show no reason. Finding what sets such a start is worth more than the gate. Every coming Glimmer start reads one cold prompt of this kind; a start near 2.27 s is kept running and read (clocks and power of all cards, link speed under load, per-operation profile if it needs no restart), beside the same readings of a normal start.
 
