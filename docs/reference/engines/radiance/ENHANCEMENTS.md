@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (75)
+## Engine patches (76)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -88,6 +88,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0149_eng22_rank_choices](../../../../engines/radiance/patches/rad0149_eng22_rank_choices/SUMMARY.md) | `validated` | Before advancing a sequence on multiple cards, use rank zero's integer picks, proposals and tree parents on every rank. Check each rank's accepted count, token and position after its own stream completes. |
 | [rad0150_rum79_exchange_park](../../../../engines/radiance/patches/rad0150_rum79_exchange_park/SUMMARY.md) | `untested` | Park and restore exchange scratch across every provider used by an engine. On a failed restore, return earlier providers to the parked state before retrying. |
 | [rad0151_admission_wake](../../../../engines/radiance/patches/rad0151_admission_wake/SUMMARY.md) | `untested` | Retry a queued whole restore when free blocks or reclaimable room increase. Keep the retry guard while neither changes. |
+| [rad0152_rum79_queue_pick](../../../../engines/radiance/patches/rad0152_rum79_queue_pick/SUMMARY.md) | `untested` | Reuse a spare queue on the least busy compute pipe, with the oldest spare first on a tie. |
 
 ## Components (12)
 

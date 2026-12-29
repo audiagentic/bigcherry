@@ -161,6 +161,10 @@ patches = []
 description = "RUM79: retry a queued restore when free blocks or reclaimable room grow."
 patches = ["rad0151_admission_wake"]
 
+[experiment.rum79-queues]
+description = "RUM79: compare spare queue placement on the admission-wake candidate."
+patches = ["rad0151_admission_wake", "rad0152_rum79_queue_pick"]
+
 [experiment.exchange-park]
 description = "RUM79: release exchange memory on every card when parking a model inside a running engine."
 patches = ["rad0150_rum79_exchange_park"]
