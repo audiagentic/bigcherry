@@ -288,4 +288,6 @@ and 2268, so this 128-token sample also varies by itself.
 
 2140.0.0 (first release on upstream 2.14.0): PASS. Figures are at or near 2130.10.0 except one: the 27B load test's
 mixed round paused 3.45 s and finished in 11.29 s, against 0.78 s and 7.66 s before (earlier releases 0.71 to 0.79 s, once
-1.20 s). p95 and worst gap are unchanged. A repeat decides whether it is noise or a regression.
+1.20 s). p95 and worst gap are unchanged. It did not repeat: two runs each of the installed 2140.0.0 and 2130.10.0, run
+alternately at load average 1.6 to 1.9, all paused 0.79 s and finished in 7.63 to 7.85 s. The slow run had a load average of
+8.2 just before its start; its cause is unknown.
