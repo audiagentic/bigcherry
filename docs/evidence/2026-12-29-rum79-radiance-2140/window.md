@@ -114,6 +114,7 @@ Quality, mean / p99 KL / top-1: at step 2048 2.14.0 reads 0.00627 / 0.0428 / 96.
 0.00608 / 0.0426 / 95.88. Perplexity 10.951 against 10.948 (step 2048) and 10.972 against 10.931 (step 1024); none of
 the 1,468 positions where the reference is sure changed. Accepted (RUM80). Which kernel rounds differently is open.
 
+The real-weight replay covered `moe_gemm`, `router`, `gdp_update`, `gdp_chunk` and `quant_act` on the RX 7900 XTX and R9700. Each card and build combination passed 286 checked cases with zero failures. Both builds had the same maximum relative L2 error against the reference library, 1.57 × 10⁻⁴. The replay skipped 28 cases and capped 2,185 per arm.
 
 ## Production layouts at stock power
 

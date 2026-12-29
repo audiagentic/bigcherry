@@ -31,7 +31,7 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 1. [ ] Compare the prompt step's kernel times and gaps of both builds in one trace each.
 2. [ ] Test the suspect that the trace points to, one change at a time.
 3. [ ] Fix it if the gain repeats, or record why it stays.
-- [ ] Compare the expert rows on both architectures with the previous release. Confirm any candidate cause in a paired single-client run before changing dispatch.
+4. [ ] Compare the expert rows on both architectures with the previous release. Confirm any candidate cause in a paired single-client run before changing dispatch.
 
 ## Detailed Solution & Technical Design
 
@@ -77,3 +77,4 @@ Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`
 - 2026-12-29T10:13:32.658488+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T10:44:05.249474+00:00 (updated-by): Updated: order=4
 - 2026-12-29T11:09:22.146371+00:00 (updated-by): Updated: section:description, section:steps
+- 2026-12-29T11:28:47.507013+00:00 (updated-by): Updated: section:steps

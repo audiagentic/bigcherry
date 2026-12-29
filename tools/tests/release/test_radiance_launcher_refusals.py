@@ -2,10 +2,13 @@
 from collections import Counter
 import re
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 from bigcherry.core.csource import find_braced_block, strip_noise
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "support"))
 from _vtp_promotion_support import CANDIDATE_COMMIT, REPO, radiance_checkout
 
 # Move only after reviewing the reported additions against the calling rows.
