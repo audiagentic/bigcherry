@@ -3,7 +3,7 @@ experimental = true
 name = "libr3d-exp"
 engine = "radiance"
 targets = ["gfx1100"]
-built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+built-against = "9de96b5faed138c869a36611e8f269d229454c4c"
 outputs = ["kernels/libr3d-exp.so"]
 
 [build]
@@ -20,4 +20,4 @@ patch-provided-files = ["libr4d/bc_b16_prefill_impl.h", "libr4d/bc_b16_decode_im
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 53
+abi-version = 54
