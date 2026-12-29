@@ -1,5 +1,5 @@
 """RSC30 slice 1: the host KV tier's policy is a cache method (BigCherry's components/kv-cache); the engine keeps the
-mechanism and checks every decision. The default method, copy-all, is the behaviour the tier had, which the component's
+mechanism and checks every decision. The selectable method copy-all is the behaviour the tier had, which the component's
 trace test holds the engine to. --kv-cache-method (engine.kv_cache_method) picks one; unset passes nothing."""
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
           '#include "cache_method.h"'),
     _edit('kv-cache-size-method',
           '    if (c->radiance_home.empty()) {\n',
-          '    if (!c->overlap_size.empty() && c->kv_cache_method != "overlap") {\n'
+          '    if (!c->overlap_size.empty() && !c->kv_cache_method.empty() && c->kv_cache_method != "overlap") {\n'
           '        RAD_ERR("--overlap-size requires --kv-cache-method overlap");\n'
           '        return RAD_E_INVAL;\n    }\n    if (c->radiance_home.empty()) {\n',
           '--overlap-size requires --kv-cache-method overlap'),
@@ -150,7 +150,7 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
                '                [](const Config& c) { return c.overlap_size.empty() ? std::string("auto") : c.overlap_size; }),\n'
                '        opt_custom("--kv-cache-method", "NAME",\n'
                '                "which entries the host KV tier copies and gives up, and which\\n"\n'
-               '                "                                    leave VRAM: copy-all (default) or overlap",\n'
+               '                "                                    leave VRAM: overlap (default) or copy-all",\n'
                '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
                "                    if (!bc::kv_cache::is_cache_method(v)) {\n"
                "                        RAD_ERR(\"--kv-cache-method takes %s, not '%s'\", bc::kv_cache::cache_method_list().c_str(), v);\n"

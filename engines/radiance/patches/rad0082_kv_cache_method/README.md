@@ -5,7 +5,7 @@
 The host KV tier's policy becomes a swappable cache method. What to copy to host memory, which host-only entries make
 room, and which entries leave VRAM are decisions of a method in BigCherry's component
 `engines/radiance/components/kv-cache`; the engine keeps one copy of the mechanism (records, slots, transfers,
-completion) and checks every decision. `--kv-cache-method` picks the method: `copy-all` (the default) is the behaviour
+completion) and checks every decision. `--kv-cache-method` picks the method: `overlap` is the default. `copy-all` is the behaviour
 the tier had; `overlap` keeps each entry once, in VRAM or on the host, apart from the entries next to leave VRAM. An
 unknown name is refused, and `/sessions` reports the name as `cache_method`.
 
