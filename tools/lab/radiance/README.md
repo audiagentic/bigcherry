@@ -30,6 +30,26 @@ A layout change reaches hosts without a release, so CI reads every layout with t
 bundle. It finds an option or key the release does not know, not a wrong budget or kernel choice. A test layout that needs
 a newer release states `x-bigcherry.min-release`; a production layout may not.
 
+### Recording feature activity
+
+Gate E currently retains a result line. For automated collection, save the engine's
+`/metrics` response as `metrics.prom` beside the engine log after load and before
+stop. Once the layout passes, use the exact config served and its run directory.
+Run the import in a documentation worktree, once per successful start.
+
+```sh
+python -m bigcherry feature-report "$config" --run "$run_dir" --record "$release_tag"
+python -m bigcherry feature-report --page
+```
+
+The importer uses counters and helper logs. Skip failed or skipped starts. Keep
+the compact evidence summary with the Gate E record, link it in the proof's
+`evidence` field and regenerate the page. Preserve existing comparisons when
+refreshing a release. A positive counter establishes activity. Add a
+`measurement` only for the specific quantity tested. In particular, concurrent
+progress during a prompt does not identify a scheduler policy, and a successful
+multi-card run does not identify the selected exchange kernel.
+
 ## Comparison gate before publishing
 
 ```sh

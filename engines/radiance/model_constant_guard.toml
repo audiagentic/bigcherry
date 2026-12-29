@@ -420,9 +420,15 @@ reason = "The offline NCK07 gate rejects recordings of the earlier incompatible 
 
 [[name_allow]]
 path = "tools/bigcherry/analysis/radiance_catalog.py"
-match = 'flashnext-4gpu a step'
+match = 'Flash-Next with three helpers'
 category = "E"
-reason = "feature page text: names the layout a quoted measurement was taken on"
+reason = "Feature guide identifies the model and helpers in a recorded timing comparison."
+
+[[name_allow]]
+path = "tools/bigcherry/analysis/radiance_catalog.py"
+match = "Qwen4 keeps lookup tables"
+category = "E"
+reason = "Feature guide identifies the model using device lookup tables."
 
 [[allow]]
 path = "tools/lab/radiance/eng25_record.py"

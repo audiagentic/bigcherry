@@ -17,7 +17,7 @@ from pathlib import Path
 from bigcherry.core import engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.release import engine_fork as generator
-from bigcherry.release import engine_fork_files
+from bigcherry.release import engine_fork_files, release_line
 from bigcherry.release.ci_bundle import TAG
 from bigcherry.release.engine_fork import git, oid
 from bigcherry.release.runtime_assets import CI_ARCHIVE
@@ -360,6 +360,9 @@ def wanted_releases(context, pages, now):
         recipe = tomllib.loads(
             git(root, "show", f"{commit}:{directory}/recipes.toml").decode()
         )
+        if problem := release_line.tag_problem(tag, recipe["pinned-version"]):
+            print(f"::warning::{problem}")
+            continue
         receipt = (
             bundles[0].removesuffix(".tar.gz") + ".receipt.json" if bundles else None
         )
