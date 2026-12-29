@@ -75,7 +75,10 @@ tier was active in all arms.
 | Actual KV pool (tokens) | 1,048,688 | 1,048,728 | 470,932 | 1,048,688 |
 
 Relative to the mean of A1 and A2, B1 was 10.1% faster on easy text and 11.0%
-faster on real text at eight clients. B2 was 8.7% and 1.1% slower. B2's
+faster on real text at eight clients. B1 beat both A starts on real text at
+eight clients and on both single-client workloads. The easy eight-client A
+starts differed by 10%, so the size of that gain needs more repeats. B2 was
+8.7% and 1.1% slower at eight clients. B2's
 tokens-per-step deficits of 2.55 and 1.30 were within the A repeats' spreads
 of 3.59 and 1.75. The step 1 rules support proceeding when using the mean A
 as the control. The fixed greedy reply matched across both A starts and B1.
@@ -83,6 +86,7 @@ B2's fixed reply differed, so its output is kept with the raw receipts.
 All four starts passed Gate E's same-arm four-prompt determinism check.
 
 B1 is the stronger speed candidate for the next size and workload checks.
-B2's per-card budget raised its measured pool from 453,208 to 470,932 tokens
-against the earlier B2 start. Both three-card arms took longer to serve the
-cold prompts. Later RSC69 steps cover cache sizing, long sessions and quality.
+B2 measured 470,932 KV tokens with the per-card budget, up from the earlier
+453,208. The common-budget refit still capped B2's pool after native planning
+gave each XTX room for 6.01 GiB of cache. B1 took about 35% longer than A
+for the cold 28,520-token request, and B2 took about 38% longer. Later RSC69 steps cover cache sizing, long sessions and quality.

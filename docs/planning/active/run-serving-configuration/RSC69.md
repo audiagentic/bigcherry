@@ -26,8 +26,9 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 1. [x] Speed first, one window (bigcherry-4): A, B1, B2. The stop rule on accepted tokens applied; see "Result of step 1".
 1b. [x] Repair the drafter at three ranks (experimental rad0153, card-free and one smoke start). See "The fault".
 1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
-2. [ ] Size, starts only: C1, C2, C3. Take the largest that keeps every expert on a card.
-3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
+2. [ ] Size of B1, one start without `kv-cache-tokens` (C1 on 86/86/84). The experts-first rule sizes each rank by itself in this case.
+2b. [ ] Repair the per-card refit without cards, then start C2 and C3 only if C1 is well below their target cache. Keep every expert on a card.
+3. [ ] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
 5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
 6. [ ] Only if step 1 stops: the R9700 as an expert helper (E1), one start.
@@ -103,20 +104,40 @@ The exception for `--tp-ownership` is ours (rad0019), written for the 27B for th
 
 **Check.** Card-free: the declared graph at three ranks has `logit_rerank`, the gather and the merge, each rank's span is its own, and the graphs of all production layouts are unchanged. On cards: the first guess is accepted as often as on two cards, within 2 points.
 
-### Result on the repaired drafter
+### Result on the repaired build, 30 December
 
-The reviewed patch left the five production engine declarations byte-identical.
-Both three-card arms declared exact rescoring for all vocabulary rows. The B1
-smoke accepted 76.08% of first guesses, against 75.59% on the installed A.
-On the repaired build, first-guess acceptance for A, B1, B2, A was 75.42%,
-76.73%, 75.00%, 76.27%. Both B arms held all experts on the cards.
+2140.0.0 with rad0153, stock power, order A, B1, B2, A.
 
-At eight clients B1 served 10.1% more easy-text tokens/s and 11.0% more real-text
-tokens/s than the mean A. B2 lost 8.7% and 1.1%. The mean-A comparison cleared
-both step 1 stop conditions. The 28,520-token cold request took 5.98 s on B1,
-6.12 s on B2 and 4.42–4.45 s on A. B2 held 470,932 KV tokens with
-`per-card-budget: "on"`. B1 held 1,048,728. See the
-[repaired screen evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md).
+| | A, first | A, last | B1, 86/86/84 | B2, 64/64/128 |
+|---|---:|---:|---:|---:|
+| First guess of the drafter accepted | 75.4 % | 76.3 % | 76.7 % | 75.0 % |
+| 8 clients, easy text: ms a step | 23.29 | 22.07 | 20.40 | 22.33 |
+| tokens a step | 26.60 | 23.01 | 24.67 | 22.26 |
+| tokens/s | 1,097 | 999 | 1,153 | 957 |
+| 8 clients, real text: ms a step | 23.14 | 24.48 | 21.15 | 21.85 |
+| tokens a step | 17.21 | 18.96 | 18.12 | 16.79 |
+| tokens/s | 701 | 725 | 791 | 705 |
+| 1 client, tokens/s, easy and real | 334, 238 | 334, 237 | 365, 242 | 376, 249 |
+| Cold prompt of 28,520 tokens | 4.42 s | 4.45 s | 5.98 s | 6.12 s |
+| First token beside 4 running sessions | 1.38 s | 1.33 s | 1.76 s | 1.85 s |
+| Cache, tokens | 1,048,688 | 1,048,688 | 1,048,728 | 470,932 |
+| Experts in RAM | 3.83 GiB per XTX | 3.83 GiB per XTX | none | none |
+
+The drafter guesses as well as on two cards. B1 is faster than both A runs in every decode row. On easy text at eight clients the A runs differ by 10 % and each B arm has one timed start, so the size of that gain needs more repeats. Cold prompts took about 35 % longer on B1 and 38 % longer on B2. B2 is faster at one client and roughly even or slower at eight.
+
+B1 goes on to the size check. It already holds production's cache with every expert on a card. The mean-A comparison passed the step 1 rules. See the [repaired screen evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md).
+
+### Why B2 holds only 470,932 tokens
+
+`per-card-budget` worked and was then undone by our own code. Radiance gave each XTX 6.01 GiB for the cache. After that `bc_plan_memory_note` (rad0011) calls `refit_serving_pools` with the common split, charging the R9700's 128 experts (15.34 GiB) against an XTX's budget. It writes the result, 2,953 MiB, to `cfg.vram_kv_mib`. The later step that finds the common number of tokens reads that value. Each XTX ended with 3.59 GiB free and the R9700 with 10.58 GiB.
+
+For step 2b, when `VramBudget::per_card` is filled, fit every rank with its
+own claimable bytes, statics and experts. Take the smallest resulting cache as
+the common one and preserve Radiance's choice wherever all cards can hold it.
+The recorded plan and its startup check must describe the same per-rank
+split. Without per-card budgets the result stays byte-identical. Check B2's
+20.64/20.64/28.59 GiB claimable, 2.42/2.42/2.38 GiB static and
+7.62/7.62/15.23 GiB expert budgets against the expected 6.01 GiB cache.
 
 ### Arms
 
@@ -128,7 +149,7 @@ Each arm is the production file on the installed release with only these changes
 | B1 | `cards: [0, 1, 2]`, `tp: 3`, a gfx1201 rank, split 86,86,84 | cost of the third rank today |
 | B2 | as B1, split 64,64,128 | whether more experts on the R9700 slow a step |
 | B3 | the better of B1 and B2, with NemoChonk's `tune-pin` for the three-card exchange | whether the exchange setting helps prompts |
-| C1 | B2 without `kv-cache-tokens` | what the engine chooses by itself. The rule of RSC53 was written for even ranks |
+| C1 | B1 without `kv-cache-tokens` | what the engine chooses by itself. The rule of RSC53 was written for even ranks |
 | C2 | B2 with 1,703,936 tokens | the estimate, a little below |
 | C3 | split 48,48,160 with 2,097,152 tokens | the upper end |
 | D1 | the better of B1 and B2, 7 drafts with `draft-window: adaptive` | whether longer drafts pay when three cards share the rows. The drafter offers 3 or 7 only |
