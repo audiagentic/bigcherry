@@ -1,0 +1,197 @@
+---
+id: RUM79
+order: 2
+plan: patching-radiance-upstream
+state: pending
+created-at: '2026-12-29T01:16:00.065720+00:00'
+breadth: ''
+skill: advanced
+created-by: bigcherry-3
+work: L
+priority: P1
+---
+
+# Bump Radiance to 2.14.0 (ABI 54), and make the next bump cheaper
+
+## Description
+
+Owner, 29 December 2026 (relayed by the lead): assess Radiance 2.14.0 and plan the bump as before, with each bump made easier than the last.
+
+Move the pin from 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`, ABI 53) to 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`, ABI 54). What changed, what it replaces of ours and the card-free trial are in the [assessment](../../../evidence/2026-12-29-rum79-radiance-2140/README.md).
+
+**Decision proposed:** bump, after #4045 (RSC44) and #4048 have merged. The reasons are the launch-layer changes against whole-machine GPU stalls, cached prefixes that are no longer cut at admission, and the INT8 prefill change on the R9700. No speed gain is claimed; nothing was measured. This is about four times the size of the 2.13.0 change, and waiting makes the next step larger.
+
+**Trial:** of 55 production patches 22 fit, 15 fail, 15 wait for one of those, 2 fail only on a test or help text, and 1 (rad0114) is now upstream. 2.13.0 needed three repairs.
+
+The work is split so that the first part makes the port smaller and can be proven without a card.
+
+## Steps
+
+Owners are proposals; the lead assigns. The pin does not move before step 7. Upstream is read from `git.stilldeadco.de/radiance/radiance-ro`.
+
+**Part A: make our patches hold, on the present pin (one pull request, card-free)**
+
+1. [ ] **Tidy the patches that break for no good reason** (bigcherry-4). Everything outside `tests/` in the composed source must come out byte for byte as before.
+   - Our tests leave upstream's test files: rad0077, 0081, 0082, 0132 and 0147 go into our own included files, as RUM74 did for the cache tests. The stored graph digests that rad0027 and rad0028 rewrite are removed for the graphs we change, and our own test states the property that matters.
+   - Fields added to `RadBuildCtx` and `RadArchProbe` (rad0018, 0020, 0048) are anchored on the closing line alone. The size checks add our fields to upstream's number instead of repeating the total.
+   - Shorter anchors in rad0142 and rad0143.
+2. [ ] **`pin-triage --compose` goes on after the first failing patch** (codex-nck13): it composes the patches that fit, runs the gates on them and lists the rest with a cause. Today it stops, and the 2.14.0 trial had to do this by hand. Add a gfx1030 gate.
+
+**Part B: the bump (one pull request, on ROCm 7.2.4)**
+
+3. [ ] **Decide the cache: upstream's or ours** (codex-rum64-212, reviewed by bigcherry-3; card-free, can start now). Owner, 29 December: if ours is still better, we do not use upstream's at all. See the questions below.
+4. [ ] **Port, card-free**, on a branch from main with part A.
+   - Small ones (codex-nck13): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
+   - Cache (bigcherry-5, who wrote RSC44's changes), after step 3: rad0081, 0082, 0083, 0143 and the units `prefix_policies`, `tier_plan` and `prefix_index_writers`.
+   - Owned kernels (codex-eng22): `r4d_gemm_iqr` and `r4d_gemm_8a8_prefill.h`, from upstream's new text. `libexchange` gets the three park functions that the engine looks up.
+5. [ ] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011.
+6. [ ] **Card-free gates**: all patched sources compose, both syntax gates and the new one pass, component tests, full suite, `explain` for every shipped layout, shadow test against the built library. Then the graph listing of the five production layouts, old against new, with a reason for each row that changes.
+7. [ ] **One `pin-bump v2.14.0` run**, after the only merge of main into the branch.
+8. [ ] **One card window** (bigcherry-4), see Validation. Then merge and `pin-release`.
+
+**Part C: ROCm 10.1 (after step 6, on the ported 2.14.0 source)**
+
+9. [ ] **Build the repeatable compiler** (bigcherry-2, card-free). Upstream's recipe from its Dockerfile, without Docker: rebuild only `libLLVM` from ROCm's compiler source at the commit our copy names, with upstream's pairing patch. Put it in a shadow copy of the toolchain; the original stays as it is. Prove it as upstream does: with pairing off, the same bytes as the stock compiler; with pairing on, two builds of one unit give the same bytes.
+10. [ ] **Compare the kernels card-free** (bigcherry-2): three builds of our libraries and upstream's, 7.2.4, 10.1 stock (pairing off) and 10.1 repeatable (pairing on). For each kernel that a production layout selects: registers, spills to slower memory, waves, code size. List what got worse first.
+11. [ ] **Compare on cards** (bigcherry-4), see Validation. Then one recommendation to the owner: stay, or move. A move is its own pull request.
+
+**Close**
+
+12. [ ] Release and Gate E. The release needs the owner's word, since releases are held.
+13. [ ] Record the figures of the table below and close.
+
+## Detailed Solution & Technical Design
+
+### Order with other work
+
+| Work | Order |
+|---|---|
+| #4045 (RSC44, keep what fits at stop) | Before part A. It changes the same cache functions |
+| #4048 (MRC10, VTP36 closing) | Before part A |
+| RUM78 (new fork host) | Beside it. Its daily watch is what will start the next assessment |
+| Hy4.1-flash | Its own plan (codex-eng22). It needs the ported 2.14.0 source |
+| GLM16 exchange grid | After the bump, on the new exchange code: 20, 24, 28, 32 and 36 rows |
+| NCK23, RSC48, RSC56 | Their engine patches start from the new pin once part B is open |
+
+### The cache decision (step 3)
+
+Both caches are compared on rules and code first, for the prefix index, the host tier and the saved file:
+
+1. What does each keep, drop and restore: under pressure with several long sessions, when a request changes its history, for models with checkpoints, for a leading rank without cache, over a restart, and at a model switch?
+2. Which of our patches exist only because upstream lacked something, and does 2.14.0 have it now?
+3. Which upstream fixes since 2.13.0 are missing in ours? Each is taken over or refused with a reason, whatever the decision.
+4. What does each cost per bump, in edits of upstream's files?
+
+Where reading does not settle a point, replay the same recorded request sequence through both. No speed run is needed for the decision.
+
+| Result | Port |
+|---|---|
+| Ours is better | Our component replaces upstream's implementation whole, behind upstream's own interface. The old loops are not patched any more, so rad0082 and rad0083 shrink to the hooks. Upstream's changes to those files are then read as ideas at each bump and never merged by hand |
+| Upstream's is as good in some part | That part of ours is dropped |
+
+Not allowed: a mix in which our rules sit inside upstream's loops, as today. That is what has broken in every bump.
+
+### ROCm 10.1
+
+**Toolchain.** The final 10.1.0 release is already unpacked under `<work-root>/toolchains/rocm-10.1.0`, beside the older 10.1.0rc2; both carry the same compiler commit. A small test program compiles with it for all three card types (checked 29 December, nothing run). The host's entry for "10.1" still points at the rc2 copy and must move to the release; that local file is the lead's to change. `/opt` is not touched.
+
+**The pairing note.** LLVM 24 does not pair instructions the same way on each compile. A source build therefore turns pairing off, which upstream puts at 1.4–3.5 % on FP8 prefill tiles. Upstream's image uses a patched compiler instead. A fair comparison needs that patched compiler too, or 10.1 would lose for a reason upstream has removed. ROCm 7.2.4 (LLVM 22) has neither problem.
+
+**Two changes at once.** 10.1 brings another compiler and another runtime. Kernel replay separates them: 7.2.4 kernels and 10.1 kernels under one runtime first, if it loads both, then the whole 10.1 build.
+
+**Why after the bump.** The bump is measured on the compiler of the present release, so that a loss has one possible cause.
+
+### Making the next bump cheaper
+
+| Bump | Patches repaired | Files upstream changed |
+|---|---:|---:|
+| 2.12.0 | 13 | 171 |
+| 2.12.1 | 3 | 32 |
+| 2.13.0 | 3 | 232 |
+| 2.14.0 (trial) | 15, and 2 on tests or help text | 1,009 |
+
+In the whole catalogue 48 edits fail: 13 in upstream's test files, 3 are added fields at the end of a structure, 17 are in the cache. Part A removes the first 16 for good; the cache decision is meant to remove most of the 17.
+
+| # | Change | Where |
+|---|---|---|
+| 1 | No edit of an upstream test file. `patch-lint` refuses new ones, and lists those that remain with a reason | Part A |
+| 2 | Added fields by the closing line, sizes derived. `patch-lint` refuses other forms (today it is a rule for the next time a patch is touched) | Part A |
+| 3 | Triage reports everything in one run | Part A |
+| 4 | The cache is one or the other, not a mix | Step 3 |
+| 5 | The daily watch of RUM78 runs that triage when a new upstream version appears and opens an issue with the result. For 2.14.0 nothing noticed: the old host is unreachable and nothing watched the new one | RUM78 step 3 |
+| 6 | Retire what upstream has: one patch now, two experimental 6900 XT kernels after a replay | Part B |
+
+Item 5 is an addition to RUM78 and is agreed with its owner, bigcherry-2, before it is built.
+
+The last step records for this bump: patches repaired, `pin-bump` runs, stops found after the first push, and hours from first port commit to merge. Target for the next bump of ordinary size: no repair in a test file or for an added field, and one `pin-bump` run.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+Part A: `engines/radiance/patches/` rad0018, 0020, 0027, 0028, 0048, 0077, 0081, 0082, 0132, 0142, 0143, 0147; the `pin-triage` and `patch-lint` code under `tools/bigcherry/`; `docs/reference/build/PIN_BUMP.md`.
+
+Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches named in step 3, `engines/radiance/components/kv-cache/`, `libr4d-bc/`, `libexchange/`, the bump-radiance skill, generated release records.
+
+## Validation
+
+**Part A, card-free.** The composed production source before and after differs only under `tests/`; the test list shows that each moved test still runs. A trial against 2.14.0 repeats the triage and shows the 16 edits gone. A new edit of an upstream test file is refused by `patch-lint` in a test.
+
+**Part B, card-free.** Step 6. For the cache decision: the four questions answered with code references, and every upstream fix since 2.13.0 listed as taken or refused.
+
+**Part B, cards.** 2.13.0 release against the new build, same session, order A B B A, only for what the graph listing or changed host code can affect:
+
+1. Kernel replay of the units whose compiled code differs, on the card types that use them.
+2. KL on each layout that selects a kernel with changed arithmetic (`r3d_gemm_inta8_wmma`). NemoChonk needs a step-size control beside it.
+3. The five production layouts: tokens/s at 1 and 8 clients and one long cold prompt, plus a per-launch profile (start, end, barrier bit) if one is slower.
+4. Cache: a pressure run with several long sessions (reused tokens, waiting time to the first token), then save and restore over a restart.
+5. Flash-Next: the same long prompt with `--prefill-staging` on and off.
+6. A model switch and back: memory freed while parked, equal answers after.
+7. Glimmer: one image request.
+
+**Part C, cards.** The same 2.14.0 source built with 7.2.4 and with repeatable 10.1:
+
+1. Kernel replay of the rows the production layouts select, on the XTX, the R9700 and the 6900 XT: output bytes and time. Kernels with other bytes are listed.
+2. If the replay shows no clear loss: the five production layouts, tokens/s at 1 and 8 clients and a long cold prompt, A B B A, and KL where output bytes differ.
+3. One hour of mixed requests on the four-card layout with no reset or stall, since the runtime changes as well.
+
+If the replay already shows a loss that no compiler option removes, stop there and record it.
+
+Gate E runs on the installed release.
+
+## Effort & Risk
+
+Large. The cache carries the risk: upstream rewrote the loops that our reuse rules live in, so a port can compile and still keep the wrong entries. The pressure run and the restart check are there for that. The second risk is chained launches, which changed in many kernels at once; earlier losses of this kind were found late, so the per-launch profile comes before any tuning. ROCm 10.1 changes every kernel and the runtime together, which is why it is measured apart and cannot hold up the bump.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+- The pin is 2.14.0 in every source and record, and `pin-status` reports consistent.
+- No production layout is slower than on 2.13.0 beyond the repeat spread, or the loss is named with its cause and the owner accepts it.
+- No layout loses cached prefixes, restore after restart, or a working model switch.
+- The cache decision is recorded with its reasons, and the port follows it: no rule of ours is left inside a loop of upstream's.
+- rad0114 is gone; every other patch is ported, or dropped with a reason.
+- Part A is merged, and the trial shows its 16 edits no longer fail.
+- Triage reports all failing patches in one run, and a new upstream version starts it without a person, or RUM78 carries that step with an owner.
+- ROCm 10.1 is compared with 7.2.4 using the repeatable compiler, and one recommendation with figures for each card type went to the owner. Moving to it is not needed to close.
+- The cost of this bump is recorded beside the earlier ones.
+- README, reference pages and performance tables state what changed.
+
+## Notes
+
+2026-12-29: assessment and trial done (bigcherry-3, bigcherry-4). No pin moved, nothing built, no card used.
+
+2026-12-29: assessment and trial done (bigcherry-3, bigcherry-4). No pin moved, nothing built, no card used.
+
+2026-12-29: the owner added ROCm 10.1 testing and the cache decision (relayed by the lead).
+
+## Change Log
+
+- 2026-12-29T01:16:00.065720+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T01:17:09.320601+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-29T01:18:18.825448+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:effort_risk, section:acceptance_criteria, section:notes

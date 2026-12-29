@@ -1,0 +1,297 @@
+# Speed-relevant lines, v2.13.0 to v2.14.0
+
+## waves per EU: 1 lines in 1 files
+
+`libr4d/r4d_moe_mxfp4.hip`
+
+```
++__global__ __launch_bounds__(256) R4D_WAVES(8) void moe_mxfp4_run_kernel(
+```
+
+## load hint: 8 lines in 4 files
+
+`libr4d/r4d_gemm_wa16_nt_m64.hip`
+
+```
+-wv[j] = NT ? __builtin_nontemporal_load(&pw[j][o]) : pw[j][o];
+-hv[j] = NT ? __builtin_nontemporal_load(&ph[j][o]) : ph[j][o];
+```
+
+`libr4d/r4d_gemm_wa16_nt_m64_body.h`
+
+```
++wv[j] = NT ? __builtin_nontemporal_load(&pw[j][o]) : pw[j][o];
++hv[j] = NT ? __builtin_nontemporal_load(&ph[j][o]) : ph[j][o];
+```
+
+`libr4d/r4d_hc_bf16.hip`
+
+```
+-const hc_v4u v = __builtin_nontemporal_load((const hc_v4u*)p);
+-__builtin_nontemporal_store(v, (hc_v4u*)p);
+```
+
+`libr4d/r4d_hc_bf16_common.h`
+
+```
++const hc_v4u v = __builtin_nontemporal_load((const hc_v4u*)p);
++__builtin_nontemporal_store(v, (hc_v4u*)p);
+```
+
+## launch occupancy: 1 lines in 1 files
+
+`libr4d/r4d_mla_sink.hip`
+
+```
++* LDS-occupancy limited: one key buffer admits a second/third workgroup a WGP while the extra
+```
+
+## launch order: 60 lines in 13 files
+
+`libgeneric/gen_dsa.hip`
+
+```
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
+```
+
+`libgeneric/gen_gdn_conv_w4_h128_bf16.hip`
+
+```
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
+```
+
+`libgeneric/gen_norm_join_bf16.hip`
+
+```
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
+```
+
+`libgeneric/gen_router.hip`
+
+```
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
++if constexpr (CH::on) gen_chain_wait();
++if constexpr (CH::on) gen_chain_done();
+```
+
+`libhalo/halo_gemm_bf16_nt_m64.hip`
+
+```
++if constexpr (CHAIN) halo_chain_wait();
++if constexpr (CHAIN) halo_chain_done();
+```
+
+`libr4d/r4d_ar_twoshot_Nrank_exact.hip`
+
+```
+-if (CHAIN) r4d_chain_wait_vec();
++if (CHAIN) r4d_chain_wait();
+```
+
+`libr4d/r4d_ds41_elem.hip`
+
+```
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+```
+
+`libr4d/r4d_ernie_dsa.hip`
+
+```
++if (CH::on) r4d_chain_wait();
++if (CH::on) r4d_chain_done();
+```
+
+`libr4d/r4d_gemm_wa16_nt_m64.hip`
+
+```
++r4d_chain_wait();
++r4d_chain_done();
+```
+
+`libr4d/r4d_hc_bf16.hip`
+
+```
+-if (CH::on) r4d_chain_wait_vec();
+-if (CH::on) r4d_chain_done();
+-if (CH::on) r4d_chain_wait_vec();
+-if (CH::on) r4d_chain_done();
+-if (CH::on) r4d_chain_wait_vec();
+-if (CH::on) r4d_chain_done();
+```
+
+`libr4d/r4d_hc_bf16_tiled.hip`
+
+```
++if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_done();
++if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_done();
++if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_done();
+```
+
+`libr4d/r4d_moe_mxfp4.hip`
+
+```
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+-if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_wait();
+... 10 more
+```
+
+`libr4d/r4d_nemochonk_elem_bf16.hip`
+
+```
++if (CH::on) r4d_chain_wait_vec();
++if (CH::on) r4d_chain_done();
+```
+
+## Named numbers that changed: 55
+
+| File | Name | Before | After |
+|---|---|---|---|
+| arch/deepseek41/deepseek41.cpp | `kSplitMinWork` | - | 100000 |
+| arch/mistrallarge5/rad_block_sdsa.h | `kMaxBaseShift` | - | 16 |
+| core/cvec.cpp | `kMaxPackageJsonBytes` | 256 * 1024 | - |
+| core/device/paging.cpp | `kMaxSlots` | - | 16 |
+| core/engine_kld.cpp | `kMaxImageBytes` | - | 64ll << 20 |
+| core/fleet/config.cpp | `kMaxDurationMs` | - | 100LL * 365 * 24 * 3600 * 1000 |
+| core/fleet/fleet.cpp | `kept_max` | - | 0 |
+| core/kld.h | `kKldSureWarnMin` | - | 10 |
+| core/mm/align.cpp | `kMaxAlignBackBytes` | - | 64LL << 20 |
+| core/mm/media.cpp | `kMaxAudioPackets` | - | 2000000 |
+| core/mm/media.cpp | `kMaxDecodedFrames` | - | 500000 |
+| core/mm/media.cpp | `kMaxVideoPackets` | - | 2000000 |
+| core/mm/media.cpp | `kMaxZeroSampleFrames` | - | 4096 |
+| core/mm/processor.cpp | `kMaxAudioFft` | - | 1 << 20, 1 << 20 |
+| core/place/mover.cpp | `kDmaBehindMax` | 2048 | 3584 |
+| core/runtime/cputail.h | `kCtActMulMax` | - | 4 |
+| core/runtime/cputail_mxfp4.h | `kMaxRows` | - | 16 |
+| core/runtime/cputail_state.h | `kCtChunkMax` | - | 128 |
+| core/sample/gbnf.cpp | `kMaxDfaAliasesPerEntry` | - | 4 |
+| core/sample/grammar.cpp | `kMaxDistinctRefs` | - | 512 |
+| core/sample/grammar.cpp | `kMaxRefNodes` | - | 262144 |
+| core/sample/grammar.cpp | `kMaxTotalRefs` | - | 4096 |
+| core/sample/host_ref.cpp | `kMaxEntries` | - | 32 |
+| core/sample/host_ref.cpp | `max_exponent` | 0 | - |
+| core/sample/word_scan.cpp | `kMaxTableBytes` | - | 4u << 20 |
+| core/server/adapters/systemone.cpp | `kMaxDecisionImages` | - | 64 |
+| core/server/audio_gen.cpp | `kMaxPromptTextBytes` | - | 4ull << 20 |
+| core/server/audio_gen.cpp | `kMaxVoiceFileBytes` | 64ull << 20, 64ull << 20 | 64ull << 20 |
+| core/server/images.cpp | `kMaxScaledRefPixels` | - | 16LL << 20 |
+| core/server/images.cpp | `kMaxScaledRefSide` | - | 16384 |
+| core/server/oai.h | `kMaxDecisionQuestions` | 64 | 128 |
+| core/text/chat.cpp | `kMaxDistinctRefs` | - | 512, 512 |
+| core/text/chat.cpp | `kMaxRefNodes` | - | 262144, 262144 |
+| core/text/chat.cpp | `kMaxTotalRefs` | - | 4096, 4096 |
+| core/text/chatfmt.cpp | `kMaxDistinctRefs` | - | 512 |
+| core/text/chatfmt.cpp | `kMaxRefNodes` | - | 262144 |
+| core/text/chatfmt.cpp | `kMaxSchemaDepth` | - | 512 |
+| core/text/chatfmt.cpp | `kMaxTotalRefs` | - | 4096 |
+| core/text/tokenizer_json.cpp | `kMaxChainDepth` | - | 32 |
+| core/text/tokenizer_json.cpp | `kMaxChainSteps` | - | 64 |
+| core/text/tokenizer_regex.cpp | `kMaxDeadStates` | - | 1u << 20, 1u << 20 |
+| libr4d/r4d_attn_paged_h128_gqa16w.hip | `B_MAX_ROWS` | - | 256 |
+| libr4d/r4d_hc_bf16.hip | `kDecMinRows` | 9 | - |
+| libr4d/r4d_hc_bf16.hip | `kFusedMaxRows` | 8 | - |
+| libr4d/r4d_hc_bf16.hip | `kHcGTilesMax` | 192 | - |
+| libr4d/r4d_hc_bf16.hip | `kHcMax` | 8 | - |
+| libr4d/r4d_hc_bf16.hip | `kMaxMixCtr` | 2048 | - |
+| libr4d/r4d_hc_bf16.hip | `kTileMinRows` | 64 | - |
+| libr4d/r4d_hc_bf16_common.h | `kDecMinRows` | - | 9 |
+| libr4d/r4d_hc_bf16_common.h | `kFusedMaxRows` | - | 8 |
+| libr4d/r4d_hc_bf16_common.h | `kHcGTilesMax` | - | 192 |
+| libr4d/r4d_hc_bf16_common.h | `kHcMax` | - | 8 |
+| libr4d/r4d_hc_bf16_common.h | `kMaxMixCtr` | - | 2048 |
+| libr4d/r4d_hc_bf16_common.h | `kTileMinRows` | - | 64 |
+| tools/rad_pdf.cpp | `kMaxPdfCap` | - | 512u << 20 |
+
+## New kernels: 46
+
+- `gen_had_rotate_kernel` (libgeneric/gen_had_rotate.hip)
+- `sol_cu_kernel` (libgeneric/gen_video.hip)
+- `sol_gather_kernel` (libgeneric/gen_video.hip)
+- `sol_perm_kernel` (libgeneric/gen_video.hip)
+- `sol_pos3_kernel` (libgeneric/gen_video.hip)
+- `sol_qkv_perm_kernel` (libgeneric/gen_video.hip)
+- `sol_stitch_kernel` (libgeneric/gen_video.hip)
+- `sol_unperm_kernel` (libgeneric/gen_video.hip)
+- `sol_wcu_kernel` (libgeneric/gen_video.hip)
+- `moe_mxfp4_seg_kernel` (libr2d/r2d_moe_mxfp4.hip)
+- `relu2_clamped_quant_fp8_g32_kernel` (libr2d/r2d_moe_mxfp4.hip)
+- `dsa_token_score_h4_kernel` (libr3d/r3d_dsa_token_score_lanes.hip)
+- `dsa_sel_choose_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_cnt_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_fin_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_hist_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_init_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_scan_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `dsa_sel_write_kernel` (libr3d/r3d_ernie_dsa.hip)
+- `r3d_gdp_anchor_kernel` (libr3d/r3d_gdp.hip)
+- `kv_store_streamed_fp8ds_kernel` (libr3d/r3d_quant_pow2_e4m3.hip)
+- `r4d_attn_embed_kernel` (libr4d/r4d_attn_embed_h64_bf16.hip)
+- `r4d_gemm_wa16_nt_m64_f16_kernel` (libr4d/r4d_gemm_wa16_nt_m64.hip)
+- `r4dchain_gemm_wa16_nt_m64` (libr4d/r4d_gemm_wa16_nt_m64.hip)
+- `r4d_had_rotate_kernel` (libr4d/r4d_had_rotate.hip)
+- `hc_down_pf2_bal_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_down_pf2_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_down_reduce_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_down_tiled_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_down_wide_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_norm_down_tiled_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_norm_scale_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_pf2_prep_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_quant_rows_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_rcp_check_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_mix_pf3_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_mix_pf4_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_mix_tiled_2grid_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_mix_tiled_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_mix_wide_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `hc_up_tiled_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `mtp_enter_tiled_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `mtp_prefill_gemm_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `mtp_prefill_scale_kernel` (libr4d/r4d_hc_bf16_tiled.hip)
+- `moe_mxfp4_run_kernel` (libr4d/r4d_moe_mxfp4.hip)
+- `relu2_clamped_had_quant_i8g_g256_kernel` (libr4d/r4d_nemochonk_elem_bf16.hip)
+
+## Removed or renamed kernels: 20
+
+- `r4d_attn_embed_h64_kernel` (libr4d/r4d_attn_embed_h64_bf16.hip)
+- `hc_down_pf2_bal_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_down_pf2_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_down_reduce_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_down_tiled_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_down_wide_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_norm_down_tiled_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_norm_scale_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_pf2_prep_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_quant_rows_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_rcp_check_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_mix_pf3_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_mix_pf4_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_mix_tiled_2grid_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_mix_tiled_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_mix_wide_kernel` (libr4d/r4d_hc_bf16.hip)
+- `hc_up_tiled_kernel` (libr4d/r4d_hc_bf16.hip)
+- `mtp_enter_tiled_kernel` (libr4d/r4d_hc_bf16.hip)
+- `mtp_prefill_gemm_kernel` (libr4d/r4d_hc_bf16.hip)
+- `mtp_prefill_scale_kernel` (libr4d/r4d_hc_bf16.hip)
