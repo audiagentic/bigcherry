@@ -52,6 +52,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # The pages of a release are written by its own generator, which reads the layouts (RUM81).
+      - name: Install the page generator's library
+        run: python -m pip install --quiet pyyaml==6.0.3
       - name: Sync upstream and publish the pending releases
         env:
           GH_TOKEN: ${{ github.token }}

@@ -16,7 +16,7 @@ from bigcherry.campaign import build, source
 from bigcherry.core import config, engines
 from bigcherry.core.context import ProjectContext
 from bigcherry.patch import apply, patchset, registry
-from bigcherry.release import engine_fork_build, engine_fork_packaging
+from bigcherry.release import engine_fork_build, engine_fork_packaging, engine_fork_pages
 from bigcherry.release.runtime_assets import CI_ARCHIVE
 from bigcherry.source.identity import source_slice_id
 
@@ -139,7 +139,7 @@ def packaging_commit(root, repo, patched, edits, date):
     return commit(repo, tree, [patched], date, message)
 
 
-def check_packaging(repo, patched, tree, edits, prefix, front):
+def check_packaging(repo, patched, tree, edits, prefix, front, replace=False):
     """Check C: outside its own folder the tree differs from the patched engine by exactly the declared edits.
 
     The expected bytes are made again from the patched files, not read from the packaging commit."""
@@ -150,7 +150,7 @@ def check_packaging(repo, patched, tree, edits, prefix, front):
     if found != allowed:
         raise PublicationError(f"packaging changed other files: {sorted(found ^ allowed)}")
     if front:
-        expected["README.md"] = front + git(repo, "show", f"{patched}:README.md").decode()
+        expected["README.md"] = front + ("" if replace else git(repo, "show", f"{patched}:README.md").decode())
     for path, text in expected.items():
         was, now = (git(repo, "ls-tree", ref, "--", path).split()[0] for ref in (patched, tree))
         if was != now or git(repo, "show", f"{tree}:{path}") != text.encode():
@@ -315,7 +315,8 @@ What follows is upstream's own README.
 """
 
 
-def product_tree(repo, root, release, patched, fork, generated, front=""):
+def product_tree(repo, root, release, patched, fork, generated, front="", replace=False):
+    """`front` goes above upstream's README.md, or with `replace` is the whole of it."""
     prefix = fork["prefix"]
     git(repo, "read-tree", patched)
     if git(repo, "ls-tree", patched, "--", prefix):
@@ -353,7 +354,7 @@ def product_tree(repo, root, release, patched, fork, generated, front=""):
             f"{prefix}/{name}",
         )
     if front:
-        upstream_page = git(repo, "show", f"{patched}:README.md")
+        upstream_page = b"" if replace else git(repo, "show", f"{patched}:README.md")
         blob = oid_of(repo, front.encode() + upstream_page)
         git(repo, "update-index", "--cacheinfo", "100644", blob, "README.md")
     tree = oid(repo, "write-tree")
@@ -575,10 +576,13 @@ use fixtures from the BigCherry checkout. Build here with BUILD_TESTING=OFF.
         }
         if page:
             generated["docs/BIGCHERRY_FEATURES.md"] = page
-        front = front_page(tag, upstream_tag, release, built_for, bool(page))
-        tree = product_tree(repo, root, release, packaged_head, fork, generated, front)
+        pages = engine_fork_pages.build(git, root, release, context.engine, fork, tag, upstream_tag, temp)
+        front = pages.pop("README.md") if pages else front_page(tag, upstream_tag, release, built_for, bool(page))
+        for name, text in (pages or {}).items():
+            generated[f"docs/{name}"] = text
+        tree = product_tree(repo, root, release, packaged_head, fork, generated, front, replace=pages is not None)
         if packaging:
-            check_packaging(repo, patched, tree, edits, fork["prefix"], front)
+            check_packaging(repo, patched, tree, edits, fork["prefix"], front, replace=pages is not None)
         head, annotated = release_objects(
             root,
             repo,
