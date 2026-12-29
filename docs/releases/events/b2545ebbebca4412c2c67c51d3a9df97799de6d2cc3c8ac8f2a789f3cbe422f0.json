@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_002828_corrects-the-status-of-the-rx_4953",
+  "files": [
+    "docs/reference/engines/radiance/LAYOUTS_TRIED.md"
+  ],
+  "plan-item-ids": [
+    "RSC68"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The tried-layouts page states that the RX 6900 XT kernel check was paused and not run.",
+  "timestamp-utc": "2026-12-29T00:28:28.695032Z",
+  "user-summary-candidate": "Corrects the status of the RX 6900 XT kernel check."
+}
