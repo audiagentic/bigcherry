@@ -28,7 +28,6 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `tp` | `1` |
 | `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
-| `kv-cache-tokens` | `524288` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
