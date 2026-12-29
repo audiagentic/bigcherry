@@ -1,0 +1,25 @@
+# HY01 first diagnostic. Keep the four BF16 Engram tables on disk.
+cards: [0]
+server:
+  host: 127.0.0.1
+  port: 18441
+models:
+  hy41:
+    model: radiance/eniga/Hy4.1-Flash-INT4/Hy4.1-Flash-INT4.rad
+    tp: 1
+    placement: expert_tiered
+    rope-scaling: none
+    ngram-placement: disk
+    kv-cache-dtype: bf16
+    kv-cache-tokens: 32768
+    max-model-len: 32768
+    max-num-seqs: 1
+    max-num-batched-tokens: 2048
+    num-speculative-tokens: 0
+x-bigcherry:
+  schema: 1
+  min-release: "2140.0.0"
+  description: "Hy4.1-Flash INT4 on one R9700 with disk-backed Engram tables and no drafting"
+  ranks: [{arch: "gfx1201", count: 1}]
+  power: {profile: stock}
+  memory: {host-kv-mib: 0}
