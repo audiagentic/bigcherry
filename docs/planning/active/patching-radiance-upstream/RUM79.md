@@ -156,8 +156,9 @@ Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches nam
 2. Flash-Next: the same long prompt with `--prefill-staging` on and off.
 3. Glimmer: one image request.
 4. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`), and KL with drafting off cannot see it. The gate's check of the 27B with drafting on covers it. If accepted tokens per step fall and the graph listing shows the row, run the same prompts with the old form against the new. A lower acceptance beyond the repeat spread brings the old form back.
+5. Run two models in one engine, including the three-card 27B. Switch away from 27B and back. Check that all three cards free exchange memory while 27B is parked and that its answers match after it resumes. Record this check for promotion of rad0150.
 
-In the switch, the folder has room for one and a half images and the last three conversations must come back. The switch uses the three-card 27B layout: exchange memory is freed on all three cards while it is parked, and the answers are equal afterwards. This is the promotion record of rad0150. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
+In the switch, the folder has room for one and a half images and the last three conversations must come back. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
 
 **Part C, cards.** The same 2.14.0 source built with 7.2.4 and with repeatable 10.1:
 
@@ -203,3 +204,4 @@ Large. The cache carries the risk: upstream rewrote the loops that our reuse rul
 - 2026-12-29T01:16:00.065720+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T01:17:09.320601+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-29T01:18:18.825448+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-29T02:45:08.751458+00:00 (updated-by): Updated: section:validation
