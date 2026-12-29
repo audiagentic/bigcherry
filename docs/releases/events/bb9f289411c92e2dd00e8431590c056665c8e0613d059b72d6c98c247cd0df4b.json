@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_184147_review-of-upstream-radiance-2_2885",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM91.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM91"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM91: review of Radiance 2.14.0 options and features against our patches and the five production layouts. Lists what to try, what stays ours and why, and which patches to retest, merge or offer upstream.",
+  "timestamp-utc": "2026-12-29T18:41:47.452325Z",
+  "user-summary-candidate": "Review of upstream Radiance 2.14 features we do not use yet, and of patches that could be retired or merged."
+}
