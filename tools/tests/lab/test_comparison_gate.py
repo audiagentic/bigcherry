@@ -453,6 +453,7 @@ def test_device_comparison_includes_added_removed_and_changed_symbols():
 def test_hidden_fact_is_sized_before_inference(monkeypatch):
     def tokenize(url, route, request, timeout):
         assert route == "/tokenize"
+        assert request["add_special_tokens"] is True  # chat includes the model’s BOS
         text = request["messages"][0]["content"]
         return {"count": len(text.split()) + 11}
 

@@ -90,7 +90,7 @@ def hidden_fact(url, model, target):
         body, question = prompt.rsplit("\n\n", 1)
         for _ in range(3):
             prompt = body + "\n\n" + question
-            request = {"model": model, "messages": [{"role": "user", "content": prompt}],
+            request = {"model": model, "add_special_tokens": True, "messages": [{"role": "user", "content": prompt}],
                        "chat_template_kwargs": {"enable_thinking": False}}
             count = reuse.post(url, "/tokenize", request, 300)["count"]
             if count == target:
