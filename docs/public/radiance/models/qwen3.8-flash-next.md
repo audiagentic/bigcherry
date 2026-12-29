@@ -21,7 +21,7 @@ flowchart LR
   class H memory
 ```
 
-The helpers do not join the split. For each layer they receive the rows for their experts, compute them and return one sum.
+The helpers do not join the split. For each layer they receive the rows for their experts, compute them and send the results back. While a prompt is being read, each helper adds its results up first and returns one sum; on the few rows of a reply step it does not.
 
 ## Speed
 
@@ -108,7 +108,7 @@ Some other features are on by default; the features page says which.
 ### Experts and helpers
 
 - **Helper cards for experts**: Extra cards hold and compute experts that do not fit on the engine cards.
-- **Helpers sum their own results**: Helper cards add up their expert outputs before sending them back.
+- **Helpers sum their own results**: While prompts are read, helper cards add up their expert outputs before sending them back.
 - **Expert placement by use**: Keeps the most used experts on the faster cards, from a record of earlier use.
 - **Helper prequeue**: A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
 

@@ -128,7 +128,7 @@ TEXT = {
     "expert_split": ("Expert shares by card", "Sets how many experts each card computes."),
     "expert_down_pair": ("Paired expert down projection", "Two adjacent rows for the same expert share weight reads on compatible XTX cards."),
     "expert_workers": ("Helper cards for experts", "Extra cards hold and compute experts that do not fit on the engine cards."),
-    "helper_combine": ("Helpers sum their own results", "Helper cards add up their expert outputs before sending them back."),
+    "helper_combine": ("Helpers sum their own results", "While prompts are read, helper cards add up their expert outputs before sending them back."),
     "live_policy": ("Expert placement by use", "Keeps the most used experts on the faster cards, from a record of earlier use."),
     "helper_prequeue": ("Helper prequeue", "A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default."),
     "live_moves": ("Experts that move while serving", "Moves experts between cards as the traffic changes."),
