@@ -8,7 +8,7 @@ from bigcherry.core.paths import REPO_ROOT
 from bigcherry.release import engine_fork as fork
 from bigcherry.release import engine_fork_pages
 
-SETTINGS = {"upstream-readme": "https://example.org/src/tag/{tag}/README.md"}
+SETTINGS = {"upstream-docs": "https://example.org/docs/"}
 
 
 def build(release="HEAD", engine="radiance"):
@@ -21,7 +21,8 @@ class Pages(unittest.TestCase):
         pages = build()
         self.assertEqual(pages, build())
         front = pages["README.md"]
-        self.assertIn("(https://example.org/src/tag/v2.14.0/README.md) 2.14.0", front)
+        self.assertEqual(front.count("(https://example.org/docs/)"), 1)
+        self.assertIn("Radiance 2.14.0,", front)
         self.assertIn("release 2140.1.0", front)
         for token in ("UPSTREAM_", "release RELEASE"):
             self.assertNotIn(token, front)

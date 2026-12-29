@@ -60,3 +60,10 @@ def test_a_private_name_fails(tree, planted):
 def test_a_link_that_would_break_in_the_fork_fails(tree):
     _edit(tree, "models/qwen4-35b-a3b.md", "(../BIGCHERRY_FEATURES.md)", "(../features.md)")
     assert any("broken link ../features.md" in line for line in public_pages.check(tree)[0])
+
+
+def test_the_front_page_names_a_page_once():
+    once = {"README.md": "[a](bigcherry/README.md)"}
+    assert public_pages.broken_links(once) == []
+    twice = {"README.md": "[a](bigcherry/README.md#one) [b](bigcherry/README.md#two)"}
+    assert public_pages.broken_links(twice) == ["README.md: bigcherry/README.md is linked more than once"]

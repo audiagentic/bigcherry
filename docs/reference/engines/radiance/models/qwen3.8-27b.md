@@ -35,17 +35,17 @@ Available and off: the n-gram table (`ngram-placement: disk`; this model has non
 
 ## Performance
 
-Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
+Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
-| qwen27b-tp3-long-q8 | 199.8 | 2544 |
+| qwen27b-tp3-long-q8 | 192.7 | 2459 |
 
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 161.2 | 547.0 | 270.4 | 780.6 | 2.95 |
+| qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 See [detailed metrics](metrics/qwen3.8-27b.md).
 

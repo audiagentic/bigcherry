@@ -6,20 +6,21 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 
 | Order | Item | What is next |
 |---:|---|---|
-| 1 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: finish the port and release it |
-| 1 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release, run on RUM79 |
 | 2 | [RUM83](../patching-radiance-upstream/RUM83.md) | Housekeeping, right after the release: one read-only source copy per pin (plan only so far) |
 | 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
+| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: speed of three ranks first, then the largest cache |
 | 4 | [RUM82](../patching-radiance-upstream/RUM82.md) | Glimmer prompt and NemoChonk decode losses after the 2.14.0 release |
 | 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
+| 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
 | 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 7 | [HY01](../run-hy41/HY01.md) | RUM79 part B, then owner approval for the model download |
+| 7 | [HY01](../run-hy41/HY01.md) | Owner approval for the model download; 2.14.0 is released |
 | 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
 | 9 | [GLM16](../../completed/run-glimmer-tp3/GLM16.md) | Repeat the exchange grid at 20–36 rows on 2.14.0 |
 | 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
 | 12 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
+| 12 | [RUM87](../patching-radiance-upstream/RUM87.md) | A parked model cannot resume after another model is refused in one engine |
 
 Within the speed group, items that one measurement can settle come before items that need new engine code.
 

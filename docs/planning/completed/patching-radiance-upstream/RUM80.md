@@ -2,7 +2,7 @@
 id: RUM80
 order: 1
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-29T01:54:03.292420+00:00'
 breadth: ''
 skill: intermediate
@@ -31,8 +31,8 @@ Why ms per step: in Gate E the quick decode sample of the 27B fell from 207 to 1
 4. [x] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
 5. [x] **Card-free tests**, then review by bigcherry-3 and merge.
 6. [x] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
-7. [x] Moved to [RUM84](RUM84.md), where the script applies the self-recorded reference rule.
-8. [x] Moved to [RUM84](RUM84.md).
+7. [x] Moved to [RUM84](../../active/patching-radiance-upstream/RUM84.md), where the script applies the self-recorded reference rule.
+8. [x] Moved to [RUM84](../../active/patching-radiance-upstream/RUM84.md).
 
 ## Detailed Solution & Technical Design
 
@@ -213,8 +213,8 @@ docs/standards/ARCHITECTURE_STANDARDS.md. Settings live in the file, not in the 
 - Only affected layouts and checks run and each choice has a printed reason
 - The old build is started only for a result outside the recorded spread or without a comparable record
 - Each passing run is stored and serves as the next baseline
-- A build passes the quick pass on all five production layouts before any quality run or timing
-- For a later build of the same bump, the script names what must run again and why
+- Moved to [RUM84](../../active/patching-radiance-upstream/RUM84.md) (step 3); done by hand for 2.14.0: a build passes the quick pass on all five production layouts before any quality run or timing
+- Moved to RUM84 (step 4); done by hand for 2.14.0: for a later build of the same bump, the script names what must run again and why
 - Quality, ms per step, long prompt, long context, drafting on the 27B, model switch and slow drift are covered
 - A confirmed loss fails the gate whatever its size, unless the lead or owner accepted it by name
 - Gate E only gains the flag
@@ -228,6 +228,8 @@ Same day: the owner asked for fast bumps. Stored results replace the alternating
 
 Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers and the rules for results that stay valid were added. The owner also agreed to drop the separate long-context timing. Its answer check stays in the quick pass: the quality texts are short and the other loads do not check what is said, so nothing else finds a wrong answer from deep in the context.
 
+30 December 2026: closed. The gate judged 2.14.0 before its release: it found the 27B decode loss, which was fixed, and two small losses that were accepted by name (RUM82). Its one wrong FAIL, a reference recorded by the old build, and the two criteria marked above are in RUM84.
+
 ## Change Log
 
 - 2026-12-29T01:54:03.292420+00:00 (created-by): Created by bigcherry-3
@@ -235,3 +237,4 @@ Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers an
 - 2026-12-29T11:09:18.727207+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-29T11:10:45.003379+00:00 (updated-by): Updated: section:steps
 - 2026-12-29T11:11:41.578530+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T15:37:57.848171+00:00 (state-transition): State: pending → completed

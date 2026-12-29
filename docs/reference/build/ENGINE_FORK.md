@@ -90,6 +90,9 @@ publish job's tokens, so the figures, settings and features are filled with no o
 release gives the same bytes. A model with no record for its settings keeps the figures committed in the page. The pages
 are scanned for private text like every file the publisher writes.
 
+The front page has one link to upstream's documentation (`upstream-docs` in `engine.toml`) and names no page twice;
+the check fails otherwise.
+
 To write them in this repository, or check them: `python -m bigcherry feature-report --public-pages [--check]`. Which
 layout stands behind which model is in `tools/bigcherry/analysis/public_pages.toml`.
 

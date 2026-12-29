@@ -39,27 +39,27 @@ For all models, native and extended lengths and what was tested, see
 
 The cache sizes are what a start reported ([sources](docs/reference/engines/radiance/models/README.md)). They are limits, not a test with eight long sessions at once.
 
-### 2130.10.0 release measurements
+### 2140.0.0 release measurements
 
-Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](docs/evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
+Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](docs/evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
-| qwen27b-tp3-long-q8 | 199.8 | 2544 |
-| flashnext-4gpu | 190.8 | 3256 |
-| qwen4-tp2-xtx-iq8r | 283.1 | 6492 |
-| glimmer15-tp3-iq8r-bf16i8 | 296.8 | 2321 |
-| nemochonk-tp3-xtx | 188.6 | 3746 |
+| qwen27b-tp3-long-q8 | 192.7 | 2459 |
+| flashnext-4gpu | 191.6 | 3297 |
+| qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
+| glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
+| nemochonk-tp3-xtx | 187.7 | 3677 |
 
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 161.2 | 547.0 | 270.4 | 780.6 | 2.95 |
-| flashnext-4gpu | 139.9 | 378.1 | 161.8 | 412.3 | 2.22 |
-| qwen4-tp2-xtx-iq8r | 236.9 | 728.9 | 331.7 | 1000.7 | 1.37 |
-| glimmer15-tp3-iq8r-bf16i8 | 135.5 | 425.8 | 305.3 | 684.7 | 6.84 |
-| nemochonk-tp3-xtx | 182.0 | 582.0 | 308.9 | 1112.7 | 3.10 |
+| qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
+| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
+| qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
+| glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
+| nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 ### Production layout changes of 29 December 2026
 

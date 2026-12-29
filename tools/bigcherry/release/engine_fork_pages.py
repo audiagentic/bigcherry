@@ -20,7 +20,7 @@ INPUTS = ("tools", "layouts", "engines")
 def build(git, root, release, engine, fork, tag, upstream_tag, scratch):
     """{page path: text}, README.md for the root of the branch and the rest for `<prefix>/docs/`, or None."""
     pages_folder = f"docs/public/{engine}"
-    if not git(root, "ls-tree", release, "--", f"{pages_folder}/README.md"):
+    if "upstream-docs" not in fork or not git(root, "ls-tree", release, "--", f"{pages_folder}/README.md"):
         return None
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         source = Path(tmp)
@@ -35,7 +35,7 @@ def build(git, root, release, engine, fork, tag, upstream_tag, scratch):
         folder = source / pages_folder
         pages = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
                  for path in sorted(folder.rglob("*.md"))}
-    values = {"UPSTREAM_README": fork["upstream-readme"].format(tag=upstream_tag),
+    values = {"UPSTREAM_DOCS": fork["upstream-docs"],
               "UPSTREAM_VERSION": upstream_tag.removeprefix("v"), "RELEASE": tag.rsplit("-", 1)[1]}
     for name, value in values.items():
         pages["README.md"] = pages["README.md"].replace(name, value)

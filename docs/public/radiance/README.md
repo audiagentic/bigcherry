@@ -2,7 +2,7 @@
 
 An inference server for AMD graphics cards, made for PCs with several unlike cards and no P2P between them.
 
-This is a modified build of [Radiance](UPSTREAM_README) UPSTREAM_VERSION, not the original. Radiance supplies the engine, the API and most
+This is a modified build of Radiance UPSTREAM_VERSION, not the original. Radiance supplies the engine, the API and most
 of the kernels. BigCherry adds its own kernels, ways to divide a model over mixed cards, a cache that keeps conversations
 in main memory, and faster drafting. This branch is release RELEASE.
 
@@ -31,13 +31,15 @@ read each other's memory; everything between them goes through main memory.
 
 | Group | In short |
 | --- | --- |
-| [Splitting across cards](bigcherry/docs/BIGCHERRY_FEATURES.md#splitting-across-cards) | one model over two or three cards, also unequal ones |
+| Splitting across cards | one model over two or three cards, also unequal ones |
 | [Without P2P](bigcherry/docs/without-p2p.md) | what the exchange through main memory costs and how we made it faster |
-| [Experts and helpers](bigcherry/docs/BIGCHERRY_FEATURES.md#experts-and-helpers) | extra cards compute experts for the main card |
-| [Cache and sessions](bigcherry/docs/BIGCHERRY_FEATURES.md#cache-and-sessions) | longer conversations, and their return from main memory |
-| [Drafting](bigcherry/docs/BIGCHERRY_FEATURES.md#drafting) | several tokens a step, with a depth that adjusts itself |
-| [Serving and operations](bigcherry/docs/BIGCHERRY_FEATURES.md#serving-and-operations) | replies keep flowing while prompts are read; clean stop and restart |
-| [Kernels](bigcherry/docs/BIGCHERRY_FEATURES.md#kernels) | kernels chosen for each card |
+| Experts and helpers | extra cards compute experts for the main card |
+| Cache and sessions | longer conversations, and their return from main memory |
+| Drafting | several tokens a step, with a depth that adjusts itself |
+| Serving and operations | replies keep flowing while prompts are read; clean stop and restart |
+| Kernels | kernels chosen for each card |
+
+[What each feature does and how to turn it on](bigcherry/docs/BIGCHERRY_FEATURES.md)
 
 ## Build
 
@@ -62,7 +64,7 @@ $RADIANCE_HOME/bin/bc-serve serve mymodel --native-config mymodel.yaml
 ```
 
 The server speaks the OpenAI and Anthropic APIs. For everything else, such as other models and converting
-checkpoints, see [upstream's README](UPSTREAM_README).
+checkpoints, see [upstream Radiance's documentation](UPSTREAM_DOCS).
 
 ## Changes and licence
 

@@ -179,8 +179,14 @@ def broken_links(pages: dict[str, str]) -> list[str]:
     known = set(published) | {f"bigcherry/docs/{FEATURES}", "bigcherry/README.md", "LICENSE", "NOTICE"}
     bad = []
     for source, text in published.items():
-        for target in re.findall(r"\]\(([^)\s]+)\)", text):
-            if re.match(r"https?:|#|UPSTREAM_README$", target):
+        targets = re.findall(r"\]\(([^)\s]+)\)", text)
+        if source == "README.md":
+            # the front page names each page once, whatever the section of it
+            pages_named = [target.split("#")[0] for target in targets]
+            bad += [f"{source}: {page} is linked more than once"
+                    for page in sorted({p for p in pages_named if pages_named.count(p) > 1})]
+        for target in targets:
+            if re.match(r"https?:|#|UPSTREAM_DOCS$", target):
                 continue
             resolved = posixpath.normpath(posixpath.join(posixpath.dirname(source), target.split("#")[0]))
             if resolved not in known:
