@@ -48,12 +48,17 @@ int main() {
     const auto run = [&](std::vector<Kept> files, uint64_t demand) {
         dropped.clear();
         uint64_t freed = 0;
-        make_room(files, demand, [&] { return base + freed; }, [&](const Kept& k) {
+        const bool fits = make_room(files, demand, [&] { return base + freed; }, [&](const Kept& k) {
             freed += k.bytes;
             dropped.push_back(k.path.filename().string());
         });
+        assert(fits == (base + total(kept) >= demand));
         return files.size();
     };
+    assert(mailbox_reserve(dir, 0) == 0);
+    assert(mailbox_reserve(dir, 100) == 0);
+    assert(mailbox_reserve(dir, 60) == 40);
+    assert(mailbox_reserve(dir, 0) == 100);
     assert(run(kept, 10) == 3 && dropped.empty());
     assert(run(kept, 15) == 2 && dropped == std::vector<std::string>{"older.kv"});
     assert(run(kept, 18) == 1 && dropped == (std::vector<std::string>{"older.kv", "newer.kv"}));

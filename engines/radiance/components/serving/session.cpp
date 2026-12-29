@@ -1718,6 +1718,17 @@ class Owner {
                     if (!gone || (!result.starts_with("saved ") && !result.starts_with("empty ") &&
                                   !result.starts_with("failed "))) result = "failed (shutdown interrupted or no result)";
                     std::cerr << "bc-serve: cache " << result << '\n';
+                    if (gone && result.starts_with("failed")) {
+                        // A killed writer can leave a large unrenamed file in either private folder.
+                        for (const auto& path : {watch.ram, watch.disk}) {
+                            if (path.empty()) continue;
+                            const auto tmp = path.string() + ".tmp";
+                            struct stat st{};
+                            if (!::lstat(tmp.c_str(), &st) && S_ISREG(st.st_mode) && st.st_uid == geteuid() &&
+                                st.st_nlink == 1 && ::unlink(tmp.c_str()))
+                                std::cerr << "bc-serve: cannot remove incomplete cache " << tmp << '\n';
+                        }
+                    }
                     record_["cache_save"] = result;
                     event(result.starts_with("failed") ? "cache_save_failed" :
                           result.starts_with("empty") ? "cache_empty" : "cache_saved", {{"result", result}});
@@ -1872,6 +1883,7 @@ class Owner {
     bool kept_read_ = false, keeping_ = false;
     fs::path keep_file_;                                // what this serving start hands the engine; empty = nothing
     bool served_ = false;                               // the engine reached running
+    uint64_t mailbox_bytes_ = 0;
     fs::path save_status_;
     std::shared_ptr<PinnedManifest> kept_admission_;    // held until the engine child is gone
     Json record_;
@@ -2323,7 +2335,7 @@ class Owner {
     // alone cannot tell us whether the POSIX shared-memory mount has room.
     void room_for_mailbox(const v2::Manifest& manifest) {
         const auto& spec = manifest.spec;
-        if (kept_.empty() || spec.processes.helpers.empty()) return;
+        if (!keeping_ || s_.keep_cache_file.empty() || spec.processes.helpers.empty()) return;
         struct stat folder{}, mount{};
         if (::stat("/dev/shm", &mount) || ::stat(s_.keep_cache_file.parent_path().c_str(), &folder) ||
             folder.st_dev != mount.st_dev) return;
@@ -2340,12 +2352,13 @@ class Owner {
                                        uint32_t(spec.processes.engine.scheduler.tp)};
         if (shm::v26::layout_for(dimensions, model.layers, ranks, &layout) != shm::v26::Refusal::None)
             throw PlanFailed("cannot size shared memory for the helper mailbox");
+        mailbox_bytes_ = layout.bytes;
         const auto available = [] { return uint64_t(fs::space("/dev/shm").available); };
         if (available() >= layout.bytes) return;
         std::cerr << "bc-serve: making room for " << layout.bytes << " helper mailbox bytes in /dev/shm\n";
-        keep::make_room(kept_, layout.bytes, available, [this](const keep::Kept& file) { drop_kept(file); });
+        const bool fits = keep::make_room(kept_, layout.bytes, available, [this](const keep::Kept& file) { drop_kept(file); });
         if (kept_credit_) kept_credit_.emplace(keep::total(kept_));
-        if (available() < layout.bytes) throw PlanFailed("insufficient /dev/shm space for the helper mailbox");
+        if (!fits) throw PlanFailed("insufficient /dev/shm space for the helper mailbox");
     }
     // Drop for the measuring pass what it needs for real. Where the pool does not fit even without the files, the
     // planner refuses it and nothing is dropped.
@@ -2428,7 +2441,7 @@ class Owner {
     }
 
     void start_helpers() {
-        if (!plan_.helpers.empty() && !kept_.empty() && plan_.pinned_manifest) {
+        if (!plan_.helpers.empty() && keeping_ && plan_.pinned_manifest) {
             const auto manifest = plan_.admitted_manifest();
             if (!manifest) throw PlanFailed(v2::render_human("helper mailbox", manifest.error()));
             room_for_mailbox(manifest.value());
@@ -2662,6 +2675,12 @@ class Owner {
             auto admission = engine_admission_from_manifest(manifest.value(), false);
             if (!admission) throw PlanFailed(v2::render_human("native engine admission", admission.error()));
             admission.value().prefix_cache_save = keep_file_.string();
+            if (!s_.keep_cache_file.empty()) {
+                struct stat dir{}, mount{};
+                const auto folder = s_.keep_cache_file.parent_path();
+                if (!::stat("/dev/shm", &mount) && !::stat(folder.c_str(), &dir) && dir.st_dev == mount.st_dev)
+                    admission.value().save_shm_reserve = keep::mailbox_reserve(folder, mailbox_bytes_);
+            }
             admission.value().save_ram = s_.keep_cache_file.string();
             admission.value().save_disk = s_.keep_cache_disk_file.string();
             save_status_ = fs::absolute(s_.run_dir / "cache-save.status");

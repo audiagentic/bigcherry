@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <cstdint>
@@ -7,6 +8,11 @@
 #include <vector>
 
 namespace bc::kv_cache {
+
+inline uint64_t save_room(uint64_t free, uint64_t reclaimed, uint64_t reserve) {
+    const auto available = free + std::min(UINT64_MAX - free, reclaimed);
+    return available - std::min(available, reserve);
+}
 
 // Rows arrive in saved_before order. Each chain ends at its first unavailable
 // block. Costs include record metadata. The caller reserves the fixed header.

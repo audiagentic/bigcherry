@@ -491,6 +491,10 @@ each `serve` a private folder, `/dev/shm/bc-front-UID-ID`, one per run folder.
 The files are host memory: the oldest ones, and last the starting model's own,
 are dropped when a start needs the room, each with a log line. A start is sized
 as if they were free memory, so they never make the next model's cache smaller.
+On the shared-memory mount, each cache folder remembers the largest helper
+mailbox seen there. Saves reserve that space minus the current mailbox,
+which already occupies space. The first start with larger helpers can
+still need to move or discard files.
 Before starting helpers, the owner also checks that their mailbox fits in
 shared memory. If needed it moves older kept files to the configured disk
 folder or drops them, with the starting model’s file last.
@@ -510,6 +514,10 @@ Nothing is kept when the RAM cache is off or a card shares memory with the CPU.
 The explicit `prefix-cache-save` option remains unavailable with resumable checkpoints.
 
 The stop grace restarts while copies complete or the temporary file grows.
+The latest block in a conversation determines its rank. If a card copy
+fails, the writer keeps the other conversations and shortens the affected
+one to its last complete resumable prefix. It flushes every 64 MiB so
+that a large disk save can continue to show progress.
 A stalled save can time out. Check `bc-serve stop` and the session's
 `cache_save` result for saved, empty or failed status. A completed report
 includes kept and held tokens, bytes, the limiting budget, and copy and

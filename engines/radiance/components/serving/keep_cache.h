@@ -24,11 +24,14 @@ struct Kept {
  * and left alone. */
 std::vector<Kept> open_folder(const std::filesystem::path& dir, const std::filesystem::path& own);
 
+// Caller holds the cache folder lock. Account for the current mailbox only once.
+uint64_t mailbox_reserve(const std::filesystem::path& folder, uint64_t current);
+
 uint64_t total(const std::vector<Kept>& kept);
 
 /* Drops files from the front of `kept` until free() holds `demand` bytes or none is left. `drop` removes one file; it is
  * the only way a file leaves (the disk option turns it into a move). */
-void make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded<uint64_t()>& free,
+bool make_room(std::vector<Kept>& kept, uint64_t demand, const callback::Guarded<uint64_t()>& free,
                const callback::Guarded<void(const Kept&)>& drop);
 
 

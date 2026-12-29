@@ -639,11 +639,12 @@ void PrefixCache::rank_save_rows(SaveSnapshot& snap) const {
     std::unordered_map<uint64_t, bc::kv_cache::EntryValue> rank;
     for (const auto& row : snap.rows) {
         auto& best = rank[row.id];
-        for (const auto& key : row.chain) {
-            const auto it = map_.find(key);
-            if (it == map_.end()) break;
-            const auto value = value_of(it->second);
-            if (value.used_ns > best.used_ns) best = value;
+        // A shared prompt can have been touched by a newer conversation.
+        for (auto key = row.chain.rbegin(); key != row.chain.rend(); ++key) {
+            const auto it = map_.find(*key);
+            if (it == map_.end()) continue;
+            best = value_of(it->second);
+            break;
         }
     }
     std::sort(snap.rows.begin(), snap.rows.end(), [&](const auto& a, const auto& b) {
@@ -701,14 +702,14 @@ void PrefixCache::plan_save_copies(int64_t max_entries, std::vector<TierJob>* ou
 
 bool PrefixCache::bind_save_copies(SaveSnapshot& view) const {
     std::lock_guard lock(tiers_->mu_);
+    bool complete = true;
     for (auto& e : view.ents) {
         auto r = tiers_->recs_.find(e.key);
-        if (r == tiers_->recs_.end() || r->second.pending || r->second.doomed || r->second.host_slot < 0) return false;
-        e.host_slot = r->second.host_slot;
-        e.data = tiers_->arena_.at(e.host_slot);
-        if (!e.data) return false;
+        e.host_slot = r == tiers_->recs_.end() || r->second.pending || r->second.doomed ? -1 : r->second.host_slot;
+        e.data = e.host_slot < 0 ? nullptr : tiers_->arena_.at(e.host_slot);
+        if (!e.data) complete = false;
     }
-    return true;
+    return complete;
 }
 
 void PrefixCache::plan_writeback(int64_t max_entries, std::vector<TierJob>* out, bool beside_decode_only) {

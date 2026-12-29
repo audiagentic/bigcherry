@@ -1550,6 +1550,35 @@ void save_drain() {
         CHECK(y.pc.load(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
         CHECK(y.tiers.host_only_entries() == 8);
     }
+    g_case = "a shared prompt does not promote its oldest conversation";
+    {
+        Overlap x(64, 2);
+        for (int family : {0, 1, 2}) converse(x, family);
+        PrefixCache::SaveSnapshot snap;
+        CHECK(x.pc.prepare_save("id", nullptr, &snap, nullptr, true) == RAD_OK);
+        // Give A and C the same recently touched start. The row ends still identify A, B and C.
+        const auto common = Cache::keys(2, 4).front();
+        for (auto& row : snap.rows)
+            if (row.id == 1) row.chain.front() = common;
+        x.pc.rank_save_rows(snap);
+        CHECK(snap.rows.size() == 3 && snap.rows[0].id == 3 && snap.rows[1].id == 2 && snap.rows[2].id == 1);
+    }
+    g_case = "an unsuccessful copy cuts only its own conversation";
+    {
+        Overlap x(64, 2);
+        converse(x, 0);
+        converse(x, 1);
+        PrefixCache::SaveSnapshot snap, view;
+        CHECK(x.pc.prepare_save("id", nullptr, &snap, nullptr, true) == RAD_OK);
+        x.pc.begin_save_copies(snap);
+        std::vector<TierJob> jobs;
+        x.pc.plan_save_copies(8, &jobs);
+        for (const auto& job : jobs) x.tiers.report(job, job.key != first[2]);
+        CHECK(!x.pc.bind_save_copies(snap));
+        CHECK(bc::kv_cache::bounded_view(snap, UINT64_MAX, view, 8, false));
+        CHECK(view.ents.size() == 6 && view.rows.size() == 2);
+        for (const auto& row : view.rows) CHECK(row.chain.size() == (row.id == 1 ? 2 : 4));
+    }
     g_case = "a full host takes the most recent conversation";
     {
         Overlap x(4, 2);

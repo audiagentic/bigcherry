@@ -77,17 +77,27 @@ inline bool bounded_view(const rad::PrefixCache::SaveSnapshot& source, uint64_t 
 namespace rad { struct Config; }
 namespace bc::kv_cache {
 void copy_progress(const std::string& path, size_t count);
+struct ShutdownResult {
+    const std::string& progress;
+    bool reported = false;
+    ~ShutdownResult();
+};
 struct SaveFile {
     using Snapshot = rad::PrefixCache::SaveSnapshot;
     Snapshot view;
     std::string path;
     SaveFile(const rad::Config& config, const Snapshot& source, size_t slots, bool shutdown);
+    void keep_landed() {
+        Snapshot selected = std::move(view);
+        bounded_view(selected, budget, view, selected.ents.size(), false);
+        limit = "copy-failure";
+    }
     int write(rad::PrefixCache::FileStats* stats);
     void report(int rc, int64_t bytes, uint64_t start, uint64_t copied) const;
 private:
     std::string other, progress;
     const char* limit = "folder";
     uint64_t held = 0, budget = 0;
-    bool reclaim = false;
+    bool reclaim = false, nothing_resumable = false;
 };
 }

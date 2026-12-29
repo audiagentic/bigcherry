@@ -153,6 +153,7 @@ int bc_serving_managed_bind(rad::fleet::FleetConfig* fleet) {
     // RSC38: the owner's kept file, only where the config names none.
     if (!a.prefix_cache_save.empty() && cfg.prefix_cache_save.empty()) {
         cfg.prefix_cache_save = a.prefix_cache_save;
+        cfg.save_shm_reserve = a.save_shm_reserve;
         cfg.save_ram = a.save_ram;
         cfg.save_disk = a.save_disk;
         cfg.save_progress = a.save_progress;

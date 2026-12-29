@@ -4,6 +4,9 @@
 
 int main() {
     using namespace bc::kv_cache;
+    assert(save_room(100, 0, 25) == 75);
+    assert(save_room(20, 0, 25) == 0);
+    assert(save_room(20, 40, 25) == 35);
     using Keys = std::vector<uint32_t>;
     const std::vector<SaveRow<uint32_t>> rows{{{1,2,3},5},{{1,2,4},5},{{5},5}};
     const std::unordered_set<uint32_t> cuts{2,3,4,5};

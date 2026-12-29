@@ -693,6 +693,7 @@ void kept_cache_shutdown() {
         for (const auto& e : record.at("events"))
             if (e.at("kind") == (stall || failed ? "cache_save_failed" : "cache_saved")) ++count;
         assert(count == 1);
+        assert(!fs::exists(file.string() + ".tmp"));
         assert(text(file) == (stall || failed ? "prior" : "saved"));
         return file;
     };

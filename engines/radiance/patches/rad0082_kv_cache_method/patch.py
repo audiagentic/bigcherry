@@ -102,7 +102,7 @@ TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", descr
 CORE_RAD_CORE_H = FilePatch(path="core/rad_core.h", language="none", description="Config.kv_cache_method", edits=(
     _edit('kv-cache-save-config',
           '    std::string prefix_cache_save;\n',
-          '    std::string prefix_cache_save;\n    std::string save_ram, save_disk, save_progress;\n',
+          '    std::string prefix_cache_save;\n    std::string save_ram, save_disk, save_progress;\n    uint64_t save_shm_reserve = 0;\n',
           '    std::string save_ram, save_disk, save_progress;'),
     _edit('kv-cache-rad-core-h-1',
           '    int32_t              n_cached = 0;        /* of those, how many came from the prefix cache */\n',
@@ -188,6 +188,10 @@ CORE_ENGINE_CPP = FilePatch(path="core/engine.cpp", language="none", description
           '#include "engine_priv.h"\n',
           '#include "engine_priv.h"\n#include "save_view.h"\n',
           '#include "save_view.h"'),
+    _edit('kv-cache-save-outcome',
+          '    if (cfg_.prefix_cache_save.empty() || ranks_.empty()) return;',
+          '    if (cfg_.prefix_cache_save.empty()) return;\n    bc::kv_cache::ShutdownResult shutdown_result{cfg_.save_progress};\n    if (ranks_.empty()) return;',
+          'bc::kv_cache::ShutdownResult shutdown_result'),
     _edit('kv-cache-save-stop',
           '    /* flush_copies lands at most 64 batches a call. */\n    while (((pump_ && !pump_->copy.empty()) || ranks_[0]->tiers.writeback_waiting()) &&\n           flush_copies()) {}\n    PrefixCache::FileStats st;\n    const int rc = ranks_[0]->prefix.save(cfg_.prefix_cache_save, id, ck_store_.mem_arena(), &st);',
           '#include "engine/save_shutdown.inc"',
@@ -643,6 +647,27 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
 ))
 
 CORE_MEM_PREFIX_FILE = FilePatch(path="core/mem/prefix_file.cpp", language="none", description="Include device-only candidates in the stopped engine snapshot", edits=(
+    _edit('kv-cache-save-flush',
+          '        if (ok && n && std::fwrite(p, 1, n, f) != n) ok = false;',
+          '''        // Keep the final sync bounded while the owner watches file growth.
+        constexpr size_t step = 64u << 20;
+        auto data = static_cast<const unsigned char*>(p);
+        while (ok && n) {
+            const size_t chunk = n < step - pending ? n : step - pending;
+            if (std::fwrite(data, 1, chunk, f) != chunk) { ok = false; break; }
+            data += chunk;
+            n -= chunk;
+            pending += chunk;
+            if (pending == step) {
+                ok = std::fflush(f) == 0 && ::fsync(::fileno(f)) == 0;
+                pending = 0;
+            }
+        }''',
+          'Keep the final sync bounded'),
+    _edit('kv-cache-save-pending',
+          '    void raw(const void* p, size_t n) {',
+          '    size_t pending = 0;\n    void raw(const void* p, size_t n) {',
+          '    size_t pending = 0;\n    void raw(const void* p, size_t n) {'),
     _edit('kv-cache-save-signature',
           'const std::unordered_set<int32_t>* skip_ck_slots) const {',
           'const std::unordered_set<int32_t>* skip_ck_slots, bool shutdown) const {',

@@ -36,6 +36,18 @@ int progress_fd(const std::string& path) {
 }
 }
 
+ShutdownResult::~ShutdownResult() {
+    if (reported) return;
+    RAD_WARN("prefix cache: failed before shutdown save");
+    if (!progress.empty()) {
+        const int fd = progress_fd(progress);
+        if (fd >= 0) {
+            dprintf(fd, "failed before shutdown save\n");
+            close(fd);
+        }
+    }
+}
+
 void copy_progress(const std::string& path, size_t count) {
     if (path.empty() || !count) return;
     const int fd = progress_fd(path);
@@ -59,10 +71,11 @@ SaveFile::SaveFile(const rad::Config& cfg, const Snapshot& source, size_t slots,
             const auto reserve = uint64_t(std::clamp<int64_t>(cfg.host_headroom_mib, 0, UINT64_MAX >> 20)) << 20;
             spare = available - std::min(available, reserve);
         }
-        const auto free = std::min(room, spare);
+        const auto reserve = target == cfg.save_ram ? cfg.save_shm_reserve : 0;
         const auto own = cfg.save_progress.empty() ? 0 : own_bytes(target);
         for (const uint64_t credit : {uint64_t{0}, own}) {
-            const auto bytes = free + std::min(UINT64_MAX - free, credit);
+            const auto usable = save_room(room, credit, reserve);
+            const auto bytes = std::min(usable, save_room(spare, credit, 0));
             Snapshot candidate;
             bounded_view(source, bytes, candidate, slots, shutdown);
             // RAM is considered first. Preserve the previous file unless removing it keeps more tokens.
@@ -71,7 +84,7 @@ SaveFile::SaveFile(const rad::Config& cfg, const Snapshot& source, size_t slots,
                 other = alternate;
                 budget = bytes;
                 reclaim = credit != 0;
-                limit = room <= spare ? "folder" : "host-reserve";
+                limit = bytes < usable ? "host-reserve" : reserve ? "mailbox" : "folder";
                 view = std::move(candidate);
             }
             if (!own || view.ents.size() >= std::min(slots, source.ents.size())) break;
@@ -81,6 +94,12 @@ SaveFile::SaveFile(const rad::Config& cfg, const Snapshot& source, size_t slots,
     else {
         consider(cfg.save_ram, cfg.save_disk);
         if (view.ents.size() < std::min(slots, source.ents.size()) || path.empty()) consider(cfg.save_disk, cfg.save_ram);
+    }
+    if (view.ents.size() == slots && slots < source.ents.size()) limit = "host-slots";
+    else if (view.ents.size() == source.ents.size()) limit = "none";
+    else if (view.ents.empty() && source.ck_bytes && source.cks.empty()) {
+        nothing_resumable = true;
+        limit = "no-snapshot";
     }
 }
 
@@ -98,7 +117,7 @@ int SaveFile::write(rad::PrefixCache::FileStats* stats) {
 
 void SaveFile::report(int rc, int64_t bytes, uint64_t start, uint64_t copied) const {
     const uint64_t now = rad::rad_mono_ns();
-    const char* result = rc == RAD_OK ? "saved" : !held ? "empty" : "failed";
+    const char* result = rc == RAD_OK ? "saved" : (!held || nothing_resumable) ? "empty" : "failed";
     std::ostringstream text;
     text << result << " kept=" << (rc == RAD_OK ? view.ents.size() * view.block_size : 0)
          << " held=" << held << " bytes=" << bytes << " budget=" << budget << " limit=" << limit
