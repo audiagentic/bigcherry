@@ -2981,7 +2981,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                         {"ranks", Json::array({{{"arch", "gfx1201"}, {"count", 1}}})},
                         {"helpers", Json::array({{{"arch", "gfx1100"}, {"count", 1}, {"placement", "head"}},
                                                  {{"arch", "gfx1100"}, {"count", 1}, {"placement", "tail"}}})}};
-            if (n == "tail-no-fit") layout["helpers"][0]["budget_mib"] = 2;
+            if (n == "tail-no-fit") layout["helpers"][0]["budget-mib"] = 2;
             native.inputs.native_admission->runtime_overrides["TEST_NATIVE_INSPECT_XBIGCHERRY"] = layout.dump();
         }
         const fs::path log = g_root / (std::string("engine-first-") + arm.name + ".measures");
