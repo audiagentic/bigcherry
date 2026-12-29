@@ -24,11 +24,14 @@ On Radiance 2.14.0 Glimmer's first reply to a long prompt from cold comes 0.04 s
 
 Every new reading is slower than every old one, so it is a real loss. Glimmer's decode speed and quality pass, and the 27B's long prompt is level (2.59 s against 2.60 s).
 
+Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from 12.04 to 12.13 ms per step and real prompts from 11.52 to 11.75 ms per step. The eight-client and mixed loads showed no repeatable loss.
+
 ## Steps
 
 1. [ ] Compare the prompt step's kernel times and gaps of both builds in one trace each.
 2. [ ] Test the suspect that the trace points to, one change at a time.
 3. [ ] Fix it if the gain repeats, or record why it stays.
+- [ ] Compare the expert rows on both architectures with the previous release. Confirm any candidate cause in a paired single-client run before changing dispatch.
 
 ## Detailed Solution & Technical Design
 
@@ -73,3 +76,4 @@ Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`
 
 - 2026-12-29T10:13:32.658488+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T10:44:05.249474+00:00 (updated-by): Updated: order=4
+- 2026-12-29T11:09:22.146371+00:00 (updated-by): Updated: section:description, section:steps

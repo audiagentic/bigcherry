@@ -1,6 +1,6 @@
 # rad0152_rum79_queue_pick
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM79
 
 ## Summary
@@ -21,6 +21,7 @@ Alternating the 2.14 policy with the 2.13 first-spare policy gave 27.195 and 27.
 per step versus 21.195 and 21.233 ms. The latter restored a 3.48 microsecond gap.
 
 The candidate uses creation parity as a pipe estimate. It counts queues in this process
-on the current card and excludes spares. Priority still controls scheduling. Verify the
-candidate separately on the same prompt and compare the other layouts before promotion.
+on the current card and excludes spares. Priority still controls scheduling. The final queue selection restored 27B decode to 21.17 ms per step.
 Remove this patch when upstream balances active queues independently of priority.
+
+[Card evidence](../../../../docs/evidence/2026-12-29-rum79-radiance-2140/window.md)

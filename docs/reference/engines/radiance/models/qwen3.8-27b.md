@@ -77,3 +77,7 @@ To move to the shipped Q8 layout above, use its matching Q8 weights. Don't
 point the Q8 config at the old preset's weights. See the
 [runbook upgrade steps](../RUNBOOK.md#upgrade-configs-after-the-27b-and-rdna2-changes)
 for checking a copied config before serving.
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 21.17 and 30.96 ms per decode step on easy prompts at one and eight clients. Real prompts took 21.16 and 30.96 ms per step. The cold long prompt reached its first response in 2.590 s. Gate E will replace these candidate figures after release.

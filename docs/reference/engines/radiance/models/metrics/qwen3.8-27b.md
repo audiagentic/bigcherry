@@ -32,3 +32,7 @@ Older releases or other settings; these are not current-release results.
 - [Drafter window in checkpoints at long context](../../../../../evidence/2026-11-29-rsc21-draft-window-long/README.md)
   (2030.12.0).
 - [Prefill governor](../../../../../evidence/2026-11-16-vtp42-prefill-governor/README.md).
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 21.17 and 30.96 ms per decode step on easy prompts at one and eight clients. Real prompts took 21.16 and 30.96 ms per step. The cold long prompt reached its first response in 2.590 s. Gate E will replace these candidate figures after release.

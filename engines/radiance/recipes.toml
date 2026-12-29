@@ -64,6 +64,8 @@ patches = [
   "rad0146_rsc63_table_direct",
   "rad0142_draft_window_default",
   "rad0149_eng22_rank_choices",
+  "rad0151_admission_wake",
+  "rad0152_rum79_queue_pick",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -156,14 +158,6 @@ patches = ["rad0091_f1_native_routed_test"]
 [experiment.route-report-opt-out]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
-
-[experiment.admission-wake]
-description = "RUM79: retry a queued restore when free blocks or reclaimable room grow."
-patches = ["rad0151_admission_wake"]
-
-[experiment.rum79-queues]
-description = "RUM79: compare spare queue placement on the admission-wake candidate."
-patches = ["rad0151_admission_wake", "rad0152_rum79_queue_pick"]
 
 [experiment.exchange-park]
 description = "RUM79: release exchange memory on every card when parking a model inside a running engine."

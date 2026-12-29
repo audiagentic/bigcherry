@@ -30,9 +30,9 @@ Why ms per step: in Gate E the quick decode sample of the 27B fell from 207 to 1
 3. [x] **The results file**: import the recorded Gate E loads of all five production layouts, 2130.6.0 to 2130.9.0 and older ones where the layout is the same, and the stored quality scores.
 4. [x] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
 5. [x] **Card-free tests**, then review by bigcherry-3 and merge.
-6. [ ] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
-7. [ ] **Layers in the script**: a `quick` check that covers layer 1 below and takes over the hidden-fact request of `long-context`, whose timing goes away, and a comparison of two builds that names which stored results of the earlier one stay valid for the later one, by the table below.
-8. [ ] Section 4 of the bump-radiance skill and the release page name this one command. Checks the script now covers are removed from the text.
+6. [x] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
+7. [x] Moved to [RUM84](RUM84.md), where the script applies the self-recorded reference rule.
+8. [x] Moved to [RUM84](RUM84.md).
 
 ## Detailed Solution & Technical Design
 
@@ -115,6 +115,7 @@ Comparing with other days costs some sharpness: the recorded spread includes dif
 2. A reading outside is repeated against the old build in the same session: old, new, then new, old. Only that layout and that check.
 3. A loss stands only if every new reading, the first included, is worse than every old reading of the session. If it does, a third pair (old, new) runs under the same rule, and only then does the gate fail, whatever the size of the loss. Otherwise it passes and the figures are printed.
 4. Quality has no pairs, since the score repeats: the old build is scored once if it has no record, and the new score fails above the limits in the settings file (mean +10 %, p99 +20 %, first choice -0.3 points).
+   A layout whose reference was recorded by the old build itself scores zero there, so any other rounding fails. It is judged on its other_step scores alone (NemoChonk).
 5. The model switch is judged on correctness only: a lost conversation, a wrong answer or a blocked or failed restore fails. Stop and reload times are recorded and never start the old build.
 6. Wrong answers, faults, stalls and lost conversations fail at once.
 
@@ -231,3 +232,6 @@ Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers an
 
 - 2026-12-29T01:54:03.292420+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T10:44:02.250376+00:00 (updated-by): Updated: order=1
+- 2026-12-29T11:09:18.727207+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-29T11:10:45.003379+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T11:11:41.578530+00:00 (updated-by): Updated: section:steps
