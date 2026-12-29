@@ -24,8 +24,8 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 ## Steps
 
 1. [x] Speed first, one window (bigcherry-4): A, B1, B2. The stop rule on accepted tokens applied; see "Result of step 1".
-1b. [ ] **Next: repair the drafter at three ranks** (engine patch, card-free, then one start). See "The fault".
-1c. [ ] A, B1, B2, A again on the repaired build. Then go on with step 2.
+1b. [x] Repair the drafter at three ranks (experimental rad0153, card-free and one smoke start). See "The fault".
+1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
 2. [ ] Size, starts only: C1, C2, C3. Take the largest that keeps every expert on a card.
 3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
@@ -103,6 +103,21 @@ The exception for `--tp-ownership` is ours (rad0019), written for the 27B for th
 
 **Check.** Card-free: the declared graph at three ranks has `logit_rerank`, the gather and the merge, each rank's span is its own, and the graphs of all production layouts are unchanged. On cards: the first guess is accepted as often as on two cards, within 2 points.
 
+### Result on the repaired drafter
+
+The reviewed patch left the five production engine declarations byte-identical.
+Both three-card arms declared exact rescoring for all vocabulary rows. The B1
+smoke accepted 76.08% of first guesses, against 75.59% on the installed A.
+On the repaired build, first-guess acceptance for A, B1, B2, A was 75.42%,
+76.73%, 75.00%, 76.27%. Both B arms held all experts on the cards.
+
+At eight clients B1 served 10.1% more easy-text tokens/s and 11.0% more real-text
+tokens/s than the mean A. B2 lost 8.7% and 1.1%. The mean-A comparison cleared
+both step 1 stop conditions. The 28,520-token cold request took 5.98 s on B1,
+6.12 s on B2 and 4.42–4.45 s on A. B2 held 470,932 KV tokens with
+`per-card-budget: "on"`. B1 held 1,048,728. See the
+[repaired screen evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md).
+
 ### Arms
 
 Each arm is the production file on the installed release with only these changes. All nine files passed `bc-serve explain` on 2140.0.0 without cards; that proves the settings are accepted, not that they start.
@@ -176,7 +191,7 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 
 ## Acceptance Criteria
 
-- [ ] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
+- [x] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
 - [ ] The largest cache with every expert on a card is measured for at least one split, with the engine's own choice (C1) beside it.
 - [ ] Winner against production at 1 and 8 clients, long prompts, and running sessions above 1,048,576 tokens.
 - [ ] Quality is no worse than production's within the spread of the reference runs, and five of five keys are found.
