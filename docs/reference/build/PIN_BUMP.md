@@ -50,8 +50,9 @@ once the only rule — which is why the marker supersedes it.
 
 Radiance is built from our public fork, `git.stilldeadco.de/audiagentic/bigcherry-radiance`, with the GitHub mirror as
 the fallback. Upstream is read from `git.stilldeadco.de/radiance/radiance-ro`, a copy of the old Codeberg repository
-that is updated by hand. A new release there reaches both forks by itself ([ENGINE_FORK.md](ENGINE_FORK.md)). Before
-the pin moves, run `pin-triage --compose --json` on the new tag (below) and record the findings on a bump issue.
+that is updated by hand. A new release there reaches both forks by itself ([ENGINE_FORK.md](ENGINE_FORK.md)), and the
+daily fork watch opens one issue for it (label `upstream-release`) with the report of `pin-triage --compose`, run in
+the build image without a card. It moves no pin. Record what you find further on that issue.
 
 Before moving a pin, run `python3 -m bigcherry --engine <engine> pin-triage <target-ref>`.
 Add `--json` for a machine-readable report. This only reads the

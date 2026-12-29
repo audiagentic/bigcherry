@@ -117,8 +117,15 @@ def watch(engine, upstream):
         for tag in pending
     }
     state = verdict(pending, errors, published_at, datetime.now(UTC))
-    done = update_issue(state, body(pending, errors), gh)
-    print(json.dumps({"state": state, "issue": done, "pending": pending, "errors": errors}))
+    # RUM78: a default branch that could not be moved is for the owner, not a failed run
+    from . import engine_fork_default
+
+    behind = engine_fork_default.problems(
+        {host: os.environ["BC_FORK_" + host] for host in ("FORGE", "GITHUB") if "BC_FORK_" + host in os.environ})
+    if behind:
+        state = "late"
+    done = update_issue(state, body(pending, errors + behind), gh)
+    print(json.dumps({"state": state, "issue": done, "pending": pending, "errors": errors, "default_branch": behind}))
     return 1 if errors else 0
 
 

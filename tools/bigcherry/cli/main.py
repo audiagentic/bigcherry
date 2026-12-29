@@ -797,6 +797,11 @@ def build_parser() -> argparse.ArgumentParser:
     guard = actions.add_parser("check-protection", help="read the fork host's branch and tag rules (changes nothing)")
     guard.set_defaults(func=engine_fork_protect.run)
 
+    from ..release import engine_fork_default
+    head = actions.add_parser("default-branch", help="set the new fork host's default branch to its newest bc/<tag>")
+    head.add_argument("--dry-run", action="store_true", help="say what would be set and change nothing")
+    head.set_defaults(func=engine_fork_default.run)
+
     pin_triage_cmd = sub.add_parser(
         "pin-triage",
         help="read-only pin diff, managed-patch exposure, rewrite drift and verified anchor repairs",

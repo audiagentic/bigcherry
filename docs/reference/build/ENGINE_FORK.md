@@ -183,11 +183,12 @@ Limit: `workflow_dispatch` can start the job from any branch, and that branch's 
 so everyone with write access to BigCherry can use both. To narrow it, the owner can move the secret into an Actions
 environment limited to `main` and the job can name it with `environment:`.
 
-### Default branch: by hand, once per upstream version
+### Default branch
 
-On both hosts. The deploy key cannot change repository settings. After the first release on a new upstream version has published
-`bc/<new tag>`, the owner sets it as the default branch of the GitHub fork (Settings → General → Default branch, or
-`gh repo edit audiagentic/bigcherry-radiance --default-branch bc/<new tag>`).
+Each host's default branch is its newest `bc/vX.Y.Z`. After publishing, the job sets the new host's with its token
+(`engine-fork default-branch`, `--dry-run` to see it). No token here may change GitHub's mirror, so set that by hand
+after the first release on a new upstream version (`gh repo edit audiagentic/bigcherry-radiance --default-branch
+bc/<tag>`). The daily fork watch reads both and lists in its issue a host that is behind and the right that is missing.
 
 ## Binaries
 

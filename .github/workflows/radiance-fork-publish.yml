@@ -105,5 +105,9 @@ jobs:
             sleep $((attempt * 30))
           done
           python3 -m bigcherry --engine radiance engine-fork reconcile --upstream "$RUNNER_TEMP/radiance.git" "${dry[@]}"
+          # after the publish: the newest bc/<tag> it wrote is the new host's default branch
+          if [ -n "${BC_FORK_FORGE:-}" ]; then
+            python3 -m bigcherry --engine radiance engine-fork default-branch "${dry[@]}" || echo "::warning::the default branch was not checked"
+          fi
           [ "$synced" = 0 ] || { echo "::error::the upstream sync failed; see above" >&2; exit 1; }
           [ "$checked" = 0 ] || { echo "::error::the new host's branch and tag rules are not as wanted; see above" >&2; exit 1; }

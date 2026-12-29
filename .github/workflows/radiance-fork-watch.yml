@@ -2,6 +2,7 @@ name: Radiance fork watch
 
 # RUM70 step 6: says when the public fork is behind BigCherry's releases. It reads both and keeps one issue; it pushes
 # nothing and holds no key of the fork.
+# RUM78 step 3b: a new upstream release gets one issue with `pin-triage --compose`, run card-free in the build image.
 
 on:
   schedule:
@@ -48,3 +49,59 @@ jobs:
             sleep $((attempt * 30))
           done
           python3 -m bigcherry.release.engine_fork_watch watch --engine radiance --upstream "$RUNNER_TEMP/radiance.git"
+
+  image:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/radiance-build-image.yml
+
+  upstream:
+    needs: [image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+      PYTHONPATH: tools
+      PYTHONDONTWRITEBYTECODE: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Look for an upstream release past the pin
+        id: new
+        run: |
+          set -euo pipefail
+          mkdir -p work
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://git.stilldeadco.de/audiagentic/bigcherry-radiance work/radiance.git && break
+            rm -rf work/radiance.git
+            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git work/radiance.git && break
+            rm -rf work/radiance.git
+            sleep $((attempt * 30))
+          done
+          tag=$(python3 -m bigcherry.release.upstream_watch new --engine radiance --upstream work/radiance.git)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Triage it in the build image
+        if: steps.new.outputs.tag != ''
+        env:
+          TAG: ${{ steps.new.outputs.tag }}
+        run: |
+          set -euo pipefail
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker run --rm -e TAG -e BIGCHERRY_ENVIRONMENT -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euo pipefail -c '
+            git config --global --add safe.directory /src
+            git config --global --add safe.directory /src/work/radiance.git
+            export PYTHONPATH=tools PYTHONDONTWRITEBYTECODE=1 ROCM_PATH=/opt/rocm-7.2.4 RADIANCE_HOST_CC=gcc-14 RADIANCE_HOST_CXX=g++-14
+            python3 -m bigcherry.release.upstream_watch triage --engine radiance --upstream work/radiance.git --tag "$TAG" --report work/triage.json
+          '
+      - name: Open the issue
+        if: steps.new.outputs.tag != ''
+        env:
+          TAG: ${{ steps.new.outputs.tag }}
+        run: python3 -m bigcherry.release.upstream_watch issue --engine radiance --tag "$TAG" --report work/triage.json
