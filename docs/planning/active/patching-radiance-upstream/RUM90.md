@@ -2,7 +2,7 @@
 id: RUM90
 order: 2
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-29T18:29:03.544843+00:00'
 breadth: ''
 skill: intermediate
@@ -38,7 +38,7 @@ Another 248 folders are empty. A finished Radiance build takes about 6.8 GiB, an
 
 ## Steps
 
-1. [ ] Repair what the cleaner sees (the four gaps above), and remove empty folders.
+1. [x] Repair what the cleaner sees (the four gaps above), and remove empty folders.
 2. [ ] Run it once by hand with a two-day limit, after the lead has seen the list. Expected: about 65 builds and 390 GiB, more if the 13 release builds go too.
 3. [ ] Trim: 12 hours after its last use a build loses what only a rebuild needs.
 4. [ ] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
@@ -95,9 +95,9 @@ Then once for real: list, compare with the lead, apply, and read the journal.
 
 Medium; about 200 lines and tests. The risk is removing a build somebody still needs. It costs one rebuild, and the plan and link rules cover the known cases. Until step 1 is done, nobody should run `--apply` without checking the links by hand.
 
-## Dependencies
+## Standards
 
-None. The disk audit adds detail to step 6 only.
+
 
 ## Acceptance Criteria
 
@@ -105,5 +105,15 @@ None. The disk audit adds detail to step 6 only.
 - [ ] No build in use, installed, named in an open plan or freshly linked was removed.
 - [ ] The cleaner's reported total is within 5 % of `du`.
 
-## Implementation Notes
+## Notes
 
+30 December, step 1. The targeted tests passed (69 tests and 8 subtests). The two-day read-only trial measured 688.91 GiB in 125 canonical builds, matching the same directories in du. It listed 71 candidates (408.29 GiB), protected 54 builds and found nine builds with fresh links. The full builds root occupied 697.55 GiB including unmanaged paths. No removal ran on the shared root. Review a fresh list with the lead before step 2.
+
+## Dependencies
+
+None. The disk audit adds detail to step 6 only.
+
+## Change Log
+
+- 2026-12-29T21:06:09.046974+00:00 (state-transition): State: pending → in_progress
+- 2026-12-29T21:06:21.760235+00:00 (updated-by): Updated: section:steps, section:notes

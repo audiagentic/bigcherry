@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_211227_build-cleanup-skips-a-build-if_9835",
+  "files": [
+    "tools/bigcherry/core/build_gc.py",
+    "tools/tests/core/test_cache_inventory.py",
+    "docs/reference/build/BUILD_CACHE_GC.md"
+  ],
+  "plan-item-ids": [
+    "RUM90"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Repeat the visible process scan under the build lock before each removal. Cover a process starting after the first candidate is removed.",
+  "timestamp-utc": "2026-12-29T21:12:27.512724Z",
+  "user-summary-candidate": "Build cleanup skips a build if a process starts using it after the initial inventory."
+}

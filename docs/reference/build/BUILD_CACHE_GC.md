@@ -2,23 +2,27 @@
 
 The work root's build cache is `${BC_WORK_ROOT}/builds/<source-slice-id>/<build-plan-id>/`, both names
 lowercase 32-character hexadecimal. `bigcherry clean --builds` lists every build as a **candidate** or **protected**,
-with path, size in bytes, age in days, metadata status and the reasons. It is a dry run unless `--apply` is given.
+with path, allocated bytes (including directory blocks), age in days, metadata status and the reasons. It is a dry run unless `--apply` is given.
 Entries that are not content-addressed builds (logs, symlinks, odd names) are listed as protected *unclassified* and
 are never removed.
 
 ## What keeps a build
 
-A build is kept for exactly these reasons, and for no other:
+The following conditions keep a build.
 
 - **A visible process uses it** as executable, working directory, open file or memory mapping (scanned through Linux
   `/proc`). Processes of other users and of other containers cannot hold a build here and an unreadable foreign process
   does not block anything.
-- **An installed release or release bundle points at it**: a receipt `${BC_WORK_ROOT}/releases/<tag>/install.json` names its
-  `build_dir`, a native install record names its build identity, or a tracked release record in the repository names its
-  build-plan ID.
-- **A build-plan resource lock exists** (`resource-locks/build-<build-plan-id>.lock`: a build is in progress or in use).
-- **It is younger than `--min-age-days`** (default 1): the newer of the metadata sidecar's time and the directory's
-  modification time. A malformed sidecar keeps the build.
+- **An installed release points at it** through a work root or native install receipt. Historical release
+  records alone do not keep a build.
+- **Its build-plan lock has a live or unknown owner**. Only a confirmed dead process on this host allows
+  the cleaner to reclaim a lock during removal.
+- **An active plan names the full build ID or build-plan ID** under `docs/planning/active`.
+- **A recent folder links to the build or a file inside it**. The cleaner scans the work root and shared
+  task folders through eight levels. It checks the containing directory's modification time against seven days
+  and skips the builds, sources, compiler cache and stable compiler slots. It reports unreadable folders.
+- **It is younger than `--min-age-days`** (default 1). The newest timestamp among the directory, metadata
+  and `last-used` marker sets the age. Build reuse refreshes that marker. A malformed sidecar keeps the build.
 - **It is among the newest `--keep-newest` builds of its recipe** (default 0: none is kept for being the newest).
 - **Cleanup is blocked**: another cleanup or active work-root activity is running.
 
@@ -33,7 +37,7 @@ and files of other filesystems *inside* a build do not matter: removal unlinks t
 
 Retention rule for build trees. Besides what the cleaner protects itself, keep:
 
-- a build named by the team's programme or by an open plan item;
+- a build referenced only by a short ID or by the team programme outside active plans;
 - a build named in committed evidence whose comparison is still open;
 - the newest build of each active worktree branch;
 - the captures and kernel-bench fixtures an open plan item relies on (copy small evidence into `docs/evidence` first).
@@ -51,7 +55,6 @@ bigcherry clean --builds --apply
 ```
 
 `--apply` is available only with `--builds`. For each candidate the cleaner takes the same
-`resource-locks/build-<build-plan-id>.lock` that campaign builds take, checks it is still a real build directory and
-removes the tree. The removals are journalled in `${BC_WORK_ROOT}/cleanup-records/build-gc-*.jsonl`: a `pending` and a
-`removed` event per build with its path, size, age and the reason it was eligible. Empty recipe directories are left
-alone. The source cache is inventoried read-only and never garbage-collected here, and build logs are never removed.
+`resource-locks/build-<build-plan-id>.lock` that campaign builds take, checks the directory and its age again,
+then scans live processes again before removing the tree. A process that started since the inventory protects its build. The removals are journalled in `${BC_WORK_ROOT}/cleanup-records/build-gc-*.jsonl`: a `pending` and a
+`removed` event per build with its path, size, age and the reason it was eligible. The cleaner also removes empty content-addressed recipe directories. The source cache is inventoried read-only and never garbage-collected here, and build logs are never removed.

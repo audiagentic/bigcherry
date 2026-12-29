@@ -822,6 +822,37 @@ def _finish_release_if_ready(root: Path, layout: engines.EngineLayout, bump: str
     return True
 
 
+def apply_promotion(worktree, layout, work_infos, evidence, *, default_on=False, diagnostic=False,
+                    diagnostic_source=None):
+    """Run the same promotion gates on a dedicated slice or a reviewed bump branch."""
+    patch_ids = tuple(info.patch_id for info in work_infos)
+    changed: list[Path] = []
+    # The record is written and the gates run while the patch is still unpromoted: the gates evaluate it as a
+    # candidate over production, with the evidence that authorises the state change already in the package.
+    for info in work_infos:
+        if default_on:
+            changed.extend(_promote_default_on(info, evidence))
+        changed.append(profile_evidence.write(info.root, _profile_evidence(worktree, layout, info, evidence, diagnostic=diagnostic)))
+    if not diagnostic:
+        _preflight(worktree, layout, work_infos, diagnostic=diagnostic)
+    for info in work_infos:
+        changed.extend(_set_state(info, target_state="diagnostic" if diagnostic else "validated"))
+        changed.append(_write_promotion_record(info, evidence, diagnostic=diagnostic))
+        if not diagnostic:
+            changed.append(_write_release_evidence(worktree, info, evidence))
+    changed.append(
+        _update_diagnostic_recipes(worktree, layout, patch_ids, source=diagnostic_source)
+        if diagnostic else _update_recipes(worktree, layout, patch_ids)
+    )
+    if diagnostic:
+        # A diagnostic source admits only diagnostic patches, so the repository lint, the rebase check and the gates
+        # judge the promoted state: run them after the change is applied.
+        _preflight(worktree, layout, work_infos, diagnostic=True)
+    changed.extend(_refresh_generated_docs(worktree, layout.name))
+    _run_checks(worktree, layout, work_infos, diagnostic=diagnostic)
+    return changed
+
+
 def promote(
     root: Path,
     engine: str,
@@ -882,30 +913,8 @@ def promote(
 
     work_infos = tuple(_load_patch(worktree, layout, patch_id) for patch_id in patch_ids)
     try:
-        changed: list[Path] = []
-        # The record is written and the gates run while the patch is still unpromoted: the gates evaluate it as a
-        # candidate over production, with the evidence that authorises the state change already in the package.
-        for info in work_infos:
-            if default_on:
-                changed.extend(_promote_default_on(info, evidence))
-            changed.append(profile_evidence.write(info.root, _profile_evidence(worktree, layout, info, evidence, diagnostic=diagnostic)))
-        if not diagnostic:
-            _preflight(worktree, layout, work_infos, diagnostic=diagnostic)
-        for info in work_infos:
-            changed.extend(_set_state(info, target_state="diagnostic" if diagnostic else "validated"))
-            changed.append(_write_promotion_record(info, evidence, diagnostic=diagnostic))
-            if not diagnostic:
-                changed.append(_write_release_evidence(worktree, info, evidence))
-        changed.append(
-            _update_diagnostic_recipes(worktree, layout, patch_ids, source=diagnostic_source)
-            if diagnostic else _update_recipes(worktree, layout, patch_ids)
-        )
-        if diagnostic:
-            # A diagnostic source admits only diagnostic patches, so the repository lint, the rebase check and the gates
-            # judge the promoted state: run them after the change is applied.
-            _preflight(worktree, layout, work_infos, diagnostic=True)
-        changed.extend(_refresh_generated_docs(worktree, layout.name))
-        _run_checks(worktree, layout, work_infos, diagnostic=diagnostic)
+        changed = apply_promotion(worktree, layout, work_infos, evidence, default_on=default_on,
+                                  diagnostic=diagnostic, diagnostic_source=diagnostic_source)
     except Exception:
         _discard_promotion_slice(root, worktree, branch)
         raise

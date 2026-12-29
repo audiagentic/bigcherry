@@ -392,7 +392,7 @@ def test_carry_plan_retests_changed_launcher_and_all_quick_checks(tmp_path, monk
     monkeypatch.setattr(gate.binaries, "differences", lambda *a: (set(), changes))
     args = SimpleNamespace(work_root=tmp_path, model_root=tmp_path, graphs=tmp_path,
                            carry_from=None, old=OLD, new=NEW, launcher=[], layouts=None,
-                           all=True, format_changed=False)
+                           all=True, format_changed=False, soak_27b=True)
     changed = "nemochonk-tp3-xtx"
     for name in gate.S["layout"]:
         model, = gate.live.config(name)["models"].values()
@@ -412,11 +412,13 @@ def test_carry_plan_retests_changed_launcher_and_all_quick_checks(tmp_path, monk
     assert jobs.pop(changed) == {"quality", "speed", "long-prompt", "quick"}
     assert len(jobs) == 4 and all(group == {"quick"} for group in jobs.values())
     assert args.provenance["launchers"]["libr3d-bc"]["changed"] == "tail handling"
+    assert "qwen27b-tp3-long-q8/soak" in args.provenance["carried"]
     args.launcher = []
     monkeypatch.setattr(gate.binaries, "differences", lambda *a: ({"bin/radiance"}, {}))
     for name, checks, _ in gate.plan(args, rows, builds):
         assert {"quick", "speed", "long-prompt"} <= checks.keys()
         assert ("switch" in checks) == bool(gate.S["layout"][name].get("switch"))
+        assert ("soak" in checks) == (name == "qwen27b-tp3-long-q8")
 
 
 def test_host_sections_compare_code_and_ignore_build_id(tmp_path, monkeypatch):
@@ -484,3 +486,54 @@ def test_accepted_loss_remains_visible_when_carried(tmp_path, monkeypatch, capsy
     assert gate.execute(args, [], {"old": "old", "new": "later"}, rows, store) == 0
     assert "RUM82" in capsys.readouterr().out
     assert "carried accepted RUM82" in (tmp_path / "comparison.md").read_text()
+
+
+@pytest.mark.parametrize("host,device,expected", [
+    (set(), {}, 0), ({"bin/radiance"}, {}, 1), (set(), {"lib": {"unknown": True}}, 1),
+])
+def test_same_code_needs_no_cards_or_models(monkeypatch, host, device, expected):
+    monkeypatch.setattr(gate, "members", lambda path: {"file": str(path)})
+    monkeypatch.setattr(gate.binaries, "differences", lambda *args: (host, device))
+    assert gate.main(["--same-code", "tested", "rebuilt"]) == expected
+
+
+def test_soak_uses_served_limit_and_one_reply(monkeypatch, capsys):
+    import recall
+
+    live = gate.live
+    monkeypatch.setattr(recall, "served_max_len", lambda *args: 450560)
+    monkeypatch.setattr(live, "served_model", lambda url: "qwen27b")
+    monkeypatch.setattr(live, "token_count", lambda *args: 8)
+    monkeypatch.setattr(live, "hidden_fact", lambda url, model, target: (target, "code"))
+    values = iter([(10, 1), (10, 1), (450442, 129)])
+    monkeypatch.setattr(live, "counters", lambda *args: next(values))
+
+    def chat(url, model, prompt, reply, timeout):
+        if isinstance(prompt, str):
+            return {"usage": {"prompt_tokens": 9}}, 0
+        assert timeout == 3600 and reply == 128
+        return {"usage": {"prompt_tokens": prompt + 1, "completion_tokens": 128},
+                "timings": {"ttft_ms": 1200000},
+                "choices": [{"finish_reason": "length", "message": {"content": "unrelated"}}]}, 1205
+
+    monkeypatch.setattr(live.needle_probe, "chat", chat)
+    assert live.soak("url") == {"context": 450560, "seconds": 1205, "prompt_s": 1200, "reply_s": 5,
+                                 "prompt_tokens": 450432, "reply_tokens": 128}
+    assert "hidden word found=False" in capsys.readouterr().out
+
+
+def test_slow_prefill_passes_but_a_minute_without_progress_stops(monkeypatch):
+    live = gate.live
+    ticks = [0]
+    monkeypatch.setattr(live, "time", SimpleNamespace(monotonic=lambda: ticks[0]))
+
+    def finished():
+        ticks[0] += 5
+        return ticks[0] > 1200
+
+    live.watch_progress(finished, lambda: (ticks[0] // 30, 0))
+    assert ticks[0] == 1205
+    ticks[0] = 0
+    with pytest.raises(RuntimeError, match="decode stalled"):
+        live.watch_progress(finished, lambda: (0, 0))
+    assert ticks[0] == 60

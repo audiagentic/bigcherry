@@ -71,11 +71,13 @@ class CleanupPlan:
         return {k: {"runs": v[0], "bytes": v[1]} for k, v in out.items()}
 
 
-def dir_size(path: Path) -> int:
+def dir_size(path: Path, *, allocated: bool = False) -> int:
     """Bytes under a directory, never following a symlink and never crossing into another filesystem."""
-    total = 0
+    seen = set()
     try:
-        dev = os.lstat(path).st_dev
+        top = os.lstat(path)
+        dev = top.st_dev
+        total = top.st_blocks * 512 if allocated else 0
     except OSError:
         return 0
     stack = [path]
@@ -89,11 +91,17 @@ def dir_size(path: Path) -> int:
                     except OSError:
                         continue
                     # st_dev is 0 in a DirEntry stat on Windows: unknown, not a different filesystem
-                    if e.is_symlink() or (st.st_dev and dev and st.st_dev != dev):
+                    if st.st_dev and dev and st.st_dev != dev:
                         continue
+                    if allocated:
+                        if st.st_nlink > 1 and not e.is_dir(follow_symlinks=False):
+                            if st.st_ino in seen:
+                                continue
+                            seen.add(st.st_ino)
+                        total += st.st_blocks * 512
                     if e.is_dir(follow_symlinks=False):
                         stack.append(Path(e.path))
-                    else:
+                    elif not allocated and not e.is_symlink():
                         total += st.st_size
         except OSError:
             continue

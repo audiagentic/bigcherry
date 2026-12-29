@@ -21,7 +21,7 @@ from ..release import pin as _release_pin
 from ..release import ci_bundle as _ci_bundle
 from ..release.patch_promote import cmd_patch_promote
 from ..tuning.engine_bench import cmd_engine_bench
-from . import engine_scope, experimental_home, feature_report, kernel_reach
+from . import bump_run, engine_scope, experimental_home, feature_report, kernel_reach
 from .build import cmd_build_new
 from .diagnostics import cmd_check, cmd_doctor, cmd_status
 from .experiment import (
@@ -369,6 +369,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     feature_report.register(sub)
     kernel_reach.register(sub)
+    bump_run.register(sub)
     experimental_home.register(sub)
     patch_footprint_cmd = sub.add_parser(
         "patch-footprint",
@@ -880,6 +881,9 @@ def build_parser() -> argparse.ArgumentParser:
         "not the default",
     )
     pin_bump_cmd.add_argument("--report-dir", default=None)
+    pin_bump_cmd.add_argument("--through-build", action="store_true",
+                              help="pause at the saved lane before smoke and hardware checks, resume to finish")
+    pin_bump_cmd.add_argument("--experiment", help="candidate experiment for the Radiance lane")
     pin_bump_cmd.set_defaults(func=cmd_pin_bump)
 
     accept_cmd = sub.add_parser(
@@ -2358,6 +2362,8 @@ def cmd_pin_bump(args: argparse.Namespace) -> int:
             source_name=args.source,
             resume=args.resume,
             report_dir=report_dir,
+            through_build=getattr(args, "through_build", False),
+            experiment=getattr(args, "experiment", None),
             skip_compile=args.skip_compile,
             cpu_smoke_build=_Path(args.cpu_smoke_build) if args.cpu_smoke_build else None,
             skip_cpu_smoke=args.skip_cpu_smoke,
@@ -2394,6 +2400,9 @@ def cmd_pin_bump(args: argparse.Namespace) -> int:
         print(f"pin-bump: TREE_IN_USE: {exc}", file=_sys.stderr)
         return 1
 
+    if getattr(args, "through_build", False):
+        print(f"pin-bump: saved lane {result.state.lane_build_dir}, resume to complete the gates")
+        return 0
     print(
         f"pin-bump: PASS -- {result.state.from_ref} -> {result.state.to_ref} "
         f"({result.state.to_sha[:12]})"
