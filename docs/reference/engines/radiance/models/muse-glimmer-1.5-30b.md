@@ -36,6 +36,8 @@ Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/t
 
 Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
+## Production changes of 29 December 2026
+
 The benchmark layout uses short drafting from two decoding sequences. The subsequent production change enables coded exchange for large prompt steps; it is not included in the measured layout revision. Earlier [exchange evidence](../../../../evidence/2026-12-29-glm16-exchange/README.md), [drafting evidence](../../../../evidence/ENG22-law/README.md) and [windowed decode evidence](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) describe the configuration choices and their limits.
 
 ## Configurations

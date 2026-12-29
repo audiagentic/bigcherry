@@ -37,7 +37,7 @@ For all models, native and extended lengths and what was tested, see
 
 The cache sizes are what a start reported ([sources](docs/reference/engines/radiance/models/README.md)). They are limits, not a test with eight long sessions at once.
 
-### 2130.8.0 release measurements
+### 2130.10.0 release measurements
 
 Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](docs/evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
 
@@ -58,6 +58,8 @@ Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/t
 | nemochonk-tp3-xtx | 182.0 | 582.0 | 308.9 | 1112.7 | 3.10 |
 
 Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+
+### Production layout changes of 29 December 2026
 
 The current Flash-Next layout uses adaptive four-token drafting, two helper hand-off lanes and a learned expert ranking. Glimmer uses a shorter draft block under concurrent load. Earlier layout experiments and their limitations are linked from the [Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) and [Glimmer](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) pages. They do not establish a current-release speedup.
 
