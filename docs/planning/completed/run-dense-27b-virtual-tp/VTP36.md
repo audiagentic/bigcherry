@@ -2,7 +2,7 @@
 id: VTP36
 order: 7
 plan: run-dense-27b-virtual-tp
-state: pending
+state: completed
 created-at: '2026-11-12T22:44:13.590288+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Queued, 29 December 2026.** One card run is left: the present split against the one named in the notes, on the three-card 27B layout. No gain closes the item. ENG25 looks at the split of experts between engine cards; this item keeps the 27B.
+**Closed 29 December.** The alternative fails the scale-group check and the cache budget.
 
 Qwen3.8 27B IQ8R runs on two RX 7900 XTX (PCIe Gen4 x8) and one R9700 (Gen4 x4). The cards cannot reach each other's memory, so every sum across cards goes through host memory. This item asks where a decode step and a prefill chunk wait today, and whether another split of the work between the cards removes waiting.
 
@@ -26,6 +26,8 @@ Shipped split (XTX, XTX, R9700): delta-net 6/6/4, feed-forward 6656/6656/4096, K
 The Results section below is from 2026-11-13 on retired formats and an older engine. It explains the method and the closed ideas; its figures are not a baseline for 2.12.
 
 ## Steps
+
+The 29 December decision above the historical results replaces the following original work programme. The candidate failed before timing.
 
 1. Baseline on the current release, shipped configs, one lease per start, three repeats: qwen27b-tp3-q8 at 1, 4 and 8 sessions, easy and real prompts, with ms per step, tokens per step and tok/s; one cold prompt of 2K and 6K tokens; qwen27b-tp3-long-q8 with one cold prompt of 32K and 100K, and the 100K prompt joining four replies (p95 and longest gap). Record KV tokens per card.
 2. Waits per card. One profiled start of the diagnostic build: a decode step at 1, 4 and 8 sessions and a 2048-token prefill chunk. Per card: compute by layer kind, sending, reducing, waiting for a peer. Try upstream's profile-ops and our step phase trace (rad0055) first. rad0031, which stamped the phases of each all-reduce, is archived; restore it as a diagnostic only if those two cannot show which card arrives last. Compare the profiled step time with the unprofiled one from step 1 and state the difference.
@@ -47,7 +49,39 @@ keep splits where no phase is slower and one is faster by more than the step 1 s
 
 ## Detailed Solution & Technical Design
 
+### 29 December decision on 2130.9.0
 
+Keep the shipped split. The November speedup used a format without today's 256-column requirement. The candidate measuring start stopped at declaration, before capacity or timing. Rank 1 also rejected the same width at offset 1,920.
+
+```
+radiance: qwen35: --tp-ownership rank 0: V shard 1920 columns (start 0), FFN shard 5632 columns (start 0) must be whole multiples of the container's int8 scale group 256
+```
+
+Each delta key head carries three 128-column value heads. The width 384 × lk and each starting offset must align to 256, so lk must be even. The 5/5/6 proposal fails on both XTX cards. The nearby symmetric 4/4/8 moves still more weights to the R9700.
+
+With KV heads 1/1/2, the R9700 takes all 22,973 of 22,973 available MiB for 931,505 planned tokens, or **931,504 usable** after rounding to 16-token blocks. At about 1 GiB per 1,024 feed-forward columns, the cache cost of moving just feed-forward weights onto that card already exceeds the zero-loss budget.
+
+| Feed-forward columns, XTX / XTX / R9700 | Estimated shared cache change |
+|---|---:|
+| 6656 / 6656 / 4096 | baseline |
+| 6400 / 6400 / 4608 | −2% |
+| 6144 / 6144 / 5120 | −4% |
+| 5632 / 5632 / 6144 | −9% |
+
+Moving work off the waiting card goes in the wrong direction. Reopen only with spare cache room on the R9700. The reviewed feasibility screen superseded profiling, repeat launches and quality testing for an inadmissible candidate.
+
+### Shipped reference
+
+One stock-power start of qwen27b-tp3-long-q8. The cold 32,768-token prompt had zero cache hits and returned one token in 13.550 s. [Three rounds per cell](../../../evidence/2026-12-29-vtp36-split/rounds.csv) used greedy code review and easy number prompts, 256 output tokens per client at one client and 128 otherwise. Medians below use pure decode time per step, total output divided by pure decode steps (includes output from mixed steps), and end-to-end tokens per second.
+
+| Clients | Prompt | ms/step | Output/step | Tokens/s |
+|---:|---|---:|---:|---:|
+| 1 | Code | 21.362 | 4.34 | 127.45 |
+| 1 | Easy | 21.156 | 7.31 | 332.00 |
+| 4 | Code | 24.373 | 10.67 | 125.56 |
+| 4 | Easy | 24.359 | 15.52 | 572.55 |
+| 8 | Code | 29.587 | 18.29 | 133.78 |
+| 8 | Easy | 29.902 | 23.27 | 708.90 |
 
 ## Code Samples & Guidance
 
@@ -58,6 +92,8 @@ keep splits where no phase is slower and one is faster by more than the step 1 s
 
 
 ## Validation
+
+29 December. Shipped canary, cold 32K and 18 decode batches succeeded. The candidate failed the shape check before serving. The reviewed early stop supersedes the following conditional procedure.
 
 Smallest disproving test: apply step 3 to today's split. If it does not reproduce the measured step time within the step 1 spread, the model is wrong and no candidate is run on it. Candidate runs: order A B B A on one build at 1, 4 and 8 sessions plus the prefill lengths of step 1. A split changes rounding, so replies may differ: score both splits against a BF16 reference; the candidate must be no further from it than today's split. Then twelve fresh starts with four long replies and a joining prompt, no fault.
 
@@ -70,6 +106,8 @@ Smallest disproving test: apply step 3 to today's split. If it does not reproduc
 
 
 ## Acceptance Criteria
+
+29 December review. A declaration failure plus a binding cache budget closes the candidate without a profiling or quality run. The original criteria below apply to a feasible split.
 
 - The step 1 baseline and the step 2 table of waits per card are recorded for a named 2.12 release.
 - Every candidate split is shipped or rejected with its predicted and measured figures. A shipped one is no slower at 1, 4 or 8 sessions or in prefill beyond the repeat spread, keeps the KV capacity, and passes the quality check.
@@ -526,3 +564,7 @@ link, to the extent the card overlaps directions: the fused loop gets about a th
 - 2026-12-28T03:24:12.755622+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:48.574828+00:00 (updated-by): Updated: order=15, priority='P2'
 - 2026-12-28T23:40:36.004033+00:00 (updated-by): Updated: order=7
+- 2026-12-29T01:03:11.427719+00:00 (state-transition): State: pending → in_progress
+- RV9895
+- 2026-12-29T01:05:58.631228+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation, section:acceptance_criteria
+- 2026-12-29T01:05:58.752257+00:00 (state-transition): State: in_progress → completed

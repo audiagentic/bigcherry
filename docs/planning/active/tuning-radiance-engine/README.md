@@ -9,7 +9,6 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 | 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
-| 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
 | 8 | [GLM16](../run-glimmer-tp3/GLM16.md) | One start with the coded exchange on |
 | 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 10 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
