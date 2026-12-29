@@ -15,11 +15,13 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 
 ```sh
 # Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-long-q8 and
-# qwen4-tp2-xtx-iq8r (one short GPU lease each), runs the canary and the load test (gate_e_load.py), stops and prints one
+# qwen4-tp2-xtx-iq8r, Glimmer and NemoChonk. Each short lease covers the canary, load and restore check. Prints one
 # result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
 # The layouts and heat files are those of this checkout's layouts/radiance (a release carries none), so run it from main.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt
 ```
+
+After the timed start stops, Gate E runs a separate stock-power arm with 16,384 cache tokens and 4,096 MiB of host KV. It asks for a word, fills more than one device pool with other prompts and repeats the first prompt. The return must answer correctly, reuse at least half the prompt and increase the fresh RAM restore count without blocking reclamation. Check the restore folder's load files for a failure. The production measurements and the capped arm have separate plan stores.
 
 The mixed load reserves one slot for the long prompt and starts it after up to four short replies produce output. Check `mixed_active` before comparing runs. It counts replies that produced output on both sides of the arrival. `mixed_p95_ms` and `mixed_worst_ms` describe output gaps overlapping the long prefill. `mixed_pause_s` covers the entire short replies. Treat older samples separately because they released the long prompt after the first reply started.
 
@@ -60,6 +62,8 @@ python3 tools/lab/radiance/comparison_gate.py --old "$OLD" --new "$NEW" --out "$
 Set `BC_MODEL_ROOT` and `BC_WORK_ROOT` or pass `--model-root` and `--work-root`. Both build roots contain `bin/radiance` and `radiance_home/bin/bc-serve`. Use a task worktree and a private output directory. The preview reads binaries and weights, checks layout compatibility offline and estimates card time. `--checks quality,switch` runs only those checks, for the work that needs no quiet host: nothing is stored, the run ends `INCOMPLETE`, and a later run with the same arguments and `--out` (without `--checks`) does the rest. `--accept` can be added on that later run without measuring again.
 
 The live command plans first, hashing the model files without a card (the hashes are kept in the work root, so a preview warms them), then takes one GPU lease. The ROCm SDK whose objdump and version the gate reads is `sdk` in `comparison_gate.toml`. Repeat with the same arguments and output directory to resume completed checks. Keep the table and JSON from that directory and commit the updated `comparison_gate.jsonl` in the release PR. Leave raw logs in scratch.
+
+For the full RAM save check, add `--full-switch` alone to the comparison command. The gate first learns Flash-Next's helper mailbox size, fills the production 27B cache beyond the shared-memory folder budget, switches to Flash-Next and returns to the three most recent conversations. The check requires a partial save with mailbox room protected. Each returning prompt must retrieve tokens from RAM and give the new answer. The log records how many tokens fit, file bytes and stop and reload times. The test uses a private RAM folder without disk overflow.
 
 The default selection uses the runtime files, layout kernel lists and device code. An engine or serving change runs speed, cold first token and long context on every production layout. The switch uses the 27B, Flash-Next and the 27B again. Use `--format-changed` for arithmetic changes inside the engine's weight or cache formats. Use `--all` or `--layouts NAME,NAME` to force all applicable checks. Configure references under `references/kld/NAME/reference` in the work root. Quality uses the two-card topology for Flash-Next and a second batch size for NemoChonk when a reference is present.
 

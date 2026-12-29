@@ -33,7 +33,7 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 | `max-model-len` | Longest context; above the cache it is lowered to it | integer, 0 | the model's trained or YaRN length, lowered to what one sequence finds in the cache | to cap below that |
 | `max-num-seqs` | Most sequences in one step | integer | 256 | to hold fewer sessions and size the plan for them |
 | `max-num-batched-tokens` | Most tokens in one step | integer | 2,048 | prefill chunks need another size |
-| `kv-cache-method` | What the RAM cache copies and gives up | `copy-all`, `overlap` | `copy-all` | recurrent or window state |
+| `kv-cache-method` | What the RAM cache copies and gives up | `copy-all`, `overlap` | `overlap` | recurrent or window state |
 | `overlap-size` | Host copies protected at the front of the VRAM eviction queue | [window choices](#overlap-window) | `auto` | only with `kv-cache-method: overlap` |
 | `prefix-resume` | Where a prefix hit resumes | `exact`, `nearest` | `exact`: same answer as a cold run | to re-prefill less |
 | `prefix-cache-early-publish` | Index a prompt's entries while it still prefills | `true`, `false` | `false` | requests share a long head |
@@ -44,7 +44,7 @@ ones our layouts use have a row here; every `x-bigcherry` key has one.
 
 ### Overlap window
 
-Use `models.<name>.overlap-size` with `kv-cache-method: overlap`. The default `auto` follows the scheduler reserve, just like
+Use `models.<name>.overlap-size` with the default method (`overlap`). The default `auto` follows the scheduler reserve, just like
 `reserve`. Reclaim still asks for the entries needed on demand. `responsive` doubles the reserve. In a simulated full cache
 with back-to-back prompts this cut waiting calls from 243 to 32 and reduced reused tokens by 13%. With 64 decode ticks
 between prompts neither choice waited. These are counts from the carousel, not latency measurements.

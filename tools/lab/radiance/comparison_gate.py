@@ -136,7 +136,7 @@ def judge(check, drafting, history, now, run, old, new, oldest, previous=None, n
         if baseline == old and "old" in log:
             olds.append(log["old"])
 
-        def apart():
+        def apart(suspect=suspect, news=news, olds=olds):
             # A loss stands only if every reading of the new build is worse than every reading of the old one.
             lost = set(suspect)
             for reading in news:
@@ -195,6 +195,8 @@ def plan(args, rows, builds):
             print(name, "skip (--layouts)")
             continue
         checks, reason = choose(name, host, kernels, "--all" if args.all else "--layouts" if selected else "")
+        if getattr(args, "full_switch", False):
+            checks, reason = ["switch"], "--full-switch"
         print(name, checks or "skip", reason, flush=True)
         jobs = {}
         ref = args.work_root / "references/kld" / spec["reference"] / "reference" if "reference" in spec else None
@@ -210,6 +212,8 @@ def plan(args, rows, builds):
                 extra.update(tokens=S["context_tokens"])
             if check == "switch":
                 extra.update(away=settings(S["switch_to"]), weights=model(S["switch_to"]))
+                if getattr(args, "full_switch", False):
+                    extra.update(fill=S["fill_conversations"])
             if check != "speed":
                 extra.update(version=S["measurement_version"])
             info = data.identity(settings(name, check == "quality"), model(name), env, check, **extra)
@@ -330,8 +334,15 @@ def main(argv):
     p.add_argument("--format-changed", action="store_true", help="weight or cache arithmetic changed in the engine")
     p.add_argument("--accept", action="append", default=[], metavar="LAYOUT/CHECK=PLAN-ID")
     p.add_argument("--checks", help="comma-separated: run only these now; a later run with the same --out does the rest")
+    p.add_argument("--full-switch", action="store_true",
+                   help="fill the RAM folder and verify the newest three conversations after a switch")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args(argv)
+    if args.full_switch:
+        if args.all or args.layouts or args.checks:
+            p.error("--full-switch selects the switch layout and check itself")
+        args.layouts, = (name for name, spec in S["layout"].items() if spec.get("switch"))
+        args.checks = "switch"
     for value in args.accept:
         if not re.fullmatch(r"[\w-]+/[\w-]+=[A-Z]+[0-9]+", value):
             p.error(f"invalid acceptance {value}")
@@ -353,7 +364,7 @@ def main(argv):
     for _, checks, ref in jobs:
         chosen = [c for c in checks if not args.checks or c in args.checks]
         shared = [c for c in chosen if c in SHARED]
-        mins += (8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
+        mins += (8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + (25 if args.full_switch else 10) * ("switch" in chosen)
                  + 5 * any(data.needs_old(checks[c][1], names) for c in shared))
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:
@@ -362,7 +373,8 @@ def main(argv):
     if not lease.held_by_this_process("gpu"):
         if os.environ.get("COMPARISON_LEASE"):
             raise RuntimeError("GPU lease not held")
-        return subprocess.call(["agent-lease", "acquire", "gpu", "--ttl", "4h", "--est", "2h", "--wait",
+        ttl, estimate = ("35m", "25m") if args.full_switch else ("4h", "2h")
+        return subprocess.call(["agent-lease", "acquire", "gpu", "--ttl", ttl, "--est", estimate, "--wait",
                                 "--purpose", "Radiance comparison gate", "--", sys.executable, __file__, *argv],
                                env={**os.environ, "COMPARISON_LEASE": "1"})
     args.out.mkdir(parents=True, exist_ok=True)

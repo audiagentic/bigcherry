@@ -2,6 +2,7 @@ measurement_version = 1
 cache_format = 1
 context_tokens = 32768
 port = 18414
+fill_conversations = 26
 # With fewer than three records a reading counts as outside only beyond this fraction.
 sparse_tolerance = 0.01
 # The ROCm stack whose objdump and version the gate reads.
