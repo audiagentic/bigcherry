@@ -8,6 +8,7 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 |---:|---|---|
 | 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
 | 2 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: tidy our patches on the present pin once RSC44's pull request is in, then port |
+| 2 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release; the script now, first used on RUM79 |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 3 | [RUM78](../patching-radiance-upstream/RUM78.md) | Card-free steps now; the first push waits for the owner's token for the new fork host |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
