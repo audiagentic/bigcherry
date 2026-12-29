@@ -111,3 +111,42 @@ Resumed with a model root and one leased XTX. All 312 cases for
 the host oracle found zero code or scale mismatches, including zero
 groups. These are correctness checks on the stock build. The separate
 admission experiment still requires the 27B activation case.
+
+## Staged card candidate
+
+The full suite passed with 7,259 tests, 1,046 subtests, 220 skips and
+eight warnings. The release lane `radiance:stock:linux-radiance` with
+`admission-wake` produced plan `66a24b6be9201e9f0541a4b5514b5c28`.
+Verified the scheduler retry field was present and the exchange parking
+header was absent. All 34 staged explains passed. Their differences from
+2130.9.0 matched the layout comparison above.
+
+Compared device functions and descriptors using `kernel_code_compare.py`.
+All 16 staged device libraries matched the stock 2.14 lane. They also
+matched the compile gate for every common target. The gate alone included
+gfx1030 and gfx1100 in libgeneric and gfx1100 in spechub. libavx and
+libref have no HIP device section in any of these builds.
+
+Against 2130.9.0, the measured baseline, counts include descriptors.
+Instruction comparisons allow relocation of PC-relative addresses. A
+symbol change alone does not establish a change in selected kernels,
+output or performance.
+
+| Library | Target | Same | Changed | Added | Removed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| glm.so | gfx1201 | 4 | 10 | 4 | 4 |
+| libexchange.so | gfx1201 | 1315 | 631 | 40 | 0 |
+| libexchange_gfx11.so | gfx1100 | 1192 | 754 | 40 | 0 |
+| libgeneric.so | gfx1201 | 2503 | 215 | 184 | 68 |
+| libgeneric_gfx1030.so | gfx1030 | 2537 | 181 | 184 | 68 |
+| libgeneric_gfx11.so | gfx1100 | 2516 | 202 | 184 | 68 |
+| libr2d-bc.so | gfx1030 | 604 | 0 | 0 | 0 |
+| libr2d.so | gfx1030 | 648 | 0 | 22 | 0 |
+| libr3d-bc.so | gfx1100 | 4731 | 972 | 60 | 4 |
+| libr3d.so | gfx1100 | 6190 | 654 | 176 | 64 |
+| libr3moe.so | gfx1201 | 28 | 0 | 0 | 0 |
+| libr3moe_gfx11.so | gfx1100 | 28 | 0 | 0 | 0 |
+| libr4d-bc.so | gfx1201 | 1757 | 39 | 0 | 0 |
+| libr4d.so | gfx1201 | 18246 | 2776 | 1640 | 1148 |
+| spechub.so | gfx1201 | 8 | 13 | 0 | 0 |
+| spechub_gfx11.so | gfx1100 | 9 | 12 | 0 | 0 |
