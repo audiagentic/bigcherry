@@ -35,7 +35,7 @@ four-draft production settings (about 65 GiB of experts do not fit in about 40 G
 | 2026-12-26 | 2130.1.0 | No helper, session cap 524,288 so that all experts stay on the cards | Seven running sessions: first token 8.62 s against 10.72 s. Owner kept the 1M session | [RSC53](../../../planning/completed/run-serving-configuration/RSC53.md) |
 | 2026-12-29 | 2130.9.0 | Offline screen of helper and session choices | No candidate worth a card run | [RSC68](../../../planning/active/run-serving-configuration/RSC68.md) |
 
-Not tried: the RX 6900 XT as the only helper with IQ8R (kernel check in progress); an R9700 helper under running
+Not tried: the RX 6900 XT as the only helper with IQ8R (kernel check paused, not run: owner, layout work later); an R9700 helper under running
 sessions that exceed the cards (estimate only); IQ8R row times on the RX 6900 XT at small row counts.
 
 ## Qwen3.8-27B (dense)
