@@ -2024,6 +2024,14 @@ class LaneBuildPhaseTests(unittest.TestCase):
         self.assertEqual(self.commit_marks[0], 0, "the records are committed before the lane build, not only after it")
         self.assertEqual(self.commit_marks[-1], 1, "and again at completion")
 
+    def test_through_build_pauses_before_smoke(self):
+        result = self._run(through_build=True)
+        self.assertEqual(self.order, ["lane-build"])
+        self.assertEqual(result.state.next_phase, "cpu-smoke")
+        self.assertNotIn("complete", result.state.completed_phases)
+        self._run(resume=True)
+        self.assertEqual(self.order, ["lane-build", "cpu-smoke"])
+
     def test_radiance_compile_and_cpu_smoke_share_one_canonical_lane(self):
         import hashlib
         from bigcherry.core import engines, paths

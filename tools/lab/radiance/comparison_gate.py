@@ -285,7 +285,7 @@ def execute(args, jobs, ids, rows, store):
     # --accept is not part of the stamp: a loss can be accepted on a later run without measuring again.
     only = requested_checks(getattr(args, "checks", None))
     provenance = getattr(args, "provenance", {})
-    stamp = data.digest([ids, S, provenance, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
+    stamp = data.digest([ids, S, provenance, getattr(args, "save_graphs", False), [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
     path = args.out / "comparison.json"
     state = json.loads(path.read_text()) if path.exists() else {}
     if state.get("stamp") != stamp:
@@ -369,6 +369,12 @@ def execute(args, jobs, ids, rows, store):
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--same-code", nargs=2, type=Path, metavar=("TESTED", "REBUILT"),
+                   help="compare executable code only and exit")
+    if argv[:1] == ["--same-code"] and len(argv) == 3:
+        before, after = map(Path, argv[1:])
+        host, kernels = binaries.differences(before, after, members(before), members(after))
+        return int(bool(host or kernels))
     for key in ("new", "old", "out"):
         p.add_argument("--" + key, type=Path, required=True)
     for key in ("model", "work"):
@@ -378,6 +384,7 @@ def main(argv):
     override.add_argument("--layouts", help="comma-separated names")
     override.add_argument("--all", action="store_true")
     p.add_argument("--carry-from", type=Path, help="earlier build of this bump with stored passing results")
+    p.add_argument("--save-graphs", action="store_true", help="save candidate graph exports during quick checks")
     p.add_argument("--graphs", type=Path, help="directory of LAYOUT.json graph listings for the candidate")
     p.add_argument("--launcher", action="append", default=[], metavar="LIBRARY:KERNEL=REASON")
     p.add_argument("--format-changed", action="store_true", help="weight or cache arithmetic changed in the engine")

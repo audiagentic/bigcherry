@@ -25,11 +25,11 @@ The first use of the comparison gate, on Radiance 2.14.0, found four real faults
 
 ## Steps
 
-1. [ ] **References know who recorded them.** The settings file names the build that recorded a reference. If that is the old build, only the scores at the other step size are judged, new against old, with the usual limits. The same-step score is printed as information. Glimmer and Qwen4 get another step size too.
-2. [ ] **Level texts.** Print perplexity of both builds beside the scores, and how many sure positions changed. Printed only, until a limit has been tried on stored scores.
-3. [ ] **`quick` check** for all production layouts: start report read, one short answer, one 32,768-token prompt with a hidden fact, eight clients at once, a second turn. It fails on a stop, a fault or a wrong answer. ms per step is printed. It runs first; quality and timings do not start for any layout before all have passed. The `long-context` check goes away.
-4. [ ] **`--carry-from <build>`**: compares the new build with an earlier one that has results, prints what differs and what must run again, by the table in RUM80, and carries the rest over. A carried result names the build that was measured.
-5. [ ] **Text.** Section 4 of the bump-radiance skill and the release page name this one command. Checks the script covers are removed from the text (from RUM80).
+1. [x] **References know who recorded them.** The settings file names the build that recorded a reference. If that is the old build, only the scores at the other step size are judged, new against old, with the usual limits. The same-step score is printed as information. Glimmer and Qwen4 get another step size too.
+2. [x] **Level texts.** Print perplexity of both builds beside the scores, and how many sure positions changed. Printed only, until a limit has been tried on stored scores.
+3. [x] **`quick` check** for all production layouts: start report read, one short answer, one 32,768-token prompt with a hidden fact, eight clients at once, a second turn. It fails on a stop, a fault or a wrong answer. ms per step is printed. It runs first; quality and timings do not start for any layout before all have passed. The `long-context` check goes away.
+4. [x] **`--carry-from <build>`**: compares the new build with an earlier one that has results, prints what differs and what must run again, by the table in RUM80, and carries the rest over. A carried result names the build that was measured.
+5. [x] **Text.** Section 4 of the bump-radiance skill and the release page name this one command. Checks the script covers are removed from the text (from RUM80).
 
 Implementer: codex-rum64-212. Review: bigcherry-3. One pull request for steps 1 to 5.
 
@@ -164,6 +164,8 @@ Same day: the owner approved the second part (one command) and decided that a fu
 
 30 December 2026: step 10 added. The owner found the home and model pages still on 2130.10.0 after the 2.14.0 bump (relayed by bigcherry-1; corrected by hand in #4084).
 
+PR #4095 merged. Quick checks on 2140.0.0 passed for Flash-Next, Qwen27B, Qwen4, Glimmer and NemoChonk, including the 32,768-token fact, eight clients and second turn. The offline gate accepted the archived references and rejected the altered and truncated scores. The saved 99e803e3 candidate and its rebuild compare equal in host and device code. The first live bump-run remains pending the next release.
+
 ## Change Log
 
 - 2026-12-29T11:11:26.415592+00:00 (created-by): Created by bigcherry-3
@@ -176,3 +178,4 @@ Same day: the owner approved the second part (one command) and decided that a fu
 
 - RV9900
 - 2026-12-29T18:30:19.411124+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-29T20:56:11.351429+00:00 (updated-by): Updated: section:steps, section:notes

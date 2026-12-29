@@ -239,6 +239,14 @@ def measure(args, build, name, checks, ref):
                 result["speed"] = next(loads("load sample: " + out.getvalue()))[1]
             if "quick" in shared:
                 result["quick"] = quick(url, SETTINGS["layout"][name].get("reply_tokens", 40))
+                if getattr(args, "save_graphs", False):
+                    graphs = args.out / "graphs"
+                    graphs.mkdir(exist_ok=True)
+                    with urllib.request.urlopen(url + "/graph", timeout=60) as response:
+                        graph = json.load(response)
+                    if not graph.get("ops"):
+                        raise ValueError(f"{name}: empty graph")
+                    (graphs / (name + ".json")).write_text(json.dumps(graph) + "\n")
     if "quality" in checks:
         result["quality"] = quality(args, build, name, folder / "quality", ref, None)
         step = SETTINGS["layout"][name].get("other_step")

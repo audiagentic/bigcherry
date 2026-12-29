@@ -484,3 +484,12 @@ def test_accepted_loss_remains_visible_when_carried(tmp_path, monkeypatch, capsy
     assert gate.execute(args, [], {"old": "old", "new": "later"}, rows, store) == 0
     assert "RUM82" in capsys.readouterr().out
     assert "carried accepted RUM82" in (tmp_path / "comparison.md").read_text()
+
+
+@pytest.mark.parametrize("host,device,expected", [
+    (set(), {}, 0), ({"bin/radiance"}, {}, 1), (set(), {"lib": {"unknown": True}}, 1),
+])
+def test_same_code_needs_no_cards_or_models(monkeypatch, host, device, expected):
+    monkeypatch.setattr(gate, "members", lambda path: {"file": str(path)})
+    monkeypatch.setattr(gate.binaries, "differences", lambda *args: (host, device))
+    assert gate.main(["--same-code", "tested", "rebuilt"]) == expected
