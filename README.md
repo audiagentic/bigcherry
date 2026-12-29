@@ -25,7 +25,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | `qwen27b-tp3-long-q8` | IQ8R | 930,752 | 930,752 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 | [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | `flashnext-4gpu` | FP8 / IQ4R MoE | 524,288 | 524,288 | 1 engine GPU (TP1): R9700; 3 expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | `qwen4-tp2-xtx-iq8r` | IQ8R | 1,048,576 | 1,048,688 | 2 engine GPUs (TP2): 2 × RX 7900 XTX |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,428,464 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,426,400 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 | [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | `nemochonk-tp3-xtx` | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 2,674,912 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 
 These are the repository's production layouts, one for each model. Layouts are separate from the runtime release. Every one allows 8 sessions, and they share the cache. Qwen4 also

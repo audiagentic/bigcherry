@@ -1,6 +1,6 @@
 # Glimmer exchange with short drafting
 
-Coded exchange improved throughput on eight concurrent code reviews by **2.48% and 6.03%** in opposite launch orders. The cold 32K prompt showed no repeatable gain. The trade-off is 2,064 fewer shared cache tokens (0.085%) and more pinned host memory. Production remains an owner decision.
+Coded exchange improved throughput on eight concurrent code reviews by **2.48% and 6.03%** in opposite launch orders. The cold 32K prompt showed no repeatable gain. The trade-off is 2,064 fewer shared cache tokens (0.085%) and more pinned host memory. The production Glimmer layout adopted the coded setting on 29 December 2026.
 
 ## Served check
 

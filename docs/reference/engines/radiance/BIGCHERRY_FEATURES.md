@@ -82,7 +82,7 @@ Keys: `tp-wire`, `tp-wire-min-kb`, `p2p`, `x-bigcherry.tuning.tune-pin`. Works w
 models:
   glimmer: {tp-wire: exact, p2p: 'off'}
 x-bigcherry:
-  tuning: {tune-pin: 'all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_min=524288'}
+  tuning: {tune-pin: 'all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_min=524288,ts_coded_min=524288'}
 ```
 
 ## Pipelined prompt reading
