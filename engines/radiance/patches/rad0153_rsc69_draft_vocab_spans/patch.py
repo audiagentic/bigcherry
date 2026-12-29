@@ -81,6 +81,30 @@ DFLASH1 = FilePatch(
     } else if (is_f32 && !w_head && ck_head) {""",
             "The Q2 branch has both views; its non-Q2 neighbor identifies the insertion site.",
         ),
+        replace(
+            "dflash1-even-gather",
+            """    if (!op_dlogbf) return RAD_E_INVAL;
+    if (sharded) {""",
+            """    if (!op_dlogbf) return RAD_E_INVAL;
+    if (sharded && !vocab_head_uneven(g)) {""",
+            "Unequal shards use the existing fixed-size candidate-pair gather.",
+        ),
+        replace(
+            "dflash1-even-gather-buffer",
+            """            if (sharded)
+                w.dlog_all = decl_b(b, nm.f("df_dlog_all"), RAD_BF16, {srows, g.n_vocab_all});""",
+            """            if (sharded && !vocab_head_uneven(g))
+                w.dlog_all = decl_b(b, nm.f("df_dlog_all"), RAD_BF16, {srows, g.n_vocab_all});""",
+            "Allocate the gathered-logit buffer only for the even-width collective.",
+        ),
+        replace(
+            "dspark-even-gather-buffer",
+            """        if (sharded)
+            dw.dlog_all = decl_b(b, nm.f("ds_dlog_all"), RAD_BF16, {sr, dg.n_vocab_all});""",
+            """        if (sharded && !vocab_head_uneven(dg))
+            dw.dlog_all = decl_b(b, nm.f("ds_dlog_all"), RAD_BF16, {sr, dg.n_vocab_all});""",
+            "Match the gathered-logit buffer to the even-width collective in the metadata path.",
+        ),
     ),
 )
 
