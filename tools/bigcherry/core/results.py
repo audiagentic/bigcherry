@@ -15,6 +15,8 @@ import json
 import statistics
 from collections.abc import Sequence
 from copy import deepcopy
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from . import run_records
@@ -276,6 +278,19 @@ def validate_baseline(baseline: dict) -> dict:
     return baseline
 
 
+@cache
+def _tolerance_floors() -> dict:
+    path = Path(__file__).parent / "schemas" / "results-floors-v1.json"
+    with path.open("rb") as stream:
+        return json.load(stream)
+
+
+def _gate_tolerance(workload: str, metric: str, observed: float) -> float:
+    # Apply policy at decision time so stored v1 baselines still verify exactly.
+    floor = _tolerance_floors().get(workload, {}).get(metric, 0.0)
+    return max(observed, floor)
+
+
 def _worse(now: float, ref: float, direction: str, tolerance: float) -> bool:
     allowance = abs(ref) * tolerance
     return (now - ref if direction == "lower" else ref - now) > allowance
@@ -425,11 +440,13 @@ def compare_records(
         now = statistics.median(v for v in values if v is not None) if not missing else None
         ref = base["value"]
         change = ((now - ref) / abs(ref) * 100) if now is not None and ref else None
+        tolerance = (_gate_tolerance(baseline["identity"]["workload"]["name"], name, base["tolerance"])
+                     if base["gated"] else None)
         if not base["gated"]:
             verdict = "info"
         elif missing:
             verdict = "MISSING"
-        elif _worse(now, ref, base["direction"], base["tolerance"]):
+        elif _worse(now, ref, base["direction"], tolerance):
             verdict = "REGRESSION"
         elif (now < ref if base["direction"] == "lower" else now > ref):
             verdict = "better"
@@ -439,7 +456,7 @@ def compare_records(
         output[name] = {
             "direction": base["direction"], "gated": base["gated"],
             "baseline": ref, "now": now, "change_percent": change,
-            "tolerance": base.get("tolerance"), "verdict": verdict,
+            "tolerance": tolerance, "verdict": verdict,
         }
     # A candidate-only metric must never disappear from the report. It has
     # no baseline gate, so mark it NEW rather than inventing a pass threshold.
@@ -532,14 +549,14 @@ def history(
         base_drift = None
         if len(pair) == 2 and base_metric is not None and base_metric["gated"]:
             base_drift = _worse(statistics.median(pair), base_metric["value"],
-                                direction, base_metric["tolerance"])
+                                direction, _gate_tolerance(workload, metric, base_metric["tolerance"]))
         reference = values[max(0, i - 1 - trailing_window):i-1] if i >= 3 else []
         trailing_drift = None
         trailing_median = None
         trailing_tolerance = None
         if len(pair) == 2 and len(reference) >= 2:
             trailing_median = statistics.median(reference)
-            trailing_tolerance = _spread(reference)
+            trailing_tolerance = _gate_tolerance(workload, metric, _spread(reference))
             trailing_drift = _worse(statistics.median(pair), trailing_median,
                                     direction, trailing_tolerance)
         points.append({

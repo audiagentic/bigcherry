@@ -31,7 +31,7 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
 6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
 7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass.
-8. Save the newest conversations that fit in one write at stop. Planned after #3999.
+8. Save the newest conversations that fit in one write at stop. Implemented and checked on a full Flash-Next switch. See the coverage limits in Notes.
 
 ## Detailed Solution & Technical Design
 
@@ -291,7 +291,7 @@ on_pressure: trim_clean_first_then_flush_only_if_required()
 
 Flash-Next snapshot control, same 36 requests. With 158 slots instead of 72 both methods reused 302,976 of 304,623 return tokens instead of 111,616. Copy-all and overlap averaged 194 and 260 ms to first token on returns. Overlap restored 191,340 tokens from RAM and recorded 150 reclaims totalling 41.73 s. The copy-all return counters were cached for the full eight returns, so only its fill wait of 1.41 s is established. Use `/sessions?fresh=1` for all subsequent measurements.
 
-### Keeping resumable snapshots over a model swap
+### Keeping resumable snapshots over a model swap before step 8
 
 For a managed kept file with resumable checkpoints, retain the existing RAM, folder, pinned memory and shared-memory admission checks. Include every snapshot slot in the byte estimate. If RAM is short, spill to disk only if configured and safe, otherwise explain the refusal with sizes. Keep the unmanaged explicit prefix-cache-save refusal until its shutdown timeout has been checked.
 
@@ -315,8 +315,8 @@ Require host restores on real returns beyond VRAM, at least the baseline reuse, 
 | Flash-Next | E1, 72 slots, 139 fill and 30 return waits | H1, 158 slots, 36 correct, zero waits, 302,976 reused | 229,224 restored live. Newest conversation missed after switch | Step 8 required |
 | 27B | Q27A overlap, 80 slots, 0 long hits | Q27C 260 slots, 3 long and 3 inside hits, zero waits | Full size passed, 3 × 38,336 restored, zero waits. Reduced switch passed via disk, production exceeds folder | Live tier passed |
 | Qwen4 | Q4A copy-all, 88 slots, 0 long hits | Q4B, 186 slots, 58 correct, zero waits | 3 long, 3 inside and 3 between hits. Reduced switch passed in RAM | Reduced passed |
-| NemoChonk | Copy-all with resumable | Pending | Reduced switch passed in RAM | Open |
-| Glimmer | Copy-all | Pending | Reduced switch passed in RAM | Open |
+| NemoChonk | Copy-all with resumable | 263 slots in both arms, zero waits, 61 correct | 98,256 tokens restored between tiers. Reduced switch passed in RAM | Reduced passed |
+| Glimmer | Copy-all | 174 slots, zero waits, 62 correct | 9/9 inside capacity. Reduced switch passed in RAM | Reduced passed |
 
 E1 used build 8be2365a, F2 used 21730c5b. Prefill issued 104,377 and 199,916 entries respectively. Flush issued 17,004 and zero. The 49.786 seconds recorded inside reclaims in E1 include time that the cards spent working. F2 shared the host with builds and establishes counter changes only. Steps 2–4 are unnecessary on this 36-request path.
 
@@ -383,7 +383,7 @@ and 58 serving tests. With a private 4 GiB KV tier, one conversation per
 model, the switches below restored the expected answer with zero waits.
 Glimmer resumed at a multiple of 2,048 and reread 1,748 tokens.
 27B first saved in RAM, moved to disk for the next start and loaded from
-disk. The current stop can write twice, first the host copies and then the
+disk. Before step 8 a stop could write twice, first the host copies and then the
 complete file. A disk save took 12.0 plus 10.5 seconds.
 
 | Model | Reduced restore, tokens / ms | Shipped host KV + snapshots in GiB | Fits empty 32 GiB folder |
@@ -399,10 +399,10 @@ also needs free host memory. These sizes do not predict the size under
 a different snapshot policy. With 370 resumable slots the full 27B trial
 pinned 127.5 GiB (64.80 + 62.70), 50 GiB more than the shipped 77.5 GiB. No full-size kept file was requested.
 
-### Save what fits (planned after #3999)
+### Step 8. Save what fits after #3999
 
-**Problem.** A start keeps the cache over a swap only when the folder has room for the cache's full capacity plus every snapshot slot. The 27B needs about 77.5 GiB with the shipped snapshot store; `/dev/shm` commonly has 32 GiB. So it keeps nothing, even when the cache is nearly empty.
-A stop also writes the file twice: first the entries that already have a host copy, then everything. The time allowed for the second write comes from the first, which can be much smaller.
+**Problem.** Before this change a start kept the cache over a swap only when the folder had room for the cache's full capacity plus every snapshot slot. The 27B needs about 77.5 GiB with the shipped snapshot store; `/dev/shm` commonly has 32 GiB. So it keeps nothing, even when the cache is nearly empty.
+A stop also wrote the file twice. It saved host copies first, then tried the full cache. The smaller first write determined the grace period for the second.
 
 In H1 the pre-stop save wrote 29.37 GiB in 11.0 s. The final save
 needed a second file before rename and failed for lack of space in the
@@ -421,7 +421,7 @@ A successful initial save or load alone cannot prove reuse.
     if the previous file of this config is what makes it short:
         remove it first and add its size (log it; a save cut off after that leaves nothing)
 
-The engine takes these figures itself at the write, so no model constant and no new setting is needed. RAM first, then the overflow folder if configured, each with its own budget; choose the folder that keeps more tokens, RAM on a tie.
+The engine measures each folder at the write. It chooses the folder that keeps more tokens and prefers RAM on a tie. There is no new setting.
 
 **Selection, a pure function, tested without a card**
 
@@ -437,20 +437,20 @@ The engine takes these figures itself at the write, so no model constant and no 
 - Shared beginnings are counted and written once.
 - With each cut take its own snapshot; add the conversation's older snapshots only after every conversation had its turn, newest first, while room is left. They serve branches, not the plain return.
 - A block without its parents, or a cut without its snapshot, is never written: it could not be used after a load.
-- Entries that exist only on the cards are copied to the host in this order, and only the chosen ones. Today's copy step already ranks them, but fills the whole host capacity.
+- Entries that exist only on the cards are copied to the host in this order, and only the chosen ones. The previous copy step filled the whole host capacity.
 
 **One write**
 
     on a managed stop:
-        stop admitting requests; let running ones finish within the drain limit
-        copy the chosen card-only entries; write; fsync; rename
-        remember the cache's change counter
-    at engine shutdown:
-        skip the save if the counter has not moved, else save again within the same budget
+        drain requests and join ranks before taking the final view
+        settle outstanding copies, select complete prefixes within the budget
+        copy selected device-only entries and bind their host slots
+        write once, recording the final result for the session and stop client
+        treat a missing final report as a failure
 
-The stop's grace is extended by progress of the running save (bytes written since the last look), not by the length of an earlier save. A save that makes no progress for the normal grace is cut off as today.
+The stop's grace is extended by progress of the running save (completed copy batches or growth of the temporary file), not by the length of an earlier save. A save that makes no progress for the normal grace is cut off as today.
 
-**Start.** The check for capacity plus all snapshots goes away. A start refuses a kept cache only when the RAM cache is off, a card shares memory with the CPU, or there is no folder. Files of other models are still dropped, oldest first, when a start needs the memory.
+**Start.** The check for capacity plus all snapshots goes away. The RAM tier and a checked folder must be available, and a card sharing memory with the CPU still disables keeping. Before measuring and before launching helpers, compute the mailbox size from the container shape and rank counts with the worker's layout function. On the shared-memory mount check free bytes separately from host RAM. Move kept files to disk if configured or drop them until the mailbox fits. Consider the starting model's file last.
 
 **Tests without a card**
 1. Budget larger than the cache: the file has the same content as today.
@@ -458,12 +458,12 @@ The stop's grace is extended by progress of the running save (bytes written sinc
 3. A shared beginning is paid once. A conversation whose shortest cut does not fit is passed over and a smaller older one is taken.
 4. No room for any cut: no file, one log line with the figures.
 5. The previous file is removed only when it is needed for room.
-6. Counter unchanged: one write. A request finished after the first write: a second write that has it.
-7. Give the folder room for 1.5 files. Verify a single write fits. Force a final write failure and require both a session event and an explicit failure in the bc-serve stop output, even if an earlier save succeeded.
+6. A late request that finishes during the drain is included in the single shutdown write.
+7. Give the folder room for 1.5 files. Verify a single write fits. Force a final write failure and require both a session event and an explicit failure in the bc-serve stop output, even if an older file exists.
 8. Resumable and window snapshots (27B, Glimmer shapes) and a model without snapshots.
-8. A stalled write is cut off; a slow one that progresses is not.
+9. A stalled write is cut off; a slow one that progresses is not.
 
-**On cards, one start pair**
+**Original full-size follow-up**
 27B at production size, cache filled past 32 GiB, swap to Qwen4 and back: the three newest conversations return from RAM with right answers and 0 waits; record kept tokens of held tokens, save time, GiB/s and total stop time. Check that the kept Qwen4 file survives the 27B start or the log explains its removal to make room for pinned memory. Repeat with the disk folder for the rate only.
 
 **Acceptance:** a returning recent conversation is restored after a swap on every production layout with the default folder, each stop writes once when nothing changed, and the serving README states the new rule in place of the capacity check and the double write.
@@ -481,6 +481,73 @@ correct with zero blocking reclaims. The first fill took 18.29 s and
 the other 27 averaged 15.89 s. Decode reached 374 tokens/s at one client
 and 861 at eight. The latter is a single sample at a different capacity
 from the reduced comparison. This check did not request a kept file.
+
+### Reduced cache comparisons after #3999
+
+The private runs capped context at 524,288 tokens. Each pair used the
+same prompts, order and cache geometry. Copy-all used build 8be2365a
+and overlap used 2a08d857. The builds differ, so single-run decode
+changes cannot be attributed to the cache.
+
+| Run | Slots | Fill mean ms | Requests 44–49 median µs/token | Decode tokens/s, one / eight | Between restored tokens | Between first token ms |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| NemoChonk copy-all NCA | 263 | 9,306 | 263.69 | 196 / 722 | 0 | 9,155 |
+| NemoChonk copy-all NCA2 | 263 | 9,325 | 268.13 | 196 / 720 | 0 | 9,246 |
+| NemoChonk overlap NCB | 263 | 9,347 | 268.65 | 198 / 719 | 98,256 | 577 |
+| NemoChonk overlap NCR | 263 | 9,336 | 267.97 | 198 / 719 | 98,256 | 571 |
+| Glimmer copy-all GLA | 88 | 14,271 | — | 341 / 732 | 0 | 14,160 |
+| Glimmer overlap GLB | 174 | 14,228 | — | 350 / 747 | 97,872 | 658 |
+
+All runs had zero blocking reclaims and correct answers (61 per NemoChonk
+run and 62 per Glimmer run). The faster interval in NCA did not repeat.
+NemoChonk's snapshot count stayed constant. Glimmer's snapshot memory
+rose from 9.5 to 18.8 GiB pinned. Its long returns went from 14,418
+to 837 ms with 97,872 tokens restored. All nine Glimmer returns within
+capacity hit on overlap, against three on copy-all. Outside controls missed.
+
+### Step 8 switch check, 29 December 2026
+
+Used code 930b42fb6, build e5dbf42e, with private layout copies and the
+resumable policy. Flash-Next had its full 12 GiB host KV tier and 158
+snapshot slots. Qwen4 used a reduced 4 GiB tier and a 524,288-token cap.
+The switch tested correctness while builds could run alongside it.
+
+The first attempt exposed a separate startup problem. Both files fit in
+32 GiB but left only 73 MiB for a 116,838,400-byte helper mailbox. The
+first measuring helper exited before readiness. On the repeat the new
+check moved Qwen4's file to disk in 1.43 s and kept Flash-Next's file in
+RAM. Qwen4 reload from that file was outside this check.
+
+| Stop | Kept / held tokens | GiB | Copy s | Write s | Total stop s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Flash-Next after fill | 901,992 / 1,060,888 | 26.81 | 1.312 | 9.833 | 12.02 |
+| Qwen4 | 114,968 / 115,092 | 5.12 | 0.042 | 1.903 | 2.65 |
+| Flash-Next after return | 901,992 / 902,080 | 26.81 | 0.708 | 10.565 | 12.39 |
+
+The 28 fill requests used 1,067,328 prompt tokens. Each stop reported
+one successful write in the engine, session event and stop command.
+The first write ran at 2.73 GiB/s. Flash-Next reloaded 135 snapshots
+and 24 sessions in 10.3 s. The three latest 38,355-token prompts each
+reused 38,336 tokens. The host restore counter rose by 38,336, 38,332
+and 38,332 tokens. First tokens took 152, 149 and 147 ms. All 37 answers
+were correct, with zero blocking reclaims and zero transfer failures.
+
+The writer matched the byte estimate with and without snapshots. Host
+checks covered insufficient space, replacement with room for 1.5 files,
+disk overflow, a forced final write failure, a stalled save and a slow
+save making progress. The cache contract, trace and selection tests and
+release component tests passed. The offline suite passed 5,193 tests
+with 172 skipped. The earlier capacity table describes the old admission
+rule. This switch qualifies the Flash-Next path only. The default method
+and standing Gate E restore check remain separate work.
+
+### Step 8 review follow-up
+
+The switch figures above predate these host-only changes. Each checked RAM folder on the shared-memory mount remembers the largest mailbox observed there. Subtract the difference between that size and the resident mailbox from the save budget, including any room recovered from the previous file. A first encounter with a larger topology can still displace a file. The startup check remains in place.
+
+Use the last known block of each row for ranking. If a copy fails, bind the landed blocks and select complete prefixes again. Sync each 64 MiB of output to bound the remaining write at shutdown. The first switch above was limited by 225,498 host slots, even though the previous log named the folder. No available snapshot gives an empty result. A failed writer reports failure and the owner removes a partial file after the process group exits.
+
+The host contract exercised a shared prompt across the oldest and newest rows and a failed copy in one of two rows. Both passed. A 65 MiB write issued two syncs, including the final sync. No further model start was used for this review.
 
 ## Taken over on 28 December 2026: two items around the same cache
 
@@ -528,3 +595,6 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T11:53:46.576116+00:00 (updated-by): Updated: order=1, priority='P0'
 - 2026-12-28T12:02:29.024562+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T23:40:34.939162+00:00 (updated-by): Updated (no visible changes)
+- 2026-12-29T00:18:56.333748+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-29T00:19:21.767259+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T00:39:24.693750+00:00 (updated-by): Updated: section:notes

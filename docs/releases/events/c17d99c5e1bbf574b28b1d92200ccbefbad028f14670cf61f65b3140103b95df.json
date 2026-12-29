@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_010311_the-flash-next-cold-first-toke_6585",
+  "files": [
+    "tools/bigcherry/core/results.py",
+    "tools/tests/lab/test_flashnext_parity.py"
+  ],
+  "plan-item-ids": [
+    "MRC10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Apply a 0.9% minimum tolerance to Flash-Next parity cold first token comparisons and drift checks, preserving baseline verification and build origin warnings.",
+  "timestamp-utc": "2026-12-29T01:03:11.175064Z",
+  "user-summary-candidate": "The Flash-Next cold first-token check allows for normal variation between sessions."
+}

@@ -1,0 +1,42 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261228_235921_a-model-switch-can-now-keep-re_6266",
+  "files": [
+    "engines/radiance/components/kv-cache/CMakeLists.txt",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/engine/save_shutdown.inc",
+    "engines/radiance/components/kv-cache/save_selection.h",
+    "engines/radiance/components/kv-cache/save_view.cpp",
+    "engines/radiance/components/kv-cache/save_view.h",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/components/kv-cache/tests/save_selection_test.cpp",
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/bc_serving_managed_bind.cpp",
+    "engines/radiance/components/serving/keep_cache.cpp",
+    "engines/radiance/components/serving/keep_cache.h",
+    "engines/radiance/components/serving/keep_cache_test.cpp",
+    "engines/radiance/components/serving/keep_disk.cpp",
+    "engines/radiance/components/serving/keep_disk.h",
+    "engines/radiance/components/serving/keep_disk_test.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/manifest_writer.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_fake_engine.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.h",
+    "engines/radiance/components/serving/v2/native_config_manifest_test.cpp",
+    "engines/radiance/engine.toml",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Select resumable prefix chains within the host slot and file budgets at shutdown. Copy selected device-only entries, account for shared parents and snapshots once, and report progress and the final result to the session owner.",
+  "timestamp-utc": "2026-12-28T23:59:21.309851Z",
+  "user-summary-candidate": "A model switch can now keep recent conversations even when the entire cache would not fit. The server reports how much it saved and whether the write failed."
+}

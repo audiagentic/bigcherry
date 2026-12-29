@@ -2,7 +2,7 @@
 id: MRC10
 order: 2
 plan: run-measurement-records
-state: pending
+state: completed
 created-at: '2026-12-05T05:12:11.238145+00:00'
 breadth: ''
 skill: intermediate
@@ -22,8 +22,8 @@ Parity compares a candidate against the installed release. The release is built 
 ## Steps
 
 - [x] Label mixed and unverified build origins in parity comparisons. Require matching origins for attribution to a code change. Keep the metric verdict visible.
-- [ ] Compare the two builds' toolchain, configure options and installed layout and find the source of the offset
-- [ ] Revisit the cold_ttft_s tolerance: two launches give spreads as small as 0.04% while the same build moves 0.9% between sessions
+- [x] Compare the two builds' toolchain, configure options and installed layout and bound the offset
+- [x] Revisit the cold_ttft_s tolerance: two launches give spreads as small as 0.04% while the same build moves 0.9% between sessions
 
 ## Detailed Solution & Technical Design
 
@@ -31,7 +31,7 @@ The 28 December source review found that the run record hashed run.json but comp
 
 The parity harness records the verified bundle or qualification source first. Without either receipt, a CMake cache plus Ninja build file identifies a build tree. A catalog fallback alone cannot identify the measured engine's origin. The comparison reads the stored run_info blob on each side and warns for different origins, mixed cohorts or unknown origin (including older parity records). The warning applies to the whole report. It changes neither the cold TTFT tolerance nor the exit code.
 
-Keep this item pending. On the next same-source false regression, retain both source identities, executable hashes, toolchains, configure flags and runtime member lists. Alternate repeated launches of one build as a control, then the release and local build of one tag under the same session conditions. Report the individual cold TTFTs, within-session spread and between-session drift before proposing a tolerance change.
+[29 December matched launches](../../../evidence/2026-12-29-mrc10-build-offset/README.md) put the local build 0.053% ahead. Apply a minimum 0.9% tolerance when judging cold first-token time in parity and history. Keep stored spreads and origin warnings.
 
 ## Code Samples & Guidance
 
@@ -43,7 +43,7 @@ tools/lab/radiance/flashnext-parity.sh, tools/lab/radiance/flashnext_parity.py, 
 
 ## Validation
 
-Card-free tests cover verified origins, unknown legacy inputs, equal and mixed origins, and unchanged timing verdicts. The remaining evidence requires an A A session of one build and a release versus local-build session of one tag, recorded under docs/evidence.
+46 parity and results tests passed. Four clean starts at 2130.9.0 gave identical maps and capacity. All 32 measured fills were cold. GPU functions matched despite host build differences.
 
 ## Effort & Risk
 
@@ -63,6 +63,8 @@ Card-free tests cover verified origins, unknown legacy inputs, equal and mixed o
 
 2026-12-19 DEFERRED (owner approved). Resume on a false regression between identical sources.
 
+29 December. Resumed on owner request. The historical offset did not recur. Use repeated same-origin pairs for small changes.
+
 ## Change Log
 
 - 2026-12-05T05:12:11.238145+00:00 (created-by): Created by agent
@@ -77,3 +79,7 @@ Card-free tests cover verified origins, unknown legacy inputs, equal and mixed o
 - RV9878
 - 2026-12-28T12:03:27.236503+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:files, section:validation
 - 2026-12-28T23:40:35.059143+00:00 (updated-by): Updated: order=2
+- 2026-12-29T01:01:57.475068+00:00 (state-transition): State: pending → in_progress
+- RV9894
+- 2026-12-29T01:03:57.296667+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:notes
+- 2026-12-29T01:03:57.393678+00:00 (state-transition): State: in_progress → completed

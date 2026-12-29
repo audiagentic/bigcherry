@@ -403,6 +403,29 @@ class RunRecordsTests(unittest.TestCase):
         )
         self.assertFalse((out / "parity.json").exists())
 
+    def test_cold_gate_preserves_recorded_spread_and_origin_warning(self):
+        from bigcherry.core import results, run_records
+
+        store = run_records.RunRecordStore(self.root)
+        with patch.dict(os.environ, {"BC_WORK_ROOT": str(self.root)}):
+            def cohort(label, origin, factor):
+                out = self.run_fixture(label, [factor, factor])
+                path = out / "run.json"
+                path.write_text(json.dumps({**json.loads(path.read_text()), "build_origin": origin}))
+                ids = [fp.publish_launch_record(out, out / f"launch-{i}") for i in (1, 2)]
+                return [{"sha256": x, "record": store.get_record(x)} for x in ids]
+
+            baseline = results.make_baseline(store, cohort("base", "release-bundle", 1.0), "cold")
+            metric = "ttft.cold_ttft_s"
+            self.assertEqual(baseline["metrics"][metric]["tolerance"], 0)
+            report = results.compare_records(store, baseline, cohort("now", "build-tree", 1.0053))
+            self.assertTrue(any("baseline release-bundle, candidate build-tree" in w for w in report["warnings"]))
+            self.assertEqual(report["metrics"][metric]["tolerance"], 0.009)
+            self.assertEqual(report["metrics"][metric]["verdict"], "ok")
+            self.assertEqual(results._gate_tolerance("another", metric, 0), 0)
+            self.assertEqual(results._gate_tolerance("flashnext-parity", "ttft.sess8_ttft_s", 0), 0)
+            self.assertEqual(results._gate_tolerance("flashnext-parity", metric, 0.05), 0.05)
+
     def test_two_harness_records_match_results_compare_verdict(self):
         from bigcherry.core import results, run_records
 

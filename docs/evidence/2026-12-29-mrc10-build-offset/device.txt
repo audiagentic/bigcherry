@@ -1,0 +1,24 @@
+bin/radiance
+gfx10-1-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx10-3-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx11-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx12-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx1201: 70 in both, 0 changed, 0 removed, 0 added
+gfx9-4-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx9-generic: 70 in both, 0 changed, 0 removed, 0 added
+radiance_home/kernels/libr3d-bc.so
+gfx1100: 5707 in both, 0 changed, 0 removed, 0 added
+radiance_home/kernels/libr3d.so
+gfx1100: 6908 in both, 0 changed, 0 removed, 0 added
+radiance_home/kernels/libr4d-bc.so
+gfx1201: 1796 in both, 0 changed, 0 removed, 0 added
+radiance_home/helpers/r3_moe_worker
+gfx10-1-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx10-3-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx1030: 18 in both, 0 changed, 0 removed, 0 added
+gfx11-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx1100: 18 in both, 0 changed, 0 removed, 0 added
+gfx12-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx1201: 88 in both, 0 changed, 0 removed, 0 added
+gfx9-4-generic: 70 in both, 0 changed, 0 removed, 0 added
+gfx9-generic: 70 in both, 0 changed, 0 removed, 0 added
