@@ -3,6 +3,27 @@
 Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml). It uses the host's default power profile, on trial
 since 29 December 2026 (`power: {profile: stock}` goes back); the figures on this page are at stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free.
 
+## Features enabled
+
+The production layout [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+
+| Feature | What it does here |
+| --- | --- |
+| Three cards, mixed generations (`tp: 3`, exact) | two RX 7900 XTX and one R9700 share the model |
+| Uneven split (`tp-ownership`) | the R9700 takes the sparse attention (all 16 query heads and the KV pool) and no dense feed-forward rows; the XTX take 6,144 rows each. Delta-net heads `lk`/`lv` are 10/10/4, shared-expert rows 1,536/1,536/1,024 |
+| Experts on all three cards | 214/214/84 routed experts (`expert-split`, `expert_tiered`) |
+| Adaptive MTP drafting, up to 3 tokens | coupled drafting with block verify |
+| `prefill-interleave: auto:1` | automatic number of decode steps between prompt chunks |
+| `bf16_i8` KV cache | BF16 keys and INT8 values |
+| Vision tower in host RAM | leaves VRAM to the KV cache |
+| RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| Host weight pool, 8,192 MiB requested | pinned host memory for experts that overflow a card; a start that holds every expert on its card uses none |
+| Reasoning effort map | `medium` runs as `high`, `xhigh` as `max` |
+| Power: host default profile | no `power` key, so the host's `default` power profile applies |
+
+Available and off: overlapped prefill (`pipelined-prefill: off`), peer access (`p2p: off`), the `overlap` cache method, the prefill governor and the RAM cache integrity check. No helper card is used.
+
 ## Container and startup
 
 Under the model root use `nemochonk-nano-95B-A7B/rad/iq8r-i8head/nemochonk-nano-iq8r-head.rad` from the [registry](../../../../../config/models.toml). It combines an IQ8R trunk, INT8 output head and packed MXFP4 experts. The earlier `nemochonk-nano-iq8r.rad` cannot draft because its MTP projection is incompatible. Renaming it will not fix that.

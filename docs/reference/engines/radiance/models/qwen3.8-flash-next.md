@@ -8,6 +8,31 @@ share of the coldest). See the [GPU layout guide](../LAYOUTS.md) for setup, and
 [release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
+## Features enabled
+
+The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+
+| Feature | What it does here |
+| --- | --- |
+| Engine on the R9700 (`tp: 1`) | the trunk, the KV cache and as many experts as fit run on one card; no split between engine ranks |
+| Remote expert helpers | two RX 7900 XTX take the hottest of the other experts (head), one RX 6900 XT a share of the coldest (tail) |
+| Helper combine | helpers return one summed result |
+| Two hand-off lanes (`small-lanes: [5, 32]`), queued ahead | small expert launches wait less on the helpers |
+| Heat seed (`flashnext-rum57.hot-first`) | a ranking learned from earlier traffic places the busiest experts first |
+| `expert_tiered` placement | experts that do not fit a card stay in host memory |
+| MTP drafting, up to 4 tokens | adaptive depth that also counts load (`draft-depth: adaptive`, `draft-depth-load: on`), verified by traversal |
+| INT8 KV cache, 524,288 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
+| Static YaRN (`yarn:2`) | context up to 524,288 tokens |
+| RAM cache, `copy-all`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| Nearest prefix resume | a prefix hit resumes at the nearest checkpoint (every 4,096 tokens) and may re-read less |
+| `prefill-interleave: 0` | a waiting prompt is read without decode steps between its chunks |
+| Reasoning effort map | `high` and `max` requests run as `xhigh` |
+| Our kernels | `libr4d-bc`, `libr4d`, `libr3moe`, `spechub`, `libref` |
+| Power: host default profile | no `power` key, so the host's `default` power profile applies |
+
+Available and off: live expert moves (`live-moves`), learned placement, the RAM cache integrity check (`kv-tier-verify`), the `overlap` cache method and early prefix publication.
+
 ## Performance
 
 Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
