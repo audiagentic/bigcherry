@@ -11,13 +11,13 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "ae3bb1f22616f81b73205ef2fb73e1c9d98efc80",
+  "bigcherry_revision": "c6c35210ad4c106d8c394f844182d296539d6df7",
   "evidence_gate": {
     "message": "",
     "pin": "v2.14.0",
     "result": "passed",
     "skipped_sets": [],
-    "validated_count": 54,
+    "validated_count": 56,
     "warning_count": 0,
     "warnings": []
   },
@@ -712,5 +712,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-29T11:13:47.550588+00:00"
+  "updated_at": "2026-12-29T11:53:04.899453+00:00"
 }
