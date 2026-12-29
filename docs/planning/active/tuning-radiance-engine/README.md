@@ -13,6 +13,7 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 | 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
 | 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
 | 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
+| 5 | [RUM89](../patching-radiance-upstream/RUM89.md) | Wrong statements on our own pages first, then one place for each thing |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 7 | [HY01](../run-hy41/HY01.md) | Owner approval for the model download; 2.14.0 is released |
 | 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |

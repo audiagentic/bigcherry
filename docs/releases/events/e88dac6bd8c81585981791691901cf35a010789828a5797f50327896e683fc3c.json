@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_173816_planned-shorter-and-corrected_3068",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM89.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM89"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan item RUM89: review of the repository's Radiance pages with wrong statements, repeated text and a new order for the home and engine pages.",
+  "timestamp-utc": "2026-12-29T17:38:16.020521Z",
+  "user-summary-candidate": "Planned: shorter and corrected Radiance pages."
+}
