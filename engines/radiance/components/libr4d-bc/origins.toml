@@ -11,7 +11,8 @@ owned-source = "../kernel-shared/iqr/bc_iqr_gemm.hip"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
 # 2.12.0: Keep owned m64 dispatch. Defer the IQ6 six-row specialization pending a direct speed win.
 # docs/evidence/RUM64/README.md records the m64 and gated overlay check.
-last-integrated = "45bdf760b6269c60f172a84ff5cad84107717569"
+# 2.14.0: flat grid on the plane and fused paths. Keep RB32 for row-f32.
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
 strategy = "whole-unit"
 # KSR11 folds the kept dense forms into one unit. The gated operation stays upstream.
 base-rows = ["gemm_iqr_nt_m64", "gemm_iqr_tiled"]
