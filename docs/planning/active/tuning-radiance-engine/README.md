@@ -10,8 +10,6 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 | 2 | [MRC10](../run-measurement-records/MRC10.md) | One paired measurement of a release build against a local one |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
-| 5 | [ENG25](ENG25.md) | Helper speed records and rank balance, from the owner's request of 29 December (its own pull request) |
-| 5 | [RSC68](../run-serving-configuration/RSC68.md) | Keep current layouts. Qwen4 live pressure test only on owner request. |
 | 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
 | 8 | [GLM16](../run-glimmer-tp3/GLM16.md) | One start with the coded exchange on |
 | 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
