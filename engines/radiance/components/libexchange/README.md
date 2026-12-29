@@ -27,7 +27,11 @@ files stay as they are, and a rule whose text upstream changed stops the build.
 
 exchange.h declares what these files use beyond libr4d's headers. ar_tunables.h holds the settings: upstream's and the `ts_*`
 ones of the three-rank form. Measured gains are with the patches these rules replace (rad0021, rad0024, rad0032 and rad0033 in
-patches/archive). The gfx11 copy also gets the store wait that gfx1100 has. Only the host exchange rows are exported.
+patches/archive). The gfx11 copy also gets the store wait that gfx1100 has. Only host exchange rows are registered.
+
+Both libraries export the 2.14 scratch hooks `r4d_ar_park`, `r4d_ar_parked_bytes` and `r4d_ar_restore` from the
+rewritten upstream entry unit. Each operates on its own instance cache. A shared rendezvous does not combine the
+two caches. On a mixed engine, check the freed bytes per device and restore both providers before reusing the group.
 
 Ranks meet in a named slot of the engine (rad0017). Its key, BC_EXCHANGE_KEY in core/plugin/bc_shared_slot.h, carries the
 protocol's version. Raise it when the protocol or the slot's layout changes.
