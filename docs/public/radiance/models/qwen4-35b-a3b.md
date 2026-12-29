@@ -23,13 +23,13 @@ Each card holds whole experts, 128 of the 256 in each layer. The n-gram table st
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 237 | 738 |
-| Repetitive text, tokens a second | 332 | 995 |
+| Everyday prompts, tokens a second | 237 | 737 |
+| Repetitive text, tokens a second | 332 | 996 |
 | Time for one decode step, everyday prompts | 10.2 ms | 24.0 ms |
 
-A new long prompt that joins four running replies gets its first token after 1.4 s.
+A new long prompt that joins four running replies gets its first token after 1.3 s.
 
-BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout

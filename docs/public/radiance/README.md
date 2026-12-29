@@ -13,13 +13,13 @@ Our best tested setup for each model. Each page has a diagram, settings and limi
 <!-- generated:models -->
 | Model | Cards | One client | Eight clients together |
 | --- | --- | ---: | ---: |
-| [Qwen3.8-27B](bigcherry/docs/models/qwen3.8-27b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 161 | 536 |
-| [Qwen3.8-Flash-Next](bigcherry/docs/models/qwen3.8-flash-next.md) | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 140 | 388 |
-| [Qwen4-35B-A3B](bigcherry/docs/models/qwen4-35b-a3b.md) | 2 x RX 7900 XTX | 237 | 738 |
-| [Muse Glimmer 1.5 30B](bigcherry/docs/models/muse-glimmer-1.5-30b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 136 | 432 |
-| [NemoChonk Nano 95B-A7B](bigcherry/docs/models/nemochonk-nano-95b-a7b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 182 | 597 |
+| [Qwen3.8-27B](bigcherry/docs/models/qwen3.8-27b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 162 | 551 |
+| [Qwen3.8-Flash-Next](bigcherry/docs/models/qwen3.8-flash-next.md) | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 141 | 382 |
+| [Qwen4-35B-A3B](bigcherry/docs/models/qwen4-35b-a3b.md) | 2 x RX 7900 XTX | 237 | 737 |
+| [Muse Glimmer 1.5 30B](bigcherry/docs/models/muse-glimmer-1.5-30b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 136 | 454 |
+| [NemoChonk Nano 95B-A7B](bigcherry/docs/models/nemochonk-nano-95b-a7b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 194 | 586 |
 
-Tokens a second on everyday prompts. BC Radiance 2130.9.0, 29 December 2026, stock power.
+Tokens a second on everyday prompts. BC Radiance 2140.0.0, 29 December 2026, stock power.
 <!-- /generated -->
 
 Figures are taken at stock power; we run the cards on a lower, more efficient power profile day to day.

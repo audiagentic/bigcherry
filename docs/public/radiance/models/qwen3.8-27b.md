@@ -25,13 +25,13 @@ All three cards work on every layer. The R9700 has the most memory and the slowe
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 161 | 536 |
-| Repetitive text, tokens a second | 233 | 772 |
-| Time for one decode step, everyday prompts | 21.1 ms | 30.3 ms |
+| Everyday prompts, tokens a second | 162 | 551 |
+| Repetitive text, tokens a second | 270 | 772 |
+| Time for one decode step, everyday prompts | 21.2 ms | 31.0 ms |
 
 A new long prompt that joins four running replies gets its first token after 3.0 s.
 
-BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout

@@ -25,13 +25,13 @@ The cards do different jobs. The R9700 has the most memory, so it does the atten
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 182 | 597 |
-| Repetitive text, tokens a second | 309 | 1103 |
-| Time for one decode step, everyday prompts | 11.5 ms | 23.3 ms |
+| Everyday prompts, tokens a second | 194 | 586 |
+| Repetitive text, tokens a second | 306 | 1099 |
+| Time for one decode step, everyday prompts | 11.7 ms | 23.9 ms |
 
 A new long prompt that joins four running replies gets its first token after 3.1 s.
 
-BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout

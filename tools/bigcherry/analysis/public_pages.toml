@@ -5,6 +5,8 @@
 # layouts, carried over per the evidence page of the bump).
 [builds]
 "986442003437e19d5d69b2db5448079a95ebb0a8761ca09918313a138847d95f" = "2130.9.0"
+"7b72064c672839cb882e5bfc06c727ca43c42023ea85adbe67007ba5072e8244" = "2140.0.0"
+"30c94da582aa1fb8fc01e87deac726e8449726a218ea34ac78517e91fe57c096" = "2140.0.0"
 
 [[model]]
 slug = "qwen3.8-27b"
