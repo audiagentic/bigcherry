@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("no ROCm clang++ found (set ROCM_PATH)")
     rocm = compose_check.rocm_root(clang)
     shutil.rmtree(build / "package", ignore_errors=True)
-    package = compose_check.source_package(source, build / "package", rocm)
+    package = compose_check.source_package(source, build / "package", rocm, "gfx1100")
     env = {**os.environ, "ROCM_PATH": str(rocm), "HIP_VISIBLE_DEVICES": "-1", "ROCR_VISIBLE_DEVICES": "-1"}
     for command in commands(args.engine, source, build / "serving", clang, rocm, package):
         done = subprocess.run(command, env=env)

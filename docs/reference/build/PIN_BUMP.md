@@ -69,6 +69,16 @@ with counts and, for Radiance, `coupling_failures` and `upstream_abi`. Non-clean
 results exit zero: triage is advice, not a bump gate. Usage and environment
 errors exit 2.
 
+With `--compose`, triage probes each source on a fresh copy of the target.
+The report lists patches that failed, the missing prerequisites of blocked
+patches, patches quarantined after earlier edits were removed, and changes
+already present upstream. It runs the rewrite checks and the gfx1030,
+gfx1100 and gfx1201 syntax checks on the remaining patches. The gfx1030
+check uses the production libr2d and libr2d-bc builds, including the generic
+kernels built with libr2d. Any omission keeps the verdict
+`composition-affected` even if every remaining unit passes. The release
+build still requires the complete patch set.
+
 ### Radiance-specific readiness and acceptance
 
 The Radiance recipe pin, patch selections and build profiles are in

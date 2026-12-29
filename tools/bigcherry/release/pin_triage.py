@@ -420,6 +420,27 @@ def _shadow_candidates(current: Path, target: Path, root: Path) -> dict[str, lis
     return candidates
 
 
+def _triage_patches(context: ProjectContext, ids: list[str], tree: Path, sha: str) -> tuple[list[str], list[dict[str, Any]]]:
+    """Probe in memory, then apply only the dependency-closed subset to the untouched archive."""
+    from ..patch import patchset, rebase
+
+    selection = patchset.resolve_exact(context.engine, ids, directory=context.patches_root, required_state=None)
+    probes, good = rebase.quarantine_fixed_point(
+        context.engine, selection, tree, context_lines=0, previous_revision=None, revision=sha, overlay_texts={})
+    omitted = []
+    for module in selection.modules:
+        probe = probes[module.patch_id]
+        if probe.patch_id in good:
+            continue
+        omitted.append({
+            "patch_id": probe.patch_id, "status": probe.status,
+            "blocked_by": [dep for dep in probe.requires if dep in probes and dep not in good],
+            "edits": [{"path": file.path, "edit_id": edit.edit_id, "reason": edit.reason_code}
+                      for file in probe.files for edit in file.edits if edit.reason_code],
+        })
+    return list(good), omitted
+
+
 def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | None) -> dict[str, Any]:
     from ..core import config
     from ..patch import compose_check
@@ -435,13 +456,18 @@ def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | Non
         shadows = _shadow_candidates(current, target, paths.REPO_ROOT / "engines" / engine)
         for name in sorted(config.load(context.config_path).sources):
             ids = compose_check.production_ids(engine, name)
-            cell = sources[name] = {"patches": len(ids), "errors": [], "checked": 0}
+            cell = sources[name] = {"patches": len(ids), "composed": [], "omitted": [], "errors": [],
+                                     "checked": 0, "syntax_checks": {}}
             if not ids:
                 continue
             with tempfile.TemporaryDirectory(dir=work) as scratch:
                 tree = shutil.copytree(target, Path(scratch) / "src", symlinks=True)
                 try:
-                    touched = compose_check.apply_to_tree(engine, ids, tree)
+                    good, cell["omitted"] = _triage_patches(context, ids, tree, sha)
+                    if not good:
+                        continue
+                    touched = compose_check.apply_to_tree(engine, good, tree)
+                    cell["composed"] = good
                     files = sorted({path for group in touched.values() for path in group})
                     arches = list(radiance_bump.COMPOSITION_ARCHES)
                     report = compose_check.run(engine, tree=tree, touched=files, arches=arches, mode="syntax")
@@ -453,12 +479,14 @@ def _compose(context: ProjectContext, current_sha: str, sha: str, abi: int | Non
                 cell["errors"].extend(report.compile_failures)
                 if report.skipped:
                     cell["errors"].append(report.skipped)
-                if not cell["errors"]:
+                if not report.gate1 and not report.skipped:
                     for arch in arches:
-                        if not any(label.startswith(arch + " ") and " pass, " in label for label in report.checked):
+                        count = sum(label.startswith(arch + " ") and " pass, " in label for label in report.checked)
+                        cell["syntax_checks"][arch] = count
+                        if not count:
                             cell["errors"].append(f"{arch}: no compile pass")
     return {"sources": sources, "abi_mismatch": mismatch, "shadow_candidates": shadows,
-            "ok": abi is not None and not shadows and not any(s["errors"] for s in sources.values())}
+            "ok": abi is not None and not shadows and not any(s["errors"] or s["omitted"] for s in sources.values())}
 
 
 def run(*, engine: str, target_ref: str, context: ProjectContext | None = None, repair: bool = True,
@@ -610,7 +638,13 @@ def format_report(report: dict[str, Any]) -> str:
         for library, names in composition["shadow_candidates"].items():
             lines.append(f"  {library} possible new shadows (verify in built library): {', '.join(names)}")
         for source, cell in composition["sources"].items():
-            lines.append(f"  {source}: {cell['patches']} patches, {cell['checked']} checks")
+            lines.append(f"  {source}: {len(cell['composed'])}/{cell['patches']} patches composed, {cell['checked']} checks")
+            if cell["syntax_checks"]:
+                lines.append("    syntax checks: " + ", ".join(f"{k} {v}" for k, v in cell["syntax_checks"].items()))
+            for patch in cell["omitted"]:
+                blockers = ", ".join(patch["blocked_by"])
+                lines.append(f"    {patch['patch_id']}: {patch['status']}" + (f" (requires {blockers})" if blockers else ""))
+                lines.extend(f"      {e['path']} {e['edit_id']}: {e['reason']}" for e in patch["edits"])
             lines.extend(f"    {error}" for error in cell["errors"])
     counts = report["counts"]
     lines.append(
