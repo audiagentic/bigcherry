@@ -1,6 +1,6 @@
 ---
 id: RUM79
-order: 2
+order: 1
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T01:16:00.065720+00:00'
@@ -211,3 +211,4 @@ Large. The cache carries the risk: upstream rewrote the loops that our reuse rul
 - 2026-12-29T03:45:59.909825+00:00 (updated-by): Updated: section:steps, section:validation
 - 2026-12-29T03:57:18.375009+00:00 (updated-by): Updated: section:steps
 - 2026-12-29T05:00:44.951563+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T10:43:58.801769+00:00 (updated-by): Updated: order=1

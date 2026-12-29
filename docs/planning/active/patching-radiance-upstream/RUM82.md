@@ -1,6 +1,6 @@
 ---
 id: RUM82
-order: 0
+order: 4
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T10:13:32.658488+00:00'
@@ -72,3 +72,4 @@ Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`
 ## Change Log
 
 - 2026-12-29T10:13:32.658488+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T10:44:05.249474+00:00 (updated-by): Updated: order=4

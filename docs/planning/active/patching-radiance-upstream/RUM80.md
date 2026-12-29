@@ -1,6 +1,6 @@
 ---
 id: RUM80
-order: 2
+order: 1
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T01:54:03.292420+00:00'
@@ -230,3 +230,4 @@ Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers an
 ## Change Log
 
 - 2026-12-29T01:54:03.292420+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T10:44:02.250376+00:00 (updated-by): Updated: order=1
