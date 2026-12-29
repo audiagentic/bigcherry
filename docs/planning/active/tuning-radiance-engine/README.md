@@ -19,7 +19,7 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 | 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
 | 12 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
-| 12 | [RUM86](../patching-radiance-upstream/RUM86.md) | One short card check of the parked-model patch, then promote or retire it |
+| 12 | [RUM87](../patching-radiance-upstream/RUM87.md) | A parked model cannot resume after another model is refused in one engine |
 
 Within the speed group, items that one measurement can settle come before items that need new engine code.
 

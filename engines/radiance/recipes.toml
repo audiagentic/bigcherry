@@ -160,10 +160,6 @@ patches = ["rad0091_f1_native_routed_test"]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
 
-[experiment.exchange-park]
-description = "RUM79: release exchange memory on every card when parking a model inside a running engine."
-patches = []
-
 [experiment.kv-trace]
 description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."
 patches = ["rad0147_rsc67_kv_trace"]
