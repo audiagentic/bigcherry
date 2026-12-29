@@ -100,8 +100,13 @@ DFLASH2 = FilePatch(
             """    if (o.on_wire) RAD_ARCH_TRY(o.on_wire(b, dg, qr, sr, *df, dw, o.on_wire_ctx));
     dw.dlog    = decl_b""",
             """    if (o.on_wire) RAD_ARCH_TRY(o.on_wire(b, dg, qr, sr, *df, dw, o.on_wire_ctx));
-    if (dg.rank == 0 && !dc.lili && !df->w_lm && !df->w_thead)
-        std::fprintf(stderr, "radiance: DFlash2 uses the coarse draft head without exact candidate rescoring\\n");
+    if (dg.rank == 0 && !dc.lili && !df->w_lm && !df->w_thead) {
+        static const bool noted = [] {
+            std::fprintf(stderr, "radiance: DFlash2 uses the coarse draft head without exact candidate rescoring\\n");
+            return true;
+        }();
+        (void)noted;
+    }
     dw.dlog    = decl_b""",
             "Report the selected draft-head mode once after the optional model wiring chooses the head.",
         ),
