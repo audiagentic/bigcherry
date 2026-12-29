@@ -32,6 +32,7 @@ Test layouts only. Production is the owner's decision.
 ## Steps
 
 0. [ ] **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Report the cost to the owner.
+0b. [ ] **Then arm F**: production without the RX 6900 XT. One start for the size, then speed as A, F, F, A.
 1. [ ] Size, starts only: arm B, then D. Stop if B does not reach 524,288 tokens with every expert on a card.
 2. [ ] Speed: A, B, B, A.
 3. [ ] Only if B is slower: arm D tells whether the moved parts or the cache type cost the time.
@@ -60,10 +61,15 @@ Experts now: 9,722 on each RX 7900 XTX (22.95 GiB, full), 5,690 on the R9700, 1,
 |---|---|---|---:|---:|
 | A | INT8 | R9700 | not set (3.74 GiB) | 656,400 |
 | **E, first** | INT8 | host memory | 8,340 | about 1,051,000 |
+| F | INT8 | R9700 | card not used | about 650,000 |
 | B | 16/8 | host memory | 4,700 | 525,000 |
 | D | INT8 | host memory | 4,700 | about 780,000 |
 
-**E** needs 16,018 MiB of cache and has 10,689. The encoder gives 857 of the missing 5,329 MiB, so 4,472 MiB or about 1,850 experts remain. The RX 6900 XT then holds about 3,450 experts in 8.1 GiB; it held 11.7 GiB in December. If the start gives fewer tokens, raise `budget-mib` by the shortfall (14 MiB for 1,000 tokens); if it gives clearly more, lower it. `kv-cache-tokens` stays out: with it, a shortfall would push experts to host memory unnoticed.
+**E** needs 16,018 MiB of cache and has 10,689. The encoder gives 857 of the missing 5,329 MiB, so 4,472 MiB or about 1,850 experts remain. The RX 6900 XT then holds between 1,800 and 3,450 experts, depending on whether the planner sets the engine's experts aside first (RSC72, "Room that stays empty today"); it held 4,941 in December.
+
+First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 experts still on the R9700, and only 3.73 GiB of the RX 6900 XT's 8.14 GiB used. Without a stated size the cache gets only what the experts leave, so a larger helper budget changes nothing. E therefore states `kv-cache-tokens: 1048576`. The start must show: more than 1,000,000 tokens, no lowered setting, no expert in host memory, and the four cards' counts add up to 25,078.
+
+**F** asks whether the slowest card is needed. The R9700 (5,690) and the XTX pair (2 x 9,722) have room for 25,134 experts, and the model has 25,078. In December a layout without this card was slower (8.0 against 7.1 s for a prompt of 27,000 tokens), but then the missing experts were in host memory. With a tenth or a quarter of its old share the time hardly differed, so expect little for prompts. A result as good as A would free the card and its power. It cannot be combined with E.
 
 16/8 at 1,048,576 tokens is not an arm. It lacks 12,295 MiB, more than the encoder and the RX 6900 XT can take, so about 1,400 experts would be read from host memory.
 
@@ -108,7 +114,7 @@ One known answer from the start of a prompt of about 500,000 tokens in B. In E t
 
 ## Effort & Risk
 
-Small: configuration only, one start for the size and four for the speed of E, about an hour and a half of cards; B and D as much again. Risks: the RX 6900 XT slows prompts more than expected on text that uses rare experts; the plan is measured anew for each arm.
+Small: configuration only (F is about 40 minutes of cards), one start for the size and four for the speed of E, about an hour and a half of cards; B and D as much again. Risks: the RX 6900 XT slows prompts more than expected on text that uses rare experts; the plan is measured anew for each arm.
 
 ## Standards
 
