@@ -39,8 +39,12 @@ older tag family, and extra repository paths owned by the engine). The package p
 4. **Merge and tag.** The `bc-radiance` release PR merges itself once its checks pass (empty squash body), and the
    release, bundle and public fork follow. It stays open while it carries the label `release:hold` (takes effect at
    once), or while `main` carries the engine's pin-transition marker (the bump is not yet recorded by `pin-release`).
+   The reason is written to the `release-please` run's summary. The marker of the 2.13.0 bump is still on `main`, so
+   nothing is queued until a `pin-release` removes it.
    Gate a change that affects speed before it reaches `main`: nothing checks it afterwards. To stop a release already
-   queued, add the label. The other lines' release PRs stay open until someone merges them.
+   queued, add the label. While the PR stays labelled and unmerged, release-please keeps updating that same PR, so one
+   label holds everything until you remove it; the release PR after that one has no label. A release whose version does
+   not match its tree's pin (a release PR merged right after a bump) gets no bundle and is not published to the fork. The other lines' release PRs stay open until someone merges them.
    Merging the release PR makes the tag of record `<tag-prefix><version>` and the GitHub release.
    The release workflow (`.github/workflows/release-please.yml`) then titles the release and attaches the generated
    notes file.

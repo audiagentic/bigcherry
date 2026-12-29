@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,31 +14,35 @@ def pr(**changes):
 
 
 class ReleaseAutoMergeTests(unittest.TestCase):
-    def calls(self, row, marker=False):
+    def calls(self, row, marker=False, later=None):
         made = []
 
         def gh(*args):
             made.append(args)
-            return json.dumps([row]) if args[1] == "list" else ""
+            if args[1] == "list":
+                return json.dumps([row])
+            if args[0] == "api":
+                return auto.MARKER + "\n" if marker else "v2.13.0.json\n"
+            return json.dumps(later or row) if args[1] == "view" else ""
 
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            if marker:
-                (root / "releases").mkdir()
-                (root / "releases" / "pin-transition-radiance.json").write_text("{}")
-            auto.run(root, gh)
-        return made[1:]
+        auto.run(gh)
+        return [call for call in made if call[:2] == ("pr", "merge")]
 
     def test_an_open_release_pr_is_queued_with_an_empty_body(self):
         self.assertEqual(self.calls(pr()),
                          [("pr", "merge", "7", "--auto", "--squash", "--body", "", "--match-head-commit", "abc")])
 
-    def test_hold_label_marker_and_foreign_files_keep_it_open(self):
+    def test_hold_label_marker_and_foreign_or_no_files_keep_it_open(self):
         held = [{"name": auto.HOLD}]
-        for row, marker in ((pr(labels=held), False), (pr(), True), (pr(files=[{"path": "tools/x.py"}]), False)):
+        for row, marker in ((pr(labels=held), False), (pr(), True), (pr(files=[{"path": "tools/x.py"}]), False),
+                            (pr(files=[]), False)):
             self.assertEqual(self.calls(row, marker), [])
             queued = {**row, "autoMergeRequest": {"enabledAt": "now"}}
             self.assertEqual(self.calls(queued, marker), [("pr", "merge", "7", "--disable-auto")])
+
+    def test_a_hold_set_while_queueing_cancels_it(self):
+        made = self.calls(pr(), later=pr(labels=[{"name": auto.HOLD}]))
+        self.assertEqual(made[-1], ("pr", "merge", "7", "--disable-auto"))
 
     def test_a_forks_branch_of_the_same_name_is_ignored(self):
         self.assertEqual(self.calls(pr(isCrossRepository=True)), [])

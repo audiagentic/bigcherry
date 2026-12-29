@@ -195,6 +195,6 @@ jobs:
       - name: queue the radiance release PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_REPO: ${{ github.repository }}
           PYTHONPATH: rewrite-src/tools
-        run: python3 -m bigcherry.release.release_auto_merge rewrite-src
+        run: python3 -m bigcherry.release.release_auto_merge

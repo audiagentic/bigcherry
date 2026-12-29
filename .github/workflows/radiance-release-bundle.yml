@@ -72,6 +72,7 @@ jobs:
           PYTHONPATH: tooling/tools
         run: |
           set -eu
+          python3 -m bigcherry.release.release_line tag src "$TAG"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q '\.receipt\.json$'; then
             echo "::error::$TAG already has a runtime bundle" >&2; exit 1
           fi

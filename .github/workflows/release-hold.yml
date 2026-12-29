@@ -28,4 +28,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           PYTHONPATH: tools
-        run: python3 -m bigcherry.release.release_auto_merge .
+        run: python3 -m bigcherry.release.release_auto_merge
