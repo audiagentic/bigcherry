@@ -108,6 +108,7 @@ struct Tier {
     std::vector<TierJob> out;      /* planned, not reported */
     explicit Tier(int slots) {
         IdleTiers::Config c;
+        c.method = "copy-all";    /* the baseline exercised here; Overlap installs its own policy */
         c.host_cap_bytes = slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
@@ -415,6 +416,7 @@ struct Cache {
         CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
         if (!tiered) return;
         IdleTiers::Config c;
+        c.method = "copy-all";    /* the baseline exercised here; Overlap installs its own policy */
         c.host_cap_bytes = (int64_t)slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
@@ -1552,6 +1554,29 @@ void save_drain() {
         invariants(y);
         y.restore(last);
         CHECK(y.pc.drop_vram() == 4);
+        invariants(y);
+    }
+    g_case = "after restart an old conversation expires behind a fresh one in the file";
+    {
+        Overlap x(64, 2);
+        converse(x, 0);
+        converse(x, 1);
+        drain(x);
+        PrefixCache::SaveSnapshot snap;
+        PrefixCache::FileStats st{};
+        CHECK(x.pc.prepare_save("id", nullptr, &snap) == RAD_OK);
+        constexpr uint64_t ttl = 1000000000;
+        for (auto& e : snap.ents)
+            e.age_ns = std::find(first.begin(), first.end(), e.key) == first.end() ? 0 : 2 * ttl;
+        std::stable_sort(snap.ents.begin(), snap.ents.end(),
+                         [](const auto& a, const auto& b) { return a.age_ns < b.age_ns; });
+        CHECK(PrefixCache::write_save(path, snap, &st) == RAD_OK);
+        x.pc.finish_save(&snap, nullptr);
+        Overlap y(64, 2);
+        CHECK(y.pc.load(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
+        invariants(y);
+        CHECK(y.pc.expire(rad_mono_ns(), ttl, false, nullptr) == 4);
+        CHECK(kept(y, first) == 0 && kept(y, last) == 4);
         invariants(y);
     }
     g_case = "a shared prompt does not promote its oldest conversation";

@@ -647,6 +647,26 @@ CORE_SERVER_DASHBOARD_CPP = FilePatch(path="core/server/dashboard.cpp", language
 ))
 
 CORE_MEM_PREFIX_FILE = FilePatch(path="core/mem/prefix_file.cpp", language="none", description="Include device-only candidates in the stopped engine snapshot", edits=(
+    _edit('kv-cache-load-order',
+          '        for (uint64_t i = 0; i < n_ent && in.ok; ++i) {\n',
+          '        T.left_seq_ += n_ent;\n        for (uint64_t i = 0; i < n_ent && in.ok; ++i) {\n',
+          'T.left_seq_ += n_ent;'),
+    _edit('kv-cache-load-generation',
+          '            e.n_children = children;\n',
+          '            e.depth = depth;\n            e.gen = ++gen_;\n',
+          'e.gen = ++gen_;'),
+    _edit('kv-cache-load-age',
+          '            r.depth = depth;\n',
+          '            r.left = T.left_seq_ - i;\n            r.depth = depth;\n',
+          'r.left = T.left_seq_ - i;'),
+    _edit('kv-cache-load-links',
+          '            s.first_seen_ns = stamp_of(now, first);\n',
+          '            size_t loaded = 0;\n            while (loaded < s.chain.size() && map_.count(s.chain[loaded])) ++loaded;\n            if (loaded == 0) continue;\n            if (loaded < s.chain.size()) {\n                s.chain.resize(loaded);\n                s.n_tokens = std::min<int64_t>(s.n_tokens, (int64_t)loaded * block_size_);\n            }\n            for (size_t b = 1; b < loaded; ++b) {\n                Entry& e = map_.at(s.chain[b]);\n                if (e.depth != (int64_t)b || map_.at(s.chain[b - 1]).depth != (int64_t)b - 1 ||\n                    (e.parent.valid() && !(e.parent == s.chain[b - 1]))) {\n                    in.ok = false;\n                    break;\n                }\n                link(s.chain[b], e, s.chain[b - 1]);\n            }\n            if (!in.ok) break;\n            s.first_seen_ns = stamp_of(now, first);\n',
+          'link(s.chain[b], e, s.chain[b - 1]);'),
+    _edit('kv-cache-load-index',
+          '    out->bytes = (int64_t)std::ftell(in.f);\n',
+          '    orphans_.reserve(orphans_.size() + map_.size());\n    for (auto it = map_.begin(); it != map_.end();) {\n        Entry& e = it->second;\n        if (e.depth && !e.parent.valid()) {\n            T.forget(it->first);\n            it = map_.erase(it);\n            --out->entries;\n        } else {\n            if (T.exclusive()) host_index(it->first, e);\n            ++it;\n        }\n    }\n    out->bytes = (int64_t)std::ftell(in.f);\n',
+          'if (T.exclusive()) host_index(it->first, e);'),
     _edit('kv-cache-save-flush',
           '        if (ok && n && std::fwrite(p, 1, n, f) != n) ok = false;',
           '''        // Keep the final sync bounded while the owner watches file growth.
