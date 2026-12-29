@@ -279,6 +279,7 @@ if [ -x "$BS" ]; then
   LOAD=$PWD/tools/lab/radiance/gate_e_load.py
   export BS BC_MODEL_ROOT ARM_YAML STATE LOAD
   for cfg in "${LAYOUTS[@]}"; do
+    if [ "${GATE_E_STOP_FIRST:-0}" = 1 ] && [ ${#FAILS[@]} -gt 0 ]; then exit 1; fi
     o=$TMP/out-$cfg
     base=$(layout_file "$cfg")
     agent-lease acquire gpu --ttl 15m --est 10m --wait --wait-timeout 4h \

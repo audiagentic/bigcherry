@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_223358_hy41-file-checked-against-the_6549",
+  "files": [
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/run-serving-configuration/RSC70.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "HY01",
+    "RSC70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "HY01: the community Hy4.1-Flash-INT4 file is in the model store; its digest, the hash constants and 8,063 sampled ranges over all 2,213 tensors agree with the pinned Tencent release. RSC70: measured cost of a 1,048,576-token Flash-Next cache against production.",
+  "timestamp-utc": "2026-12-29T22:33:58.842622Z",
+  "user-summary-candidate": "Hy4.1 file checked against the original; cost of the larger Flash-Next cache recorded."
+}

@@ -4,7 +4,8 @@
   wave_scan.py OLD NEW          OLD, NEW: release or build folders (their kernels/*.so are read)
   exit 0: no common kernel lost a wave slot or spills more; 1: some did (listed); 2: a folder could not be read
 
-Every device code object in the libraries is read with llvm-readelf (ROCM_PATH names the SDK; otherwise it must be on PATH). A kernel is compared when both folders hold it under
+Every device code object in the libraries is read with llvm-readelf (from the SDK ROCM_PATH names, else the one NEW records it was built with,
+else from PATH). A kernel is compared when both folders hold it under
 the same library, processor and symbol.
 
 Waves per SIMD come from the vector register count, as LLVM computes them (llvm/lib/Target/AMDGPU/Utils/AMDGPUBaseInfo.cpp:
@@ -15,6 +16,7 @@ LDS and scratch also limit occupancy and are not read here.
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import struct
@@ -28,9 +30,18 @@ BUDGETS = {0x36: (1024, 16), 0x41: (1536, 24), 0x4E: (1536, 24)}
 NAMES = {0x36: "gfx1030", 0x41: "gfx1100", 0x4E: "gfx1201"}
 
 
-def readelf() -> str:
-    """The llvm-readelf of the SDK that ROCM_PATH names; without it, the one on PATH. No SDK is assumed."""
-    root = os.environ.get("ROCM_PATH")
+def sdk_of(folder: Path) -> str | None:
+    """The SDK a release or build folder records it was built with."""
+    try:
+        metadata = json.loads((folder / "bigcherry-build-metadata-radiance.json").read_text(encoding="utf-8"))
+        return dict(metadata["toolchain"]).get("rocm_root")
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def readelf(sdk: str | None = None) -> str:
+    """The llvm-readelf of the SDK that ROCM_PATH names, else of `sdk`, else the one on PATH. No SDK is assumed."""
+    root = os.environ.get("ROCM_PATH") or sdk
     for sub in ("lib/llvm/bin", "llvm/bin"):
         if root and (Path(root) / sub / "llvm-readelf").is_file():
             return str(Path(root) / sub / "llvm-readelf")
@@ -48,14 +59,14 @@ def code_objects(library: bytes):
         yield struct.unpack_from("<I", library, at + 48)[0] & 0xFF, library[at:at + sections + entry * count]
 
 
-def library_kernels(path: Path) -> dict:
+def library_kernels(path: Path, sdk: str | None = None) -> dict:
     """{(mach, symbol): (vector registers, vector spills, wave size)} of one library."""
     found = {}
     with tempfile.TemporaryDirectory() as folder:
         image = Path(folder) / "kernels.co"
         for mach, data in code_objects(path.read_bytes()):
             image.write_bytes(data)
-            notes = subprocess.run([readelf(), "--notes", str(image)], capture_output=True, text=True, check=True).stdout
+            notes = subprocess.run([readelf(sdk), "--notes", str(image)], capture_output=True, text=True, check=True).stdout
             for block in re.split(r"\n  - (?=\.)", notes):
                 symbol = re.search(r"^\s*\.symbol:\s+(\S+)", block, re.M)
                 registers = re.search(r"\.vgpr_count:\s+(\d+)", block)
@@ -74,7 +85,7 @@ def waves(registers: int, mach: int, wave_size: int = 32) -> int:
     return min(16, total // max(granule, -(-registers // granule) * granule))
 
 
-def folder_kernels(root: Path) -> dict:
+def folder_kernels(root: Path, sdk: str | None = None) -> dict:
     libraries = {}
     for directory, _, files in os.walk(root, followlinks=True):
         if Path(directory).name != "kernels":
@@ -84,7 +95,7 @@ def folder_kernels(root: Path) -> dict:
                 libraries.setdefault(name, Path(directory) / name)
     if not libraries:
         raise ValueError(f"no kernels/*.so under {root}")
-    return {(name, *key): value for name, path in libraries.items() for key, value in library_kernels(path).items()}
+    return {(name, *key): value for name, path in libraries.items() for key, value in library_kernels(path, sdk).items()}
 
 
 def losses(old: dict, new: dict) -> list:
@@ -103,7 +114,8 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        old, new = (folder_kernels(Path(item)) for item in argv)
+        sdk = sdk_of(Path(argv[1]))
+        old, new = (folder_kernels(Path(item), sdk) for item in argv)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"wave_scan: {error}", file=sys.stderr)
         return 2

@@ -122,7 +122,7 @@ def platform():
 def identity(layout, model, env, check, **extra):
     load = load_version(LOAD.read_bytes())
     return {"settings": layout, "load": load, "key": digest(dict(layout=layout, model=model, environment=env,
-                power="stock", cache=SETTINGS["cache_format"], load=load, check=check, **extra))}
+                power="default" if check == "soak" else "stock", cache=SETTINGS["cache_format"], load=load, check=check, **extra))}
 
 
 def save(path, rows):

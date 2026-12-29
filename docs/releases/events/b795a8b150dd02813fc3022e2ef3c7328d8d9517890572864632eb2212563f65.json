@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_212150_plans-flash-next-attention-ov_1571",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC70.md",
+    "docs/planning/active/tuning-radiance-engine/ENG26.md",
+    "docs/planning/active/tuning-radiance-engine/ENG27.md"
+  ],
+  "plan-item-ids": [
+    "RSC70",
+    "ENG26",
+    "ENG27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC70: plan for Flash-Next attention over three cards, with a card-free check first; by arithmetic about 0.93 million tokens at most. ENG26: stored Glimmer rounds show no gain at four and eight clients. ENG27: first replay of copied text gives an upper limit of 6 to 20 % more tokens a step.",
+  "timestamp-utc": "2026-12-29T21:21:50.307382Z",
+  "user-summary-candidate": "Plans: Flash-Next attention over three cards; first replay results for the drafter follow-ups."
+}
