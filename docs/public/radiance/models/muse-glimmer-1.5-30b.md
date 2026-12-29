@@ -25,13 +25,13 @@ The model has only two KV heads. Each XTX keeps a copy of the first and the R970
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 136 | 432 |
-| Repetitive text, tokens a second | 305 | 684 |
-| Time for one decode step, everyday prompts | 22.6 ms | 34.1 ms |
+| Everyday prompts, tokens a second | 136 | 454 |
+| Repetitive text, tokens a second | 306 | 698 |
+| Time for one decode step, everyday prompts | 22.6 ms | 33.8 ms |
 
-A new long prompt that joins four running replies gets its first token after 6.5 s.
+A new long prompt that joins four running replies gets its first token after 6.6 s.
 
-BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout
