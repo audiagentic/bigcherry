@@ -89,6 +89,12 @@ jobs:
             fi
           fi
           unset FORK_KEY
+          # the owner's branch and tag rules on the new host, read only (with the token, so not on another branch)
+          checked=0
+          if [ -n "$RADIANCE_HOST_TOKEN" ]; then
+            BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance \
+              python3 -m bigcherry --engine radiance engine-fork check-protection || checked=$?
+          fi
           synced=0
           python3 -m bigcherry --engine radiance engine-fork sync-upstream "${dry[@]}" || synced=$?
           for attempt in 1 2 3 4; do
@@ -100,3 +106,4 @@ jobs:
           done
           python3 -m bigcherry --engine radiance engine-fork reconcile --upstream "$RUNNER_TEMP/radiance.git" "${dry[@]}"
           [ "$synced" = 0 ] || { echo "::error::the upstream sync failed; see above" >&2; exit 1; }
+          [ "$checked" = 0 ] || { echo "::error::the new host's branch and tag rules are not as wanted; see above" >&2; exit 1; }

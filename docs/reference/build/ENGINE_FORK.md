@@ -208,7 +208,9 @@ exist today.
 ## Setup by the owner
 
 The three Actions secrets above are set. On both forks: Actions off, and force-push and deletion blocked for `main`,
-`bc/*`, `v*` and `bc-radiance-*`; a fork only receives. Keys and tokens are never printed or written to a remote
+`bc/*`, `v*` and `bc-radiance-*`; a fork only receives. The owner set the rules of the new host by hand. The publish job
+only reads them (`engine-fork check-protection`) and fails, after publishing, when one is missing or would refuse the
+publisher's account; reading them needs admin rights on that fork. Keys and tokens are never printed or written to a remote
 address, a Git config or a log, and agents do not make, move or read them.
 
 ## Changes

@@ -793,6 +793,10 @@ def build_parser() -> argparse.ArgumentParser:
     mirror.add_argument("--dry-run", action="store_true", help="list what would be pushed and push nothing")
     mirror.set_defaults(func=engine_fork_sync.run)
 
+    from ..release import engine_fork_protect
+    guard = actions.add_parser("check-protection", help="read the fork host's branch and tag rules (changes nothing)")
+    guard.set_defaults(func=engine_fork_protect.run)
+
     pin_triage_cmd = sub.add_parser(
         "pin-triage",
         help="read-only pin diff, managed-patch exposure, rewrite drift and verified anchor repairs",
