@@ -432,6 +432,9 @@ int PrefixCache::load(const std::string& path, const std::string& identity, Host
     std::vector<int32_t> toks((size_t)block_size_);
     {
         std::lock_guard lk(T.mu_);
+        // The writer puts the most valuable entries first. Rebuild leaving order
+        // in reverse so expiry reaches old conversations before a fresh one.
+        T.left_seq_ += n_ent;
         for (uint64_t i = 0; i < n_ent && in.ok; ++i) {
             BlockHash h;
             uint64_t age = 0;
@@ -459,6 +462,7 @@ int PrefixCache::load(const std::string& path, const std::string& identity, Host
             r.tier = KVTier::Host;
             r.host_slot = slot;
             r.used_ns = used;
+            r.left = T.left_seq_ - i;
             r.depth = depth;
             T.relist(h, r);
             ++out->entries;

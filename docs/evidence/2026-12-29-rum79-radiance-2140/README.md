@@ -78,3 +78,7 @@ Failing edits in the whole catalogue: 48, or 51 with #4045.
 - [Speed scan](speed-scan.txt): one new waves-per-EU limit (`moe_mxfp4_run_kernel`), no new load hints (moved lines only), 46 new kernel names of
   which most moved to another file.
 - Rows that shadow ours: none by name. The check against a built library is still to do.
+
+## Step 4
+
+[Cache port, request replay, restart and host cost](cache-port.md)

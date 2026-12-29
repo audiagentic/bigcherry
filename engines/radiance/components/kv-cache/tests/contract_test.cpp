@@ -1576,6 +1576,29 @@ void save_drain() {
         CHECK(y.pc.drop_vram() == 4);
         invariants(y);
     }
+    g_case = "after restart an old conversation expires behind a fresh one in the file";
+    {
+        Overlap x(64, 2);
+        converse(x, 0);
+        converse(x, 1);
+        drain(x);
+        PrefixCache::SaveSnapshot snap;
+        PrefixCache::FileStats st{};
+        CHECK(x.pc.prepare_save("id", nullptr, &snap) == RAD_OK);
+        constexpr uint64_t ttl = 1000000000;
+        for (auto& e : snap.ents)
+            e.age_ns = std::find(first.begin(), first.end(), e.key) == first.end() ? 0 : 2 * ttl;
+        std::stable_sort(snap.ents.begin(), snap.ents.end(),
+                         [](const auto& a, const auto& b) { return a.age_ns < b.age_ns; });
+        CHECK(PrefixCache::write_save(path, snap, &st) == RAD_OK);
+        x.pc.finish_save(&snap, nullptr);
+        Overlap y(64, 2);
+        CHECK(y.pc.load(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
+        invariants(y);
+        CHECK(y.pc.expire(rad_mono_ns(), ttl, false, nullptr) == 4);
+        CHECK(kept(y, first) == 0 && kept(y, last) == 4);
+        invariants(y);
+    }
     g_case = "park a full pool, restore the newest conversations and evict parked entries";
     {
         Overlap x(12, 2);
