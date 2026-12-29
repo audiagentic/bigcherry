@@ -72,9 +72,8 @@ std::optional<uint64_t> expert_slots_after_spare(const EngineRankGpuDemand& gpu)
         return std::nullopt;
     const int64_t unit = *gpu.expert_unit_bytes;
     if (unit == 0) return 0;
-    const int64_t spare = *gpu.expert_spare_bytes;
-    const int64_t spare_slots = spare / unit + (spare % unit != 0);
-    return static_cast<uint64_t>(std::max<int64_t>(0, *gpu.expert_plane_bytes / unit - spare_slots));
+    const int64_t payload = std::max<int64_t>(0, *gpu.expert_plane_bytes - *gpu.expert_spare_bytes);
+    return static_cast<uint64_t>(payload / unit);
 }
 
 EngineFirstDerivation derive_engine_first(const EngineRankDemand& measured) {

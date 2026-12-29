@@ -2951,7 +2951,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                                             4, 1}
                 : n == "spare-fits" || n == "spare-still-short"
                     ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
-                                 {"TEST_FAKE_EXPERT_SPARE", "3"}, {"TEST_FAKE_EXPERT_ROOM_LATER", n == "spare-fits" ? "9" : "5"},
+                                 {"TEST_FAKE_EXPERT_SPARE", "4"}, {"TEST_FAKE_EXPERT_ROOM_LATER", n == "spare-fits" ? "9" : "5"},
                                  {"TEST_FAKE_EXPERT_ROOM_LATER_FROM", std::to_string(single_pass_measures + 3)}}, 3, 2}
                 : n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
                                                   {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}

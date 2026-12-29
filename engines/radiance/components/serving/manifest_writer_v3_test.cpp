@@ -347,6 +347,8 @@ int main(int argc, char** argv) {
                     auto old = sv::decode_engine_rank_demand(rich, two, "old plane fixture");
                     check(!sv::expert_slots_after_spare(old.gpu[0]), "an old receipt inferred spare slots");
                     constexpr int64_t unit = 2535424;
+                    constexpr int64_t align = 4096;
+                    const int64_t spare_per_stride = 34 * unit + align;
                     const std::vector<std::string> three = {two[0], two[1], "0000:0b:00.0"};
                     Json spare = rich;
                     spare["gpu"].push_back(spare["gpu"][0]);
@@ -355,15 +357,17 @@ int main(int argc, char** argv) {
                         row["bdf"] = three[i];
                         row["claimable_bytes"] = 12000000000;
                         row["expert_unit_bytes"] = unit;
-                        row["expert_plane_bytes"] = i == 1 ? 8925935096 : (i == 0 ? 4120 : 4130) * unit;
-                        row["expert_spare_bytes"] = (i == 2 ? 33 : 34) * unit - 1;
+                        row["expert_plane_bytes"] = i == 0 ? 10447418872 : (i == 1 ? 8925935096 : 4130 * unit + unit / 2);
+                        row["expert_spare_bytes"] = spare_per_stride + (i == 2 ? 34 * (unit / 2) + align : 0);
                     }
                     auto measured = sv::decode_engine_rank_demand(spare, three, "stated cache");
                     const auto e = sv::expert_slots_after_spare(measured.gpu[1]);
                     check(e == 3486 && 3488 - *e == 2, "stated cache must hold back 34 slots even with an empty cache");
                     check(sv::expert_slots_after_spare(measured.gpu[0]) == 4086 &&
-                              sv::expert_slots_after_spare(measured.gpu[2]) == 4097,
-                          "unstated capacity or per-rank spare rounding changed");
+                              sv::expert_slots_after_spare(measured.gpu[2]) == 4079,
+                          "unstated capacity or per-rank spare accounting changed");
+                    measured.gpu[2].expert_unit_bytes = 0;
+                    check(sv::expert_slots_after_spare(measured.gpu[2]) == 0, "dense rank allowed routed experts");
                     spare["gpu"][1].erase("expert_spare_bytes");
                     bool refused = false;
                     try { (void)sv::decode_engine_rank_demand(spare, three, "incomplete spare receipt"); }
