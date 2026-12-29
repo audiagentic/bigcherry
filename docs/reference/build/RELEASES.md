@@ -16,6 +16,21 @@ An engine's line is declared in two places, and an engine missing from either is
 older tag family, and extra repository paths owned by the engine). The package path comes from the engine's layout
 (`engines/<engine>`).
 
+## Qualify a reviewed Radiance bump
+
+Start the port with the stock Radiance lane and `pin-bump --through-build`.
+On the clean bump branch, preview the remaining gates with
+
+```sh
+python3 -m bigcherry --engine radiance bump-run v2.15.0 --old "$installed" \
+    --summary @summary.md --reviewed "$reviewed" --reviewer "$reviewer" --dry-run
+```
+
+Omit `--dry-run` to execute. Add `--through record` to stop before any push.
+The normal run continues through checked merge, release, Gate E and a docs PR.
+See the [bump instructions](../../../.claude/skills/bump-radiance/SKILL.md)
+for lease order, review, loss decisions and resume behavior.
+
 ## Stages
 
 1. **Ledger event.** Substantive work records a change event (`record_change_event`) listing the files it touched.

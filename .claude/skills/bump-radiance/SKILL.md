@@ -16,10 +16,9 @@ passing patch application never proves runtime compatibility.
 ## The order of a version bump
 
 1. Triage (section 1).
-2. `pin-bump <tag>` in a bump worktree; fix each typed stop and `--resume` until it reports PASS (sections 2 and 3).
-3. The full card-free suite, then the hardware regression set against the installed release (section 4).
-4. Merge the bump PR, then `pin-release <tag>`, then install and Gate E (section 5).
-5. Sync, clean up and record (section 6).
+2. Port the patches on a dedicated bump branch and run `pin-bump <tag> --through-build` with the lane in section 3.
+3. Have a second agent review the engine changes and public summary. Use `bump-run` on that branch (sections 3 to 5).
+4. Sync, clean up and record (section 6).
 
 **A bump is not portable by hand.** A branch that ports patches and moves the pin must still end with a `pin-bump`
 PASS **on that branch before its PR merges**: only `pin-bump` writes the release record (`releases/<tag>.json`, the
@@ -103,10 +102,24 @@ registration fixture and native rewrite gate on any new row.
 
 ```sh
 nice -n 15 python3 -m bigcherry --engine radiance pin-bump <ref> \
-    --source radiance --build stock --platform linux-radiance
+    --source radiance --build stock --platform linux-radiance --through-build
 # After an interrupted phase, use the recorded run:
-python3 -m bigcherry --engine radiance pin-bump <ref> --resume
+python3 -m bigcherry --engine radiance pin-bump <ref> --resume --through-build
 ```
+
+The pause leaves the hardware checks pending. For an experiment use the same `--experiment NAME` on
+both commands. Commit the port and get the reviewed commit ID. Keep the summary outside the checkout.
+Source the environment below, then preview the phases with `--dry-run` before running this detached.
+
+```sh
+python3 -m bigcherry --engine radiance bump-run "$tag" --old "$installed" \
+    --reviewed "$reviewed" --reviewer "$reviewer" --summary @"$summary"
+```
+
+`--through record` stops after local release notes and before pushing. Use `--record-step ITEM/NUMBER`
+for each plan step covered by qualification. Keep the tested build and the run directory under
+`artifacts/bump-run/<tag>/` until publication. Resume with the same command after fixing a stop.
+Engine changes need another review. After a GPU fault the lead must clear the cards before `--health-checked`.
 
 The declare phase also handles the release line: when the new pin's release major (2.2.0 is 2020) differs from the
 release-please manifest's, it sets the package's `release-as` in the pin commit, and the release-please workflow
@@ -183,9 +196,14 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 
 ## 4. Qualify on leased hardware before publishing
 
-Run the card-free suite and compare the selected kernels with the installed release. Keep the required
-`bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <state> --output <dir>`
-replay (see PIN_BUMP.md). On a quiet host run the comparison gate from the repository root.
+`bump-run` runs the card-free suite and reports any wave capacity or spill regressions from the
+kernel scanner. It takes leases by phase, checks every production layout, resumes `pin-bump` for
+the kernel replay and numeric checks, and runs quality before quiet timings and the model switch.
+Review a loss using the logged figure and comparison table. A decision needs both
+`--accept LAYOUT/CHECK=PLAN-ID` and `--accepted-by LAYOUT/CHECK=NAME`. Only the owner can accept
+a decode loss, recorded with `NAME=owner`. For a missing quality reference supply the reference and resume.
+
+For manual diagnosis, the underlying comparison command is
 
 ```sh
 python3 tools/lab/radiance/comparison_gate.py --old "$installed" --new "$candidate" --out "$results" \
@@ -197,7 +215,10 @@ stop. Exit 2 means some checks remain. Resolve a failure before publishing. A la
 bump can use `--carry-from "$earlier"` with the same installed baseline. Use `--format-changed` when
 engine arithmetic changed. See `docs/reference/build/RELEASES.md` for the graph and launcher options.
 
-Separately run the production 27B for ten minutes at its largest context under the default power profile.
+After quality, `bump-run` fills the production 27B's largest context once under the default power profile,
+leaving 128 tokens for the reply. Allow about 20 minutes. A minute without prefill or decode progress
+stops the run as a fault. The hidden word at this length is diagnostic only.
+For a manual comparison add `--soak-27b`. The gate saves the result and carries it when the 27B is unaffected.
 Any fault or stall fails this check. For a decode loss, first compare the engine log line
 "the cache can grow to N GiB a card" between builds. A smaller GPU cache can slow warm rounds first.
 
@@ -230,22 +251,16 @@ read-only triage.
 
 ## 5. Release
 
-From a `node/` branch worktree on the merged main, with the environment sourced as for `pin-bump`:
+After qualification, `bump-run` promotes any reviewed experiment and compares the rebuilt code
+with the tested code. A change stops with `CODE_CHANGED` and needs new measurements. The command
+writes the evidence and calls `pin-release` on the bump branch. The suite runs again before the push.
+Green required checks allow the merge. A `release:hold` label stops publication at `HELD`.
+Once the release is available, Gate E checks the archive and the figures go into a separate docs PR.
+If the page check stops, resume with the same arguments to reuse the passing Gate E row.
 
-```sh
-python3 -m bigcherry --engine radiance pin-release <tag> \
-    --evidence @evidence.txt --summary @summary.md --dry-run   # then --yes instead of --dry-run
-```
-
-`--summary` is the public release text (starts with a `## ` heading, at most 2500 characters and 35 lines, no gate
-output, paths or plan ids); `--evidence` stays in the record. The phases are resumable: when one stops, fix the
-cause and run the same command again. In particular, the `release` phase can meet release-please's own PR before
-its checks have finished ("already exists", "base branch policy prohibits the merge"): wait until the release PR is
-`CLEAN`, then run it again. Run it detached.
-
-Then wait for the bundle assets on the tag, install with the **new archive's own** `bc-release` (an older one
-refuses new data files), `verify`, and run `tools/lab/radiance/gate-e.sh <tag> --wait`; record the row in the Gate E
-evidence.
+`--summary` supplies the public release text. Start with a `## ` heading and keep it within
+2,500 characters and 35 lines. Keep paths, plan IDs and gate output in the internal evidence.
+Switching the production service remains a separate owner or lead action.
 
 ## 6. After the release: sync and clean up
 
