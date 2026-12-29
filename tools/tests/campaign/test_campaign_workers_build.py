@@ -477,6 +477,7 @@ class ReuseTests(unittest.TestCase):
             ):
                 refs = harness.worker()(harness.generate_inputs())
 
+            self.assertEqual(len(list(Path(directory).rglob("last-used"))), 1)
             self.assertEqual(len(refs), 2)
             self.assertEqual(refs[0].kind, "binary")
             self.assertEqual(refs[1].kind, "runtime-bundle")

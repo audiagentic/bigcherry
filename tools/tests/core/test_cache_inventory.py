@@ -6,6 +6,7 @@ import io
 import json
 import math
 import os
+import socket
 import tempfile
 import time
 import unittest
@@ -29,6 +30,9 @@ class CacheInventory(unittest.TestCase):
         self.root = Path(temp.name)
         (self.root / "runs").mkdir()
         self.proc = patch.object(build_gc, "_proc_references", return_value=([], []))
+        tasks = patch.object(build_gc, "_task_root", return_value=self.root / "tasks")
+        tasks.start()
+        self.addCleanup(tasks.stop)
         self.proc.start()
         self.addCleanup(self.proc.stop)
         # Historical race fixtures use symbolic names (recipe/old); test
@@ -75,7 +79,7 @@ class CacheInventory(unittest.TestCase):
         self.assertEqual(entries["partial"]["metadata"], "missing")
         self.assertEqual(entries["young"]["action"], "protected")
         self.assertIn("younger than", entries["young"]["reasons"][0])
-        self.assertEqual(entries["old"]["size_bytes"], sum(x.stat().st_size for x in old.iterdir()))
+        self.assertEqual(entries["old"]["size_bytes"], sum(x.stat().st_blocks * 512 for x in [old, *old.iterdir()]))
         self.assertTrue(partial.exists() and fresh.exists())
 
     def test_invalid_build_metadata_identity_is_protected(self):
@@ -105,22 +109,73 @@ class CacheInventory(unittest.TestCase):
         self.assertEqual(self.decisions()["old"]["metadata"], "invalid")
         self.assertEqual(self.decisions()["old"]["action"], "protected")
 
-    def test_release_record_build_plan_is_pinned(self):
-        build_id = "a" * 32
-        build = self.build(build_id, age=40)
+    def test_active_plan_pins_build_id_or_plan_id_but_release_history_does_not(self):
+        plan_id, build_id = "a" * 32, "b" * 32
+        build = self.build(plan_id)
+        metadata = build / "bigcherry-build-metadata-radiance.json"
+        metadata.write_text(json.dumps({"build_id": build_id}))
+        os.utime(metadata, (time.time() - 30 * DAY,) * 2)
+        active = self.root / "docs/planning/active"
+        active.mkdir(parents=True)
         releases = self.root / "releases"
         releases.mkdir()
-        (releases / "version.json").write_text(json.dumps(
-            {"notes": f"pin-bump lane build: build_plan_id={build_id} binary_sha256=none"}))
-        policy = retention.Policy(newest_k=0)
-        entry = next(e for e in build_gc.inspect(self.root, policy=policy, release_root=releases)
-                     if e["path"] == str(build))
-        self.assertEqual(entry["action"], "protected")
-        self.assertIn("release record", " ".join(entry["reasons"]))
-        (releases / "version.json").unlink()
-        entry = next(e for e in build_gc.inspect(self.root, policy=policy, release_root=releases)
-                     if e["path"] == str(build))
-        self.assertEqual(entry["action"], "candidate")
+        (releases / "version.json").write_text(json.dumps({"notes": f"build_plan_id={plan_id}"}))
+        plan = active / "open.md"
+        with patch("bigcherry.core.paths.REPO_ROOT", self.root):
+            for identity in (plan_id, build_id):
+                plan.write_text(f"keep {identity}")
+                self.assertIn("active plan open.md", self.decisions()[plan_id]["reasons"])
+            plan.write_text(f"{build_id}0 {plan_id[:12]}")
+            self.assertEqual(self.decisions()[plan_id]["action"], "candidate")
+
+    def test_sparse_allocations_and_hard_links(self):
+        build = self.build("sparse")
+        with (build / "test").open("wb") as stream:
+            stream.truncate(200 * 1024**3)
+        os.link(build / "binary", build / "again")
+        expected = sum(p.stat().st_blocks * 512 for p in [build, *build.iterdir()] if p.name != "again")
+        self.assertEqual(self.decisions()["sparse"]["size_bytes"], expected)
+        self.assertLess(expected, 1024**2)
+
+    def test_external_task_link_age_and_cache_exclusions(self):
+        build = self.build("old")
+        task = self.root.parent / (self.root.name + "-tasks")
+        task.mkdir()
+        self.addCleanup(task.rmdir)
+        link = task / "lane"
+        link.symlink_to(build / "binary")
+        self.addCleanup(link.unlink)
+        for directory in (".cc-stable", ".ccache", "sources"):
+            folder = self.root / directory
+            folder.mkdir()
+            (folder / "ref").symlink_to(build)
+        with patch.object(build_gc, "_task_root", return_value=task):
+            self.assertIn(f"recent link {link}", self.decisions()["old"]["reasons"])
+            os.utime(task, (time.time() - 8 * DAY,) * 2)
+            self.assertEqual(self.decisions()["old"]["action"], "candidate")
+            (self.root / "runs" / "alias").symlink_to(link)
+            self.assertEqual(self.decisions()["old"]["action"], "protected")
+
+    def test_foreign_lock_stays_dead_local_lock_reclaimed_only_on_apply(self):
+        build = self.build("old")
+        lock = ResourceLock(self.root / "resource-locks", "build-old")
+        lock.path.mkdir(parents=True)
+        owner = lock.path / "owner.json"
+        owner.write_text(json.dumps({"hostname": "remote", "pid": 99999999}))
+        self.assertEqual(self.decisions()["old"]["action"], "protected")
+        owner.write_text(json.dumps({"hostname": socket.gethostname(), "pid": 99999999}))
+        self.assertEqual(self.decisions()["old"]["action"], "candidate")
+        self.assertTrue(owner.exists())
+        empty = self.root / "builds" / ("e" * 32)
+        empty.mkdir()
+        self.assertTrue(self.run_cli(apply=True)[1]["apply"]["removed"])
+        self.assertFalse(lock.path.exists() or build.exists() or empty.exists())
+
+    def test_last_used_refreshes_age(self):
+        build = self.build("old")
+        (build / "last-used").touch()
+        os.utime(build, (time.time() - 9 * DAY,) * 2)
+        self.assertEqual(self.decisions()["old"]["action"], "protected")
 
     def test_live_open_fd_is_protected(self):
         b = self.build("old")
@@ -280,6 +335,17 @@ class CacheInventory(unittest.TestCase):
         self.assertEqual([Path(r["path"]).name for r in result["removed"]], ["old"])
         self.assertFalse(old.exists())
         self.assertEqual((outside / "data").read_text(), "precious")
+
+    def test_process_starting_after_inventory_keeps_its_build(self):
+        first = self.build("first", age=40)
+        late = self.build("late", age=30)
+        snapshots = [([], []), ([], []), ([(str(late / "binary"), "live process 42 exe")], [])]
+        with patch.object(build_gc, "_proc_references", side_effect=snapshots):
+            result = build_gc.apply(self.root, policy=retention.Policy(newest_k=0),
+                                    blocked_check=lambda: None)
+        self.assertFalse(first.exists())
+        self.assertTrue((late / "binary").exists())
+        self.assertEqual(result["skipped"], [{"path": str(late), "reason": "live process 42 exe"}])
 
     def test_a_visible_process_still_keeps_its_build(self):
         used = self.build("used", age=40)
