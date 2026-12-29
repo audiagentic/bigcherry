@@ -61,8 +61,9 @@ and helper kernel traces. Explain each changed selection before proceeding.
   `r4dchain_gated_quant<0,false,false,1>`. Production Flash-Next uses an
   R9700 engine. Its XTX helpers load libr3d-bc then libr3d. Of the recorded
   gated_had_quant_fp8, had_quant_act_fp8, moe_gather_bf16 and moe_gemm_w4a8
-  rows, replay had_quant_act_fp8 for the changed zero or infinite scale
-  guard in quant_act_fp8_kernel. Confirm all four in the first helper trace.
+  rows, had_quant_act_fp8 has a changed zero or infinite scale
+  guard in quant_act_fp8_kernel. The pin check below covers it. Confirm
+  all four in the first helper trace.
   The 6900 XT libr2d-bc device code is unchanged.
 
 The gfx1100 device-symbol comparison of libr3d-bc against 2130.9.0 found
@@ -91,3 +92,22 @@ checks, including recorded engine bands, helper selections, HC rows and
 shadowing. The layout, coupling and rewrite suite passed 25 tests and
 16 subtests. These checks cover previously recorded selections. The
 staged candidate still needs a device-code comparison and fresh graphs.
+
+## Pin transition and mandatory card checks
+
+The single `pin-bump v2.14.0` run passed on resume. The vendor checkout
+still used an obsolete remote. A process-local redirect let the pull use
+the verified fork tag. The campaign mirror needed the same tag and its
+ancestry before the owned-source check could proceed. Both resolved to
+`9de96b5faed138c869a36611e8f269d229454c4c`. The follow-up fix reuses a
+local tag matching the pin, fetches missing tags from the declared source
+and reports a mirror mismatch during pull.
+
+Compilation, the stock linux-radiance lane and the RAM-only smoke passed.
+The hardware checks attached to the smoke phase also run without
+`--accept`. With devices masked and no model root they could not run.
+Resumed with a model root and one leased XTX. All 312 cases for
+`gemm_iq8r_nt_m16_bc` passed. Across six shapes of `had_quant_act_fp8`
+the host oracle found zero code or scale mismatches, including zero
+groups. These are correctness checks on the stock build. The separate
+admission experiment still requires the 27B activation case.

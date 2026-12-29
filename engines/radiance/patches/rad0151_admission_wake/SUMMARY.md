@@ -7,7 +7,13 @@
 
 Retry a queued whole restore when free blocks or reclaimable room increase. Keep the retry guard while neither changes.
 
-## Host regression
+## Outcome
+
+The host regression passes. Promotion depends on a real RAM restore on cards.
+
+## Detail
+
+### Host regression
 
 The scheduler fixture uses the real KV manager and prefix cache. It injects
 one declined restore while two requests decode. With unchanged room the next
@@ -15,7 +21,7 @@ step makes no second attempt. When the shorter request finishes, its blocks
 become cache-only while free blocks do not increase. The original guard left
 the waiter queued. The new guard retries while the second request still runs.
 
-## Card check before promotion
+### Card check before promotion
 
 Use the three-card 27B with 65,536 KV tokens, a 49,152-token session limit
 and overlap. Verify actual capacity first. Warm a 30,720-token conversation
