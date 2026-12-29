@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_014806_pin-triage-now-checks-the-patc_2926",
+  "files": [
+    "docs/reference/build/PIN_BUMP.md",
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/bigcherry/patch/compose_check.py",
+    "tools/bigcherry/release/layout_tests.py",
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/tests/patch/test_bump_composition_gates.py",
+    "tools/tests/patch/test_compose_check.py",
+    "tools/tests/release/test_pin_triage.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reuse the rebase probe in pin-triage to compose the dependency-closed subset on a private target tree. Report failed edits, dependency blockers, quarantined and absorbed patches while keeping partial results non-clean. Add the production gfx1030 plugin syntax gate alongside gfx1100 and gfx1201.",
+  "timestamp-utc": "2026-12-29T01:48:06.049313Z",
+  "user-summary-candidate": "Pin triage now checks the patches that still apply and shows why it omitted each remaining patch. Syntax checks include the 6900 XT helper."
+}

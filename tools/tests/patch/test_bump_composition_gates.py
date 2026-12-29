@@ -35,7 +35,7 @@ class CompositionGateTests(unittest.TestCase):
 
     def test_a_duplicate_type_fails_gate_2a(self):
         def fake_compile_gate(engine, tree, touched, arches, mode, report):
-            self.assertEqual((mode, arches), ("syntax", ["gfx1100", "gfx1201"]))
+            self.assertEqual((mode, arches), ("syntax", ["gfx1030", "gfx1100", "gfx1201"]))
             compiled(engine, tree, touched, arches, mode, report)
             report.compile_failures.append("gfx1201 r4d_u (host pass, syntax): error: redefinition of 'T'")
         with mock.patch.object(cc, "compiler", return_value=Path("/clang")), \
@@ -62,7 +62,7 @@ class CompositionGateTests(unittest.TestCase):
                 mock.patch.object(cc, "production_ids", return_value=[]), mock.patch.object(cc, "touched_files", return_value=[]), \
                 mock.patch.object(cc, "compile_gate", side_effect=only_gfx12), \
                 mock.patch.object(rb.engines, "load", return_value=mock.Mock(promotion_source="radiance")):
-            self.assertEqual(gates().syntax(), ["gfx1100 coverage: the composition gate compiled no unit"])
+            self.assertEqual(gates().syntax(), ["gfx1030 coverage: the composition gate compiled no unit", "gfx1100 coverage: the composition gate compiled no unit"])
 
     def test_no_compiler_cannot_pass_the_compile_gate(self):
         with mock.patch.object(cc, "compiler", return_value=None):

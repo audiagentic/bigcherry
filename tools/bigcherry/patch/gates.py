@@ -26,6 +26,7 @@ from . import rebase
 from . import validation_policy
 from . import registry as patch_registry
 from . import source_policy
+from . import upstream_tests
 
 
 class GateId(str, Enum):
@@ -374,6 +375,8 @@ def evaluate_repository_lint_gates(
                 problems.extend(scoped_result.result.detail)
 
     problems.extend(source_policy.repository_source_problems(engine, registry))
+    if engine == engines.RADIANCE:
+        problems.extend(upstream_tests.problems(engine, patches_dir))
     return LintGateReport(
         tuple(results), tuple(problems), grandfathered, tuple(anchor_warnings)
     )

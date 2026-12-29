@@ -1,9 +1,10 @@
 name: Radiance fork publish
 
-# RUM70: publishes each new radiance release to the public GitHub fork (code only: BC_FORK_FILES is never set, and no
-# Codeberg host is configured). The write key of the fork is in this job only. No pull_request trigger exists, so code
-# of a pull request never runs with it: the job checks out the default branch, also when another workflow's run starts it.
-# The key cannot change the fork's default branch: ENGINE_FORK.md has that step.
+# RUM70, RUM78: copies new upstream releases to the public fork and publishes each new radiance release to it (code
+# only: BC_FORK_FILES is never set). The fork is on two hosts: the new host is written first, with the token in
+# RADIANCE_HOST_TOKEN, then its GitHub mirror, with the deploy key. The write access is in this job only. No
+# pull_request trigger exists, so code of a pull request never runs with it: the job checks out the default branch, also
+# when another workflow's run starts it. Neither can change a default branch: ENGINE_FORK.md has that step.
 
 on:
   # A release is taken up once its runtime bundle is attached, which "Radiance release bundle" does after it is published.
@@ -49,11 +50,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Publish the pending releases
+      - name: Sync upstream and publish the pending releases
         env:
           GH_TOKEN: ${{ github.token }}
           FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
           FORK_KEY: ${{ secrets.RADIANCE_FORK_SSH_KEY }}
+          RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
         run: |
           set -euo pipefail
@@ -61,15 +63,12 @@ jobs:
           export BIGCHERRY_FORBIDDEN_TERMS="$FORBIDDEN_TERMS"
           export BC_WORK_ROOT="$RUNNER_TEMP/work" BC_FORK_ROOT="$RUNNER_TEMP/fork"
           export BC_FORK_GITHUB=https://github.com/audiagentic/bigcherry-radiance.git
+          export GIT_TERMINAL_PROMPT=0
           mkdir -p "$BC_WORK_ROOT"
-          for attempt in 1 2 3 4; do
-            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
-            rm -rf "$RUNNER_TEMP/radiance.git"
-            sleep $((attempt * 30))
-          done
           dry=()
           if [ "$DRY_RUN" = true ]; then
             dry=(--dry-run)
+            export BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance   # public reads show what it lacks
           else
             [ -n "$FORK_KEY" ] || { echo "::error::repository secret RADIANCE_FORK_SSH_KEY is not set" >&2; exit 1; }
             keys="$(mktemp -d "$RUNNER_TEMP/key.XXXXXX")"
@@ -78,8 +77,33 @@ jobs:
             # GitHub's published host key (https://api.github.com/meta)
             echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$keys/known_hosts"
             export GIT_SSH_COMMAND="ssh -F none -l git -i $keys/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
-            # reads stay anonymous over https; only pushes go over ssh with the key
+            # reads stay anonymous over https; only GitHub's pushes go over ssh with the key
             export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.ssh://github.com/.pushInsteadOf GIT_CONFIG_VALUE_0=https://github.com/
+            if [ -n "$RADIANCE_HOST_TOKEN" ]; then
+              export BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance
+              # the helper reads the token from the environment: it is never in an address, a config file or a log
+              export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=credential.https://git.stilldeadco.de.helper
+              export GIT_CONFIG_VALUE_1='!f() { test "$1" = get && printf "username=token\npassword=%s\n" "$RADIANCE_HOST_TOKEN"; }; f'
+            else
+              echo "::warning::RADIANCE_HOST_TOKEN is not set: the new host is left out of this pass"
+            fi
           fi
           unset FORK_KEY
+          # the owner's branch and tag rules on the new host, read only (with the token, so not on another branch)
+          checked=0
+          if [ -n "$RADIANCE_HOST_TOKEN" ]; then
+            BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance \
+              python3 -m bigcherry --engine radiance engine-fork check-protection || checked=$?
+          fi
+          synced=0
+          python3 -m bigcherry --engine radiance engine-fork sync-upstream "${dry[@]}" || synced=$?
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://git.stilldeadco.de/audiagentic/bigcherry-radiance "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
           python3 -m bigcherry --engine radiance engine-fork reconcile --upstream "$RUNNER_TEMP/radiance.git" "${dry[@]}"
+          [ "$synced" = 0 ] || { echo "::error::the upstream sync failed; see above" >&2; exit 1; }
+          [ "$checked" = 0 ] || { echo "::error::the new host's branch and tag rules are not as wanted; see above" >&2; exit 1; }

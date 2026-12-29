@@ -25,6 +25,21 @@ HEADER = "libr4d/r4d_gemm_8a8_prefill.h"
 
 
 class UnitSelectionTests(unittest.TestCase):
+    def test_gfx1030_configures_rdna2_plugins_and_checks_the_affected_wrappers(self):
+        arch = cc.ARCHES["gfx1030"]
+        tree = Path("target")
+        report = cc.Report()
+        units = [("wrapper.hip", ["clang", "-x", "hip", "--offload-arch=gfx1030"])]
+        with (patch.object(cc, "composed_units", return_value=units) as configure,
+              patch.object(cc, "_dependencies", return_value={(tree / MOE).resolve()}),
+              patch.object(cc.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run):
+            cc._compile_composed(ENGINE, arch, Path("clang"), tree, [MOE], "syntax", Path("scratch"), report)
+        self.assertEqual([(c.args[1], c.args[-1]) for c in configure.call_args_list],
+                         [("libr2d", "gfx1030"), ("libr2d-bc", "gfx1030")])
+        self.assertEqual(len(report.checked), 4)
+        self.assertTrue(all("--offload-arch=gfx1030" in c.args[0] for c in run.call_args_list))
+        self.assertIn("gfx1030 libr2d-bc/wrapper (device pass, syntax)", report.checked)
+
     def test_exchange_checks_only_units_for_the_requested_architecture(self):
         self.assertIn("libexchange", cc.ARCHES["gfx1100"].composed_by)
         units = [("host.cpp", []), ("entry.hip", ["--offload-arch=gfx1201"]),

@@ -189,7 +189,34 @@ class PinTriageTests(unittest.TestCase):
         self.assertGreater(report["counts"]["coupling_failures"], 0)
         self.assertIn("libfix", report["coupling_failures"])
 
-    def test_compose_isolated_sources_continue_after_failure_and_require_both_arches(self):
+    def test_compose_probes_without_leaking_failed_edits_or_their_dependents(self):
+        from bigcherry.patch import patchset, rebase
+        from bigcherry.patch.apply import Edit, FilePatch
+
+        units = {
+            "broken": (Edit("first", "original", " temporary"), Edit("missing", "absent", " failed")),
+            "dependent": (Edit("dependent", "original", " dependent"),),
+            "implicit": (Edit("unlisted", "temporary", " consumer"),),
+            "absorbed": (Edit("absorbed", "absent", "original"),),
+            "working": (Edit("working", "original", " later"),),
+        }
+        modules = tuple(SimpleNamespace(patch_id=name, requires=("broken",) if name == "dependent" else (),
+                                        content_hash=name, conflicts=(), state="validated") for name in units)
+        target = self.vendor / "source.cpp"
+        target.write_text("original")
+        with (patch.object(patchset, "resolve_exact", return_value=patchset.ResolvedPatchSet(modules)),
+              patch.object(rebase, "_load_module_patches",
+                           side_effect=lambda _, m: [FilePatch(target.name, units[m.patch_id])])):
+            good, omitted = pin_triage._triage_patches(self.context, list(units), self.vendor, "v2")
+        self.assertEqual(good, ["working"])
+        self.assertEqual(target.read_text(), "original")
+        self.assertEqual([o["status"] for o in omitted],
+                         [rebase.STATUS_FAILED, rebase.STATUS_BLOCKED, rebase.STATUS_QUARANTINED,
+                          rebase.STATUS_UPSTREAM_ABSORBED])
+        self.assertEqual(omitted[0]["edits"][0]["edit_id"], "missing")
+        self.assertEqual(omitted[1]["blocked_by"], ["broken"])
+
+    def test_compose_isolated_sources_continue_after_failure_and_require_all_arches(self):
         from bigcherry.core import config
         from bigcherry.patch import compose_check
 
@@ -206,11 +233,18 @@ class PinTriageTests(unittest.TestCase):
                 raise compose_check.ComposeError("broken anchor")
             return {"sample": ["core/engine.cpp"]}
 
+        def probe(context, ids, tree, sha):
+            if ids == ["broken", "partial"]:
+                return ["partial"], [{"patch_id": "broken", "status": "FAILED_NEEDS_RECONCILIATION",
+                                       "blocked_by": [], "edits": []}]
+            return ids, []
+
         cfg = SimpleNamespace(sources=["native", "broken", "partial", "working"])
         reports = [compose_check.Report(checked=["gfx1100 a (host pass, syntax)"]),
-                   compose_check.Report(checked=["gfx1100 a (host pass, syntax)", "gfx1201 b (device pass, syntax)"])]
+                   compose_check.Report(checked=["gfx1030 c (device pass, syntax)", "gfx1100 a (host pass, syntax)", "gfx1201 b (device pass, syntax)"])]
         with (patch.object(config, "load", return_value=cfg),
-              patch.object(compose_check, "production_ids", side_effect=lambda _, n: [] if n == "native" else [n]),
+              patch.object(compose_check, "production_ids", side_effect=lambda _, n: {"native": [], "partial": ["broken", n]}.get(n, [n])),
+              patch.object(pin_triage, "_triage_patches", side_effect=probe),
               patch.object(compose_check, "apply_to_tree", side_effect=apply),
               patch.object(compose_check, "run", side_effect=reports) as compile_units):
             result = pin_triage.run(engine="radiance", target_ref="v2", context=self.context, compose=True, repair=False)
@@ -220,8 +254,12 @@ class PinTriageTests(unittest.TestCase):
         self.assertEqual(result["verdict"], "composition-affected")
         self.assertIn("broken anchor", pin_triage.format_report(result))
         cells = result["composition"]["sources"]
-        self.assertEqual(cells["partial"]["errors"], ["gfx1201: no compile pass"])
+        self.assertEqual(cells["partial"]["errors"], ["gfx1030: no compile pass", "gfx1201: no compile pass"])
+        self.assertEqual(cells["partial"]["composed"], ["partial"])
+        self.assertIn("broken: FAILED_NEEDS_RECONCILIATION", pin_triage.format_report(result))
+        self.assertEqual(compile_units.call_args.kwargs["arches"], ["gfx1030", "gfx1100", "gfx1201"])
         self.assertEqual(cells["working"]["errors"], [])
+        self.assertEqual(cells["working"]["syntax_checks"], {"gfx1030": 1, "gfx1100": 1, "gfx1201": 1})
         self.assertEqual(cells["native"]["patches"], 0)
         self.assertEqual((self.vendor / "do-not-edit").read_text(), "untouched")
         self.assertFalse(list(self.root.glob("pin-compose-*")))

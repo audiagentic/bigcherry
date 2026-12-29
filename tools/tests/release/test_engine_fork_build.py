@@ -193,6 +193,13 @@ class ForkBuildWorkflow(unittest.TestCase):
                  if "RADIANCE_FORK_SSH_KEY" in path.read_text()]
         self.assertEqual(users, ["radiance-fork-publish.yml"])
         self.assertNotIn("BC_FORK_FILES:", text)
+        # RUM78: the new host's token reaches the publish job on main only; the watch learns only whether it is set
+        uses = {path.name: [line.strip() for line in path.read_text().splitlines() if "secrets.RADIANCE_HOST_TOKEN" in line]
+                for path in (root / ".github/workflows").glob("*.yml")}
+        self.assertEqual({name: lines for name, lines in uses.items() if lines}, {
+            "radiance-fork-publish.yml": [
+                "RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}"],
+            "radiance-fork-watch.yml": ["BC_WATCH_FORGE: ${{ secrets.RADIANCE_HOST_TOKEN != '' }}"]})
 
 
 class ForkCheck(unittest.TestCase):

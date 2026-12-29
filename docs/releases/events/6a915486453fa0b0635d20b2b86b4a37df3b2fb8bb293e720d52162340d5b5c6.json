@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261229_015026_radiance-patches-break-less-wh_3506",
+  "files": [
+    "engines/radiance/patches",
+    "tools/bigcherry/patch/upstream_tests.py",
+    "tools/bigcherry/patch/gates.py",
+    "tools/tests/patch/test_upstream_test_edits.py",
+    "docs/reference/build/PIN_BUMP.md",
+    "docs/planning/active/patching-radiance-upstream/RUM79.md"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM79 part A step 1: our tests moved out of upstream test files into files of our own included at the end or in config_test's option table; graph pins of rad0027/0028 replaced by our own checks; appended ABI fields anchored on the closing line with size checks naming our first field; shorter help anchor in rad0142; patch-lint refuses new edits of upstream test files and longer struct-end anchors. Composed 2.13.0 source outside tests/ is unchanged.",
+  "timestamp-utc": "2026-12-29T01:50:26.342490Z",
+  "user-summary-candidate": "Radiance patches break less when the upstream version moves."
+}

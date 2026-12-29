@@ -237,69 +237,60 @@ GDN = FilePatch(path="arch/common/rad_block_gdn_q.h", language="none", descripti
 ARCH_TEST = FilePatch(path="tests/arch_test.cpp", language="none", description="VTP31 the mixed one-sequence cut, by behaviour",
                       edits=(
     _edit(
-        "mx1-arch-unpinned",
-        """        { "qwen35_fp8", 2, 1, 0xe7780f241685a18bull, 0xdd5d65ef158c4136ull },
-""",
-        """        { "qwen35_fp8", 2, 1, 0xe7780f241685a18bull, 0 }, /* BC_VTP31_MX1_UNPINNED (rad0027): no steps hash */
-""",
-        guard="BC_VTP31_MX1_UNPINNED",
-        why="VTP31: the mixed one-sequence cut changes this case's issued steps (its graph is upstream's still); the "
-            "cut is checked below instead of by a recorded steps hash",
-    ),
-    _edit(
         "mx1-arch-check",
         """        CHECK_EQ(s, cs.steps);
 """,
-        """        if (cs.steps) CHECK_EQ(s, cs.steps); /* BC_VTP31_MX1_SKIP (rad0027) */
+        """        /* BC_VTP31_MX1_SKIP (rad0027): the mixed one-sequence cut changes this case's issued steps (its graph is
+         * upstream's still); the cut is checked by behaviour below instead of by a recorded steps hash. */
+        if (!(cs.world == 2 && !std::strcmp(cs.name, "qwen35_fp8"))) CHECK_EQ(s, cs.steps);
 """,
         guard="BC_VTP31_MX1_SKIP",
     ),
-    _edit(
-        "mx1-arch-test",
-        """/* Past two ranks the pipelined prefill is off: a 2048-row step of one sequence at four and eight
-""",
-        """/* BC_VTP31_MX1_TEST (rad0027): at two ranks a mixed step with one prefill sequence is cut inside it: each layer issues
- * its decode launches and then the sequence's two pieces, collectives on the second lane. A prefill under 128 rows stays
- * serial, with nothing on the second lane. */
-TEST(a_mixed_step_with_one_prefill_sequence_is_cut_inside_it) {
-    MetaKV mk = q35fp8_meta();
-    for (int rank = 0; rank < 2; ++rank)
-        for (int prefill : { 2048, 96 }) {
-            RadBuilder b;
-            RadBuildCtx ctx = spec_ctx(rank, 2, 3);
-            ctx.max_tok = 4096;
-            REQUIRE_EQ(stderr_of_rc([&] { return qwen35_fp8::declare(&b, mk.meta(), &ctx); }), RAD_OK);
-            const qwen35_fp8::Model& m = qwen35_fp8::g_model[rank];
-            REQUIRE(m.pipe_on);
-            const auto mixed = kit(b, { 1, 1, 1 }, { prefill });
-            const auto v = run_passes(b, qwen35_fp8::step, { mixed.get() }, rank, 2);
-            CHECK_PASSES(b, v);
-            const RadCtx& c = *v[0];
-            CHECK(c.step_fail.empty());
-            int lane1 = 0, attn = 0, conv = 0, gdn = 0;
-            for (const auto& l : m.layers) gdn += !l.full;
-            const int full = (int)m.layers.size() - gdn;
-            for (const RecIssue& i : c.issues) {
-                lane1 += i.lane == 1;
-                const RecOp* o = b.op_of(i.op);
-                if (!o) continue;
-                attn += o->op == "attn_paged";
-                conv += o->op == "gdn_conv_prep";
-            }
-            if (prefill < 128) {
-                CHECK_EQ(lane1, 0);
-            } else {
-                CHECK(lane1 > 0);
-                CHECK_EQ(attn, 3 * full);
-                CHECK_EQ(conv, 2 * gdn);   /* the prefill sequence in two pieces; its decode rows take the decode ops */
-            }
-        }
-}
-
-/* Past two ranks the pipelined prefill is off: a 2048-row step of one sequence at four and eight
-""",
-        guard="BC_VTP31_MX1_TEST",
-    ),
+    Edit(id="mx1-arch-test", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "bc_rad0027_arch_test.inc"\n', guard=re.escape('#include "bc_rad0027_arch_test.inc"'),
+         rationale="the behaviour test: one line at the end, so no upstream change can move it"),
 ))
 
-PATCHES = (PLUGIN, ATTN, GDN, ARCH_TEST)
+TEST_FILE = FilePatch(path="tests/bc_rad0027_arch_test.inc", language="none", create=True, description="the property, checked by behaviour", edits=(
+    Edit(id="mx1-arch-test-file", anchor=r"\A", mode="insert_after", guard=re.escape('/* BC_VTP31_MX1_TEST (rad0027): at two ranks a mixed step with one prefill sequence is cut inside it: each layer issues'), text=(
+    '/* BC_VTP31_MX1_TEST (rad0027): at two ranks a mixed step with one prefill sequence is cut inside it: each layer issues\n'
+    " * its decode launches and then the sequence's two pieces, collectives on the second lane. A prefill under 128 rows stays\n"
+    ' * serial, with nothing on the second lane. */\n'
+    'TEST(a_mixed_step_with_one_prefill_sequence_is_cut_inside_it) {\n'
+    '    MetaKV mk = q35fp8_meta();\n'
+    '    for (int rank = 0; rank < 2; ++rank)\n'
+    '        for (int prefill : { 2048, 96 }) {\n'
+    '            RadBuilder b;\n'
+    '            RadBuildCtx ctx = spec_ctx(rank, 2, 3);\n'
+    '            ctx.max_tok = 4096;\n'
+    '            REQUIRE_EQ(stderr_of_rc([&] { return qwen35_fp8::declare(&b, mk.meta(), &ctx); }), RAD_OK);\n'
+    '            const qwen35_fp8::Model& m = qwen35_fp8::g_model[rank];\n'
+    '            REQUIRE(m.pipe_on);\n'
+    '            const auto mixed = kit(b, { 1, 1, 1 }, { prefill });\n'
+    '            const auto v = run_passes(b, qwen35_fp8::step, { mixed.get() }, rank, 2);\n'
+    '            CHECK_PASSES(b, v);\n'
+    '            const RadCtx& c = *v[0];\n'
+    '            CHECK(c.step_fail.empty());\n'
+    '            int lane1 = 0, attn = 0, conv = 0, gdn = 0;\n'
+    '            for (const auto& l : m.layers) gdn += !l.full;\n'
+    '            const int full = (int)m.layers.size() - gdn;\n'
+    '            for (const RecIssue& i : c.issues) {\n'
+    '                lane1 += i.lane == 1;\n'
+    '                const RecOp* o = b.op_of(i.op);\n'
+    '                if (!o) continue;\n'
+    '                attn += o->op == "attn_paged";\n'
+    '                conv += o->op == "gdn_conv_prep";\n'
+    '            }\n'
+    '            if (prefill < 128) {\n'
+    '                CHECK_EQ(lane1, 0);\n'
+    '            } else {\n'
+    '                CHECK(lane1 > 0);\n'
+    '                CHECK_EQ(attn, 3 * full);\n'
+    '                CHECK_EQ(conv, 2 * gdn);   /* the prefill sequence in two pieces; its decode rows take the decode ops */\n'
+    '            }\n'
+    '        }\n'
+    '}\n'
+    )),
+))
+
+PATCHES = (PLUGIN, ATTN, GDN, ARCH_TEST, TEST_FILE)

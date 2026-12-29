@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 SOURCE = "audiagentic/bigcherry"
 FORK = "https://github.com/audiagentic/bigcherry-radiance.git"
+FORGE = "https://git.stilldeadco.de/audiagentic/bigcherry-radiance"
 LABEL = "fork-watch"
 TITLE = "The public Radiance fork is behind"
 GRACE = timedelta(hours=24)  # a release the publisher has not had a day to take is not yet late
@@ -102,7 +103,12 @@ def gh(*args):
 
 def watch(engine, upstream):
     os.environ["BC_FORK_GITHUB"] = FORK
-    for name in ("BC_FORK_FILES", "BC_FORK_CODEBERG", "BC_FORK_SSH_KEY"):
+    # The new host is compared once the publisher can write it: the workflow says whether its token is set (RUM78).
+    if os.environ.get("BC_WATCH_FORGE") == "true":
+        os.environ["BC_FORK_FORGE"] = FORGE
+    else:
+        os.environ.pop("BC_FORK_FORGE", None)
+    for name in ("BC_FORK_FILES", "BC_FORK_SSH_KEY", "RADIANCE_HOST_TOKEN"):
         os.environ.pop(name, None)
     pending, errors = run_status(
         [sys.executable, "-m", "bigcherry", "--engine", engine, "engine-fork", "status", "--upstream", upstream])

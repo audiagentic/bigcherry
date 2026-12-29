@@ -35,13 +35,10 @@ endif()
 TESTS_CMAKE = _file(
     "tests/CMakeLists.txt",
     "register the recorder test",
-    _edit("tests-cmake", "if(TARGET bc_kv_cache_trace_test)\n",
-          """if(TARGET bc_kv_trace_record_test)
-  add_test(NAME bc_kv_trace_record_test COMMAND bc_kv_trace_record_test)
-  set_tests_properties(bc_kv_trace_record_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")
-endif()
-if(TARGET bc_kv_cache_trace_test)
-""", "if(TARGET bc_kv_trace_record_test)"),
+    Edit(id="kv-trace-tests-cmake", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='if(TARGET bc_kv_trace_record_test)\n  add_test(NAME bc_kv_trace_record_test COMMAND bc_kv_trace_record_test)\n  set_tests_properties(bc_kv_trace_record_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")\nendif()\n',
+         guard=re.escape('if(TARGET bc_kv_trace_record_test)'),
+         rationale="registered at the end, so no upstream change can move it"),
 )
 
 CORE_H = _file(
@@ -80,10 +77,11 @@ CONFIG_CPP = _file(
 CONFIG_TEST = _file(
     "tests/config_test.cpp",
     "legal values for the two options in the exhaustive config test",
-    _edit("config-test", '        { "--kv-cache-method", { "copy-all" } },\n',
-          '        { "--kv-cache-method", { "copy-all" } },\n'
-          '        { "--kv-trace", { "/tmp", "--kv-trace-max-mib", "64" } },\n'
-          '        { "--kv-trace-max-mib", { "64" } },\n', '{ "--kv-trace-max-mib", { "64" } },'),
+    Edit(id="rad0147-options",
+         anchor=re.escape("const std::map<std::string, std::vector<std::string>> v = {\n"),
+         mode="insert_after", text='#include "bc_rad0147_options.inc"\n', guard=re.escape('#include "bc_rad0147_options.inc"'),
+         expect_matches=1, max_span_lines=2,
+         rationale="our option values come first in the table, from our own file"),
 )
 
 SCHEDULER_H = _file(
@@ -127,4 +125,12 @@ SCHEDULER_CPP = _file(
           "if (trace_ && s.req) trace_release(*s.req);"),
 )
 
-PATCHES = (CMAKE, TESTS_CMAKE, CORE_H, CONFIG_CPP, CONFIG_TEST, SCHEDULER_H, SCHEDULER_CPP)
+OPTIONS = FilePatch(path="tests/bc_rad0147_options.inc", language="none", create=True, description="rad0147 option values", edits=(
+    Edit(id="rad0147-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0147: our option values, included in the first line of config_test's legal_values table. */"), text=(
+    "/* rad0147: our option values, included in the first line of config_test's legal_values table. */\n"
+    '        { "--kv-trace", { "/tmp", "--kv-trace-max-mib", "64" } },\n'
+    '        { "--kv-trace-max-mib", { "64" } },\n'
+    )),
+))
+
+PATCHES = (CMAKE, TESTS_CMAKE, CORE_H, CONFIG_CPP, CONFIG_TEST, SCHEDULER_H, SCHEDULER_CPP, OPTIONS)

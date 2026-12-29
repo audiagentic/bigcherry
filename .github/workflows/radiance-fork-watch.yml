@@ -34,11 +34,15 @@ jobs:
       - name: Compare the fork with the releases
         env:
           GH_TOKEN: ${{ github.token }}
+          # only whether the new host's token is set, never the token
+          BC_WATCH_FORGE: ${{ secrets.RADIANCE_HOST_TOKEN != '' }}
         run: |
           set -euo pipefail
           export BC_WORK_ROOT="$RUNNER_TEMP/work" BC_FORK_ROOT="$RUNNER_TEMP/fork"
           mkdir -p "$BC_WORK_ROOT"
           for attempt in 1 2 3 4; do
+            git clone -q --mirror https://git.stilldeadco.de/audiagentic/bigcherry-radiance "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
             git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
             rm -rf "$RUNNER_TEMP/radiance.git"
             sleep $((attempt * 30))

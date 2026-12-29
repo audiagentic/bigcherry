@@ -14,18 +14,9 @@ def edit(key, before, after, guard):
 HELP = FilePatch(path="core/config.cpp", language="none",
     description='help text', edits=(
     edit('draft-window-help-1',
-         '                "                                    a prefix hit restores it rather than re-prefilling for it.\\n"\n'
-         '                "                                    One drafter window more pinned host memory per slot (fewer\\n"\n'
-         '                "                                    auto slots). Needs the prefix cache",\n'
-         '                &Config::checkpoint_draft_window),\n'
-         '        opt_flag("--prefix-cache-early-publish",\n',
-         '                "                                    a prefix hit restores it rather than re-prefilling for it.\\n"\n'
-         '                "                                    One drafter window more pinned host memory per slot (fewer\\n"\n'
-         '                "                                    auto slots). Needs the prefix cache. Not given, on\\n"\n'
-         '                "                                    where it can work",\n'
-         '                &Config::checkpoint_draft_window),\n'
-         '        opt_flag("--prefix-cache-early-publish",\n',
-         '                "                                    auto slots). Needs the prefix cache. Not given, on\\n"'),
+         '                "                                    auto slots). Needs the prefix cache",\n',
+         '                "                                    auto slots). Needs the prefix cache. Not given, on\\n"\n                "                                    where it can work",\n',
+         'auto slots). Needs the prefix cache. Not given, on'),
 ))
 
 

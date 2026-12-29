@@ -23,6 +23,9 @@ from bigcherry.release.engine_fork import git, oid
 from bigcherry.release.runtime_assets import CI_ARCHIVE
 
 MAIN = "refs/heads/main"
+# The hosts of the public fork, in the order a pass writes them: the source, then its mirror (RUM78).
+HOSTS = ("FORGE", "GITHUB")
+UPSTREAM_TAG = re.compile(r"refs/tags/v(\d+)\.(\d+)\.(\d+)")
 
 
 @dataclass(frozen=True)
@@ -50,7 +53,7 @@ def address(value):
     if not (
         Path(value).is_absolute()
         or re.fullmatch(
-            r"(?:https://(?:github\.com|codeberg\.org)/|git@codeberg\.org:)[\w.-]+/[\w.-]+",
+            r"https://(?:github\.com|git\.stilldeadco\.de)/[\w.-]+/[\w.-]+",
             value,
         )
     ):
@@ -154,6 +157,8 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             "pending": [],
             "skipped": [],
         }
+    # A host's main may be ahead of every pin only at an upstream release that descends from them (sync_upstream).
+    released = set(upstream_releases(upstream).values())
     known = {}
     omitted = set()
     for r in releases:
@@ -180,6 +185,7 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             commits
             and MAIN in refs
             and not any(ancestor(repo, refs[MAIN], pin) for pin in commits.values())
+            and not (refs[MAIN] in released and all(ancestor(repo, pin, refs[MAIN]) for pin in commits.values()))
         ):
             errors.append(f"{host}: foreign main")
             del snapshots[host]
@@ -256,6 +262,65 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
         "pending": pending,
         "skipped": [r.tag for r in releases if r.tag in omitted and r.ref not in known],
     }
+
+
+def upstream_releases(repo):
+    """{plain release tag ref: commit} of a full clone; pre-release and other tags are not releases."""
+    listing = oid(repo, "for-each-ref", "--format=%(refname) %(objectname) %(*objectname)", "refs/tags/v*")
+    found = {}
+    for line in listing.splitlines():
+        name, *objects = line.split()
+        if UPSTREAM_TAG.fullmatch(name):
+            found[name] = objects[-1]
+    return found
+
+
+def version_of(ref):
+    return tuple(int(part) for part in UPSTREAM_TAG.fullmatch(ref).groups())
+
+
+def sync_upstream(repo, source, hosts, *, dry_run=False):
+    """Bring each fork host's upstream refs up to the upstream copy: the plain `v*` tags it lacks, and `main` forward
+    to the newest release that descends from it. Writes no branch of ours and never forces. `repo` is an empty bare
+    repository."""
+    offered = read_refs(repo, source)
+    tags = {name: obj for name, obj in offered.items() if UPSTREAM_TAG.fullmatch(name)}
+    if not tags or MAIN not in offered:
+        return {"errors": ["upstream: no release tags or no main"], "pushed": {}}
+    git(repo, "fetch", "--quiet", "--no-tags", "--", address(source),
+        f"+{MAIN}:refs/source/main", "+refs/tags/v*:refs/tags/v*")
+    released = upstream_releases(repo)
+    errors, pushed = [], {}
+    for host, remote in hosts.items():
+        try:
+            refs = read_refs(repo, remote)
+            changed = sorted(name for name, obj in tags.items() if refs.get(name, obj) != obj)
+            if changed:
+                errors.append(f"{host}: tag differs from upstream: {', '.join(changed)}")
+                continue
+            updates = {name: obj for name, obj in tags.items() if name not in refs}
+            main = refs.get(MAIN)
+            if main and (subprocess.run(["git", "-C", repo, "cat-file", "-e", main + "^{commit}"], check=False,
+                                        capture_output=True).returncode != 0
+                         or not ancestor(repo, main, oid(repo, "rev-parse", "refs/source/main"))):
+                errors.append(f"{host}: foreign main")
+                continue
+            newer = [name for name, obj in released.items() if not main or ancestor(repo, main, obj)]
+            if newer:
+                target = released[max(newer, key=version_of)]
+                if target != main:
+                    updates[MAIN] = target
+            if not updates:
+                continue
+            if not dry_run:
+                push(repo, remote, updates)
+                observed = read_refs(repo, remote)
+                if any(observed.get(name) != obj for name, obj in updates.items()):
+                    raise ValueError("readback differs")
+            pushed[host] = {name: updates[name] for name in sorted(updates)}
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            errors.append(f"{host}: {str(exc) if isinstance(exc, ValueError) else 'git failed'}")
+    return {"errors": errors, "pushed": pushed}
 
 
 @contextmanager
@@ -371,7 +436,7 @@ def run(args):
     root = Path(os.environ["BC_FORK_ROOT"]).resolve()
     hosts = {
         key: value
-        for key in ("GITHUB", "CODEBERG")
+        for key in HOSTS
         if (value := os.getenv("BC_FORK_" + key))
     }
     if not hosts:
@@ -385,6 +450,14 @@ def run(args):
         context = ProjectContext.resolve(engine=args.engine)
         if args.upstream:
             context = replace(context, upstream_repo=Path(args.upstream).resolve())
+        if args.action == "sync-upstream":
+            with tempfile.TemporaryDirectory(dir=root) as scratch:
+                repo = Path(scratch) / "upstream.git"
+                git(root, "init", "--quiet", "--bare", repo)
+                result = sync_upstream(repo, args.source or context.layout.upstream, hosts, dry_run=args.dry_run)
+                result["unconfigured"] = sorted(set(HOSTS) - hosts.keys())
+                print(json.dumps(result, sort_keys=True))
+                return 1 if result["errors"] else 0
         releases = list(wanted_releases(context, release_pages(), datetime.now(UTC)))
         with tempfile.TemporaryDirectory(dir=root) as scratch:
             repo = Path(scratch) / "publish.git"
@@ -412,7 +485,7 @@ def run(args):
                 result["preview"] = str(
                     repo.rename(root / Path(scratch).with_suffix(".git").name)
                 )
-            result["unconfigured"] = sorted({"GITHUB", "CODEBERG"} - hosts.keys())
+            result["unconfigured"] = sorted(set(HOSTS) - hosts.keys())
             print(json.dumps(result, sort_keys=True))
             if result["errors"]:
                 return 1

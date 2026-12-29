@@ -5,6 +5,23 @@ from bigcherry.patcher import Edit, FilePatch
 
 RATIONALE = 'A rank that leads the host tier may keep no KV cache of its own; it still chooses the block ids every rank restores into.'
 
+MEM_TEST_FILE = FilePatch(path="tests/bc_rad0132_mem_test.inc", language="none", create=True, description="the host tier under a leader with no cache", edits=(
+    Edit(id="bc-tier-empty-leader-test-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* NemoChonk's layout: rank 0 leads (it owns the ids and reports) and only the last rank holds KV. */"), text=(
+    "/* NemoChonk's layout: rank 0 leads (it owns the ids and reports) and only the last rank holds KV. */\n"
+    'TEST(host_prefix_reuse_survives_a_leader_with_only_zero_groups) {\n'
+    '    for (int world : {2, 3}) {\n'
+    '        TransferCase tc;\n'
+    '        tc.world = world;\n'
+    '        tc.empty_leader = true;\n'
+    '        tc.verify = true;\n'
+    '        run_transfer(tc);\n'
+    '        tc.fragment = true;\n'
+    '        run_transfer(tc);\n'
+    '    }\n'
+    '}\n'
+    )),
+))
+
 PATCHES = (
     FilePatch(path='core/engine_kv.cpp', language='none', edits=(
         Edit(id='bc-tier-empty-leader-engine_kv-0', mode='replace', expect_matches=1,
@@ -51,20 +68,10 @@ PATCHES = (
              anchor="\\ \\ \\ \\ \\ \\ \\ \\ \\ \\*\\ replicated\\ attention\\ group,\\ which\\ leaves\\ that\\ rank's\\ own\\ window\\ empty\\.\\ \\*/\\\n\\ \\ \\ \\ \\ \\ \\ \\ if\\ \\(zero_last\\ \\&\\&\\ r\\ ==\\ world\\ \\-\\ 1\\)\\ groups\\[tc\\.replicated\\ \\?\\ 2\\ :\\ 1\\]\\.zero\\ =\\ true;\\\n\\ \\ \\ \\ \\ \\ \\ \\ if\\ \\(tc\\.empty_follower\\ \\&\\&\\ r\\ ==\\ world\\ \\-\\ 1\\)\\ groups\\[1\\]\\.zero\\ =\\ groups\\[2\\]\\.zero\\ =\\ true;\\\n\\ \\ \\ \\ \\ \\ \\ \\ if\\ \\(tc\\.replicated\\)\\ groups\\[1\\]\\.replicated\\ =\\ true;\\\n\\ \\ \\ \\ \\ \\ \\ \\ if\\ \\(tc\\.mixed\\)\\ groups\\[2\\]\\.block_size\\ =\\ 8;\\\n\\ \\ \\ \\ \\ \\ \\ \\ if\\ \\(tc\\.empty_follower\\ \\&\\&\\ r\\ ==\\ world\\ \\-\\ 1\\)\\ \\{\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ //\\ Mirror\\ configure_kv:\\ an\\ empty\\ follower\\ inherits\\ the\\ leader's\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ //\\ block\\ count\\ before\\ it\\ carves\\ its\\ logical\\ tables\\.\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ auto\\&\\ follower\\ =\\ \\*fx\\.back\\(\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ const\\ auto\\*\\ lead\\ =\\ fx\\.front\\(\\)\\->kv\\.plan\\(1\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ REQUIRE\\(lead\\ !=\\ nullptr\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ REQUIRE_EQ\\(configure_pools\\(follower\\.pools,\\ follower\\.cfg\\),\\ RAD_OK\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ REQUIRE_EQ\\(follower\\.kv\\.plan_groups\\(groups,\\ follower\\.cfg\\),\\ RAD_OK\\);\\\n",
              text="         * replicated attention group, which leaves that rank's own window empty. */\n        if (zero_last && r == world - 1) groups[tc.replicated ? 2 : 1].zero = true;\n        if (tc.empty_follower && r == world - 1) groups[1].zero = groups[2].zero = true;\n        if (tc.empty_leader && r < world - 1) groups[1].zero = groups[2].zero = true;\n        if (tc.replicated) groups[1].replicated = true;\n        if (tc.mixed) groups[2].block_size = 8;\n        if ((tc.empty_follower && r == world - 1) || (tc.empty_leader && r < world - 1)) {\n            // Mirror configure_kv: a rank with no cache of its own inherits the\n            // block count of one that keeps it before it carves its logical tables.\n            auto& follower = *fx.back();\n            Fixture owner;              /* a leader with no cache has no earlier rank to ask */\n            if (tc.empty_leader) {\n                owner.cfg.checkpoint_slots = 0;\n                REQUIRE_EQ(owner.build_groups(two_paged_groups()), RAD_OK);\n            }\n            const auto* lead = (tc.empty_leader ? owner : *fx.front()).kv.plan(1);\n            REQUIRE(lead != nullptr);\n            REQUIRE_EQ(configure_pools(follower.pools, follower.cfg), RAD_OK);\n            REQUIRE_EQ(follower.kv.plan_groups(groups, follower.cfg), RAD_OK);\n",
              guard='\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ Fixture\\ owner;\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ /\\*\\ a\\ leader\\ with\\ no\\ cache\\ has\\ no\\ earlier\\ rank\\ to\\ ask\\ \\*/'),
-        Edit(id='bc-tier-empty-leader-mem_test-2', mode='replace', expect_matches=1,
-             rationale=RATIONALE, max_span_lines=9,
-             anchor="\\ \\ \\ \\ \\ \\ \\ \\ CHECK_OK\\(x\\.back\\(\\)\\->issue_restore\\(partial,\\ compute\\.back\\(\\),\\ \\&ok\\)\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ CHECK\\(\\(ok\\ ==\\ std::vector<char>\\{1,\\ 0,\\ 0\\}\\)\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ TierExec\\ leader;\\\n\\ \\ \\ \\ \\ \\ \\ \\ CHECK_EQ\\(leader\\.configure\\(\\&reg,\\ \\&fx\\.back\\(\\)\\->kv,\\ \\&t,\\ cg,\\ 3,\\ 64,\\ 64,\\ true,\\ 0,\\ 0,\\ nullptr,\\ world\\ \\-\\ 1\\),\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ RAD_E_UNSUPPORTED\\);\\\n\\ \\ \\ \\ \\}\\\n\\\n\\ \\ \\ \\ /\\*\\ Skew\\ the\\ groups'\\ block\\ ids:\\ they\\ allocate\\ in\\ step,\\ so\\ an\\ index\\ row\\ read\\ for\\ the\\ wrong\\ group\\\n",
-             text="        CHECK_OK(x.back()->issue_restore(partial, compute.back(), &ok));\n        CHECK((ok == std::vector<char>{1, 0, 0}));\n        TierExec leader;\n        CHECK_OK(leader.configure(&reg, &fx.back()->kv, &t, cg, 3, 64, 64, true, 0, 0, nullptr, world - 1));\n    }\n\n    /* Skew the groups' block ids: they allocate in step, so an index row read for the wrong group\n",
-             guard='\\ \\ \\ \\ \\ \\ \\ \\ CHECK_OK\\(leader\\.configure\\(\\&reg,\\ \\&fx\\.back\\(\\)\\->kv,\\ \\&t,\\ cg,\\ 3,\\ 64,\\ 64,\\ true,\\ 0,\\ 0,\\ nullptr,\\ world\\ \\-\\ 1\\)\\);'),
-        Edit(id='bc-tier-empty-leader-mem_test-3', mode='replace', expect_matches=1,
-             rationale=RATIONALE, max_span_lines=8,
-             anchor='\\ \\ \\ \\ \\ \\ \\ \\ int64_t\\ wanted\\ =\\ 0,\\ all_checked\\ =\\ 0;\\\n\\ \\ \\ \\ \\ \\ \\ \\ for\\ \\(const\\ TierJob\\&\\ j\\ :\\ up\\)\\ wanted\\ \\+=\\ j\\.host_slot\\ %\\ tc\\.verify_every\\ ==\\ 0;\\\n\\ \\ \\ \\ \\ \\ \\ \\ for\\ \\(int\\ r\\ =\\ 0;\\ r\\ <\\ world;\\ \\+\\+r\\)\\ \\{\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ CHECK_EQ\\(x\\[\\(size_t\\)r\\]\\->stats\\(\\)\\.verify_checked,\\ wanted\\);\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ all_checked\\ \\+=\\ x\\[\\(size_t\\)r\\]\\->stats\\(\\)\\.verify_checked;\\\n\\ \\ \\ \\ \\ \\ \\ \\ \\}\\\n\\ \\ \\ \\ \\ \\ \\ \\ const\\ bool\\ seen\\ =\\ tc\\.corrupt_rank\\ >=\\ 0\\ \\&\\&\\ up\\[bad_at\\]\\.host_slot\\ %\\ tc\\.verify_every\\ ==\\ 0;\\\n',
-             text='        int64_t wanted = 0, all_checked = 0;\n        for (const TierJob& j : up) wanted += j.host_slot % tc.verify_every == 0;\n        for (int r = 0; r < world; ++r) {\n            /* A rank with no cache of its own has no window to check. */\n            CHECK_EQ(x[(size_t)r]->stats().verify_checked, x[(size_t)r]->entry_bytes() ? wanted : 0);\n            all_checked += x[(size_t)r]->stats().verify_checked;\n        }\n        const bool seen = tc.corrupt_rank >= 0 && up[bad_at].host_slot % tc.verify_every == 0;\n',
-             guard='\\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ \\ CHECK_EQ\\(x\\[\\(size_t\\)r\\]\\->stats\\(\\)\\.verify_checked,\\ x\\[\\(size_t\\)r\\]\\->entry_bytes\\(\\)\\ \\?\\ wanted\\ :\\ 0\\);'),
-        Edit(id='bc-tier-empty-leader-mem_test-4', mode='replace', expect_matches=1,
-             rationale=RATIONALE, max_span_lines=7,
-             anchor='\\ \\ \\ \\ \\}\\\n\\}\\\n\\\nTEST\\(a_conversation_restored_from_host_is_byte_identical_in_new_blocks\\)\\ \\{\\\n\\ \\ \\ \\ run_transfer\\(\\{\\ 1,\\ /\\*fragment=\\*/false\\ \\}\\);\\\n\\ \\ \\ \\ run_transfer\\(\\{\\ 1,\\ /\\*fragment=\\*/true\\ \\}\\);\\\n',
-             text="    }\n}\n\n/* NemoChonk's layout: rank 0 leads (it owns the ids and reports) and only the last rank holds KV. */\nTEST(host_prefix_reuse_survives_a_leader_with_only_zero_groups) {\n    for (int world : {2, 3}) {\n        TransferCase tc;\n        tc.world = world;\n        tc.empty_leader = true;\n        tc.verify = true;\n        run_transfer(tc);\n        tc.fragment = true;\n        run_transfer(tc);\n    }\n}\n\nTEST(a_conversation_restored_from_host_is_byte_identical_in_new_blocks) {\n    run_transfer({ 1, /*fragment=*/false });\n    run_transfer({ 1, /*fragment=*/true });\n",
-             guard="/\\*\\ NemoChonk's\\ layout:\\ rank\\ 0\\ leads\\ \\(it\\ owns\\ the\\ ids\\ and\\ reports\\)\\ and\\ only\\ the\\ last\\ rank\\ holds\\ KV\\.\\ \\*/"),
-    )),
-)
+        Edit(id="bc-tier-empty-leader-mem_test-2", mode="replace", expect_matches=1, rationale=RATIONALE, max_span_lines=5,
+             anchor=r"RAD_E_UNSUPPORTED\);(?=\n    \}\n\n    /\* Skew)", text="RAD_OK);   /* BC: the leader keeps no cache */",
+             guard=re.escape("RAD_OK);   /* BC: the leader keeps no cache */")),
+        Edit(id="bc-tier-empty-leader-mem_test-4", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "bc_rad0132_mem_test.inc"\n', guard=re.escape('#include "bc_rad0132_mem_test.inc"'),
+         rationale="the empty-leader test: one line at the end, so no upstream change can move it"),
+    )), MEM_TEST_FILE)
