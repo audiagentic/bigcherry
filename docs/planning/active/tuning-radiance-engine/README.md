@@ -9,6 +9,7 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 | 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
 | 2 | [MRC10](../run-measurement-records/MRC10.md) | One paired measurement of a release build against a local one |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
+| 3 | [RUM78](../patching-radiance-upstream/RUM78.md) | Card-free steps now; the first push waits for the owner's write key for the new fork host |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
 | 5 | [ENG25](ENG25.md) | Helper speed records and rank balance, from the owner's request of 29 December (its own pull request) |
 | 5 | [RSC68](../run-serving-configuration/RSC68.md) | Keep current layouts. Qwen4 live pressure test only on owner request. |
