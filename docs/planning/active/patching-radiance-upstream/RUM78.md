@@ -15,7 +15,9 @@ work: M
 
 ## Description
 
-Owner, 29 December 2026: the public fork now lives at `git.stilldeadco.de/audiagentic/bigcherry-radiance` (Forgejo 15). It is the source; `github.com/audiagentic/bigcherry-radiance` stays as a mirror and either can feed the other. The fork update is scripted and triggered, as RUM70 built it for GitHub. CI and engine addresses move off Codeberg. Nothing is pushed to the new host until the owner has set up the write key.
+Owner, 29 December 2026: the public fork now lives at `git.stilldeadco.de/audiagentic/bigcherry-radiance` (Forgejo 15). It is the source; `github.com/audiagentic/bigcherry-radiance` stays as a mirror and either can feed the other. The fork update is scripted and triggered, as RUM70 built it for GitHub. CI and engine addresses move off Codeberg. Nothing is pushed to the new host until the owner has added its token.
+
+**Owner's answers, the same day:** nothing updates the fork by itself today, so the automation does it: sync `main` and the tags from `radiance-ro` (the fork's parent) into the fork, build the `bc/` branches there, mirror to GitHub. The write access is a token, repository read and write, which the owner adds as the Actions secret `RADIANCE_HOST_TOKEN` in `audiagentic/bigcherry`. Everything is testable by a dry run before the token exists.
 
 **Read on 29 December (public reads only).**
 
@@ -34,13 +36,13 @@ The upstream copy is `git.stilldeadco.de/radiance/radiance-ro`, a read-only copy
 
 1. [ ] **Publisher accepts the new host.** A second host `FORGE` beside `GITHUB` in `engine_fork_sync.py` (the unused `CODEBERG` slot and its address forms go). A host `main` that is ahead of the pin is accepted when it is exactly an upstream `v*` release that descends from the pin; it is never moved back. Today such a host is dropped as `foreign main`. Tests with local bare repositories: an empty second host is seeded from the first and the reverse, a host ahead on `main`, a foreign `main` still refused.
 2. [ ] **Addresses.** `engine.toml`: `upstream` becomes radiance-ro, `fetch-url` the new fork. CI clone steps (`radiance-build`, `fork-preview`, `fork-watch`, `fork-build`, `fork-publish`, `layout-check`) try the new host and fall back to GitHub. Release records and test fixtures that are history stay. `ENGINE_FORK.md` and `PIN_BUMP.md` updated in the same PR.
-3. [ ] **Upstream releases reach both forks.** A scripted step (`engine-fork sync-upstream`, dry run by default): fetch radiance-ro, check that history continues and no tag changed, push new `v*` tags and fast-forward `main` to the newest tagged release on each fork that is behind. The daily watch reports a new upstream release and a fork that is behind, on either host. It moves no pin.
-4. [ ] **Triggered publish to both.** `radiance-fork-publish.yml` keeps its three triggers, adds the new host and its key from a repository secret, and pins the host key. Without the secret it publishes to GitHub as today and says that the new host was left out.
+3. [ ] **Upstream releases reach both forks by themselves.** `engine-fork sync-upstream`, with `--dry-run`: fetch radiance-ro, check that history continues and no tag changed, push the new `v*` tags and fast-forward `main` to the newest tagged release, on the new fork first and then on GitHub. A daily job runs it before the publish pass; started by hand it is a dry run unless asked otherwise. It moves no pin and writes no branch of ours. The daily watch reports a fork that stays behind.
+4. [ ] **Triggered publish to both.** `radiance-fork-publish.yml` keeps its three triggers, adds the new host, which it pushes first, with the token from `RADIANCE_HOST_TOKEN`. The token is handed to git over HTTPS by a credential helper that reads the environment: never in an address, a config file or a log. Without the secret the job publishes to GitHub as today, says the new host was left out, and a dry run still lists what the new host lacks from its public reads.
 5. [ ] **Owner setup** (below).
 6. [ ] **Seed.** Dry run against both hosts, read by bigcherry-3, then one real pass: the publisher copies the `bc/` branches and release tags from GitHub to the new host with the same ids. A second pass changes nothing.
 7. [ ] Proof: the next release reaches both without a hand on it.
 
-Steps 1 to 4 need no key and push nothing.
+Steps 1 to 4 need no token and push nothing.
 
 ## Detailed Solution & Technical Design
 
@@ -52,11 +54,11 @@ Steps 1 to 4 need no key and push nothing.
 
 **Needed from the owner**
 
-1. A write key for the new fork only: an SSH deploy key with write access on `audiagentic/bigcherry-radiance`, its private half stored as the Actions secret `RADIANCE_FORGE_SSH_KEY` in `audiagentic/bigcherry`. A token works too but usually reaches more than one repository. Agents do not make, move or read the key.
-2. Confirm the host key to pin: ed25519 `SHA256:NgrCLnp32ilDYkbZWnRwPkyIoYWyCA/MODRQhD2RN6w` (port 22).
+1. The Actions secret `RADIANCE_HOST_TOKEN` in `audiagentic/bigcherry`, repository read and write on the new fork (owner: will add it). Agents do not make or read it. A token usually reaches every repository of its account; if the host can limit it to this one, do so.
+2. Nothing for the connection: HTTPS with the host's public certificate.
 3. In the new fork, block force push and deletion for `main`, `bc/*`, `v*` and `bc-radiance-*`.
 4. After the seed, set its default branch to `bc/v2.13.0`.
-5. To know: who updates radiance-ro, and roughly when after an upstream release.
+5. To know: who updates radiance-ro. It says it is updated by hand, so the automation is only as current as that copy.
 
 ## Code Samples & Guidance
 
