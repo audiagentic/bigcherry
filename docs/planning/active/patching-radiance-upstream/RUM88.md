@@ -1,6 +1,6 @@
 ---
 id: RUM88
-order: 4
+order: 2
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T17:29:09.445166+00:00'
@@ -25,6 +25,7 @@ The question this answers: after a release passes Gate E, can one command bring 
 2. [ ] `feature-report --release-figures --from RESULT`, run in the worktree of the docs pull request: inserts the table row in the Gate E record, writes a small committed data file (release, date, and for each layout its settings digest from `layout_key` and its figures) and writes every page from that file.
 3. [ ] Mark the figure blocks on the pages and move the fork pages' figures to the same file; remove the `[builds]` hash list.
 4. [ ] CI. Pull request check, failing: the pages' blocks match the newest PASS row in the same tree. On main, a notice only: `--release-figures --check` says when `engines/radiance` in the release manifest has no Gate E row yet. `bump-run` phase 8 runs the command and stops with `GATE_E` when the row is missing.
+5. [ ] Flash-Next's figures again, with today's settings: bigcherry-4, one short card window once #4091 is merged. That change lets the cache take the memory the experts leave (656,400 tokens instead of 524,300). Speed was not measured with it, so the figures on our pages and on the fork pages belong to the old settings. Use the load runs of the release test on 2140.0.0 at stock power, for this layout only. Record them as a second row of 2140.0.0. The other four layouts are unchanged and keep their figures in it. Until then the pages say that Flash-Next was measured with the earlier cache setting.
 
 ## Detailed Solution & Technical Design
 
@@ -70,8 +71,11 @@ Card-free:
 - One command writes every release table and the fork pages' figures from the Gate E result
 - A Gate E row cannot merge without its pages; a released version without a row is reported, not failed
 - No file maps build hashes to versions
+- Flash-Next's figures on all pages were measured with its current settings
 
 ## Notes
+
+30 December 2026: owner bigcherry-2 for steps 1 to 4, bigcherry-4 for step 5. Runs directly after the fork pages (RUM81) and together with steps 2 and 3 of [RUM89](RUM89.md).
 
 
 
