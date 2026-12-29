@@ -170,8 +170,8 @@ LIMITS = {
                        "IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms "
                        "a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many "
                        "clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22). "
-                       "`small-lanes` lists a helper's small hand-off lanes (`flashnext-4gpu`: `[5, 32]`; two lanes took "
-                       "24-46 % less time a decode step at 2-8 clients, 2026-12-26). `small-lanes: auto` chooses the second "
+                       "`small-lanes` lists a helper's small hand-off lanes (for example `[5, 32]`; on the same "
+                       "layout two lanes took 24-46 % less time a decode step at 2-8 clients, 2026-12-26). `small-lanes: auto` chooses the second "
                        "lane from the session count; it is in the source, not yet in bundle 2130.9.0.",
     "helper_combine": "Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, "
                       "not on the few rows of a reply step.",
