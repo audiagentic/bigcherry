@@ -17,6 +17,8 @@ Each start served one uncached 32,768-token prompt with one output token, then t
 
 Code review used 13,186 prompt tokens in seven steps with prefill and 247–309 pure decode steps. Only 2.2–2.8% of steps could benefit, but those seven took about half the time. Subtracting decode from total engine time gives 6.46% and 9.25% less time in those steps. Decode step counts varied, so throughput alone cannot attribute the full gain. Easy rounds had 120 prompt tokens across two steps with prefill and 65–81 pure decode steps. Easy decode changed by −0.27% and +0.44%. Cold time changed by −0.54% and +0.05% across 16 prefill steps each.
 
+Wall time less pure decode time ranged from 7.41 to 7.55 s in all six A code rounds and 6.74 to 7.01 s in all six B rounds. The ranges do not overlap. The mean fell 7.8% even though B averaged 274 decode steps against 269 for A.
+
 The threshold is **elements**. At width 6,656 the first eligible trunk message has 79 rows. Eight clients with three drafts each verify at most 32 rows. Overlapping exchanges are ineligible. This release does not count actual coded dispatches, so the prefill step count is an upper bound.
 
 Shared capacity fell from 2,428,464 to 2,426,400 tokens. Across three ranks and six slots per rank, the 2,048-row exchange alone grew from 468 to about 823 MiB pinned. Including the two smaller BF16 instances, B logged 11,060,544 + 287,540,544 + 5,113,152 bytes per rank, about 869 MiB total versus about 501 MiB from the baseline slots. These are exchange buffers only.
