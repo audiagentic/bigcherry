@@ -23,8 +23,8 @@ The 27B and Glimmer draft seven tokens with one client and three from two client
 
 ## Steps
 
-1. [ ] **Replay, card-free.** From stored runs of the 27B and Glimmer (acceptance at each position, step time by number of rows), work out what the rule below would have chosen and gained. Include predictable text: code, edits, tables. Stop here if the gain is inside the repeat spread for every kind of text.
-2. [ ] If stored runs do not cover two and three clients or predictable text, name the missing cells. They are collected in a start that takes place anyway.
+1. [x] **Replay, card-free**, 30 December, Glimmer: no gain on any stored text, see "What the stored rounds say". From stored runs of the 27B and Glimmer (acceptance at each position, step time by number of rows), work out what the rule below would have chosen and gained. Include predictable text: code, edits, tables. Stop here if the gain is inside the repeat spread for every kind of text.
+2. [ ] Missing: two and three clients, and text that copies (code edits). Collect both lengths there in a start that takes place anyway. **Steps 3 to 5 only if a cell shows a gain.** If only two clients gain, change `draft-short-from` to 3 and close this item.
 3. [ ] The rule as an engine patch, off by default, with counters for the length chosen and the reason. Scheduler tests, no cards.
 4. [ ] One start of Glimmer, then of the 27B: 1, 2, 4 and 8 clients, ordinary and predictable text, against the shipped setting. Repeat in reverse order only on a signal.
 5. [ ] Output check as in ENG22 for a layout that gains, then one recommendation to the owner.
@@ -50,6 +50,17 @@ Glimmer, ENG22, 29 December, eight clients, pattern text: 53.8 ms a step with se
 The estimates draw a straight line through the two measured times and take about 79 % acceptance at every position. So a one-draft block loses about 17 % here. It would only pay with many more clients than eight.
 
 **Where the gain is.** Seven drafts are better at eight clients as soon as about 85 % of the drafts are accepted at every position. At 95 % they would give about 19 % more. The fixed switch gives this away on code edits and repeated structures. This is an upper limit from a simple model; step 1 replaces it.
+
+### What the stored rounds say
+
+Glimmer, ENG22's four runs of 29 December: six texts and seeds at four clients and at eight, each twice for each length.
+
+| Clients | Tokens a ms, three drafts against seven | Tokens a step, seven against three | Needed for seven to win |
+|---:|---|---:|---:|
+| 4 | +3 to +14 % | 1.24 times | 1.32 times |
+| 8 | +14 to +33 % | 1.23 times | 1.52 times |
+
+Three drafts won on every text, so at four and eight clients the fixed switch already chooses right. At two clients seven drafts need 1.20 times the tokens (26.9 against 22.4 ms, taken from steps with the same number of rows), and 1.23 was seen at more clients. That would be about 2 % for seven drafts, too close to call without a measurement.
 
 ### The rule
 

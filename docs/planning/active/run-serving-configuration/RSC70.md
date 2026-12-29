@@ -42,6 +42,7 @@ Test layouts only. Production is the owner's decision.
    - G1, start only: 1,300,000 tokens, the encoder on the R9700.
    - G2, start only: 1,360,000 tokens, the encoder in host memory.
    - Speed of G1 as A, G1, G1, A. G2 only if the owner wants the last 60,000 tokens at the price of slower images.
+7. [ ] **Attention over three cards** (owner, 30 December; plan only, nothing queued): see "Attention over three cards". Starts with a card-free check, which the arithmetic says it will not pass.
 
 ## Detailed Solution & Technical Design
 
@@ -114,6 +115,50 @@ The other 3,596 experts then go to the RX 6900 XT: 8.5 GiB, of 15.3 GiB free. Th
 **What to expect.** The December table had this share on the RX 6900 XT: 8.74 GiB made a 27,000-token prompt about 19 % slower than 2.92 GiB, and eight clients 9 % slower. The ranking and the release have changed since, so measure.
 
 **Measure.** The size start must show the stated tokens, no lowered setting, no expert in host memory and 25,078 experts over the four cards. If it has experts in host memory, lower the tokens by what the log names and start once more; no search beyond that. Speed: the same runs as for E, plus two full sessions and a third of 250,000 tokens at once, then a return to the first, answered from the cards. With today's 941,800 tokens (RSC72) and E, this gives three points: what each step in size costs.
+
+### Attention over three cards
+
+The owner asked for a test: the two RX 7900 XTX and the R9700 share the model's layers, and the experts lie on all four cards. **By the arithmetic it holds fewer tokens than today's layout, about 0.93 million at most, and not more than 1.3 million.** The first step checks this without cards and stops the test if it is right.
+
+**Does the model allow it?** Yes. The source of 2.14.0 has rules for it (`docs/TP3.md` there):
+
+- The model has two cache heads, so attention runs on two cards. The third computes none and keeps only a small index of the cache (0.8 KiB a token instead of 7.4).
+- The 16 delta-net heads divide 6, 5, 5. The third card takes the 6.
+- An expert has five blocks. Radiance's own split gives the three cards 3, 4 and 3 of every ten blocks. Every card then needs a part of every expert that is not on a helper.
+- Whole experts in uneven numbers (`expert-split`) work at three cards, but **not together with a helper**: our patch rad0101 refuses that at any number of engine cards but two. So the RX 6900 XT cannot help until that is written and tested.
+
+**Memory.** Room for experts and cache, from the two-card start of 24 December (2.12.1) and the R9700's own start. The fixed weights at three cards are taken from two cards; the check replaces that.
+
+| | Each RX 7900 XTX | R9700 |
+|---|---:|---:|
+| Room for experts and cache | 17.4 GiB | 25.2 GiB |
+| Running state of 8 sessions | 0.54 GiB | 0.65 GiB |
+| Cache, per million tokens | 7.0 GiB | 0.8 GiB |
+
+All experts take 59.2 GiB. The rest, over all cards, is left for the cache, 15.5 KiB a token:
+
+| Experts on the RX 6900 XT | Largest cache with no expert in RAM |
+|---|---:|
+| 15.0 GiB (full) | about 930,000 tokens |
+| 8.5 GiB (as G1) | about 490,000 |
+| 5.8 GiB | about 310,000 |
+
+That is with whole experts, which needs the code above. With Radiance's own split it is about 515,000 at best, with the R9700 as the second card and the RX 6900 XT full.
+
+**Why it is less, although the RX 7900 XTX share the cache.** Today they hold nothing but experts, about 23 GiB each. As engine cards each also needs its own fixed weights (4.2 GiB) and work memory (1.7 GiB). That costs more than the R9700 gains.
+
+**Speed to expect.** From the two-card test ([evidence](../../../evidence/2026-12-25-flashnext-two-xtx/README.md)), against today's layout: one client 2 to 10 % slower, eight clients 1 to 14 % faster, long prompts 22 to 28 % slower. Both layouts have been improved since. A third card adds one more exchange through host memory per layer; on Qwen4 it made prompts about a third slower. Upstream measured three R9700 with a direct link against two: 8 % faster at one client, 6 % slower at eight. This host has no direct link.
+
+**Steps.**
+
+- T0, card-free: declare the model at three cards with the arch test, for both card orders and both ways to split experts. Read the fixed weights, the work memory and the cache per token for each card, and put them into the table. **Go on only if the cache passes 1,305,000 tokens with no expert in RAM, or 941,800 with at most 8.5 GiB of experts on the RX 6900 XT.** The first needs 19.3 GiB for the cache; the table has 13.7.
+- T1, code, only after T0: whole experts at three cards together with a helper. Tests: every expert has exactly one owner, and the sum over three cards and the helper equals one card's result.
+- T2, one start for size: the stated tokens, no lowered setting, no expert in RAM, 25,078 experts over the four cards.
+- T3, speed against today's layout after the planner repair (RSC72), same release, same tokens: 1, 4 and 8 clients on easy and real text, prompts of 27,000 and 128,000 tokens. One start each; in reverse order again only on a signal.
+
+**Pass.** More cache than today's layout can reach at the same speed, or the same cache and faster at some number of clients with no loss elsewhere. Then answers in long prompts are checked, and one recommendation goes to the owner.
+
+**Recommendation.** Do T0 only. For a larger cache G1 is the better way: no new code and about 1.3 million tokens.
 
 ### What it may cost
 

@@ -23,7 +23,7 @@ When a model repeats text it has already seen (an edited file, a quoted passage)
 
 ## Steps
 
-1. [ ] **How often it would help, card-free.** Replay stored replies of coding sessions through the existing matching rule: share of steps with a match of eight or more tokens, and how many copied words would have been right. Compare with the drafter's acceptance on the same kind of text. Stop here if the possible gain is inside the repeat spread.
+1. [ ] **How often it would help, card-free.** First replay done on 30 December, see "First replay"; the drafter's own acceptance on copied text is still missing. Replay stored replies of coding sessions through the existing matching rule: share of steps with a match of eight or more tokens, and how many copied words would have been right. Compare with the drafter's acceptance on the same kind of text. Stop here if the possible gain is inside the repeat spread.
 2. [ ] Design check against the source: the hand-over of a short piece of source text to every card, below.
 3. [ ] Engine patch, off by default. Scheduler and host tests.
 4. [ ] One start of Qwen4 and one of the 27B, 1 and 8 clients, repeated and ordinary text: shipped setting, `draft-hybrid: on` as it is today, and the patch.
@@ -44,6 +44,23 @@ Release 2.12 ([RUM64](../../../evidence/RUM64/README.md)), eight clients, easy t
 In the 27B run the copy was chosen 234 times and 137 steps could not be sent ahead. On NemoChonk, whose drafter works word by word, copying is 2 to 5 % faster alone and 1 to 3 % slower at eight clients.
 
 One match in one conversation holds back the step for all of them (`Scheduler`, the check before `plan_next_`). That is why eight clients lose most.
+
+### First replay
+
+One long coding-agent session, 16,860 pieces written by the model, about 6.6 million tokens. Only totals were kept. The words were cut by a simple rule, not by the model's own tokenizer. The drafter's speed is a stated average (2.5 tokens a step with three drafts, 3.65 with seven) and is taken to be the same on copied text.
+
+| | Matches of 8 tokens | Matches of 16 |
+|---|---:|---:|
+| Written text: part of the tokens that a copy covers | 24 % | 20 % |
+| Commands and file edits: the same | 48 % | 36 % |
+| Copied words that were right, of three | 2.4 | 2.8 |
+| Tokens a step, written text, three drafts | +6 % | +7 % |
+| Tokens a step, commands and edits, three drafts | +15 % | +13 % |
+| The same with seven drafts | +20 % | +20 % |
+
+**This is an upper limit.** The drafter also guesses copied text better than its average, and that part is not a gain. Longer matches give nearly the same with fewer wrong copies, so start at 16.
+
+So step 1 does not stop the item. What decides now is the drafter's own acceptance inside copied passages. That needs one run with copied text on a card, in a start that takes place anyway.
 
 ### The idea
 
@@ -68,7 +85,7 @@ The model still checks every draft, so the output rule is unchanged. All cards m
 ## Code Samples & Guidance
 
 ```
-host, when a match of 8 or more tokens exists for a conversation:
+host, when a match of 16 or more tokens exists for a conversation:
     piece = source[match_end + 1 : match_end + 1 + 2 * (L + 1)]
     send piece with the next step
 card, after acceptance (a accepted drafts, word w added by the model):
