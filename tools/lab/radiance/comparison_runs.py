@@ -77,6 +77,15 @@ def counters(url):
                  for key in ("engine_step_seconds_decode_total", "engine_steps_decode_total"))
 
 
+def token_count(url, model, prompt):
+    request = {"model": model, "messages": [{"role": "user", "content": prompt}],
+               "chat_template_kwargs": {"enable_thinking": False}}
+    count = reuse.post(url, "/tokenize", request, 300)["count"]
+    if count <= 0:
+        raise ValueError("invalid token count")
+    return count
+
+
 def hidden_fact(url, model, target):
     """Size a fixed passage with the serving tokenizer before doing any inference."""
     text = needle_probe.corpus()
@@ -90,24 +99,19 @@ def hidden_fact(url, model, target):
         body, question = prompt.rsplit("\n\n", 1)
         for _ in range(3):
             prompt = body + "\n\n" + question
-            request = {"model": model, "add_special_tokens": True, "messages": [{"role": "user", "content": prompt}],
-                       "chat_template_kwargs": {"enable_thinking": False}}
-            count = reuse.post(url, "/tokenize", request, 300)["count"]
+            count = token_count(url, model, prompt)
             if count == target:
                 return prompt, code
             if not 0 < target - count <= 64:
                 break
             body += " ." * (target - count)
-        if count <= 0:
-            raise ValueError("invalid token count")
         chars = int(len(passage) * (target - 32) / count)
     raise ValueError(f"cannot size hidden fact prompt to {target} tokens (last count {count})")
 
 
-def context(url, reply_tokens=40):
-    model = served_model(url)
+def context(url, model, reply_tokens, chat_overhead):
     target = SETTINGS["context_tokens"]
-    prompt, code = hidden_fact(url, model, target)
+    prompt, code = hidden_fact(url, model, target - chat_overhead)
     seconds, steps = counters(url)
     response, _ = needle_probe.chat(url, model, prompt, reply_tokens, 300)
     end, count = counters(url)
@@ -138,8 +142,12 @@ def quick(url, reply_tokens):
             messages.extend([{"role": "assistant", "content": answer},
                              {"role": "user", "content": "What was the code word again?"}])
 
-    ask("apricot")
-    timing = context(url, reply_tokens)
+        return prompt, response["usage"]["prompt_tokens"]
+
+    # Chat and /tokenize can render different template delimiters. Measure that difference
+    # on the short request and verify the actual long request independently.
+    prompt, used = ask("apricot")
+    timing = context(url, model, reply_tokens, used - token_count(url, model, prompt))
     with ThreadPoolExecutor(max_workers=8) as pool:
         list(pool.map(ask, ("ruby", "plum", "peach", "elm", "pine", "oak", "lime", "olive")))
     ask("cobalt", follow=True)

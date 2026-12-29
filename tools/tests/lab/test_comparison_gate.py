@@ -316,11 +316,16 @@ def test_quick_concurrency_and_followup(monkeypatch):
         if word not in ("apricot", "cobalt"):
             barrier.wait()
         calls.append((word, len(messages)))
-        return {"choices": [{"message": {"content": f"It is {word.upper()}."}}]}
+        return {"choices": [{"message": {"content": f"It is {word.upper()}."}}], "usage": {"prompt_tokens": 18}}
 
     monkeypatch.setattr(gate.live.needle_probe, "post", post)
     monkeypatch.setattr(gate.live, "served_model", lambda url: NAME)
-    monkeypatch.setattr(gate.live, "context", lambda *args: {"context_ms_step": 2})
+    def context(url, model, reply_tokens, chat_overhead):
+        assert chat_overhead == 1
+        return {"context_ms_step": 2}
+
+    monkeypatch.setattr(gate.live, "token_count", lambda *a: 17)
+    monkeypatch.setattr(gate.live, "context", context)
     assert gate.live.quick("url", 40) == {"context_ms_step": 2}
     assert len(calls) == 11 and calls[-1] == ("cobalt", 3)
 
@@ -336,7 +341,7 @@ def test_wrong_hidden_fact_stops_every_layout_before_quality_and_timing(tmp_path
     def measure(args, root, name, checks, ref):
         calls.append((name, checks))
         if name != NAME:
-            gate.live.context("url")
+            gate.live.context("url", name, 40, 0)
         return {"quick": {"context_ms_step": 1}}
 
     monkeypatch.setattr(gate.live, "measure", measure)
@@ -453,7 +458,6 @@ def test_device_comparison_includes_added_removed_and_changed_symbols():
 def test_hidden_fact_is_sized_before_inference(monkeypatch):
     def tokenize(url, route, request, timeout):
         assert route == "/tokenize"
-        assert request["add_special_tokens"] is True  # chat includes the model’s BOS
         text = request["messages"][0]["content"]
         return {"count": len(text.split()) + 11}
 
