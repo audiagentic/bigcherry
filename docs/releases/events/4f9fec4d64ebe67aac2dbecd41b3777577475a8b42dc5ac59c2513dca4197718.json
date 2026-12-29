@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_223411_serving-still-defaults-to-over_6099",
+  "files": [
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve eager copy-all writeback for direct IdleTiers::Config callers. Exercise the engine's separate window-based default selection in the cache contract.",
+  "timestamp-utc": "2026-12-29T22:34:11.583345Z",
+  "user-summary-candidate": "Serving still defaults to overlap. Direct cache callers retain their previous eager writeback behavior."
+}

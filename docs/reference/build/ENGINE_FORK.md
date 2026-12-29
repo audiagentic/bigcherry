@@ -104,8 +104,10 @@ and the upstream tags hold no commit of ours. Releases already on a host are nev
 
 `bc/vX.Y.Z` on both forks, for the pinned upstream version, holds a buildable BigCherry of the latest main (RUM81).
 `radiance-fork-follow.yml` runs on every merge that changes what a fork shows: it generates the tree of that commit,
-builds it once for gfx1201, gfx1100 and gfx1030 with only the fork mounted, and then adds it to the branch (`engine-fork
-follow`). A failed generation or build pushes nothing. The branch only moves forward and each commit names its BigCherry
+builds it for gfx1201, gfx1100 and gfx1030 (one runner a family, side by side) with only the fork mounted, and then adds
+it to the branch (`engine-fork follow`). When only Markdown pages and `publication.json` differ from the branch tip there
+is nothing new to compile and the build is skipped (`engine-fork needs-build`); a run started by hand always builds. A
+failed generation or build pushes nothing. The branch only moves forward and each commit names its BigCherry
 commit. A pin bump starts the next branch, which becomes the default as the newest one, and the old branch stays where
 it was. Releases keep their tags and bundles; on a branch that follows main the publisher adds the tag and leaves the
 branch alone.

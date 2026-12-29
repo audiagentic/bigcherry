@@ -16,13 +16,13 @@ The production layout [nemochonk-tp3-xtx](../../../../../layouts/radiance/produc
 | `prefill-interleave: auto:1` | automatic number of decode steps between prompt chunks |
 | `bf16_i8` KV cache | BF16 keys and INT8 values |
 | Vision tower in host RAM | leaves VRAM to the KV cache |
-| RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
+| RAM cache, `overlap`, size `auto` | conversations that leave VRAM return without being read again |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Host weight pool, 8,192 MiB requested | pinned host memory for experts that overflow a card; a start that holds every expert on its card uses none |
 | Reasoning effort map | `medium` runs as `high`, `xhigh` as `max` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
-Available and off: overlapped prefill (`pipelined-prefill: off`), peer access (`p2p: off`), the `overlap` cache method, the prefill governor and the RAM cache integrity check. No helper card is used.
+Available and off: overlapped prefill (`pipelined-prefill: off`), peer access (`p2p: off`), the `copy-all` cache method, the prefill governor and the RAM cache integrity check. No helper card is used.
 
 ## Container and startup
 

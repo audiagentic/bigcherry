@@ -1,5 +1,5 @@
 """RSC30 slice 1: the host KV tier's policy is a cache method (BigCherry's components/kv-cache); the engine keeps the
-mechanism and checks every decision. The default method, copy-all, is the behaviour the tier had, which the component's
+mechanism and checks every decision. The selectable method copy-all is the behaviour the tier had, which the component's
 trace test holds the engine to. --kv-cache-method (engine.kv_cache_method) picks one; unset passes nothing."""
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
           '#include "cache_method.h"'),
     _edit('kv-cache-size-method',
           '    if (c->radiance_home.empty()) {\n',
-          '    if (!c->overlap_size.empty() && c->kv_cache_method != "overlap") {\n'
+          '    if (!c->overlap_size.empty() && !c->kv_cache_method.empty() && c->kv_cache_method != "overlap") {\n'
           '        RAD_ERR("--overlap-size requires --kv-cache-method overlap");\n'
           '        return RAD_E_INVAL;\n    }\n    if (c->radiance_home.empty()) {\n',
           '--overlap-size requires --kv-cache-method overlap'),
@@ -157,7 +157,7 @@ CORE_CONFIG_CPP = FilePatch(path="core/config.cpp", language="none", description
                '                [](const Config& c) { return c.overlap_size.empty() ? std::string("auto") : c.overlap_size; }),\n'
                '        opt_custom("--kv-cache-method", "NAME",\n'
                '                "which entries the host KV tier copies and gives up, and which\\n"\n'
-               '                "                                    leave VRAM: copy-all (default) or overlap",\n'
+               '                "                                    leave VRAM: overlap (default) or copy-all",\n'
                '                [](const char*, const char* v, Config* c, ParseCtx*) {\n'
                "                    if (!bc::kv_cache::is_cache_method(v)) {\n"
                "                        RAD_ERR(\"--kv-cache-method takes %s, not '%s'\", bc::kv_cache::cache_method_list().c_str(), v);\n"
@@ -371,8 +371,8 @@ CORE_MEM_KVTIER_H = FilePatch(path="core/mem/kvtier.h", language="none", descrip
           '#include <array>'),
     _edit('kv-cache-kvtier-h-4',
           '        bool    unified_off     = false;\n',
-          "        bool    unified_off     = false;\n        /* The cache method's name; empty is the default one. */\n        std::string method;\n",
-          "        /* The cache method's name; empty is the default one. */"),
+          "        bool    unified_off     = false;\n        /* Direct callers retain eager writeback. The engine assigns its method even when empty. */\n        std::string method = \"copy-all\";\n",
+          "        /* Direct callers retain eager writeback. The engine assigns its method even when empty. */"),
     _edit('kv-cache-kvtier-h-5',
           '     * Up to `max_entries` records waiting for a host copy, oldest first, as WriteBack jobs with\n     * host slots allocated. Blocks only: snapshots are already in host memory.\n',
           '     * Records waiting for a host copy, oldest first, are put to the cache method, at most\n     * `max_entries` of them; the ones it copies become WriteBack jobs with host slots allocated.\n     * Blocks only: snapshots are already in host memory.\n',

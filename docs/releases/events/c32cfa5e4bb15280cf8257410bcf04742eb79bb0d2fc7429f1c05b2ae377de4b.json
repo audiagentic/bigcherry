@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_223402_stated-cache-helper-layouts-re_5744",
+  "files": [
+    "engines/radiance/patches/rad0011_plan_memory/patch.py",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/components/serving/rank_demand.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "docs/evidence/2026-12-30-rsc72-expert-placement/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reuses the engine's mover-spare rule for a single discrete rank with exact helper ownership and stated KV. It measures the helper reservation after charging mover spares and grows the weights pool from available room only when all weights and spares fit with KV unchanged. Starts report expert shortages against measured per-rank slots.",
+  "timestamp-utc": "2026-12-29T22:34:02.623811Z",
+  "user-summary-candidate": "Stated-cache helper layouts reserve and fund the expert mover's spare slots before assigning experts to the engine card."
+}

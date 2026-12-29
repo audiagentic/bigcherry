@@ -1,0 +1,15 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261229_224828_add-a-test-layout-for-hy41-fl_5176",
+  "files": [
+    "layouts/radiance/index.toml",
+    "layouts/radiance/test/hy41-r9700.yaml"
+  ],
+  "plan-item-ids": [
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add an unpacked HY01 test layout for TP1 on gfx1201 with disk Engram, a 32K BF16 cache, one client and no drafting. Native preflight passed on 2140.0.0.",
+  "timestamp-utc": "2026-12-29T22:48:28.315071Z",
+  "user-summary-candidate": "Add a test layout for Hy4.1-Flash INT4 on one R9700."
+}

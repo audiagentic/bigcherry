@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import arm_yaml
+import cache_restore
 import flashnext_parity
 import gate_e_load
 import needle_probe
@@ -50,10 +51,11 @@ def config(name, quality=False):
 @dataclass(frozen=True, kw_only=True)
 class SwitchArm(served_run.Arm):
     ram: str
-    disk: str
+    disk: str | None
 
     def command(self, run_dir):
-        return super().command(run_dir) + ["--keep-cache-dir", self.ram, "--keep-cache-disk-dir", self.disk]
+        command = super().command(run_dir) + ["--keep-cache-dir", self.ram]
+        return command + ["--keep-cache-disk-dir", self.disk] if self.disk else command
 
 
 def arm(args, build, name, folder, cache=None, quality=False, step=None, default_power=False):
@@ -185,36 +187,54 @@ def quality(args, build, name, folder, ref, step):
     return read_scores(output)
 
 
+def bounded_save(folder):
+    state = json.loads((folder / served_run.RUN_SUBDIR / "session.json").read_text())
+    result = state.get("cache_save", "")
+    fields = dict(part.split("=", 1) for part in result.split()[1:] if "=" in part)
+    print(result, flush=True)
+    if (not result.startswith("saved ") or fields["limit"] != "mailbox"
+            or not 0 < int(fields["kept"]) < int(fields["held"])):
+        raise ValueError("expected a partial RAM save with helper mailbox space reserved")
+    return fields
+
+
 def switch(args, build, name, folder):
+    full = getattr(args, "full_switch", False)
+    away = SETTINGS["switch_to"]
+    notes = gate_e_load.long_prompt()
+    count = SETTINGS["fill_conversations"] if full else 3
     with tempfile.TemporaryDirectory(dir="/dev/shm") as ram, tempfile.TemporaryDirectory(dir=folder) as disk:
-        for index, layout in enumerate((name, SETTINGS["switch_to"], name)):
+        if full:
+            # Let the owner learn the actual helper mailbox size before filling the folder.
+            warm = folder / "mailbox"
+            warm.mkdir()
+            a = arm(args, build, away, warm, (ram, None))
+            with served_run.served(a, warm, start_timeout_s=600) as (url, _):
+                cache_restore.snapshot(url)
+        for index, layout in enumerate((name, away, name)):
             path = folder / str(index)
             path.mkdir()
-            a = arm(args, build, layout, path, (ram, disk))
+            a = arm(args, build, layout, path, (ram, None if full else disk))
             start = time.monotonic()
             with served_run.served(a, path, start_timeout_s=600) as (url, _):
                 reload_s = time.monotonic() - start
+                # A new server reused this port. Its model ID can differ from the previous leg.
                 model = served_model(url)
-                # Each leg asks for its own word, so an answer left from an earlier one cannot pass. The word comes
-                # last: the third leg still shares the first one's long prefix, which is what the cache check needs.
+                # Change the requested answer after the common prefix to catch stale replies.
                 word = SWITCH_WORDS[index]
-                for number in range(3 if index != 1 else 1):
-                    prompt = (f"File {number}. " + gate_e_load.long_prompt() +
-                              f"\nEnd of notes. The code word is {word}. What is the code word? Answer with that one word.")
-                    reply, _ = needle_probe.chat(url, model, prompt, 12, 300)
-                    usage = reply["usage"]
-                    if reply["choices"][0]["message"]["content"].strip().lower() != word:
-                        raise ValueError("wrong switch answer")
-                    if index == 2 and usage["prompt_tokens_details"]["cached_tokens"] < usage["prompt_tokens"] // 2:
-                        raise ValueError(f"lost conversation {number}")
-                with urllib.request.urlopen(url + "/sessions?fresh=1", timeout=30) as response:
-                    status = json.load(response)
-                if (status["moved"]["failures"] or status["reclaim_waits"]
-                        or (index == 2 and not status["moved"]["restored_tokens"])):
-                    raise ValueError("cache restore failed or blocked")
+                numbers = (range(count), range(1), range(count - 3, count))[index]
+                for number in numbers:
+                    body = (notes * 20)[:105000] if full and index != 1 else notes
+                    added = cache_restore.conversation(url, model, number, body, word, returning=index == 2,
+                                                       overlap=full)
+                    print(layout, number, "fresh tokens", added, flush=True)
+                cache_restore.snapshot(url, full)
                 stop = time.monotonic()
             if index == 0:
                 stop_s = time.monotonic() - stop
+                if full:
+                    fields = bounded_save(path)
+                    print("save GiB/s over stop", int(fields["bytes"]) / 2**30 / stop_s, flush=True)
     return {"stop_s": stop_s, "reload_s": reload_s}
 
 

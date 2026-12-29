@@ -19,13 +19,13 @@ The production layout [qwen4-tp2-xtx-iq8r](../../../../../layouts/radiance/produ
 | N-gram embedding table in host RAM | frees VRAM |
 | Qwen4 device tables | automatic; the tables stay on the card |
 | INT8 KV cache, 1,048,576 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
-| RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
+| RAM cache, `overlap`, size `auto` | conversations that leave VRAM return without being read again |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint |
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
-Available and off: helper cards (they make this model slower), draft depth 4 (does not plan), the `overlap` cache method, early prefix publication, the prefill governor and the RAM cache integrity check.
+Available and off: helper cards (they make this model slower), draft depth 4 (does not plan), the `copy-all` cache method, early prefix publication, the prefill governor and the RAM cache integrity check.
 
 ## Performance
 

@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_021242_cache-saving-can-continue-when_8169",
+  "files": [
+    "engines/radiance/components/serving/keep_cache.cpp",
+    "engines/radiance/components/serving/keep_cache_test.cpp",
+    "engines/radiance/components/serving/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Log a warning and return zero extra reserve if the helper mailbox peak cannot be recorded. Exercise a failed write and recovery.",
+  "timestamp-utc": "2026-12-29T02:12:42.056513Z",
+  "user-summary-candidate": "Cache saving can continue when the helper mailbox size record cannot be updated."
+}
