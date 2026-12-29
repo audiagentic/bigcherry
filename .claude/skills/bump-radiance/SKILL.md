@@ -183,43 +183,23 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 
 ## 4. Qualify on leased hardware before publishing
 
-Test in layers and stop at the first failure (reasons and the table of results that stay valid: RUM80, "Layers"):
+Run the card-free suite and compare the selected kernels with the installed release. Keep the required
+`bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <state> --output <dir>`
+replay (see PIN_BUMP.md). On a quiet host run the comparison gate from the repository root.
 
-0. Card-free: the full suite, plus kernel choice and device code against the installed release.
-1. Quick pass over **all five production layouts**: start, one short answer, one 32,768-token prompt
-   with a hidden fact that the answer must give, eight clients at once, a second turn. Look at ms per step; do not judge small differences.
-2. Quality, where arithmetic changed.
-3. Full timings on a quiet host, once, only where kernels, scheduling or exchange code changed.
+```sh
+python3 tools/lab/radiance/comparison_gate.py --old "$installed" --new "$candidate" --out "$results" \
+  --model-root "$BC_MODEL_ROOT" --work-root "$BC_WORK_ROOT"
+```
 
-A fix makes a new build. Repeat layer 1 on it, and layers 2 and 3 only where the difference between the two builds
-reaches. Take no timings before layers 1 and 2 have passed on every layout. The commands below are the parts of
-these layers.
+The gate takes the GPU lease. Use `--dry-run` to inspect the plan. Keep the same `--out` to resume after a
+stop. Exit 2 means some checks remain. Resolve a failure before publishing. A later candidate of the same
+bump can use `--carry-from "$earlier"` with the same installed baseline. Use `--format-changed` when
+engine arithmetic changed. See `docs/reference/build/RELEASES.md` for the graph and launcher options.
 
-The regression set for a new upstream version, old (the installed release) against new (the bump's lane build), same
-session, same power profile:
-
-| Check | How | Pass |
-|---|---|---|
-| libr3d-bc own rows (required) | `bigcherry --engine radiance accept --only libr3d-bc-own-rows --candidate-state-dir <state> --output <dir>` (PIN_BUMP.md) | exit 0; the log names any row that differs |
-| Quality | KLD of the production 27B against the committed reference (`tools/lab/radiance/27b-native-kld.json`) | within the job's thresholds |
-| 27B speed | `decode-1stream`, `decode-6stream`, `prefill-doc-44k`, `cold-27k-ttft` as run records | no regression beyond the old arms' spread |
-| Long-context stress | the production 27B at its largest context under the default power profile, 10 minutes | no fault or stall |
-| Flash-Next parity | `tools/lab/radiance/flashnext-parity.sh` | see the parity rules below |
-
-Report **engine decode tokens/s beside the aggregate**: a multi-stream aggregate includes the prompt phase.
-`decode-6stream` falls into several makespan modes set by how simultaneous prompts group into prefill steps, so
-judge it on at least three pairs, and compare decode after the last first token.
-
-Flash-Next parity rules:
-
-- Do not trust a stored baseline across a change to the benchmark's workload definition: a comparison that is
-  refused for that reason needs a same-session baseline from the old release. Commit that re-recorded baseline with
-  the bump.
-- Use three launches per build and run the order both ways (old first in at least one pair); compare each slice's
-  median and range. A two-launch tolerance can be a fraction of a percent and flag noise. Long rounds are bimodal and
-  the mode can follow the prompt.
-- The script runs at stock power with its own work root (no live policy), for both builds. A lane build is not an
-  installed prefix: set `BIGCHERRY_CONFIGS` to the bump branch's `layouts/radiance/production`.
+Separately run the production 27B for ten minutes at its largest context under the default power profile.
+Any fault or stall fails this check. For a decode loss, first compare the engine log line
+"the cache can grow to N GiB a card" between builds. A smaller GPU cache can slow warm rounds first.
 
 Tooling rules on hardware:
 
@@ -242,25 +222,6 @@ mixed-rank topologies where the roster advertises them. Check ordinal order,
 code objects, exact collective rendezvous and host/VRAM admission. Fix a
 shared planner defect in the measured owner, not by adding per-config
 headroom constants.
-
-For raw model KLD/top-1 against a fixed BF16 reference, make a **temporary
-YAML arm** with `num-speculative-tokens: 0` (disable draft) and match
-tokenizer, corpus, positions and KV dtype. Do **not** change the production
-draft depth merely for this quality test; the performance and replay gates
-run at their authored depth.
-
-Use matched old/new builds and identical helper topology/inputs for paired
-prefill, cold TTFT and decode comparisons. Run **interleaved pairs, at least
-two launches per arm** (the baseline tolerance is derived from the old arms'
-spread, so one launch is refused) and a third pair when a result is within
-that spread or an arm fails; long-prefill/long-8 can be bimodal, so a single
-adverse result is not decisive. On a decode regression compare the engine
-log's "the cache can grow to N GiB a card" line between builds before
-anything else: a smaller GPU KV pool shows up first in warm (prefix-hit)
-rounds. Repeat only to resolve genuine noise or regression. Baselines, KLD, kernel
-rows and newly qualified formats must bind exact model, source, build and
-runtime identities. Do not claim a clean bump from compile, one canary or
-unpaired throughput alone.
 
 Only after runtime, short quality, paired performance and installed-bundle
 gates pass: record evidence and use the release workflow in
