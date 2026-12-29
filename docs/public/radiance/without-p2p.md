@@ -42,9 +42,12 @@ All of these give exactly the same numbers as before, bit for bit.
 | Two-shot for small messages as well | above 32,768 elements the slow card reads about one message instead of two | +5.0 / +3.5 / +6.1 % output at 4 / 6 / 8 clients |
 | Pieces, both directions at once | a card sends the next piece while it reads the previous one; a PCIe link carries both directions together | with the next row: time to first token of a 2,048-token prompt −24 % |
 | Write once | a finished share is written once and read by all, not once per reader | 32-row exchange on the XTX from 81 to 65 microseconds |
+| Two pieces for medium messages (from 49,152 elements) | small enough to overlap, few enough to wait little | 27B, eight clients: 37.0 to 33.1 ms a step; one and two clients unchanged |
 | Mixed generations meet in one place | RDNA3 and RDNA4 cards load different kernel libraries; both now use one shared meeting point | makes the mixed split possible |
 
 Conditions: Qwen3.8-27B on the three cards above, November 2026, each against the setting before it, in alternating order.
+The first two rows were measured with 4-bit weights, the others with 8-bit. The two-pieces row is from December 2026 and
+is compared with one piece.
 The gains were measured one after another and do not add up to one figure.
 
 **Is the third card worth it?** For Qwen3.8-27B with the exact exchange, yes: +16 % decode speed at six clients and
@@ -58,14 +61,14 @@ prompts in overlapping pieces, so not all of it comes from the card.
 | The processor pushes data into the card, instead of the card reading it | three cards, 10 MiB: 2,889 against 2,887 microseconds. Two cards: 16 to 18 % slower |
 | Other kinds of main-memory allocation | no change in the slowdown described below |
 | More than four pieces for the 27B | no faster with 8 or 16 |
-| One piece for small messages, 27B | no difference |
+| One piece instead of four for small messages, 27B | no difference |
 
 The best number of pieces depends on the model. Glimmer reads long prompts fastest with eight, NemoChonk with four
 (prompts of 32K and 128K tokens 16 % sooner than with the default).
 
 **Newest:** a coded form that packs the exchanged numbers without loss. On Glimmer with eight clients reviewing
 code it gave +2.5 % and +6.0 % in two runs. Our Glimmer setup has it on for large
-prompt steps.
+prompt steps. It shortens the steps that read prompts; a single long prompt and plain decoding did not change.
 
 ## A trap in the slots
 
@@ -76,7 +79,7 @@ On our board, while the card in the *first* half of the x8/x8 slot reads main me
 | second XTX | 13.4 GB/s | 6.75 GB/s |
 | R9700 | 6.74 GB/s | 3.39 GB/s |
 
-Swapping cards showed that it follows the slot, not the card. Writes do not cause it. If one of your cards is much slower
+Swapping cards showed that it follows the slot, not the card. Writes do not cause it. The first card's reads also halve the other cards' writes. If one of your cards is much slower
 than its link, test this before you blame the card.
 
 ## Set it up
@@ -95,6 +98,10 @@ x-bigcherry:
 | Setting | Meaning |
 | --- | --- |
 | `ts_pieces` | pieces a message is cut into; try 4 and 8 |
+| `ts_pieces_min` | size in elements from which `ts_pieces` applies |
+| `ts_pieces_low` | pieces for messages below that size |
+| `ts_pieces_low_min` | size from which `ts_pieces_low` applies; smaller messages go in one piece |
+| `ts_coded_min` | size from which the exchange is sent coded |
 | `ts_fuse` | send and read in the same loop |
 | `ts_once` | write each finished share once |
 | `ts_duplex` | shares chosen for links that carry both directions at once |
