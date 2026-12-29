@@ -1,6 +1,6 @@
 ---
 id: RUM87
-order: 0
+order: 12
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T16:20:04.470206+00:00'
@@ -63,3 +63,4 @@ A switch from the 27B to a second large model and back, in one engine, with the 
 
 - 2026-12-29T16:20:04.470206+00:00 (created-by): Created by bigcherry-4
 - 2026-12-29T16:20:12.866624+00:00 (updated-by): Updated: section:description, section:steps, section:validation, section:acceptance_criteria
+- 2026-12-29T16:33:28.213627+00:00 (updated-by): Updated: order=12
