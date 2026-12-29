@@ -42,13 +42,25 @@ class Check(unittest.TestCase):
             "tag bc-radiance-2130.9.0 is not protected",
         ])
 
-    def test_a_token_that_cannot_push_or_read_the_rules(self):
+    def test_a_token_that_cannot_push_is_an_error(self):
         host = Host()
         host.push = False
         self.assertEqual(errors(host), ["the token cannot push to the fork"])
+
+    def test_rules_the_token_may_not_read_are_a_warning_and_other_answers_an_error(self):
         host = Host()
-        host.rules_status = 403
-        self.assertIn("admin rights", errors(host)[0])
+        for code in (401, 403):
+            host.rules_status = code
+            result = protect.check(host, "/repos/me/fork", "me")
+            self.assertEqual(result["errors"], [])
+            self.assertIn("not checked", result["warning"])
+        host.rules_status = 500
+        self.assertEqual(errors(host), ["the host answered 500"])
+
+    def test_the_report_names_rules_and_no_account(self):
+        result = protect.check(Host(), "/repos/me/fork", "me")
+        self.assertEqual((result["branch rules"], result["tag rules"]), (["main", "bc/*"], ["v*", "bc-radiance-*"]))
+        self.assertNotIn("me", [value for values in result.values() for value in values])
 
     def test_only_the_fork_hosts_address_is_accepted(self):
         self.assertEqual(protect.address_parts("https://git.stilldeadco.de/me/fork")[2], "me")

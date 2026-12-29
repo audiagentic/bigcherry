@@ -65,7 +65,8 @@ def problems(user, branch_rules, tag_rules):
 
 
 def check(read, repo, owner):
-    """{"errors": [...], "branch rules": [...], "tag rules": [...]} from reads only."""
+    """{"errors": [...], ...} from reads only. The job's log is public, so only rule names are reported, never who is on
+    a rule's lists. A token that may not read the rules gives a warning, not an error: nothing is known to be wrong."""
     try:
         permissions = read(repo).get("permissions", {})
         if not permissions.get("push"):
@@ -74,13 +75,21 @@ def check(read, repo, owner):
             user = read("/user")["login"]
         except urllib.error.HTTPError:
             user = owner   # a token without the user scope: the fork's owner is the account it is meant to be
-        branches = read(repo + "/branch_protections")
-        tags = read(repo + "/tag_protections")
+        try:
+            branches = read(repo + "/branch_protections")
+            tags = read(repo + "/tag_protections")
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (401, 403):
+                raise
+            return {"errors": [], "warning": f"the token may not read the rules (the host answered {exc.code}); "
+                                             "they were not checked"}
     except urllib.error.HTTPError as exc:
-        return {"errors": [f"the host answered {exc.code}: the token may not read the rules (that needs admin rights)"]}
+        return {"errors": [f"the host answered {exc.code}"]}
     except urllib.error.URLError:
         return {"errors": ["the host is unreachable"]}
-    return {"errors": problems(user, branches, tags), "user": user, "branch rules": branches, "tag rules": tags}
+    return {"errors": problems(user, branches, tags),
+            "branch rules": [r.get("rule_name") or r.get("branch_name") for r in branches],
+            "tag rules": [r.get("name_pattern") for r in tags]}
 
 
 def run(args):
@@ -90,4 +99,6 @@ def run(args):
         raise ValueError(TOKEN + " is required to read the rules")
     result = check(client(api, token), repo, owner)
     print(json.dumps(result, sort_keys=True))
+    if "warning" in result:
+        print("::warning::" + result["warning"])
     return 1 if result["errors"] else 0
