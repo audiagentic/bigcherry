@@ -31,6 +31,7 @@ from ..core import engines
 from .. import pin_transition
 from . import manifest_reconcile as _manifest_reconcile
 from . import notes as _notes
+from . import release_auto_merge
 
 PHASES = ("gate", "record", "notes", "main", "release", "unpin", "sync")
 
@@ -675,7 +676,7 @@ def phase_main(plan: Plan, wait_s: int = 900, log=print) -> bool:
 
 def _release_pr(plan: Plan) -> dict | None:
     res = _run(plan.repo_root, "gh", "pr", "list", "--base", plan.main, "--state", "open", "--label", "autorelease: pending",
-               "--json", "number,title,headRefName,url", check=False)
+               "--json", "number,title,headRefName,url,labels", check=False)
     if res.returncode != 0:
         raise PinReleaseError("release", "gh pr list failed (is the GitHub CLI installed and logged in?):\n" + (res.stderr or res.stdout).strip()[-400:])
     # the repository releases several components; another component's release PR can carry the same version number
@@ -748,6 +749,8 @@ def phase_release(plan: Plan, wait_s: int = 900, poll_s: int = 20, log=print) ->
     deadline = time.time() + wait_s
     pr = None
     while pr is None:
+        if _tag_exists(plan):
+            return True   # the queued merge of the release PR made it first (release_auto_merge)
         pr = _release_pr(plan)
         if pr is None and _open_release_pr(plan):
             continue
@@ -757,6 +760,8 @@ def phase_release(plan: Plan, wait_s: int = 900, poll_s: int = 20, log=print) ->
                                                  "release-please workflow run on main: neither a release PR nor a release branch for "
                                                  "this version exists")
             time.sleep(poll_s)
+    if any(label.get("name") == release_auto_merge.HOLD for label in pr.get("labels") or []):
+        raise PinReleaseError("release", f"{pr['url']} is labelled {release_auto_merge.HOLD}: remove the label, then run again")
     _verify_release_pr_files(plan, pr)
     merged = _run(plan.repo_root, "gh", "pr", "merge", str(pr["number"]), "--merge", check=False)
     if merged.returncode != 0:

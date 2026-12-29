@@ -33,6 +33,8 @@ _MANIFEST = ".release-please-manifest.json"
 # Exceptional published majors must remain strictly ahead of the current pin.
 # Radiance 2031 was retired when moving to 2.4.1.
 ACCEPTED_OVERRUN_MAJORS: dict[str, int] = {}
+# Releases before this major are public already, some under another major than their pin's; the tag guard leaves them.
+TAG_GUARD_FROM = 2130
 
 
 class ReleaseLineError(RuntimeError):
@@ -136,6 +138,19 @@ def pin_major(root: Path, engine: str) -> int:
         raise ReleaseLineError(str(exc)) from exc
 
 
+def tag_problem(tag: str, pinned_version: str) -> str | None:
+    """Why release ``tag`` must not be published from a tree that pins ``pinned_version`` (None = fine): the major is the
+    pin's, so a release PR merged just after a pin bump would publish the new pin under the old version."""
+    version = _version(tag.rsplit("-", 1)[-1], "release tag")
+    try:
+        major = _notes.pinned_version_major(pinned_version).major
+    except _notes.ReleaseNotesError as exc:
+        raise ReleaseLineError(str(exc)) from exc
+    if version[0] == major or version[0] < TAG_GUARD_FROM:
+        return None
+    return f"{tag} is not published: its tree pins {pinned_version}, whose releases are {major}.x.y"
+
+
 def follow_pin(root: Path, engine: str) -> Path | None:
     """`pin-bump`'s declare step: after the recipes moved, declare the release line for the new pin. Returns the
     config path when it changed (the caller commits it with the pin), else None."""
@@ -174,9 +189,15 @@ def clear_released(root: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     root = Path(args[1]) if len(args) > 1 else Path.cwd()
-    if not args or args[0] not in ("clear", "check"):
-        print("usage: python -m bigcherry.release.release_line clear|check [REPO_ROOT]", file=sys.stderr)
+    if not args or args[0] not in ("clear", "check", "tag"):
+        print("usage: python -m bigcherry.release.release_line clear|check [REPO_ROOT] | tag ROOT TAG", file=sys.stderr)
         return 2
+    if args[0] == "tag":  # ROOT is a checkout of the Radiance release's tag
+        recipes = tomllib.loads((root / "engines" / engines.RADIANCE / "recipes.toml").read_text(encoding="utf-8"))
+        if problem := tag_problem(args[2], str(recipes.get("pinned-version", ""))):
+            print(f"::error::{problem}", file=sys.stderr)
+            return 1
+        return 0
     if args[0] == "check":
         found = check_repository(root)
         for line in found:

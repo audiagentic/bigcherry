@@ -174,5 +174,11 @@ class ReleaseLineTests(unittest.TestCase):
         self.assertEqual(release_line.check_repository(_REPO), [])
 
 
+class TagGuardTests(unittest.TestCase):
+    def test_a_release_named_for_the_old_pin_is_refused_from_2130_on(self):
+        self.assertIsNone(release_line.tag_problem("bc-radiance-2140.0.0", "2.14.0"))
+        self.assertIn("2140.x.y", release_line.tag_problem("bc-radiance-2130.11.0", "2.14.0"))
+        self.assertIsNone(release_line.tag_problem("bc-radiance-2031.0.0", "2.3.0"))
+
 if __name__ == "__main__":
     unittest.main()

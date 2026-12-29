@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_055929_radiance-releases-publish-them_9051",
+  "files": [
+    "tools/bigcherry/release/release_auto_merge.py",
+    ".github/workflows/release-please.yml",
+    ".github/workflows/release-hold.yml",
+    "tools/bigcherry/release/pin_release.py",
+    "docs/reference/build/RELEASES.md"
+  ],
+  "status": "unreleased",
+  "technical-summary": "release-please.yml queues the bc-radiance release PR for squash merge with an empty body; release:hold or an unrecorded pin bump keeps it open. pin-release accepts a release already merged and refuses a held one.",
+  "timestamp-utc": "2026-12-29T05:59:29.496132Z",
+  "user-summary-candidate": "Radiance releases publish themselves once their checks pass; the release:hold label stops one."
+}
