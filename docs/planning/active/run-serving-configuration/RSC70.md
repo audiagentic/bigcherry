@@ -38,6 +38,10 @@ Test layouts only. Production is the owner's decision.
 3. [ ] Only if B is slower: arm D tells whether the moved parts or the cache type cost the time.
 4. [ ] Only if B is not slower: 16/8 against INT8 with the expert choices replayed, as in the earlier record.
 5. [ ] One recommendation to the owner.
+6. [ ] **Above 1,048,576 tokens** (owner, 30 December; plan only, nothing queued): the largest cache and its speed, see "How far the cache can go". After the repair for the 32 spare places (follow-up of RSC72).
+   - G1, start only: 1,300,000 tokens, the encoder on the R9700.
+   - G2, start only: 1,360,000 tokens, the encoder in host memory.
+   - Speed of G1 as A, G1, G1, A. G2 only if the owner wants the last 60,000 tokens at the price of slower images.
 
 ## Detailed Solution & Technical Design
 
@@ -78,6 +82,38 @@ First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 e
 **B** needs 1,689 MiB. The encoder gives 857, so 832 MiB or 344 experts remain. 4,700 MiB leaves a small margin.
 
 The RX 6900 XT takes the experts used least, so B gives it the next least used ones. If the R9700 keeps them all the same, the explicit budget does not do what this plan assumes: stop and report.
+
+### How far the cache can go
+
+The owner asked for about 2 million tokens. **That does not fit on the cards. About 1.3 million does, with every expert on a card.**
+
+From the start of 30 December with 1,048,576 tokens stated, on the R9700:
+
+| | GiB |
+|---|---:|
+| For experts and cache together, encoder on the card | 23.96 |
+| The same, encoder in host memory | 24.79 |
+| Cache: fixed part for 8 sessions | 1.73 |
+| Cache: 2,097,152 tokens at 13.9 KiB | 27.83 |
+
+So two million tokens need 29.6 GiB, 4.8 GiB more than the card has left **with no expert on it at all**.
+
+What must stay on the R9700: the 2,038 experts of the four layers that the engine keeps (RSC72), and 34 places for moving experts. Together 4.89 GiB. The rest is for the cache:
+
+| Encoder | Cache | Full sessions of 524,288 |
+|---|---:|---:|
+| on the R9700 | about 1,305,000 tokens | 2.5 |
+| in host memory | about 1,365,000 tokens | 2.6 |
+
+The other 3,596 experts then go to the RX 6900 XT: 8.5 GiB, of 15.3 GiB free. The two RX 7900 XTX stay full. `budget-mib: 8900` for the RX 6900 XT leaves a little room.
+
+**More than that** would need the four layers' ordinary experts on helpers as well, which is engine work. By the same arithmetic it ends at about 1.7 million, with nearly every expert behind a card link. Not proposed.
+
+**Two million tokens kept, not all on the cards.** Production also keeps up to 10.5 GiB of conversations in RAM, about 790,000 tokens at the same size a token. With 1.3 million on the cards that is about 2.1 million together, less what is held twice. A conversation that comes back from RAM costs a short wait instead of a new prompt.
+
+**What to expect.** The December table had this share on the RX 6900 XT: 8.74 GiB made a 27,000-token prompt about 19 % slower than 2.92 GiB, and eight clients 9 % slower. The ranking and the release have changed since, so measure.
+
+**Measure.** The size start must show the stated tokens, no lowered setting, no expert in host memory and 25,078 experts over the four cards. If it has experts in host memory, lower the tokens by what the log names and start once more; no search beyond that. Speed: the same runs as for E, plus two full sessions and a third of 250,000 tokens at once, then a return to the first, answered from the cards. With today's 941,800 tokens (RSC72) and E, this gives three points: what each step in size costs.
 
 ### What it may cost
 
@@ -132,6 +168,8 @@ Small: configuration only (F is about 40 minutes of cards), one start for the si
 ## Notes
 
 30 December 2026: asked for by the lead after the sizing starts of RUM82. Runs after RSC69 step 1, in the same kind of window.
+
+**Results of 30 December so far.** E with the repaired planner of RSC72 and the encoder on the R9700: 1,048,588 tokens, 3,488 of 3,520 experts on the R9700, 77 MiB in host memory. The missing 32 are places for moving experts that the planner does not count yet. F: 660,300 tokens without the RX 6900 XT, all 5,668 experts on the R9700, none in host memory; no speed measured. Production with the repaired planner: 941,800 tokens.
 
 ## Change Log
 
