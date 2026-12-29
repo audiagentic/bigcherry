@@ -25,8 +25,9 @@ name = "r4d_gemm_8a8_prefill.h"
 upstream-path = "libr4d/r4d_gemm_8a8_prefill.h"
 owned-source = "../kernel-shared/iqr/bc_gemm_8a8_prefill.h"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-# 2.11.0 reviewed, not taken: upstream restructured the prefill tile; the owned copy keeps the earlier structure (follow-up: re-extract).
-last-integrated = "127f164786e107d2c93c7021d9711db1c06a4a43"
+# 2.14.0 re-extraction: flat grid, pipelined tile and per-row BF16 scale fold.
+# Reapply native gfx11 operands and the single-band decoded LDS plane.
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
 strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
