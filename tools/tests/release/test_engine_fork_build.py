@@ -191,20 +191,28 @@ class ForkBuildWorkflow(unittest.TestCase):
         self.assertTrue(triggers["workflow_dispatch"]["inputs"]["dry-run"]["default"])
         users = [path.name for path in (root / ".github/workflows").glob("*.yml")
                  if "RADIANCE_FORK_SSH_KEY" in path.read_text()]
-        self.assertEqual(users, ["radiance-fork-publish.yml"])
+        self.assertEqual(sorted(users), ["radiance-fork-follow.yml", "radiance-fork-publish.yml"])
+        # RUM81: the follow job writes the version branch from main only, never for a pull request
+        follow = yaml.safe_load((root / ".github/workflows/radiance-fork-follow.yml").read_text())
+        self.assertEqual(sorted(follow[True]), ["push", "workflow_dispatch"])
+        self.assertEqual(follow[True]["push"]["branches"], ["main"])
+        self.assertEqual(follow["jobs"]["push"]["if"], "github.ref == 'refs/heads/main'")
         self.assertNotIn("BC_FORK_FILES:", text)
         # RUM78: the new host's token reaches the publish job on main only; the watch learns only whether it is set
         uses = {path.name: [line.strip() for line in path.read_text().splitlines() if "secrets.RADIANCE_HOST_TOKEN" in line]
                 for path in (root / ".github/workflows").glob("*.yml")}
         self.assertEqual({name: lines for name, lines in uses.items() if lines}, {
+            "radiance-fork-follow.yml": [
+                "RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}"],
             "radiance-fork-publish.yml": [
                 "RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}"],
             "radiance-fork-watch.yml": ["BC_WATCH_FORGE: ${{ secrets.RADIANCE_HOST_TOKEN != '' }}"]})
         mirror = {path.name: [line.strip() for line in path.read_text().splitlines()
                               if "secrets.RADIANCE_GITHUB_ADMIN_TOKEN" in line]
                   for path in (root / ".github/workflows").glob("*.yml")}
-        self.assertEqual({name: lines for name, lines in mirror.items() if lines}, {"radiance-fork-publish.yml": [
-            "MIRROR_ADMIN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_GITHUB_ADMIN_TOKEN || '' }}"]})
+        only = "MIRROR_ADMIN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_GITHUB_ADMIN_TOKEN || '' }}"
+        self.assertEqual({name: lines for name, lines in mirror.items() if lines},
+                         {"radiance-fork-follow.yml": [only], "radiance-fork-publish.yml": [only]})
 
 
 class ForkCheck(unittest.TestCase):

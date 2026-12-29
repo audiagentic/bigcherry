@@ -88,6 +88,16 @@ the BigCherry version, what is added, how to build, and links to `bigcherry/READ
 one file outside `bigcherry/` that the publisher writes, and it checks that upstream's text below is unchanged. `main`
 and the upstream tags hold no commit of ours.
 
+## The version branch follows main
+
+`bc/vX.Y.Z` on both forks, for the pinned upstream version, holds a buildable BigCherry of the latest main (RUM81).
+`radiance-fork-follow.yml` runs on every merge that changes what a fork shows: it generates the tree of that commit,
+builds it once for gfx1201, gfx1100 and gfx1030 with only the fork mounted, and then adds it to the branch (`engine-fork
+follow`). A failed generation or build pushes nothing. The branch only moves forward and each commit names its BigCherry
+commit. A pin bump starts the next branch, which becomes the default as the newest one, and the old branch stays where
+it was. Releases keep their tags and bundles; on a branch that follows main the publisher adds the tag and leaves the
+branch alone.
+
 ## Image packaging edits (RUM72, not published)
 
 `engines/radiance/fork/packaging.toml` holds the edits to upstream's `Dockerfile`, `docker/build.sh`, `docker/licenses.sh` and `build.sh`

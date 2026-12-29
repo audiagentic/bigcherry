@@ -87,7 +87,7 @@ Release 2140.0.0, stock power, one start per arm. The second run of A was droppe
 
 A step is now faster on three cards. The loss comes from the drafter, whose guesses are accepted less often. Prompts are about a third slower, and that is a real cost of the third card.
 
-B2 ran with 453,208 tokens, because the stated 1,048,576 did not fit. The estimate of room in the table above is therefore wrong for this split; C1 has to show the real size.
+B2 ran with 453,208 tokens, because the stated 1,048,576 did not fit. The limit was the R9700, not the XTX. By default every card gets the smallest card's memory budget. So the R9700's 128 experts (17.80 GiB) were fitted into an XTX's budget, and 2,168 MiB of the R9700 plus its size advantage stayed unused, while an XTX alone had room for the full 6.01 GiB cache. Radiance has `per-card-budget: on` for this. Add it to B2, C2 and C3, and check in the start log that all of the stated cache is used before measuring.
 
 ### The fault
 
