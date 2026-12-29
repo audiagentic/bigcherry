@@ -105,12 +105,12 @@ For each routed trunk layer sum selections in the current half-open expert range
 
 First check existing production-size logs for all five layouts. Read the budget line, then verify actual per-rank placement, prefetch activity and blocked transfers on normal steps. A prefetch ring allocates space even if idle. Close fully resident cases at the observed size. Require both nonresident experts and exposed paging cost before a trial.
 
-- Qwen4 IQ8R TP2, 27 December RSC55-5b run A, 1,035,824 cache tokens. The whole plane was resident. No host expert warning or active prefetch, only a 12 MiB ring. Closed at that size. Older partial residency predates the change to load experts first.
+- Qwen4 IQ8R TP2. Correction on 29 December. The earlier full-residency example was single-card IQ4R. The 28 December ENG23 production log shows 1,048,688 shared tokens and 3.83 GiB of expert weights per rank in host memory. Idle cache space is lent to experts. [RSC53](../../completed/run-serving-configuration/RSC53.md) on 2130.1.0 found a 1.5% decode step difference with seven long requests running (25.81 vs 25.43 ms), but a cold 32K request took 10.72 vs 8.62 s. Long prompts touch most experts. A decode profile cannot be assumed to recover this prompt loss. Leave pinning off unless full-rank decode counts show meaningful avoidable misses under sustained live cache pressure. The separate helper comparison remains open.
 - Glimmer and Qwen27B are dense. The recorded ENG22 starts report zero expert bytes. Exclude both.
 - Flash-Next NC1 reports full budget coverage, yet the runtime reports 77.34 MiB of host weights and intermittent prefetch wakeups. The owner map assigns 21,026 units to helpers. The remaining engine plan budgets 14,426,562,560 bytes for 5,690 movable units with 5,690 slab slots, of which 32 are shadow slots. That leaves 5,658 ordinary slots. The gap of 32 units at up to 2,535,424 bytes each explains the host amount within alignment. These are engine weights displaced by shadow capacity. Wakeups alone show no critical-path cost. No pin trial on this evidence.
 - NemoChonk has a reduced expert budget in the ENG22 cost run, but the final allocation differs. Check the per-rank placement and normal-step waits at the next otherwise required production-size start. No dedicated start for this check.
 
-For Qwen4 if it spills at another size, and for every other MoE with confirmed exposed paging, run the following per-model test after review.
+For Qwen4 if that evidence emerges, and for every other MoE with confirmed exposed paging, run the following per-model test after review.
 
 Use an isolated recording start with `--expert-stats` on the exact model. Verify that the native owner binds the stats and profile settings and the actual profile digest before use. Save the global ID map, per-layer decode selections, dropped and unmapped counts and coverage across ranks. Validate against routed tokens times top-k per layer. Reject missing ranks, double counts and incompatible model, trunk, format or expert orders. Neither old Qwen4 histogram above is a decode profile. Keep training prompts separate from evaluation.
 
@@ -168,3 +168,5 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 - RV9890
 - 2026-12-28T23:55:22.488540+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-28T23:55:54.081487+00:00 (updated-by): Updated: section:detailed_solution
+- RV9891
+- 2026-12-29T00:04:36.387696+00:00 (updated-by): Updated: section:detailed_solution

@@ -423,3 +423,15 @@ path = "tools/bigcherry/analysis/radiance_catalog.py"
 match = 'flashnext-4gpu a step'
 category = "E"
 reason = "feature page text: names the layout a quoted measurement was taken on"
+
+[[allow]]
+path = "tools/lab/radiance/eng25_record.py"
+anchor = "for i in range(160):"
+category = "B"
+reason = "ENG25 synthetic transcript turns. This is a fixture length."
+
+[[allow]]
+path = "tools/lab/radiance/eng25_record.py"
+anchor = "delta[49:].any()"
+category = "B"
+reason = "ENG25 lab check for unexpected route counts beyond the recorded trunk and draft layer."
