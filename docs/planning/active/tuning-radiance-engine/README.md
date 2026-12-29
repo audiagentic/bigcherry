@@ -1,26 +1,31 @@
 # Tuning Radiance Engine
 
-## Order of all open plans, 29 December 2026
+## Order of all open plans, 30 December 2026
 
 Plan items carry this in their `order` field, with their `priority` beside it; this list gives the order and what is next. Reviewed on 29 December at the owner's request.
 
 | Order | Item | What is next |
 |---:|---|---|
-| 2 | [RUM83](../patching-radiance-upstream/RUM83.md) | Housekeeping, right after the release: one read-only source copy per pin (plan only so far) |
+| 1 | [RUM81](../patching-radiance-upstream/RUM81.md) | Public fork pages: correct the review findings, publish, read them on both hosts (bigcherry-2) |
+| 2 | [RUM88](../patching-radiance-upstream/RUM88.md) | One tool writes the release figures (bigcherry-2); Flash-Next measured again with today's settings (bigcherry-4) |
+| 2 | [RUM89](../patching-radiance-upstream/RUM89.md) | One place for each thing, then home and engine page in a new order; with the RUM88 tool (bigcherry-2) |
+| 2 | [RUM83](../patching-radiance-upstream/RUM83.md) | One read-only source copy per pin: design settled, first PR (bigcherry-5) |
 | 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
-| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: speed of three ranks first, then the largest cache |
+| 3 | [RSC70](../run-serving-configuration/RSC70.md) | Flash-Next with a cache of 1,048,576 tokens and its cost in speed (owner), then the 16/8 cache |
+| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: repair the drafter, which skips its exact scoring at three ranks, then measure again |
 | 4 | [RUM82](../patching-radiance-upstream/RUM82.md) | Glimmer prompt and NemoChonk decode losses after the 2.14.0 release |
 | 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
 | 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
-| 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 7 | [HY01](../run-hy41/HY01.md) | Owner approval for the model download; 2.14.0 is released |
-| 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
+| 7 | [HY01](../run-hy41/HY01.md) | Card-free preparation (hash constants, rounding, missing kernels); the download waits for the owner |
+| 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, card-free, can start now; then one 27B pair |
 | 9 | [GLM16](../../completed/run-glimmer-tp3/GLM16.md) | Repeat the exchange grid at 20–36 rows on 2.14.0 |
 | 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
 | 12 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
 | 12 | [RUM87](../patching-radiance-upstream/RUM87.md) | A parked model cannot resume after another model is refused in one engine |
+
+The documentation items (1 and 2) go ahead of new speed work, by the owner's wish of 30 December. Card runs already under way continue beside them.
 
 Within the speed group, items that one measurement can settle come before items that need new engine code.
 

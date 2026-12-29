@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_180627_next-plans-are-ready-for-imple_5017",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC67.md",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC67",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC67: detailed design of the card-free cache replay with an exact proof. HY01: decision for the owner first, card-free preparation (hash constants, rounding, missing kernels) and stop rules.",
+  "timestamp-utc": "2026-12-29T18:06:27.869263Z",
+  "user-summary-candidate": "Next plans are ready for implementers: cache replay and Hy4.1 preparation."
+}

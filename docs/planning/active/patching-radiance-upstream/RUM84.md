@@ -40,7 +40,7 @@ Implementer: codex-rum64-212. Review: bigcherry-3. One pull request for steps 1 
 
 Steps 6 to 9 are a second pull request, by the same implementer and reviewer.
 
-10. [ ] **Release figures on our own pages come from the Gate E row.** One command writes them on the home page, the engine page, the model pages and the feature page; a check in CI fails while any of them names an older release than the newest PASS row. A small pull request of its own. It needs none of the other steps and can go first; `bump-run` then calls it in phase 8.
+10. [ ] **Release figures on our own pages.** Done in [RUM88](RUM88.md); `bump-run` calls its command in phase 8.
 
 ## Detailed Solution & Technical Design
 
@@ -67,7 +67,7 @@ python3 -m bigcherry --engine radiance bump-run v2.15.0 --old <installed release
 | 5 | **Quality, then timings and the model switch**, only what the change reaches | comparison gate | gpu, quiet host for timings | `QUALITY`, `LOSS`, `SWITCH` + layout and figure |
 | 6 | **Record.** Promote the candidate patches, write evidence, docs and release record, commit | gate results, `pin-bump` | build | `CODE_CHANGED`, `DOCS_FAILED` |
 | 7 | **Suite again, push, merge, release** | phase 3, `pin-release` | build | `CI_FAILED: <check>`, `HELD` |
-| 8 | **Gate E** on the published archive; its row and the release figures on every page go into one small docs pull request | `gate-e.sh <tag> --wait`, the page command of step 10 | gpu | `GATE_E` + layout, `PAGES_STALE: <page>` |
+| 8 | **Gate E** on the published archive; its row and the release figures on every page go into one small docs pull request | `gate-e.sh <tag> --wait`, the command of RUM88 | gpu | `GATE_E` + layout, `PAGES_STALE: <page>` |
 
 **It calls existing commands and holds no rules of its own.** What passes is decided by the gate, `pin-bump`, CI and `pin-release`. The command only orders them, keeps their results and says where it stopped.
 
@@ -76,17 +76,6 @@ python3 -m bigcherry --engine radiance bump-run v2.15.0 --old <installed release
 **Resume.** Each phase stores its result with a digest of its inputs: the engine files (the digest `pin-bump` already makes), the tests, the layouts, the reference and the old release. The same command later skips every phase whose inputs are unchanged. A change to documents repeats only the document tests and the suite. A tested build is kept until the release is out; a rebuild never overwrites it.
 
 **Leases** are taken for one phase at a time, with `--wait`, never over the whole run. Timings ask for the quiet host as today.
-
-**Release figures (step 10).** After 2.14.0 the home and model pages still showed 2130.10.0, and the owner found it. The release is named by hand on 11 pages, and ten of them repeat the same tables: the home page, the engine page, five model pages and three metrics pages; the models overview only names the release. Nothing compares them with the Gate E record.
-
-- **Source:** the newest PASS row in the [Gate E record](../../../evidence/2026-11-24-gate-e-runs/README.md), which already holds every figure shown: quick decode and prefill, the load rates, the mixed first token, release and layout revision. The upstream version and commit come from the release record of the pin.
-- **Blocks:** the release line and both tables sit between `<!-- generated:release -->` and `<!-- /generated -->`, as on the public fork pages. A page names its layouts in its block; the home and engine page show all production layouts. Reuse `public_pages.py` for finding and writing blocks. Text around a block stays hand-written and names no "current" release.
-- **Feature page:** the entries of `feature-proofs.json` that rest on a Gate E row take release and figure from the same row. Entries with evidence of their own stay as they are.
-- **Command:** `feature-report --release-figures` writes, with `--check` it only compares. The check runs with the docs tests. Since the new row and the pages are compared in the same tree, a pull request that records a Gate E row cannot merge without its pages.
-- **A row that lacks a figure** or a production layout is an error that names it. The old figure is never kept under the new release's name.
-- **A figure that was disturbed** (the 27B's quick sample on 2130.10.0) is not replaced by hand. The repeat is recorded as a second row of the same release, which is then the newest.
-
-The public fork pages keep their own source, the comparison gate's results (RUM81), since they are written before the release exists.
 
 **After a stop** the command prints one line (code, layout, figure), the log, what stays valid and the next step, and sends the same line to the lead. It never tries a failed test again on its own. The only repeats are the paired readings the gate already prescribes and one new try of a failed download. After a GPU fault nothing else starts: the cards need a health check first.
 
@@ -121,8 +110,6 @@ other_step = 1024
 
 `tools/lab/radiance/comparison_gate.py`, `comparison_runs.py`, `comparison_records.py`, `comparison_gate.toml`, `tools/tests/lab/test_comparison_gate.py`, `.claude/skills/bump-radiance/SKILL.md`, `docs/reference/build/RELEASES.md`. Reuse `kernel_code_compare.py` and `needle_probe.py`.
 
-For step 10: `tools/bigcherry/analysis/public_pages.py`, `feature_page.py`, `tools/bigcherry/cli/feature_report.py`, the 11 pages and their tests.
-
 For steps 6 to 9: a new `tools/bigcherry/release/bump_run.py` with its entry in `tools/bigcherry/cli/`, `tools/tests/release/test_bump_run.py`; it calls `pin_bump.py`, `pin_release.py`, `pin_status.py`, `comparison_gate.py` and `gate-e.sh`.
 
 ## Validation
@@ -145,13 +132,6 @@ For steps 6 to 9: a new `tools/bigcherry/release/bump_run.py` with its entry in 
 - `--through record` stops before the push; with `release:hold` the command ends at `HELD` after the merge.
 
 Then a dry run on the 2.14.0 bump, then the next real bump.
-
-**Release figures, card-free:**
-
-- The command, run on the recorded 2140.0.0 row, gives the figures that were corrected by hand in #4084, and a second run changes nothing.
-- With a made-up newer PASS row the check fails and names all pages; after the command it passes. A FAIL row changes nothing.
-- A row without one production layout, or without one of the figures, is refused by name.
-- One digit changed by hand inside a block fails the check.
 
 ## Effort & Risk
 

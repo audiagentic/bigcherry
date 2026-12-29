@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_174651_corrected-outdated-statements_5612",
+  "files": [
+    "docs/reference/engines/radiance/README.md",
+    "docs/reference/engines/radiance/RUNBOOK.md",
+    "docs/reference/engines/radiance/models/",
+    "engines/radiance/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM89"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Corrects wrong and outdated statements on the Radiance pages: candidate sections of 2.14.0, old Gate E figures on three config pages, NemoChonk RAM cache and commands, Glimmer coded exchange, Qwen4 helper note, patch counts.",
+  "timestamp-utc": "2026-12-29T17:46:51.272918Z",
+  "user-summary-candidate": "Corrected outdated statements and commands in the Radiance pages."
+}

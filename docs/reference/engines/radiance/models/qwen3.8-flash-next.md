@@ -24,7 +24,7 @@ The production layout [flashnext-4gpu](../../../../../layouts/radiance/productio
 | INT8 KV cache, 524,288 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
 | Static YaRN (`yarn:2`) | context up to 524,288 tokens |
 | RAM cache, `copy-all`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
-| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint (every 4,096 tokens) and may re-read less |
 | `prefill-interleave: 0` | a waiting prompt is read without decode steps between its chunks |
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
@@ -36,6 +36,8 @@ Available and off: live expert moves (`live-moves`), learned placement, the RAM 
 ## Performance
 
 Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
+
+These figures were measured with the earlier cache setting (a fixed 524,288 tokens). The production layout now lets the cache take what the experts leave; its figures are still to be measured.
 
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
@@ -70,7 +72,3 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 19.38 and 63.09 ms per decode step on easy prompts at one and eight clients. Real prompts took 18.88 and 42.77 ms per step. The cold long prompt reached its first response in 2.052 s. Gate E will replace these candidate figures after release.

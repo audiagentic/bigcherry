@@ -6,6 +6,8 @@ Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
 Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
+These figures were measured with the earlier cache setting (a fixed 524,288 tokens). The production layout now lets the cache take what the experts leave; its figures are still to be measured.
+
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
 | flashnext-4gpu | 191.6 | 3297 |
@@ -31,7 +33,3 @@ Older releases; these are not current-release results.
   `flashnext-4gpu`): engine kernel time, helper hand-off waits and expert units on the engine card.
 - [Live-policy calibration values](../../../../../evidence/2026-12-15-flashnext-calibration-values/README.md)
   (2090.19.3 and 2090.22.0): cold 27K time to first token.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 19.38 and 63.09 ms per decode step on easy prompts at one and eight clients. Real prompts took 18.88 and 42.77 ms per step. The cold long prompt reached its first response in 2.052 s. Gate E will replace these candidate figures after release.
