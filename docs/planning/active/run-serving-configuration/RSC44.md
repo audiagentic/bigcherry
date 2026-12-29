@@ -1,6 +1,6 @@
 ---
 id: RSC44
-order: 1
+order: 3
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-22T10:05:39.775310+00:00'
@@ -549,6 +549,8 @@ Use the last known block of each row for ranking. If a copy fails, bind the land
 
 The host contract exercised a shared prompt across the oldest and newest rows and a failed copy in one of two rows. Both passed. A 65 MiB write issued two syncs, including the final sync. No further model start was used for this review.
 
+29 December 2026: RSC44 waits for the Radiance 2.14.0 release (RUM79). The branch `node/rsc44-default` (73f4dc96a, local, on 2.13.0) passes the card-free suite; no card jobs until the lead clears them after the bump. Then: move it onto 2.14.0, keep the upstream port's park and reload code in place of the branch's own, recheck the capped layouts, run the full model switch, and open one pull request.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -598,3 +600,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-29T00:18:56.333748+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-29T00:19:21.767259+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T00:39:24.693750+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T10:24:20.593707+00:00 (updated-by): Updated: order=3, section:notes

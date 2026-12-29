@@ -2,8 +2,10 @@
 
 A patch test must run against the file as the pinned revision has it. The vendor checkout's working tree is normally
 in the patched state, so copying from it makes a test depend on which patches happen to be applied there (a
-"missing anchor must fail" case then passes through the guard instead). copy_pinned reads the file from the vendor
-checkout's HEAD commit, and pinned_checkout gives a whole pristine tree for tests that hand one to the composer.
+"missing anchor must fail" case then passes through the guard instead). Its HEAD is no better: the checkout is shared
+by every worktree and moves when one of them bumps the pin. copy_pinned therefore reads the file from the commit that
+this tree's recipes declare as the pin, and pinned_checkout gives a whole pristine tree of that commit for tests that
+hand one to the composer. The checkout only has to hold the commit.
 """
 from __future__ import annotations
 
@@ -16,7 +18,12 @@ import tarfile
 import tempfile
 from pathlib import Path
 
+from .. import recipes
 from ..core import engines, paths
+
+
+class PinMissingError(Exception):
+    """The vendor checkout does not hold the declared pin. Not a RuntimeError: tests skip on those, and this must fail."""
 
 
 def _vendor_root(engine: str, override: Path | None = None) -> Path:
@@ -25,8 +32,23 @@ def _vendor_root(engine: str, override: Path | None = None) -> Path:
     return engines.load(paths.REPO_ROOT, engine).vendor_root(paths.primary_root()).resolve()
 
 
+def _pinned_revision(engine: str, vendor: Path) -> str:
+    """Commit id of the pin declared by this tree's recipes, as the vendor checkout resolves it."""
+    if not (vendor / ".git").exists():
+        raise RuntimeError(f"no vendor checkout at {vendor}")
+    declared = recipes.pinned(engines.load(paths.REPO_ROOT, engine).recipes_path(paths.REPO_ROOT))
+    found = subprocess.run(
+        ["git", "-C", str(vendor), "rev-parse", "--verify", "--quiet", f"{declared}^{{commit}}"],
+        capture_output=True,
+        text=True,
+    )
+    if found.returncode != 0:
+        raise PinMissingError(f"{vendor} does not hold the declared {engine} pin {declared}; fetch it there")
+    return found.stdout.strip()
+
+
 def copy_pinned(engine: str, src, dst, *, vendor_root: Path | None = None):
-    """Like shutil.copy2(src, dst); a src inside the vendor checkout is taken from its HEAD commit, not the working tree."""
+    """Like shutil.copy2(src, dst); a src inside the vendor checkout is taken from the pinned commit, not the working tree."""
     vendor = _vendor_root(engine, vendor_root)
     src, dst = Path(src).resolve(), Path(dst)
     try:
@@ -34,13 +56,13 @@ def copy_pinned(engine: str, src, dst, *, vendor_root: Path | None = None):
     except ValueError:
         shutil.copy2(src, dst)
         return
-    blob = subprocess.run(["git", "-C", str(vendor), "show", f"HEAD:{rel}"], capture_output=True, check=True).stdout
+    blob = subprocess.run(["git", "-C", str(vendor), "show", f"{_pinned_revision(engine, vendor)}:{rel}"], capture_output=True, check=True).stdout
     dst.write_bytes(blob)
 
 
 @functools.lru_cache(maxsize=None)
 def _pinned_checkout_cached(engine: str, vendor: str, revision: str) -> Path:
-    """A pristine copy of the vendor checkout's HEAD commit in a temporary directory, made once per process.
+    """A pristine copy of the pinned commit in a temporary directory, made once per process.
 
     The composer's probe path reads source files from the tree it is given. Handing it the vendor working tree makes
     every already-applied production patch report UPSTREAM_ABSORBED, and files a patch creates look like upstream
@@ -55,22 +77,16 @@ def _pinned_checkout_cached(engine: str, vendor: str, revision: str) -> Path:
 
 
 def pinned_checkout(engine: str, *, vendor_root: Path | None = None) -> Path:
-    """Pristine checkout of the selected engine's resolved vendor HEAD, cached by engine + resolved pin."""
+    """Pristine tree of the engine's declared pin, cached by engine + resolved commit."""
     vendor = _vendor_root(engine, vendor_root)
-    revision = subprocess.run(
-        ["git", "-C", str(vendor), "rev-parse", "HEAD"],
-        capture_output=True,
-        check=True,
-        text=True,
-    ).stdout.strip()
-    return _pinned_checkout_cached(engine, str(vendor), revision)
+    return _pinned_checkout_cached(engine, str(vendor), _pinned_revision(engine, vendor))
 
 
 def read_pinned(engine: str, src, *, vendor_root: Path | None = None) -> str:
     """Text of a vendor file as the pinned revision has it."""
     vendor = _vendor_root(engine, vendor_root)
     rel = Path(src).resolve().relative_to(vendor).as_posix()
-    blob = subprocess.run(["git", "-C", str(vendor), "show", f"HEAD:{rel}"], capture_output=True, check=True).stdout
+    blob = subprocess.run(["git", "-C", str(vendor), "show", f"{_pinned_revision(engine, vendor)}:{rel}"], capture_output=True, check=True).stdout
     return blob.decode("utf-8")
 
 

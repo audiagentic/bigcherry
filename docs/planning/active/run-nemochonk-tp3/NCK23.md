@@ -1,6 +1,6 @@
 ---
 id: NCK23
-order: 11
+order: 12
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
@@ -487,3 +487,4 @@ The arena column is the dearest card (at 8,192 capped: XTX 1.55, R9700 1.71 GiB)
 - 2026-12-28T05:58:32.196306+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:46.744534+00:00 (updated-by): Updated: order=2, priority='P0', section:notes
 - 2026-12-28T23:40:36.434495+00:00 (updated-by): Updated: order=11, priority='P2'
+- 2026-12-29T10:24:21.851311+00:00 (updated-by): Updated: order=12

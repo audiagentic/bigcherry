@@ -1,0 +1,12 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_104921_patch-tests-no-longer-change-w_4815",
+  "files": [
+    "tools/bigcherry/patch/pinned_source.py",
+    "tools/tests/patch/test_pinned_source.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "pinned_source takes the source tree from the pin declared in the recipes of the tree under test instead of the shared vendor checkout's HEAD, and fails when the checkout does not hold that commit.",
+  "timestamp-utc": "2026-12-29T10:49:21.350226Z",
+  "user-summary-candidate": "Patch tests no longer change with the state of the shared vendor checkout."
+}

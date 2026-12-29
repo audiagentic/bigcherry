@@ -1,6 +1,6 @@
 ---
 id: ENG23
-order: 6
+order: 22
 plan: tuning-radiance-engine
 state: deferred
 created-at: '2026-12-27T01:31:25.428734+00:00'
@@ -192,3 +192,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-28T19:43:17.052764+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T23:40:35.909151+00:00 (updated-by): Updated: order=6
 - 2026-12-29T00:39:56.327589+00:00 (state-transition): State: pending → deferred
+- 2026-12-29T10:24:22.664079+00:00 (updated-by): Updated: order=22
