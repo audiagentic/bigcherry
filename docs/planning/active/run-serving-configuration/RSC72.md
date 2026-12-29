@@ -2,7 +2,7 @@
 id: RSC72
 order: 3
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-29T18:38:05.214632+00:00'
 breadth: ''
 skill: advanced
@@ -53,7 +53,12 @@ So the control is good for helpers and missing for the engine card. The most use
    - a. `select_owned` in `experts.cpp` leaves out every expert of a layer that the engine will keep, before it ranks. The rule comes from the model file: a routed layer in which some experts lack the standard form. It must be the same rule as the engine's (`helper_map`), and layers switched off for the helpers count too. No layer numbers and no model names. The engine's reserved places (`engine_units`) are filled with these layers first, then with the hottest of the rest. If they do not fit on the engine card, the start says how many GiB go to RAM and why.
    - b. A check after the start: if a helper holds fewer experts than planned, one warning with both numbers and the layers. Today only the logs show it.
    - Later, only if a measurement asks for it: let the helpers compute the normal experts of these four layers and keep just the 10 special ones on the engine. Today the engine card must hold all 2,038 normal ones, busy or not. In these layers the file numbers the normal experts from 0 without gaps, so its numbers are not the model's.
-0b. [ ] **A helper that is not needed.** After 0, the other cards can hold every expert of Flash-Next, so the RX 6900 XT may be left with none. The planner then drops the engine's reservation ("helper_would_be_empty"). Keep the reservation and give that helper the smallest share it can start with, and say that the layout does not need it. Whether it should stay in the layout is what arm F tells.
+0b. [ ] **Keep the reservation when a helper would be left empty** (same pull request as step 0).
+    RSC70's A, E, E, A comparison points to an opportunity in the busiest
+    experts. If the tail would have no experts, lower the engine reservation
+    by the heads' free places plus one, with the protected-layer count as
+    its floor. Check the reduced plan before measuring. Keep it if every
+    helper can start, otherwise use the first measured plan as before.
 1. [ ] **Print the map.** `bc-serve explain` prints one row per card, before any start:
 
    ```
@@ -82,15 +87,37 @@ Order: 0, 0b, 1, then 2 and 3 together, then 5 and 6. Steps 1 to 3 need no cards
 - No model names and no card names in the code. The key goes through the settings contract like the others.
 - Nothing changes for a layout that does not use the key.
 
+## Code Samples & Guidance
+
+
+
 ## Files
 
 `engines/radiance/components/serving`: `experts.cpp`, `rank_demand.cpp`, `session.cpp` (the engine-first round), `config_loader.cpp`, `contract/serving.toml`, `explain`/`status` output, tests; `docs/reference/engines/radiance`.
 
 ## Validation
 
-Step 0, without cards: with the real model file and heat file, the planned helpers hold no expert of the four layers, no expert is planned twice or lost, and arm E's budgets leave none over; a model without such layers gives byte-identical plans (Qwen4 and NemoChonk checked). On a card, one start of arm E and one of production: planned equals held on every helper, 0 bytes of experts in RAM.
+Step 0, without cards: use the real model and heat file. No helper may hold
+an expert on a protected layer. Verify that the owner sets are disjoint
+and cover every expert. Arm E must fit in its measured budgets. Qwen4 and
+NemoChonk must keep byte-identical maps. On the production budgets check
+the one-expert tail and all 2,500 hottest experts on the engine.
+
+On cards after step 0 (bigcherry-4): run production's file on the old and
+repaired builds, A, B, B, A. Only the expert plan differs. Record measured
+owners of the 2,500 busiest experts, ms per step and tokens per step at 1,
+4 and 8 clients. Both plans report the actual experts in RAM, and each
+helper reports whether it holds its planned experts. Repeat arm E next.
 
 Without cards: the table for all five production layouts equals the counts in a recorded start of each; a stated engine share gives owners without overlap or gap; too large, too small, zero and not fitting are refused with numbers; `auto` leaves plan keys and owner maps byte-identical. On cards: one start of Flash-Next with a stated share, counts equal to the table, no expert in RAM, known answers; speed only through RSC70.
+
+## Effort & Risk
+
+Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan keys of all others are the guard.
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -100,10 +127,16 @@ Without cards: the table for all five production layouts equals the counts in a 
 - [ ] No budget stays unused and no expert goes to RAM without a message.
 - [ ] Layouts that do not use the new key plan exactly as before.
 
-## Effort & Risk
+## Notes
 
-Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan keys of all others are the guard.
+**Card-free replay, 30 December.** Arm E's measured budgets cover all 25,078 normal routed experts with 3,563 on the engine and 9,722, 9,722 and 2,071 on the helpers. The helpers hold none of the 2,038 normal experts from protected layers. Qwen4 and NemoChonk produce byte-identical owner maps. On the production budgets the initial 5,690-engine reservation leaves the heads at 9,694 each and the tail empty. Releasing 57 leaves 5,633 on the engine and assigns 9,722, 9,722 and one to the helpers. All 2,500 hottest normal experts stay with the engine. The raw card-free receipts are under `artifacts/RSC72/arm-e-owner-plan`. The production A/B/B/A remains the card check.
+
+**First production start on the repaired build, 30 December.** Planned and held counts matched on the three helpers at 9,722, 9,722 and 1,548. The engine held all 4,086 of its experts, with zero expert weights in RAM. Cache capacity was 941,800 tokens against the installed production control's 656,400, with the 524,288-token session limit. Both the start canary and the separate known-answer check passed, and the server stopped cleanly. At this measured reservation the tail already had experts, so the bounded retry was only exercised by the host replay. The raw startup receipts are under `artifacts/RSC72/first-production-start`. The timed A/B/B/A remains with bigcherry-4.
 
 ## Change Log
 
 - 2026-12-29T18:38:05.214632+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T19:37:52.908164+00:00 (state-transition): State: pending → in_progress
+- 2026-12-29T19:37:57.357395+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T20:04:49.199113+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T20:33:58.984486+00:00 (updated-by): Updated: section:notes
