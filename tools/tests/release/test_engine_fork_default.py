@@ -23,19 +23,34 @@ class Default(unittest.TestCase):
             state[0] = body["default_branch"]
 
         read = lambda _: (state[0], "bc/v2.13.0")
-        self.assertFalse(default.set_default(FORK, "t", dry_run=True, read=read, patch=write)["changed"])
+        self.assertFalse(default.set_default("FORGE", FORK, "t", dry_run=True, read=read, patch=write)["changed"])
         self.assertEqual(sent, [])
-        self.assertTrue(default.set_default(FORK, "t", dry_run=False, read=read, patch=write)["changed"])
-        self.assertFalse(default.set_default(FORK, "t", dry_run=False, read=read, patch=write)["changed"])
+        self.assertTrue(default.set_default("FORGE", FORK, "t", dry_run=False, read=read, patch=write)["changed"])
+        self.assertFalse(default.set_default("FORGE", FORK, "t", dry_run=False, read=read, patch=write)["changed"])
         self.assertEqual(sent, [("https://git.stilldeadco.de/api/v1/repos/me/fork", {"default_branch": "bc/v2.13.0"})])
 
     def test_a_refusal_is_a_warning_that_names_the_right(self):
         def refuse(url, token, body):
             raise urllib.error.HTTPError(url, 403, "no", {}, io.BytesIO(b"required scope"))
 
-        result = default.set_default(FORK, "t", dry_run=False, read=lambda _: ("main", "bc/v2.13.0"), patch=refuse)
+        result = default.set_default("FORGE", FORK, "t", dry_run=False, read=lambda _: ("main", "bc/v2.13.0"), patch=refuse)
         self.assertIn("403 required scope", result["warning"])
         self.assertIn("write:repository", result["warning"])
+
+    def test_the_mirror_is_set_through_githubs_api_and_a_missing_token_warns(self):
+        sent, state = [], ["main"]
+
+        def write(url, token, body):
+            sent.append(url)
+            state[0] = body["default_branch"]
+
+        read = lambda _: (state[0], "bc/v2.13.0")
+        mirror = "https://github.com/me/fork.git"
+        missing = default.set_default("GITHUB", mirror, "", dry_run=False, read=read, patch=write)
+        self.assertIn("RADIANCE_GITHUB_ADMIN_TOKEN", missing["warning"])
+        self.assertEqual(sent, [])
+        self.assertTrue(default.set_default("GITHUB", mirror, "t", dry_run=False, read=read, patch=write)["changed"])
+        self.assertEqual(sent, ["https://api.github.com/repos/me/fork"])
 
     def test_the_watch_lists_each_host_that_is_behind(self):
         read = lambda address: ("main" if address == "a" else "bc/v2.13.0", "bc/v2.13.0")

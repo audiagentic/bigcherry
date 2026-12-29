@@ -1,7 +1,8 @@
 """The default branch of each public fork host is its newest `bc/vX.Y.Z` (RUM78).
 
-The publish job sets the new host's with its token. No token of this repository may change GitHub's mirror, so that one
-is only compared. A refusal is a warning here; the daily fork watch reads both hosts and keeps the issue."""
+The publish job sets both, each with its own token: the new host's repository token, and for GitHub's mirror a token
+limited to that repository (Administration: write). A refusal (a missing or expired token) is a warning here; the daily
+fork watch reads both hosts and keeps the issue."""
 from __future__ import annotations
 
 import json
@@ -14,12 +15,25 @@ import urllib.request
 from .engine_fork_protect import TOKEN, address_parts
 
 BRANCH = re.compile(r"refs/heads/(bc/v(\d+)\.(\d+)\.(\d+))")
-# what to tell the owner, per host, when the default branch is not the newest and cannot be set
+# the token of each host, and what to tell the owner when its default branch is not the newest and cannot be set
+TOKENS = {"FORGE": TOKEN, "GITHUB": "RADIANCE_GITHUB_ADMIN_TOKEN"}
 RIGHTS = {
     "FORGE": "RADIANCE_HOST_TOKEN needs the right to change repository settings (scope write:repository, held by a user "
              "with admin on the fork); or set it by hand",
-    "GITHUB": "no token here may change the mirror (that needs Administration: write on it); set it by hand",
+    "GITHUB": "RADIANCE_GITHUB_ADMIN_TOKEN (Administration: write on the mirror) is missing, expired or refused; "
+              "renew it or set the branch by hand",
 }
+
+
+def endpoint(host, address):
+    """The repository's API address on that host."""
+    if host == "FORGE":
+        api, repo, _ = address_parts(address)
+        return api + repo
+    found = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?", address)
+    if not found:
+        raise ValueError("expected the address of the mirror on GitHub")
+    return "https://api.github.com/repos/" + found[1]
 
 
 def read(address):
@@ -56,19 +70,22 @@ def patch(url, token, body):
         pass
 
 
-def set_default(address, token, *, dry_run, read=read, patch=patch):
+def set_default(host, address, token, *, dry_run, read=read, patch=patch):
     default, newest = read(address)
     if not newest or default == newest:
         return {"default": default, "changed": False}
     if dry_run:
         return {"default": default, "would set": newest, "changed": False}
-    api, repo, _ = address_parts(address)
+    url = endpoint(host, address)
+    if not token:
+        return {"default": default, "changed": False,
+                "warning": f"{host}: the default branch stays {default}: {RIGHTS[host]}"}
     try:
-        patch(api + repo, token, {"default_branch": newest})
+        patch(url, token, {"default_branch": newest})
     except urllib.error.HTTPError as exc:
         said = exc.read().decode(errors="replace")[:300] if exc.fp else ""
         return {"default": default, "changed": False,
-                "warning": f"the default branch stays {default}: the host answered {exc.code} {said}. {RIGHTS['FORGE']}"}
+                "warning": f"{host}: the default branch stays {default}: it answered {exc.code} {said}. {RIGHTS[host]}"}
     after = read(address)[0]
     if after != newest:
         return {"default": after, "changed": False, "warning": f"the host accepted {newest} but still shows {after}"}
@@ -76,11 +93,15 @@ def set_default(address, token, *, dry_run, read=read, patch=patch):
 
 
 def run(args):
-    token = os.environ.get(TOKEN, "")
-    if not token and not args.dry_run:
-        raise ValueError(TOKEN + " is required to set the default branch")
-    result = set_default(os.environ.get("BC_FORK_FORGE", ""), token, dry_run=args.dry_run)
-    print(json.dumps(result, sort_keys=True))
-    if "warning" in result:
-        print("::warning::" + " ".join(result["warning"].split()))
+    results = {}
+    for host, variable in TOKENS.items():
+        address = os.environ.get("BC_FORK_" + host, "")
+        if address:
+            results[host] = set_default(host, address, os.environ.get(variable, ""), dry_run=args.dry_run)
+    if not results:
+        raise ValueError("no fork hosts configured")
+    print(json.dumps(results, sort_keys=True))
+    for result in results.values():
+        if "warning" in result:
+            print("::warning::" + " ".join(result["warning"].split()))
     return 0

@@ -170,7 +170,7 @@ BC_FORK_GITHUB=https://github.com/audiagentic/bigcherry-radiance.git PYTHONPATH=
   python3 -m bigcherry --engine radiance engine-fork sync-upstream --dry-run
 ```
 
-The write access, both Actions secrets that only the publish job reads:
+The write access, the Actions secrets that only the publish job reads:
 
 | Secret | Writes | How it is used |
 |---|---|---|
@@ -185,10 +185,11 @@ environment limited to `main` and the job can name it with `environment:`.
 
 ### Default branch
 
-Each host's default branch is its newest `bc/vX.Y.Z`. After publishing, the job sets the new host's with its token
-(`engine-fork default-branch`, `--dry-run` to see it). No token here may change GitHub's mirror, so set that by hand
-after the first release on a new upstream version (`gh repo edit audiagentic/bigcherry-radiance --default-branch
-bc/<tag>`). The daily fork watch reads both and lists in its issue a host that is behind and the right that is missing.
+Each host's default branch is its newest `bc/vX.Y.Z`. After publishing, the job sets both (`engine-fork
+default-branch`, `--dry-run` to see it): the new host's with `RADIANCE_HOST_TOKEN`, GitHub's with
+`RADIANCE_GITHUB_ADMIN_TOKEN`, a fine-grained token limited to `bigcherry-radiance` with Administration read and write,
+given to that one call on `main`. A missing, expired or refused token is a warning; the daily fork watch reads both
+hosts and lists in its issue a host that is behind and the right that is missing.
 
 ## Binaries
 

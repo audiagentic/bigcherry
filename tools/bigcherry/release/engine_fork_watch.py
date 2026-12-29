@@ -111,7 +111,8 @@ def watch(engine, upstream):
         os.environ["BC_FORK_FORGE"] = FORGE
     else:
         os.environ.pop("BC_FORK_FORGE", None)
-    for name in ("BC_FORK_FILES", "BC_FORK_SSH_KEY", "RADIANCE_HOST_TOKEN"):
+    for name in ("BC_FORK_FILES", "BC_FORK_SSH_KEY", "RADIANCE_HOST_TOKEN",
+                 "RADIANCE_GITHUB_ADMIN_TOKEN"):
         os.environ.pop(name, None)
     pending, errors = run_status(
         [sys.executable, "-m", "bigcherry", "--engine", engine, "engine-fork", "status", "--upstream", upstream])
