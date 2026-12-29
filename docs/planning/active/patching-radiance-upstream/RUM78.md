@@ -1,6 +1,6 @@
 ---
 id: RUM78
-order: 0
+order: 2
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T01:11:57.871622+00:00'
@@ -39,9 +39,9 @@ The upstream copy is `git.stilldeadco.de/radiance/radiance-ro`, a read-only copy
 3. [x] **Upstream releases reach both forks by themselves.** `engine-fork sync-upstream`, with `--dry-run`: fetch radiance-ro, check that history continues and no tag changed, push the new `v*` tags and fast-forward `main` to the newest release (the highest plain `vX.Y.Z` that descends from the present `main`; pre-release tags are ignored), on the new fork first and then on GitHub. A daily job runs it before the publish pass; started by hand it is a dry run unless asked otherwise. It moves no pin and writes no branch of ours. The daily watch reports a fork that stays behind.
 3b. [x] **A new upstream version is triaged by itself** (from RUM79). When the watch sees one, it also runs `pin-triage --compose` without a card and opens one issue with the result, never a duplicate. Built after triage goes on past its first failure (codex-nck13).
 4. [x] **Triggered publish to both.** `radiance-fork-publish.yml` keeps its three triggers, adds the new host, which it pushes first, with the token from `RADIANCE_HOST_TOKEN`. The token is handed to git over HTTPS by a credential helper that reads the environment: never in an address, a config file or a log. The token is given only to the publish and sync job on `main` (schedule, release, dispatch), never to a `pull_request` run; a dry run on a pull request uses public reads. Without the secret the job publishes to GitHub as today, says the new host was left out, and a dry run still lists what the new host lacks from its public reads.
-5. [ ] **Owner setup** (below). The token is added and the branch and tag rules of the new host are set (29 December, by the owner). The publish job checks them, read only; tick when a dry run on `main` reports no problem and the seed has pushed under them.
+5. [x] **Owner setup** (below). The token is added and the branch and tag rules of the new host are set (29 December, by the owner). The publish job checks them, read only; tick when a dry run on `main` reports no problem and the seed has pushed under them.
 6. [x] **Seed.** Dry run against both hosts, read by bigcherry-3, then one real pass: the publisher copies the `bc/` branches and release tags from GitHub to the new host with the same ids. A second pass changes nothing.
-7. [ ] Proof: the next release reaches both without a hand on it.
+7. [x] Proof: the next release reaches both without a hand on it.
 
 Steps 1 to 4 need no token and push nothing.
 
@@ -100,9 +100,10 @@ Medium: one publisher change, one new sync command, workflow and address edits, 
 
 ## Notes
 
-
+29 December 2026, proof (steps 5 and 7): `bc-radiance-2130.10.0` was released at 04:34 UTC and publish run 52452772937, started by the release, pushed `bc/v2.13.0` and the tag to the new host and to GitHub with no hand on it. The job's rule check reported no error for `main`, `bc/*`, `v*` and `bc-radiance-*`, and both default branches are `bc/v2.13.0`. A public read the same day shows the same ids on both hosts. No step is left; closing the item is what remains.
 
 ## Change Log
 
 - 2026-12-29T01:11:57.871622+00:00 (created-by): Created by bigcherry-2
 - 2026-12-29T01:12:14.454172+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
+- 2026-12-29T10:24:20.670112+00:00 (updated-by): Updated: order=2, section:notes

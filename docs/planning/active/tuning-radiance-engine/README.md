@@ -2,19 +2,23 @@
 
 ## Order of all open plans, 29 December 2026
 
-Plan items carry this in their `order` and `priority` fields; this list gives the reason. Groups follow the owner's order of 28 December: finish active work, housekeeping, feature standardisation, then model and speed.
+Plan items carry this in their `order` field, with their `priority` beside it; this list gives the order and what is next. Reviewed on 29 December at the owner's request.
 
 | Order | Item | What is next |
 |---:|---|---|
-| 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
-| 2 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: tidy our patches on the present pin once RSC44's pull request is in, then port |
-| 2 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release; the script now, first used on RUM79 |
-| 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 3 | [RUM78](../patching-radiance-upstream/RUM78.md) | Card-free steps now; the first push waits for the owner's token for the new fork host |
-| 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
-| 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
-| 10 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
-| 11 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
+| 1 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: finish the port and release it |
+| 1 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release, run on RUM79 |
+| 2 | [RUM78](../patching-radiance-upstream/RUM78.md) | Both forks received 2130.10.0 unattended; close the item |
+| 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
+| 4 | RUM82 | Glimmer's long prompt, 0.04 s slower on 2.14.0 (item is on the 2.14.0 branch); card run after the release |
+| 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
+| 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
+| 7 | [HY01](../run-hy41/HY01.md) | RUM79 part B, then owner approval for the model download |
+| 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
+| 9 | [GLM16](../../completed/run-glimmer-tp3/GLM16.md) | Repeat the exchange grid at 20–36 rows on 2.14.0 |
+| 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
+| 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
+| 12 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
 
 Within the speed group, items that one measurement can settle come before items that need new engine code.
 
@@ -22,19 +26,17 @@ Within the speed group, items that one measurement can settle come before items 
 
 | Order | Item | Waits for |
 |---:|---|---|
-| 5 | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
-| 5 | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
-| 8 | [GLM16](../../completed/run-glimmer-tp3/GLM16.md) | Radiance 2.14 to repeat the exchange grid at 20–36 rows |
-| 12 | [GLM11](../run-glimmer-tp3/GLM11.md) | A faster RDNA3 kernel from upstream or a fork |
-| 13 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
-| 14 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
-| 15 | [HL02](../run-radiance-host-link/HL02.md) | A trace that shows the helper copies as the limit |
-| 16 | [ENG24](ENG24.md) | The owner; set aside until GLM11 and others are done, and GLM11 has no end date |
-| 17 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
-| 18 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
-| 19 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
-| 20 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
-| 21 | [HY01](../run-hy41/HY01.md) | RUM79 part B and owner approval for the model download |
+| 13 | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
+| 13 | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
+| 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | To be checked again against the kernels of 2.14.0; otherwise a faster RDNA3 kernel from upstream or a fork |
+| 15 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
+| 16 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
+| 17 | [HL02](../run-radiance-host-link/HL02.md) | A trace that shows the helper copies as the limit |
+| 18 | [ENG24](ENG24.md) | The owner; set aside until GLM11 and others are done, and GLM11 has no end date |
+| 19 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
+| 20 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
+| 21 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
+| 22 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
 
 [RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
 

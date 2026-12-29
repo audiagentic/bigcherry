@@ -1,6 +1,6 @@
 ---
 id: RUM72
-order: 3
+order: 6
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
@@ -446,3 +446,4 @@ Risks:
 - RV9882
 - 2026-12-28T15:11:24.371255+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T23:40:35.711626+00:00 (updated-by): Updated: order=3
+- 2026-12-29T10:24:20.962351+00:00 (updated-by): Updated: order=6

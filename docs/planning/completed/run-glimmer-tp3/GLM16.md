@@ -1,6 +1,6 @@
 ---
 id: GLM16
-order: 8
+order: 9
 plan: run-glimmer-tp3
 state: deferred
 created-at: '2026-12-27T11:54:34.347278+00:00'
@@ -84,6 +84,8 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 
 2026-12-27, deferred as speed work, by the owner's order: management, deployment and clean-up first. The two link benches of step 2 are out of the queue.
 
+29 December 2026: the repeat of the exchange grid at 20 to 36 rows becomes possible with Radiance 2.14.0 (RUM79).
+
 ## Change Log
 
 - 2026-12-27T11:54:34.347278+00:00 (created-by): Created by bigcherry-3
@@ -101,3 +103,4 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - 2026-12-29T01:12:54.481890+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation
 - 2026-12-29T01:12:54.636642+00:00 (state-transition): State: in_progress → deferred
 - 2026-12-29T05:56:27.028986+00:00 (updated-by): Updated: section:description
+- 2026-12-29T10:24:20.753547+00:00 (updated-by): Updated: order=9, section:notes

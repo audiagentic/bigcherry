@@ -1,6 +1,6 @@
 ---
 id: RSC65
-order: 13
+order: 15
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-27T15:11:14.567281+00:00'
@@ -81,3 +81,4 @@ The cause is identified with a fix, or the owner closes the item.
 - 2026-12-28T12:27:37.923424+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T12:28:15.506790+00:00 (updated-by): Updated: section:description
 - 2026-12-28T23:40:36.699801+00:00 (updated-by): Updated: order=13
+- 2026-12-29T10:24:22.089013+00:00 (updated-by): Updated: order=15

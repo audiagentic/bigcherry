@@ -1,6 +1,6 @@
 ---
 id: RUM71
-order: 20
+order: 23
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T05:32:47.284361+00:00'
@@ -97,3 +97,4 @@ Result, 28 December: all three held ([measurements](../../../evidence/2026-12-28
 - 2026-12-28T07:01:51.947568+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:47.822924+00:00 (updated-by): Updated: order=7
 - 2026-12-28T23:40:37.501761+00:00 (updated-by): Updated: order=20
+- 2026-12-29T10:24:22.789909+00:00 (updated-by): Updated: order=23
