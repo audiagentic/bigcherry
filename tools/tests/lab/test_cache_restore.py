@@ -69,21 +69,41 @@ def test_full_switch_checks_real_folder_pressure(tmp_path):
                 comparison_runs.bounded_save(tmp_path)
 
 
-def test_switch_uses_fresh_model_at_the_same_url(tmp_path, monkeypatch):
+@pytest.mark.parametrize("full", [False, True])
+def test_switch_returns_to_newest_three_at_the_same_url(tmp_path, monkeypatch, full):
     import contextlib
     from types import SimpleNamespace
 
     names = iter(("first", "other", "first"))
     calls = []
+    starts = []
+
+    def arm(args, build, layout, folder, cache):
+        ram, disk = cache
+        assert (disk is None) == full
+        starts.append((layout, ram))
+
+    def conversation(url, model, number, notes, word, *, returning, overlap):
+        assert overlap == full
+        calls.append((model, number, returning, word))
+        return 1
 
     @contextlib.contextmanager
     def serve(*args, **kwargs):
         yield "same-url", None
 
     monkeypatch.setattr(comparison_runs.served_run, "served", serve)
-    monkeypatch.setattr(comparison_runs, "arm", lambda *_: None)
+    monkeypatch.setattr(comparison_runs, "arm", arm)
+    monkeypatch.setattr(comparison_runs, "bounded_save", lambda _: {"bytes": 500})
     monkeypatch.setattr(comparison_runs, "served_model", lambda *_: next(names))
     monkeypatch.setattr(restore, "snapshot", lambda *_: {})
-    monkeypatch.setattr(restore, "conversation", lambda url, name, *a, **kw: calls.append(name))
-    comparison_runs.switch(SimpleNamespace(), None, "source", tmp_path)
-    assert calls == ["first"] * 3 + ["other"] + ["first"] * 3
+    monkeypatch.setattr(restore, "conversation", conversation)
+    comparison_runs.switch(SimpleNamespace(full_switch=full), None, "source", tmp_path)
+    away = comparison_runs.SETTINGS["switch_to"]
+    assert [name for name, _ in starts] == ([away] if full else []) + ["source", away, "source"]
+    assert len({ram for _, ram in starts}) == 1
+    count = comparison_runs.SETTINGS["fill_conversations"] if full else 3
+    first, middle, last = comparison_runs.SWITCH_WORDS
+    assert calls == ([("first", i, False, first) for i in range(count)] +
+                     [("other", 0, False, middle)] +
+                     [("first", i, True, last) for i in range(count - 3, count)])
