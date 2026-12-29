@@ -302,6 +302,8 @@ if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; ec
 rest=""
 for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
 line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest) payload ${PAYLOAD:--} layouts ${LAYOUT_COMMIT:--}"
+flags=$(python3 tools/lab/radiance/comparison_records.py "$line" "$LAYOUT_ROOT" "$STATE") || flags=""
+[ -z "$flags" ] || line+="; $flags"
 echo "$line"
 [ -z "$RESULT" ] || echo "$line" >>"$RESULT"
 if [ ${#FAILS[@]} -eq 0 ] && [ -n "$PAYLOAD" ]; then

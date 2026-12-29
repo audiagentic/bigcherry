@@ -1,0 +1,54 @@
+measurement_version = 1
+cache_format = 1
+context_tokens = 32768
+port = 18414
+switch_to = "flashnext-4gpu"
+
+[load]
+# #3911 added stall reporting without changing the measured workload.
+50400274f340fde25e919d50f8fe992e6de374ebba209479f984cd3fe9271024 = 1
+8d75d701d02edc9c2611b89b06d4a382926f872a783b4807dc3fbd4635c10caf = 1
+
+[metrics]
+long-prompt = ["cold_first_s"]
+long-context = ["context_ms_step"]
+switch = ["stop_s", "reload_s"]
+quality = ["mean", "p99", "top1"]
+
+[layout.flashnext-4gpu]
+reference = "flashnext-tp2xtx-1170.34.0"
+quality_layout = "test/flashnext-tp2xtx.yaml"
+
+[layout.qwen27b-tp3-long-q8]
+drafting = true
+reference = "qwen27b-bf16-corpus4-2020.8.5"
+switch = true
+
+[layout.qwen4-tp2-xtx-iq8r]
+[layout.glimmer15-tp3-iq8r-bf16i8]
+[layout.nemochonk-tp3-xtx]
+other_step = 1024
+
+[[equivalent]]
+old = "91bb2c7532f614635b7727f2dd96d7e8e7b08b902504927641ba9a9993817998"
+new = "76152f4526fec0be9104463e58fe07dd01a32ca5059fae9a26377ea01ec376fb"
+reason = "qwen27b-tp3-long-q8 KSR05 verified the composed kernel order against the explicit list"
+pr = 3975
+
+[[equivalent]]
+old = "9169878721a1896101a430419d75f8051269496a9939194e6373bb0675ba1157"
+new = "8a7c7080b7478b0224e02d96c5c5deff907cf7193c4596cb05d59a5f67684b2c"
+reason = "qwen4-tp2-xtx-iq8r KSR05 verified the composed kernel order against the explicit list"
+pr = 3975
+
+[[equivalent]]
+old = "b9193965172c71c2869eb0d2803117223a6c4e66c82849042705564d0ff1eced"
+new = "6596f4ff01348754505c2084f6a218663d5446eb6718555f9467d4cbbd2edd41"
+reason = "glimmer15-tp3-iq8r-bf16i8 KSR05 verified the composed kernel order against the explicit list"
+pr = 3975
+
+[[equivalent]]
+old = "df55c2b095dfd79fb6d21e8f8fa7edff718369f2780b336c6714aeaf1fa3b747"
+new = "784554e54b7e0beeeaac865e1d83af50b3ea66410ac985608aa036ae29344ed3"
+reason = "nemochonk-tp3-xtx KSR05 verified the composed kernel order against the explicit list"
+pr = 3975
