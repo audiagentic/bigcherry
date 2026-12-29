@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,7 +56,7 @@ class SwitchArm(served_run.Arm):
         return super().command(run_dir) + ["--keep-cache-dir", self.ram, "--keep-cache-disk-dir", self.disk]
 
 
-def arm(args, build, name, folder, cache=None, quality=False, step=None):
+def arm(args, build, name, folder, cache=None, quality=False, step=None, default_power=False):
     doc = config(name, quality)
     doc["server"]["port"] = SETTINGS["port"]
     if step:
@@ -65,16 +65,18 @@ def arm(args, build, name, folder, cache=None, quality=False, step=None):
     arm_file = folder / f"{name}.yaml"
     arm_file.write_text(yaml.safe_dump(doc, sort_keys=False))
     arm_yaml.resolve_bundle_seeds(PRODUCTION / arm_file.name, arm_file, ROOT)
+    if default_power:
+        return served_run.Arm(build, name, arm_file, PRODUCTION, args.model_root, args.work_root, allow_power_apply=True)
     pinned = served_run.pin_power_profile(arm_file, "stock", folder / "stock.yaml")
     common = build, name, pinned, PRODUCTION, args.model_root, args.work_root
     return SwitchArm(*common, ram=cache[0], disk=cache[1]) if cache else served_run.Arm(*common)
 
 
-def counters(url):
+def counters(url, keys=("engine_step_seconds_decode_total", "engine_steps_decode_total")):
     with urllib.request.urlopen(url + "/metrics", timeout=30) as response:
         lines = response.read().decode().splitlines()
     return tuple(sum(float(line.split()[-1]) for line in lines if line.startswith("radiance:" + key))
-                 for key in ("engine_step_seconds_decode_total", "engine_steps_decode_total"))
+                 for key in keys)
 
 
 def token_count(url, model, prompt):
@@ -216,11 +218,70 @@ def switch(args, build, name, folder):
     return {"stop_s": stop_s, "reload_s": reload_s}
 
 
+def watch_progress(finished, read):
+    """Watch the active request, including the long prefill before its first token."""
+    last = read()
+    changed = time.monotonic()
+    while not finished():
+        now = time.monotonic()
+        current = read()
+        if any(new > old for new, old in zip(current, last, strict=True)):
+            changed = now
+        elif now - changed >= 60:
+            raise RuntimeError("prefill and decode stalled for 60 s at maximum context")
+        last = current
+
+
+def soak(url):
+    """Fill the 27B context once. A cold prefill alone can take over ten minutes."""
+    from recall import served_max_len
+
+    model = served_model(url)
+    limit = served_max_len(url, 30)
+    reply = 128
+    sample, _ = needle_probe.chat(url, model, "Count to ten.", reply, 120)
+    overhead = sample["usage"]["prompt_tokens"] - token_count(url, model, "Count to ten.")
+    prompt, code = hidden_fact(url, model, limit - reply - overhead)
+
+    def read():
+        return counters(url, ("prefill_tokens_total", "decode_tokens_total"))
+
+    before = read()
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        request = pool.submit(needle_probe.chat, url, model, prompt, reply, 3600)
+        watch_progress(lambda: wait([request], timeout=5).done, read)
+        response, seconds = request.result()
+    finally:
+        # On a stall let served() stop the server before waiting for the HTTP client.
+        pool.shutdown(wait=False)
+    usage = response["usage"]
+    choice = response["choices"][0]
+    if (usage["prompt_tokens"] != limit - reply or not 0 < usage["completion_tokens"] <= reply
+            or choice["finish_reason"] not in ("length", "stop")):
+        raise ValueError(f"expected {limit - reply} prompt tokens and a complete reply, got {usage}")
+    if any(end <= start for start, end in zip(before, read(), strict=True)):
+        raise RuntimeError("prefill or decode stalled at maximum context")
+    prompt_s = response["timings"]["ttft_ms"] / 1000
+    reply_s = seconds - prompt_s
+    found = code in (choice["message"]["content"] or "")
+    print(f"27B maximum context: prompt {prompt_s:.2f} s, reply {reply_s:.2f} s, hidden word found={found}", flush=True)
+    return {"context": limit, "seconds": seconds, "prompt_s": prompt_s, "reply_s": reply_s,
+            "prompt_tokens": usage["prompt_tokens"], "reply_tokens": usage["completion_tokens"]}
+
+
 def measure(args, build, name, checks, ref):
     folder = Path(tempfile.mkdtemp(prefix=name + "-", dir=args.out))
     print(build.name, name, checks, folder, flush=True)
     result = {}
-    shared = set(checks) - {"quality", "switch"}
+    if "soak" in checks:
+        try:
+            with served_run.served(arm(args, build, name, folder, default_power=True),
+                                   folder, start_timeout_s=600) as (url, _):
+                result["soak"] = soak(url)
+        except Exception as exc:
+            raise RuntimeError(f"{name}/soak: {exc}") from exc
+    shared = set(checks) - {"quality", "switch", "soak"}
     if shared:
         a = arm(args, build, name, folder)
         with served_run.served(a, folder, start_timeout_s=600) as (url, manifest):
@@ -239,6 +300,14 @@ def measure(args, build, name, checks, ref):
                 result["speed"] = next(loads("load sample: " + out.getvalue()))[1]
             if "quick" in shared:
                 result["quick"] = quick(url, SETTINGS["layout"][name].get("reply_tokens", 40))
+                if getattr(args, "save_graphs", False):
+                    graphs = args.out / "graphs"
+                    graphs.mkdir(exist_ok=True)
+                    with urllib.request.urlopen(url + "/graph", timeout=60) as response:
+                        graph = json.load(response)
+                    if not graph.get("ops"):
+                        raise ValueError(f"{name}: empty graph")
+                    (graphs / (name + ".json")).write_text(json.dumps(graph) + "\n")
     if "quality" in checks:
         result["quality"] = quality(args, build, name, folder / "quality", ref, None)
         step = SETTINGS["layout"][name].get("other_step")

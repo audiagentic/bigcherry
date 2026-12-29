@@ -1,0 +1,27 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_205604_a-reviewed-radiance-upgrade-ca_8315",
+  "files": [
+    "tools/bigcherry/cli/bump_run.py",
+    "tools/bigcherry/release/bump_run.py",
+    "tools/bigcherry/release/bump_steps.py",
+    "tools/tests/release/test_bump_run.py",
+    ".claude/skills/bump-radiance/SKILL.md",
+    "docs/reference/build/RELEASES.md",
+    "tools/bigcherry/cli/engine_scope.py",
+    "tools/bigcherry/cli/main.py",
+    "tools/bigcherry/release/patch_promote.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/lab/radiance/comparison_gate.py",
+    "tools/lab/radiance/comparison_runs.py",
+    "tools/tests/lab/test_comparison_gate.py",
+    "tools/tests/release/test_pin_bump.py"
+  ],
+  "plan-item-ids": [
+    "RUM84"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add the resumable Radiance bump-run command, a lane build pause, executable-code comparison, named loss decisions and release evidence with checked publication through pin-release.",
+  "timestamp-utc": "2026-12-29T20:56:04.765719Z",
+  "user-summary-candidate": "A reviewed Radiance upgrade can run its checks and publish from one command, resuming after a stop without repeating unchanged measurements."
+}

@@ -759,6 +759,8 @@ def run(
     accept: bool,
     platform_name: str | None,
     build_name: str | None,
+    through_build: bool = False,
+    experiment: str | None = None,
 ) -> PinBumpResult:
     """Run a fresh single-tree bump or resume the recorded run.
 
@@ -808,7 +810,10 @@ def run(
             cpu_smoke_build=cpu_smoke_build, skip_cpu_smoke=skip_cpu_smoke,
         )
 
+        if experiment and engine != engines.RADIANCE:
+            raise PinBumpStop("lane-build", "LANE_BUILD_REQUEST_INVALID", "experiment requires Radiance")
         return _run_phases(
+            through_build=through_build, experiment=experiment,
             engine=engine,
             state=state,
             target_ref=target_ref,
@@ -1397,14 +1402,15 @@ def execute_lane_build(*, engine: str, lane: str, run_id: str) -> LaneBuildOutco
     from ..core import engines
     from ..core.artifacts import ArtifactStore
 
-    parts = lane.split(":")
+    selector, _, experiment = lane.partition("@")
+    parts = selector.split(":")
     if len(parts) != 3 or not all(parts):
         raise LaneBuildError("request", f"lane {lane!r} must be SOURCE:BUILD:PLATFORM")
     context = ProjectContext.resolve(engine=engine)
     try:
         cfg = campaign_config.load(context.config_path)
         request = planner.CampaignRequest(
-            selectors=(campaign_config.CampaignLaneSelector(*parts),),
+            selectors=(campaign_config.CampaignLaneSelector(*parts, experiment=experiment or None),),
             binary_relative_path=engines.load(paths.REPO_ROOT, engine).serve.binary,
         )
         lanes = planner.plan(request, cfg)
@@ -2233,6 +2239,8 @@ def _run_phases(
     accept: bool,
     platform_name: str | None,
     build_name: str | None,
+    through_build: bool = False,
+    experiment: str | None = None,
 ) -> PinBumpResult:
     from ..patch import catalog as patch_catalog, source_policy
     from ..source import audit as source_audit
@@ -2260,6 +2268,10 @@ def _run_phases(
                                      selector_kind=selector_kind, selector_name=selector_name):
             state.save(report_dir)
 
+        lane_id = f"{selector_name}:{build_name}:{platform_name}" + (f"@{experiment}" if experiment else "")
+        if state.lane_build_lane and state.lane_build_lane.partition("@")[2] != (experiment or ""):
+            _invalidate_compile(state)
+            state.save(report_dir)
         if _rewind_compile_if_tree_changed(state, engine=engine, vendor_root=vendor_root):
             state.save(report_dir)
         if _rewind_compile_resume_if_inputs_changed(
@@ -2514,7 +2526,7 @@ def _run_phases(
             """False means a previously checked runtime disappeared or changed."""
             if state.next_phase == "compile":
                 canonical_outcome: LaneBuildOutcome | None = None
-                canonical_lane = f"{selector_name}:{build_name}:{platform_name}"
+                canonical_lane = lane_id
 
                 def build_for_compile() -> Path:
                     nonlocal canonical_outcome
@@ -2582,7 +2594,7 @@ def _run_phases(
                         vendor_root, f"pin-bump cpu-smoke build: override {cpu_smoke_build} (no lane build)", phase="lane-build")
                 else:
                     state.lane_build_name = build_name or ""
-                    lane = f"{selector_name}:{build_name}:{platform_name}"
+                    lane = lane_id
                     # The lane build refuses a dirty controller tree and the records written so far are this run's own:
                     # commit exactly those (idempotent) before it, not only at the end.
                     if state.lane_build_status == "passed":
@@ -2609,7 +2621,7 @@ def _run_phases(
             if (state.next_phase == "cpu-smoke" and engine == engines.RADIANCE
                     and state.lane_build_status == "passed"):
                 prepare_reuse()
-                lane = f"{selector_name}:{build_name}:{platform_name}"
+                lane = lane_id
                 return _saved_lane(state, engine, lane) is not None
             return True
 
@@ -2622,6 +2634,10 @@ def _run_phases(
                 state.save(report_dir)
                 raise PinBumpStop("lane-build", "LANE_BUILD_FAILED",
                                   "replacement runtime changed before smoke")
+
+        if through_build:
+            _commit_release_records(repo_root=repo_root, target_ref=target_ref)
+            return PinBumpResult(ok=True, state=state, coverage=coverage)
 
         if state.next_phase == "cpu-smoke":
             # MEN15: the first smoke of the bumped engine, before any GPU smoke. It needs no GPU, so a busy host
