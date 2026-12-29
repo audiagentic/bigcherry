@@ -123,7 +123,8 @@ def switch(args, build, name, folder):
             start = time.monotonic()
             with served_run.served(a, path, start_timeout_s=600) as (url, _):
                 reload_s = time.monotonic() - start
-                model = served_model(url)
+                # A new server reused this port. Its model ID can differ from the previous leg.
+                model = cache_restore.read(url, "/v1/models")["data"][0]["id"]
                 # Change the requested answer after the common prefix to catch stale replies.
                 word = ("juniper", "falcon", "cobalt")[index]
                 numbers = (range(count), range(1), range(count - 3, count))[index]

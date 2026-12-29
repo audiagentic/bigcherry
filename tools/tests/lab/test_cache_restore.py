@@ -67,3 +67,23 @@ def test_full_switch_checks_real_folder_pressure(tmp_path):
         else:
             with pytest.raises(ValueError):
                 comparison_runs.bounded_save(tmp_path)
+
+
+def test_switch_uses_fresh_model_at_the_same_url(tmp_path, monkeypatch):
+    import contextlib
+    from types import SimpleNamespace
+
+    names = iter(("first", "other", "first"))
+    calls = []
+
+    @contextlib.contextmanager
+    def serve(*args, **kwargs):
+        yield "same-url", None
+
+    monkeypatch.setattr(comparison_runs.served_run, "served", serve)
+    monkeypatch.setattr(comparison_runs, "arm", lambda *_: None)
+    monkeypatch.setattr(restore, "read", lambda *_: {"data": [{"id": next(names)}]})
+    monkeypatch.setattr(restore, "snapshot", lambda *_: {})
+    monkeypatch.setattr(restore, "conversation", lambda url, name, *a, **kw: calls.append(name))
+    comparison_runs.switch(SimpleNamespace(), None, "source", tmp_path)
+    assert calls == ["first"] * 3 + ["other"] + ["first"] * 3
