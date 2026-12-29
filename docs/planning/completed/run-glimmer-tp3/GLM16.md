@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Deferred 29 December.** Resume the grid after Radiance 2.14 lands. [Coded exchange on today’s layout](../../../evidence/2026-12-29-glm16-exchange/README.md) improved code review throughput by 2.48% and 6.03% for 0.085% less shared cache. Owner decides production use.
+**Grid deferred 29 December.** Resume step 2 after Radiance 2.14 lands. The production Glimmer layout now sets `ts_coded_min=524288`. [Coded exchange](../../../evidence/2026-12-29-glm16-exchange/README.md) improved eight-client code review throughput by 2.48% and 6.03% in opposite orders. Shared capacity fell by 2,064 tokens to 2,426,400 and pinned exchange buffers grew from about 501 to 869 MiB.
 
 ## Steps
 
@@ -100,3 +100,4 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - RV9896
 - 2026-12-29T01:12:54.481890+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation
 - 2026-12-29T01:12:54.636642+00:00 (state-transition): State: in_progress → deferred
+- 2026-12-29T05:56:27.028986+00:00 (updated-by): Updated: section:description

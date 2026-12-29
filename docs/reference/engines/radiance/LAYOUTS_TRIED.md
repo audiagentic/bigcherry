@@ -54,6 +54,7 @@ Not tried: the two-XTX layout with the exact wire on a current release.
 | 2026-12-22 | 2110.13.0 | Three cards with uneven ownership (TP3), int8 cache | Quality equal to two cards | [record](../../../evidence/2026-12-22-glimmer-tp3-bringup/README.md) |
 | 2026-12-22 | 2.11 | Two XTX under the efficient undervolt | Two faults; two-card layouts stay at stock power | [GLM12](../../../planning/completed/run-glimmer-tp3/GLM12.md) |
 | 2026-12-27 | 2130.5.0 | TP3 with BF16 keys and INT8 values against the two-card layout | 2,428,464 shared tokens against 1,567,472. Adopted | [record](../../../evidence/2026-12-27-glimmer-production/README.md) |
+| 2026-12-29 | 2130.9.0 | Coded exchange from 524,288 elements | Adopted. Eight-client code reviews gained 2.48% and 6.03% with 2,426,400 shared tokens. | [record](../../../evidence/2026-12-29-glm16-exchange/README.md) |
 | 2026-12-29 | 2130.9.0 | Short draft block from two sequences | +4-8 % at 4 clients, +10-19 % at 8. Adopted | [record](../../../evidence/ENG22-law/README.md) |
 | 2026-12-29 | 2130.9.0 | Three cards, efficient power, 30 minutes | No fault or wrong answer | [record](../../../evidence/2026-12-29-efficient-power-soak/README.md) |
 
