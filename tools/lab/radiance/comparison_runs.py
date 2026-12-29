@@ -2,10 +2,15 @@
 import contextlib
 import io
 import json
+import math
+import random
+import re
+import struct
 import subprocess
 import tempfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,7 +19,7 @@ import flashnext_parity
 import gate_e_load
 import needle_probe
 import yaml
-from bigcherry.bench import served_run, workloads
+from bigcherry.bench import reuse, served_run, workloads
 from bigcherry.bench.served_model import served_model
 from comparison_records import HERE, SETTINGS, loads
 
@@ -72,16 +77,90 @@ def counters(url):
                  for key in ("engine_step_seconds_decode_total", "engine_steps_decode_total"))
 
 
+def hidden_fact(url, model, target):
+    """Size a fixed passage with the serving tokenizer before doing any inference."""
+    text = needle_probe.corpus()
+    rng = random.Random(42)
+    code = f"{rng.choice(needle_probe.WORDS)}-{rng.randrange(1000, 9999)}-{rng.choice(needle_probe.WORDS)}"
+    chars = 3 * target
+    for _ in range(12):
+        # Keep the start fixed. Changing regions between estimates changes the token density.
+        passage = text[:chars]
+        prompt = needle_probe.build(passage, 1, len(passage) + 400, .5, rng, code)
+        body, question = prompt.rsplit("\n\n", 1)
+        for _ in range(3):
+            prompt = body + "\n\n" + question
+            request = {"model": model, "messages": [{"role": "user", "content": prompt}],
+                       "chat_template_kwargs": {"enable_thinking": False}}
+            count = reuse.post(url, "/tokenize", request, 300)["count"]
+            if count == target:
+                return prompt, code
+            if not 0 < target - count <= 64:
+                break
+            body += " ." * (target - count)
+        if count <= 0:
+            raise ValueError("invalid token count")
+        chars = int(len(passage) * (target - 32) / count)
+    raise ValueError(f"cannot size hidden fact prompt to {target} tokens (last count {count})")
+
+
 def context(url, reply_tokens=40):
-    model, text = served_model(url), needle_probe.corpus()
-    ratio = needle_probe.chars_per_token(url, model, text, 300)
+    model = served_model(url)
+    target = SETTINGS["context_tokens"]
+    prompt, code = hidden_fact(url, model, target)
     seconds, steps = counters(url)
-    result = needle_probe.case(url, model, text, ratio, SETTINGS["context_tokens"], .5, 0, 42, 300,
-                              reply_tokens=reply_tokens)
+    response, _ = needle_probe.chat(url, model, prompt, reply_tokens, 300)
     end, count = counters(url)
-    if not result["hit"] or count <= steps or end <= seconds:
-        raise ValueError("long-context retrieval or step counters failed")
-    return {"context_ms_step": 1000 * (end - seconds) / (count - steps)}
+    answer = response["choices"][0]["message"]["content"] or ""
+    if code not in answer:
+        raise ValueError(f"WRONG_ANSWER hidden fact: expected {code}, got {answer[:120]}")
+    actual = response["usage"]["prompt_tokens"]
+    if actual != target:
+        raise ValueError(f"hidden fact expected {target} prompt tokens, got {actual}")
+    if count <= steps or end <= seconds:
+        raise ValueError("decode counters did not advance")
+    return {"context_ms_step": 1000 * (end - seconds) / (count - steps), "prompt_tokens": actual}
+
+
+def quick(url, reply_tokens):
+    model = served_model(url)
+
+    def ask(word, follow=False):
+        prompt = f"The code word is {word}. What is the code word? Answer with just the word."
+        messages = [{"role": "user", "content": prompt}]
+        for _ in range(2 if follow else 1):
+            response = needle_probe.post(url, {"model": model, "messages": messages, "temperature": 0,
+                                         "max_tokens": reply_tokens, "stream": False,
+                                         "chat_template_kwargs": {"enable_thinking": False}}, 300)
+            answer = response["choices"][0]["message"]["content"] or ""
+            if not re.search(rf"\b{word}\b", answer, re.IGNORECASE):
+                raise ValueError(f"WRONG_ANSWER expected {word}, got {answer[:120]}")
+            messages.extend([{"role": "assistant", "content": answer},
+                             {"role": "user", "content": "What was the code word again?"}])
+
+    ask("apricot")
+    timing = context(url, reply_tokens)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(ask, ("ruby", "plum", "peach", "elm", "pine", "oak", "lime", "olive")))
+    ask("cobalt", follow=True)
+    return timing
+
+
+def read_scores(path):
+    scores = json.loads(path.read_bytes())["all"]
+    # KLD stores NLL for the actual next token. At probability >= .9 the
+    # reference winner is known even without the rest of the distribution.
+    raw = path.with_suffix(".json.rows").read_bytes()
+    if len(raw) != 16 * scores["positions"]:
+        raise ValueError("incomplete KLD position report")
+    sure = changed = 0
+    for _, _, nll, agrees in struct.iter_unpack("<ffff", raw):
+        if nll <= -math.log(.9):
+            sure += 1
+            changed += int(agrees == 0)
+    return {"mean": scores["kld"]["mean"], "p99": scores["kld"]["p99"],
+            "top1": 100 * scores["top1_agreement"], "ppl": scores["ppl"]["candidate"],
+            "sure": sure, "sure_changed": changed}
 
 
 def quality(args, build, name, folder, ref, step):
@@ -93,8 +172,7 @@ def quality(args, build, name, folder, ref, step):
                         "--model-root", a.model_root, "--engine-binary", a.engine_binary, "--run-dir", folder / "run",
                         "--kld-ref", ref, "--kld-out", output], stdout=log, stderr=subprocess.STDOUT,
                        check=True, timeout=5400)
-    scores = json.loads(output.read_text())["all"]
-    return {"mean": scores["kld"]["mean"], "p99": scores["kld"]["p99"], "top1": 100 * scores["top1_agreement"]}
+    return read_scores(output)
 
 
 def switch(args, build, name, folder):
@@ -138,7 +216,10 @@ def measure(args, build, name, checks, ref):
     if shared:
         a = arm(args, build, name, folder)
         with served_run.served(a, folder, start_timeout_s=600) as (url, manifest):
-            print("Runtime", workloads.manifest_info(manifest)["options"], flush=True)
+            runtime = workloads.manifest_info(manifest)
+            if not runtime["manifest"]:
+                raise ValueError(f"{name}: missing start report")
+            print("Runtime", runtime["options"], flush=True)
             if "long-prompt" in shared:
                 _, seconds = flashnext_parity._completion(url, "\n".join(reversed(gate_e_load.REAL * 12)), 300)
                 result["long-prompt"] = {"cold_first_s": seconds}
@@ -148,8 +229,8 @@ def measure(args, build, name, checks, ref):
                     if gate_e_load.main(SETTINGS["port"]):
                         raise ValueError("Gate E load failed")
                 result["speed"] = next(loads("load sample: " + out.getvalue()))[1]
-            if "long-context" in shared:
-                result["long-context"] = context(url, SETTINGS["layout"][name].get("reply_tokens", 40))
+            if "quick" in shared:
+                result["quick"] = quick(url, SETTINGS["layout"][name].get("reply_tokens", 40))
     if "quality" in checks:
         result["quality"] = quality(args, build, name, folder / "quality", ref, None)
         step = SETTINGS["layout"][name].get("other_step")

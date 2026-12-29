@@ -2,7 +2,7 @@
 id: RUM84
 order: 4
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-29T11:11:26.415592+00:00'
 breadth: ''
 skill: intermediate
@@ -170,3 +170,4 @@ Same day: the owner approved the second part (one command) and decided that a fu
 - 2026-12-29T11:11:30.375061+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-29T14:04:41.377627+00:00 (updated-by): Updated: section:title, work='L', section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-29T17:14:13.075904+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T18:17:24.532650+00:00 (state-transition): State: pending → in_progress

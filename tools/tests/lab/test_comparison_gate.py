@@ -1,5 +1,8 @@
 """Card-free release comparisons, including the held-out 2130.9.0 Gate E run."""
+import json
+import struct
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -213,19 +216,20 @@ def test_isolated_confirmation_and_failure(tmp_path, monkeypatch):
 
     def measure(args, root, name, checks, ref):
         calls.append((root, checks))
-        return {"long-prompt": sample(4 if root == NEW else 1), "long-context": {"context_ms_step": 1}}
+        return {"long-prompt": sample(4 if root == NEW else 1), "second": {"context_ms_step": 1}}
 
     monkeypatch.setattr(gate.live, "measure", measure)
     # A second shared check, to see which readings the old build is measured for.
-    monkeypatch.setattr(gate, "SHARED", ["long-prompt", "long-context"])
+    monkeypatch.setitem(gate.S["metrics"], "second", ["context_ms_step"])
+    monkeypatch.setattr(gate, "SHARED", ["long-prompt", "second"])
     args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, accept={})
-    # long-context has no record, so the old build is measured for it and that reading is stored.
+    # The second check has no record, so the old build is measured for it and that reading is stored.
     jobs = [(NAME, {"long-prompt": ({"key": "long-prompt"}, [{"values": sample(2), "build": str(i)} for i in range(3)]),
-                    "long-context": ({"key": "long-context"}, [])}, None)]
+                    "second": ({"key": "second"}, [])}, None)]
     store = tmp_path / "rows"
     assert gate.execute(args, jobs, {"old": "a", "new": "b"}, [], store) == 1
-    assert calls[0] == (NEW, ["long-prompt", "long-context"])
-    assert calls[1] == (OLD, ["long-context"])
+    assert calls[0] == (NEW, ["long-prompt", "second"])
+    assert calls[1] == (OLD, ["second"])
     assert calls[2:] == [(build, ["long-prompt"]) for build in (OLD, NEW, NEW, OLD, OLD, NEW)]
     # A failed comparison stores no baseline for the new build; the old build's readings stay records.
     assert {(r["build"], r["passed"]) for r in data.records(store)} == {("a", True), ("b", False)}
@@ -269,7 +273,190 @@ def test_selected_checks_then_the_rest_and_a_later_acceptance(tmp_path, monkeypa
     assert "INCOMPLETE: not run yet: " + NAME + "/long-prompt" in capsys.readouterr().out
     args.checks = None
     assert gate.execute(args, jobs, ids, [], store) == 1  # quality has no reference
-    assert calls[1:] == [["long-prompt"]]
+    assert calls[1:] == []  # timing waits for a passing or accepted quality result
     args.accept = {NAME + "/quality": "RUM79"}
     assert gate.execute(args, jobs, ids, [], store) == 0
     assert len(calls) == 2 and store.exists()
+
+
+def test_reference_recorder_and_independent_reference():
+    old = {"mean": 0, "p99": 0, "top1": 100, "other_mean": .00608, "other_p99": .04255, "other_top1": 95.87}
+    new = {"mean": .00627, "p99": .04275, "top1": 96.28, "other_mean": .00658, "other_p99": .04987, "other_top1": 96.42}
+    def losses(recorder, values):
+        return gate.judge("quality", False, [{"build": "old", "values": old}], values, None,
+                          OLD, NEW, None, recorded_by=recorder)["confirmed"]
+    assert losses("old", new) == []
+    assert losses("old", dict(new, other_mean=old["other_mean"] * 1.15)) == ["other_mean"]
+    assert losses(None, new) == losses("different", new) == ["mean", "p99", "top1"]
+    with pytest.raises(ValueError, match="other step"):
+        losses("old", {"mean": 0})
+
+
+def test_position_scores_and_truncated_rows(tmp_path):
+    path = tmp_path / "score.json"
+    scores = {"positions": 3, "ppl": {"candidate": 9}, "kld": {"mean": .01, "p99": .03}, "top1_agreement": .8}
+    path.write_text(json.dumps({"all": scores}))
+    rows = path.with_suffix(".json.rows")
+    rows.write_bytes(b"".join(struct.pack("<ffff", 0, 0, nll, hit) for nll, hit in ((0, 1), (.05, 0), (1, 0))))
+    values = gate.live.read_scores(path)
+    assert (values["ppl"], values["sure_changed"], values["sure"]) == (9, 1, 2)
+    rows.write_bytes(rows.read_bytes()[:-1])
+    with pytest.raises(ValueError, match="incomplete"):
+        gate.live.read_scores(path)
+
+
+def test_quick_concurrency_and_followup(monkeypatch):
+    calls = []
+    barrier = threading.Barrier(8, timeout=5)
+
+    def post(url, body, timeout):
+        messages = body["messages"]
+        word = messages[0]["content"].split()[4].rstrip(".")
+        if word not in ("apricot", "cobalt"):
+            barrier.wait()
+        calls.append((word, len(messages)))
+        return {"choices": [{"message": {"content": f"It is {word.upper()}."}}]}
+
+    monkeypatch.setattr(gate.live.needle_probe, "post", post)
+    monkeypatch.setattr(gate.live, "served_model", lambda url: NAME)
+    monkeypatch.setattr(gate.live, "context", lambda *args: {"context_ms_step": 2})
+    assert gate.live.quick("url", 40) == {"context_ms_step": 2}
+    assert len(calls) == 11 and calls[-1] == ("cobalt", 3)
+
+
+def test_wrong_hidden_fact_stops_every_layout_before_quality_and_timing(tmp_path, monkeypatch):
+    calls = []
+    probe = gate.live.needle_probe
+    monkeypatch.setattr(gate.live, "served_model", lambda url: NAME)
+    monkeypatch.setattr(gate.live, "counters", lambda url: (1, 1))
+    monkeypatch.setattr(gate.live, "hidden_fact", lambda *a: ("prompt", "actual fact"))
+    monkeypatch.setattr(probe, "chat", lambda *a: ({"choices": [{"message": {"content": "wrong"}}]}, 1))
+
+    def measure(args, root, name, checks, ref):
+        calls.append((name, checks))
+        if name != NAME:
+            gate.live.context("url")
+        return {"quick": {"context_ms_step": 1}}
+
+    monkeypatch.setattr(gate.live, "measure", measure)
+    args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, checks={"speed"}, accept={})
+    jobs = [(n, {c: ({"key": c}, []) for c in ("speed", "quality", "quick")}, tmp_path)
+            for n in (NAME, "qwen27b-tp3-long-q8")]
+    with pytest.raises(ValueError, match="WRONG_ANSWER"):
+        gate.execute(args, jobs, {}, [], tmp_path / "rows")
+    assert calls == [(n, ["quick"]) for n, _, _ in jobs]
+    assert not (tmp_path / "rows").exists()
+
+
+def test_launcher_and_device_reach(tmp_path):
+    changes = {"lib": {"host": True, "device": {}}}
+    rules = gate.binaries.launchers(["lib:changed=tail handling"], changes)
+    with pytest.raises(ValueError):
+        gate.binaries.launchers(["lib:changed="], changes)
+    assert gate.binaries.reach(changes, rules, tmp_path, NAME)
+    for name in gate.S["layout"]:
+        row = {"plugin": "lib", "kernel": "changed" if name == NAME else "other"}
+        (tmp_path / (name + ".json")).write_text(json.dumps({"ops": [{"bands": [{"device": row}]}]}))
+    for name in gate.S["layout"]:
+        assert bool(gate.binaries.reach(changes, rules, tmp_path, name)) == (name == NAME)
+        assert gate.binaries.reach(changes, {}, tmp_path, name)
+        device = {"lib": {"host": False, "device": {"gfx1100": ["changed"]}}}
+        assert bool(gate.binaries.reach(device, {}, tmp_path, name)) == (name == NAME)
+        device["lib"]["device"]["gfx1100"] = ["unmapped"]
+        assert gate.binaries.reach(device, {}, tmp_path, name)
+
+
+def test_carried_measurements_keep_identity(tmp_path):
+    row = {"layout": NAME, "build": "candidate", "check": "speed", "key": "k", "values": {"rate": 2}, "passed": True}
+    def reuse(item):
+        return gate.reusable([item], NAME, "speed", "k", "candidate")
+    for override in ({"passed": False}, {"key": "other"}, {"build": "unrelated"}, {"layout": "different"}):
+        assert reuse(dict(row, **override)) is None
+    args = SimpleNamespace(out=tmp_path, old=OLD, accept={}, provenance={"carried": {NAME + "/speed": reuse(row)}})
+    data.save(tmp_path / "rows", [row])
+    assert gate.execute(args, [], {"old": "old", "new": "later"}, [row], tmp_path / "rows") == 0
+    assert data.records(tmp_path / "rows") == [row]
+    assert "measured on candidate" in (tmp_path / "comparison.md").read_text()
+
+
+def test_carry_plan_retests_changed_launcher_and_all_quick_checks(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "platform", dict)
+    monkeypatch.setattr(gate, "members", lambda path: {"binary": "earlier"})
+    changes = {"libr3d-bc": {"host": True, "device": {}}}
+    monkeypatch.setattr(gate.binaries, "differences", lambda *a: (set(), changes))
+    args = SimpleNamespace(work_root=tmp_path, model_root=tmp_path, graphs=tmp_path,
+                           carry_from=None, old=OLD, new=NEW, launcher=[], layouts=None,
+                           all=True, format_changed=False)
+    changed = "nemochonk-tp3-xtx"
+    for name in gate.S["layout"]:
+        model, = gate.live.config(name)["models"].values()
+        path = tmp_path / model["model"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+        row = {"plugin": "libr3d-bc", "kernel": "changed" if name == changed else "other"}
+        (tmp_path / (name + ".json")).write_text(json.dumps({"ops": [{"bands": [{"device": row}]}]}))
+    builds = [{"binary": "installed"}, {"binary": "new"}]
+    earlier = data.digest(gate.members(OLD))
+    rows = [{"layout": name, "build": earlier, "check": check, "values": {}, "passed": True, **info}
+            for name, checks, _ in gate.plan(args, [], builds) for check, (info, _) in checks.items()]
+    args.all = False
+    args.carry_from = Path("earlier")
+    args.launcher = ["libr3d-bc:changed=tail handling"]
+    jobs = {name: set(checks) for name, checks, _ in gate.plan(args, rows, builds)}
+    assert jobs.pop(changed) == {"quality", "speed", "long-prompt", "quick"}
+    assert len(jobs) == 4 and all(group == {"quick"} for group in jobs.values())
+    assert args.provenance["launchers"]["libr3d-bc"]["changed"] == "tail handling"
+    args.launcher = []
+    monkeypatch.setattr(gate.binaries, "differences", lambda *a: ({"bin/radiance"}, {}))
+    for name, checks, _ in gate.plan(args, rows, builds):
+        assert {"quick", "speed", "long-prompt"} <= checks.keys()
+        assert ("switch" in checks) == bool(gate.S["layout"][name].get("switch"))
+
+
+def test_host_sections_compare_code_and_ignore_build_id(tmp_path, monkeypatch):
+    binary = tmp_path / "engine"
+    headers = """
+  [ 1] .note.gnu.build-id NOTE 0000 0000 0002 00 A 0 0 4
+  [ 2] .text PROGBITS 0002 0002 0002 00 AX 0 0 4
+  [ 3] .hip_fatbin PROGBITS 0004 0004 0002 00 A 0 0 4
+  [ 4] .debug_info PROGBITS 0006 0006 0002 00 0 0 4
+"""
+    monkeypatch.setattr(gate.binaries.code, "run", lambda *args: headers if "-SW" in args else "")
+    binary.write_bytes(b"IDabcdxx")
+    before = gate.binaries.host_sections(binary)
+    binary.write_bytes(b"ZZabcdyy")
+    assert gate.binaries.host_sections(binary) == before
+    host = gate.binaries.host_sections(binary, separate_device=True)
+    binary.write_bytes(b"ZZabefyy")
+    assert gate.binaries.host_sections(binary) != before
+    assert gate.binaries.host_sections(binary, separate_device=True) == host
+    binary.write_bytes(b"ZZzzefyy")
+    assert gate.binaries.host_sections(binary, separate_device=True) != host
+
+
+def test_unknown_library_is_conservative(tmp_path):
+    path = "radiance_home/kernels/unknown.so"
+    host, changes = gate.binaries.differences(tmp_path, tmp_path, {path: "old"}, {})
+    for layout in gate.S["layout"]:
+        affected = gate.binaries.reach(changes, {}, None, layout)
+        checks, _ = gate.choose(layout, host, affected, "")
+        assert {"quality", *gate.SHARED} <= set(checks)
+
+
+def test_device_comparison_includes_added_removed_and_changed_symbols():
+    left = {("gfx1100", "removed"): [b"1"], ("gfx1100", "same"): [b"2"], ("gfx1201", "changed.kd"): [b"3"]}
+    right = {("gfx1100", "added"): [b"1"], ("gfx1100", "same"): [b"2"], ("gfx1201", "changed.kd"): [b"4"]}
+    assert dict(gate.binaries.device_changes(left, right)) == {"gfx1100": ["added", "removed"], "gfx1201": ["changed"]}
+
+
+def test_hidden_fact_is_sized_before_inference(monkeypatch):
+    def tokenize(url, route, request, timeout):
+        assert route == "/tokenize"
+        text = request["messages"][0]["content"]
+        return {"count": len(text.split()) + 11}
+
+    monkeypatch.setattr(gate.live.reuse, "post", tokenize)
+    monkeypatch.setattr(gate.live.needle_probe, "corpus", lambda: "Example paragraph of text.\n\n" * 12000)
+    prompt, code = gate.live.hidden_fact("url", "model", 32768)
+    assert len(prompt.split()) + 11 == 32768
+    assert .45 < prompt.index(code) / len(prompt) < .55
