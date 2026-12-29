@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "c6c35210ad4c106d8c394f844182d296539d6df7",
+  "bigcherry_revision": "cddfacc878e46dc1968962df3a45352d5bb972a1",
   "evidence_gate": {
     "message": "",
     "pin": "v2.14.0",
@@ -23,7 +23,7 @@
   },
   "first_seen": "2026-12-29T04:14:39.156695+00:00",
   "manifest_hash": "",
-  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=54c46f4b5b54ddd48e53c3acff1f2055 binary_sha256=5000168fe9feb8ab8ba783774de3fd946ab8bbc11b7a3b7d56fa03ab474d93e9\npin-bump hardware checks: PASSED (libr3d-bc-own-rows, libr3d-bc-had-quant-fp8; evidence artifacts/pin-bump/radiance/resume-v2.14.0/hardware-checks/acceptance.json)",
+  "notes": "pin-bump lane build: radiance:stock:linux-radiance build_plan_id=54c46f4b5b54ddd48e53c3acff1f2055 binary_sha256=5000168fe9feb8ab8ba783774de3fd946ab8bbc11b7a3b7d56fa03ab474d93e9\npin-bump hardware checks: PASSED (libr3d-bc-own-rows, libr3d-bc-had-quant-fp8; evidence artifacts/pin-bump/radiance/resume-v2.14.0/hardware-checks/acceptance.json)\npin-bump lane build: radiance:stock:linux-radiance build_plan_id=99e803e3ea5535245bbcd7892f64c160 binary_sha256=4e3c9dd1a6ef50831af9bd413c8c7ef4c769c48361f4eaff83d697f8c0d74210",
   "patches": {
     "applied_cleanly": true,
     "failed_edits": [],
@@ -712,5 +712,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-29T11:53:04.899453+00:00"
+  "updated_at": "2026-12-29T11:53:05.648896+00:00"
 }
