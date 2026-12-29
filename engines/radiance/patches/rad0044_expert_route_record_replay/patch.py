@@ -150,6 +150,9 @@ CTX_H = FilePatch(
             text=_snippet(
                 "\n",
                 "    /* BC_VTP44_ROUTE_REPLAY_API: replaying a recorded route (rad0045). */\n",
+                "    bool route_replaying(int l) const {\n",
+                "        return route_rp_ && l >= 0 && (size_t)l < route_rp_at_.size() && route_rp_at_[(size_t)l] >= 0;\n",
+                "    }\n",
                 "    int  route_replay_load(int layer, rad_buf dst, int64_t r0, int64_t rows, int64_t top_k);\n",
                 "    const std::string& route_replay_problem() const { return route_rp_why_; }\n",
                 "    int64_t route_replay_rows_used() const { return route_rp_used_; }\n",
@@ -473,7 +476,7 @@ CTX_CPP = FilePatch(
                 "    };\n",
                 '    if (!route_rp_why_.empty()) return fail("", RAD_E_INVAL);\n',
                 '    if (route_rp_cov_.empty()) return fail("a layer asked for recorded experts before its pass was admitted", RAD_E_INVAL);\n',
-                "    if (layer < 0 || (size_t)layer >= route_rp_at_.size() || route_rp_at_[(size_t)layer] < 0) return 0;   /* an MTP head's layer */\n",
+                "    if (!route_replaying(layer)) return 0;   /* an MTP head's layer */\n",
                 '    if (!dst) return fail("no kernel plugin offers router_topk_replay for this router", RAD_E_UNSUPPORTED);\n',
                 "    if (top_k != route_rp_->top_k) return fail(\"the model's top_k is not the record's\", RAD_E_INVAL);\n",
                 "    int32_t* d = static_cast<int32_t*>(buf_ptr(dst));\n",
@@ -826,7 +829,7 @@ GEN_ROUTER = FilePatch(
         ),
         _before(
             "rp-kernel",
-            "template <uint32_t MAXOWN, uint32_t NW>\n__global__ __launch_bounds__(NW * kWave) void router_topk_scatter_kernel(",
+            "template <uint32_t MAXOWN, uint32_t NW, class CH = GenUnchained>\n__global__ __launch_bounds__(NW * kWave) void router_topk_scatter_kernel(",
             _snippet(
                 "/* BC_VTP44_ROUTE_REPLAY_KERNEL: router_topk_replay (rad0045). Operands: logits, forced (i32 [M, top_k]) -> expert_ids,\n",
                 " * expert_w. router_topk's row function with the recorded experts in place of the selection. */\n",
@@ -982,6 +985,7 @@ R_RUNTIME_H = FilePatch(
             "rp-abi",
             "int32_t* rad_route_counts(RadCtx* c, int layer, int64_t n_expert);",
             _snippet(
+                "int rad_route_replaying(RadCtx* c, int layer);\n",
                 "/* BC_VTP44_ROUTE_REPLAY_ABI (rad0045): the experts to take for rows [r0, r0 + rows) of this pass's layer when a recorded\n",
                 " * route is being replayed: they are copied, stream-ordered, into `dst` (rows of `top_k` int32 at row r0). Returns 1 when\n",
                 " * replaying (a null `dst` then fails the step: the block has no way to use them), 0 when not replaying or the layer is\n",
@@ -1006,6 +1010,9 @@ ISSUE_CPP = FilePatch(
             text=_snippet(
                 "\n",
                 "/* BC_VTP44_ROUTE_REPLAY_WRAPPER */\n",
+                "int rad_route_replaying(RadCtx* c, int layer) {\n",
+                "    return c && static_cast<rad::Ctx*>(c)->route_replaying(layer);\n",
+                "}\n",
                 "int rad_route_replay_load(RadCtx* c, int layer, rad_buf dst, int64_t r0, int64_t rows, int64_t top_k) {\n",
                 "    return c ? static_cast<rad::Ctx*>(c)->route_replay_load(layer, dst, r0, rows, top_k) : RAD_E_INVAL;\n",
                 "}\n",
@@ -1028,7 +1035,7 @@ ARCH_FAKES = FilePatch(
                 "    (void)c; (void)layer; (void)n_expert;\n    return nullptr;\n}\n"
             ),
             mode="insert_after",
-            text='/* BC_VTP44_ROUTE_REPLAY_FAKE: no recorded route here, so nothing is replayed. */\nextern "C" int rad_route_replay_load(RadCtx*, int, rad_buf, int64_t, int64_t, int64_t) { return 0; }\n',
+            text='/* BC_VTP44_ROUTE_REPLAY_FAKE: no recorded route here, so nothing is replayed. */\nextern "C" int rad_route_replaying(RadCtx*, int) { return 0; }\nextern "C" int rad_route_replay_load(RadCtx*, int, rad_buf, int64_t, int64_t, int64_t) { return 0; }\n',
             guard=re.escape("BC_VTP44_ROUTE_REPLAY_FAKE"),
             expect_matches=1,
             max_span_lines=4,
@@ -1070,24 +1077,31 @@ BLOCK = FilePatch(
         ),
         Edit(
             id="rp-fused",
-            anchor=re.escape(
-                "    const bool rfused = op_router_fused && rows <= router_fused_rows;\n    const bool sgfused = op_sigmoid_gemm_scatter && rows <= sigmoid_gemm_scatter_rows;\n"
-                "    const bool sfused = !sgfused && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n"
-            ),
+            anchor=re.escape("    const bool rfused = f.rfused, sgfused = f.sgfused, sfused = f.sfused;"),
             mode="replace",
             text=_snippet(
                 "    /* BC_VTP44_ROUTE_REPLAY_ISSUE (rad0045): a replayed pass takes this pass's recorded experts and the separate router,\n",
                 "     * router_topk_replay and scatter: the fused forms select their own. A block with no replay op (or a sigmoid router)\n",
                 "     * passes no buffer, which fails the step in the core while replaying. */\n",
                 "    const int replay = rad_route_replay_load(c_, layer, (op_topk_replay && !c.sigmoid_router) ? b_forced : 0, r0, rows, k);\n",
-                "    const bool rfused = replay == 0 && op_router_fused && rows <= router_fused_rows;\n",
-                "    const bool sgfused = replay == 0 && op_sigmoid_gemm_scatter && rows <= sigmoid_gemm_scatter_rows;\n",
-                "    const bool sfused = replay == 0 && !sgfused && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;\n",
+                "    const bool rfused = replay == 0 && f.rfused, sgfused = replay == 0 && f.sgfused, sfused = replay == 0 && f.sfused;",
             ),
             guard=re.escape("BC_VTP44_ROUTE_REPLAY_ISSUE"),
             expect_matches=1,
             max_span_lines=4,
             rationale=RATIONALE,
+        ),
+        _replace(
+            "rp-shared-gate",
+            "    const bool rfused = f.rfused, sfused = f.sfused, sh_first = f.sh_first, split_on = f.split_on;",
+            _snippet(
+                "    // The second half must compute the shared gate if replay bypassed the fused router.\n",
+                "    const bool live_router = !rad_route_replaying(c_, layer);\n",
+                "    const bool rfused = live_router && f.rfused, sfused = live_router && f.sfused;\n",
+                "    const bool sh_first = f.sh_first, split_on = f.split_on;",
+            ),
+            guard="const bool live_router = !rad_route_replaying",
+            max_span=1,
         ),
         Edit(
             id="rp-topk",

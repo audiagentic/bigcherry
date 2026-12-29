@@ -214,7 +214,8 @@ GDN = FilePatch(path="arch/common/rad_block_gdn_q.h", language="none", descripti
             RAD_ISSUE_N(c, op_scan, n,
                         brows(w.q, T), brows(w.k, T), brows(w.v, T), brows(w.kkt, T),
                         brows(w.gdec, T), brows(w.beta, T),
-                        kv_cache(kv_state, layer), praw(cu, RAD_I32, 2),
+                        (fresh_state && p == 0) ? RAD_NONE : kv_cache(kv_state, layer),
+                        praw(cu, RAD_I32, 2),
                         brows(w.o.x, T), kv_cache(kv_state, layer),
                         praw2(st_idx, RAD_I32, 1, st_w));
             } /* BC_VTP31_MSP_GDN_CLOSE (rad0025) */
@@ -225,7 +226,8 @@ GDN = FilePatch(path="arch/common/rad_block_gdn_q.h", language="none", descripti
             RAD_ISSUE_N(c, op_scan, n - o0,
                         brows(w.q, T), brows(w.k, T), brows(w.v, T), brows(w.kkt, T),
                         brows(w.gdec, T), brows(w.beta, T),
-                        kv_cache(kv_state, layer), praw(cu, RAD_I32, 2),
+                        (fresh_state && p == 0) ? RAD_NONE : kv_cache(kv_state, layer),
+                        praw(cu, RAD_I32, 2),
                         brows(w.o.x, T), kv_cache(kv_state, layer),
                         praw2(st_idx ? st_idx + mD * st_w : nullptr, RAD_I32, 1, st_w));
             } /* BC_VTP31_MSP_GDN_CLOSE (rad0025) */
