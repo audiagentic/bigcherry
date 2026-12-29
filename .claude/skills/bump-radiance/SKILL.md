@@ -188,7 +188,7 @@ At every new Radiance version, first list the kernels that lose wave slots or sp
 row that a production layout selects ([RUM82](../../../docs/evidence/2026-12-30-rum82.md#cause-a-lost-wave-slot)).
 
 ```
-python3 tools/lab/radiance/wave_scan.py "$installed" "$candidate"
+ROCM_PATH="$sdk" python3 tools/lab/radiance/wave_scan.py "$installed" "$candidate"   # $sdk: the versioned SDK the candidate was built with
 ```
 
 Run the card-free suite and compare the selected kernels with the installed release. Keep the required

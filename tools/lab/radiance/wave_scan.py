@@ -4,7 +4,7 @@
   wave_scan.py OLD NEW          OLD, NEW: release or build folders (their kernels/*.so are read)
   exit 0: no common kernel lost a wave slot or spills more; 1: some did (listed); 2: a folder could not be read
 
-Every device code object in the libraries is read with llvm-readelf. A kernel is compared when both folders hold it under
+Every device code object in the libraries is read with llvm-readelf (ROCM_PATH names the SDK; otherwise it must be on PATH). A kernel is compared when both folders hold it under
 the same library, processor and symbol.
 
 Waves per SIMD come from the vector register count, as LLVM computes them (llvm/lib/Target/AMDGPU/Utils/AMDGPUBaseInfo.cpp:
@@ -29,11 +29,11 @@ NAMES = {0x36: "gfx1030", 0x41: "gfx1100", 0x4E: "gfx1201"}
 
 
 def readelf() -> str:
-    for root in (os.environ.get("ROCM_PATH"), "/opt/rocm"):
-        for sub in ("lib/llvm/bin", "llvm/bin"):
-            tool = Path(root or "/nonexistent") / sub / "llvm-readelf"
-            if tool.is_file():
-                return str(tool)
+    """The llvm-readelf of the SDK that ROCM_PATH names; without it, the one on PATH. No SDK is assumed."""
+    root = os.environ.get("ROCM_PATH")
+    for sub in ("lib/llvm/bin", "llvm/bin"):
+        if root and (Path(root) / sub / "llvm-readelf").is_file():
+            return str(Path(root) / sub / "llvm-readelf")
     return "llvm-readelf"
 
 
