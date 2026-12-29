@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_111316_front-page-model-pages-and-an_9933",
+  "files": [
+    "docs/public/radiance/README.md",
+    "docs/public/radiance/without-p2p.md",
+    "tools/bigcherry/analysis/public_pages.py",
+    "tools/bigcherry/cli/feature_report.py"
+  ],
+  "plan-item-ids": [
+    "RUM81"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added the pages for the public Radiance forks and a generator that writes their settings, feature and figure blocks from the layouts and gate records, with a private-name and link check. The publisher does not use them yet.",
+  "timestamp-utc": "2026-12-29T11:13:16.062157Z",
+  "user-summary-candidate": "Front page, model pages and an all-reduce page prepared for the public forks."
+}

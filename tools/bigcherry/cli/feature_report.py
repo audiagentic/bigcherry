@@ -22,6 +22,8 @@ def register(sub):
     parser.add_argument("--inventory", action="store_true", help="list BC patch and component providers")
     parser.add_argument("--run-dir", type=Path, help="read paired, verified native /diagnostics receipts")
     parser.add_argument("--page", action="store_true", help="write the generated feature page")
+    parser.add_argument("--public-pages", action="store_true", help="write the generated blocks of the public fork pages")
+    parser.add_argument("--check", action="store_true", help="with --public-pages: check them and write nothing")
     parser.add_argument("--run", type=Path, help="say what one run folder's logs and metrics.prom show acted")
     parser.add_argument("--record", metavar="RELEASE", help="with --run and one config: add its proof records")
     parser.set_defaults(func=run)
@@ -134,6 +136,20 @@ def render(data):
             print("  " + ", ".join(gap["profiles"]))
 
 
+def public_pages_command(args):
+    from ..analysis import public_pages
+
+    if not args.check:
+        for name in public_pages.write():
+            print(public_pages.PAGES / name)
+    errors, notes = public_pages.check()
+    for line in notes:
+        print("note:", line)
+    for line in errors:
+        print("error:", line)
+    return 1 if errors else 0
+
+
 def write_page(args):
     from ..analysis import feature_page
 
@@ -174,6 +190,8 @@ def run(args):
     try:
         if args.run:
             return report_run(args)
+        if args.public_pages:
+            return public_pages_command(args)
         if args.page:
             return write_page(args)
         data = collect(args)
