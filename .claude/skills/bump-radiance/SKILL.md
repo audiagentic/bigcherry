@@ -186,8 +186,8 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 Test in layers and stop at the first failure (reasons and the table of results that stay valid: RUM80, "Layers"):
 
 0. Card-free: the full suite, plus kernel choice and device code against the installed release.
-1. Quick pass over **all five production layouts**: start, one short answer, one prompt longer than two prompt steps,
-   eight clients at once, a second turn. Look at ms per step; do not judge small differences.
+1. Quick pass over **all five production layouts**: start, one short answer, one 32,768-token prompt
+   with a hidden fact that the answer must give, eight clients at once, a second turn. Look at ms per step; do not judge small differences.
 2. Quality, where arithmetic changed.
 3. Full timings on a quiet host, once, only where kernels, scheduling or exchange code changed.
 

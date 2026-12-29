@@ -31,7 +31,7 @@ Why ms per step: in Gate E the quick decode sample of the 27B fell from 207 to 1
 4. [x] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
 5. [x] **Card-free tests**, then review by bigcherry-3 and merge.
 6. [ ] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
-7. [ ] **Layers in the script**: a `quick` check that covers layer 1 below, and a comparison of two builds that names which stored results of the earlier one stay valid for the later one, by the table below.
+7. [ ] **Layers in the script**: a `quick` check that covers layer 1 below and takes over the hidden-fact request of `long-context`, whose timing goes away, and a comparison of two builds that names which stored results of the earlier one stay valid for the later one, by the table below.
 8. [ ] Section 4 of the bump-radiance skill and the release page name this one command. Checks the script now covers are removed from the text.
 
 ## Detailed Solution & Technical Design
@@ -65,9 +65,9 @@ The owner asked on 29 December 2026 for a bump to be tested in layers. Each laye
 | Layer | What runs | Finds |
 |---|---|---|
 | 0. Card-free | full test suite, kernel choice and device code against the old build, new early refusals in upstream launchers that our rows call | wrong ports, lost rows, refused arguments |
-| 1. Quick pass | all five production layouts, one start each: start report read, one short answer, one prompt longer than two prompt steps, eight clients at once, a second turn that reuses the first. ms per step is looked at, not judged | stops, faults, wrong answers, large slowdowns |
+| 1. Quick pass | all five production layouts, one start each: start report read, one short answer, one 32,768-token prompt with a hidden fact that the answer must give, eight clients at once, a second turn that reuses the first. ms per step is looked at, not judged | stops, faults, wrong answers, large slowdowns |
 | 2. Quality | layouts whose arithmetic changed | wrong numbers |
-| 3. Timings | full speed, long prompt and long context, once, only where kernels, scheduling or exchange code changed | small losses |
+| 3. Timings | full speed and long prompt, once, only where kernels, scheduling or exchange code changed | small losses |
 
 Layers 0 to 2 may share the host with other work. Layer 3 needs it quiet. A fix found in layer 1 or 2 gives a new build, so timings wait until both have passed on all layouts.
 
@@ -81,7 +81,7 @@ In the 2.14.0 bump the four card failures were a fault on the R9700, a stop of G
 | Host code of one kernel library, device code equal | layer 1 on all layouts; layers 2 and 3 where a layout selects a row of the changed launcher |
 | Device code of some kernels | layer 1; layers 2 and 3 on the layouts that select them |
 | Engine scheduling, queues, launch order or exchange | layer 1; layer 3 on all layouts; the model switch; quality only if arithmetic changed |
-| Cache, session or memory code | layer 1; the model switch and long context |
+| Cache, session or memory code | layer 1; the model switch |
 | Weight or cache format, or unknown reach | everything it can reach |
 
 Results stay under the build that produced them. The evidence names that build and the comparison that carries them over.
@@ -92,14 +92,14 @@ Results stay under the build that produced them. The evidence names that build a
 |---|---|---|
 | Speed, 1 and 8 clients | ms per step; tokens/s and accepted tokens per step beside it | Gate E's fixed load, all five layouts, several releases |
 | Long prompt | time to first token of a long prompt beside running replies, and alone from cold | beside running replies: Gate E. Cold: Flash-Next only (MRC10) |
-| Long context | ms per step deep in the context, a hidden fact found again, no stall or fault | none with this workload |
+| Long context | a hidden fact found again deep in the context, no stall or fault; part of the quick pass, not timed | not needed |
 | 27B with drafting on | accepted tokens per step and tokens/s | Gate E's load, which runs with drafting on |
 | Quality | mean KL, p99 and first-choice agreement against the saved reference, drafting off | references and scores for the 27B and Flash-Next |
 | Model switch away and back | the last conversations come from the RAM cache, right answers, no blocking waits; stop and reload time | Flash-Next (RSC44 step 8) |
 
 The speed check is Gate E's own load, `gate_e_load.py`, unchanged. That is what makes the old records usable, and each later Gate E adds one more for nothing.
 
-One start of a layout serves its speed, long prompt and long context checks. Quality and the switch have their own. The switch runs once, over two layouts, since the code is the same for all.
+One start of a layout serves its speed and long prompt checks. Quality and the switch have their own. The switch runs once, over two layouts, since the code is the same for all.
 
 Quality needs a run only when arithmetic changed. The Flash-Next reference comes from the two-card layout, so that layout is scored. NemoChonk needs a second run with another step size beside it, since that alone moves its score by 0.004 to 0.005. A layout with changed arithmetic and no reference is reported as `NOT CHECKED: no reference`. The gate fails until one is recorded or the lead accepts it by name.
 
@@ -141,7 +141,7 @@ Estimates; the first run replaces them with measured times.
 | Step | First time (2.14.0) | Later bumps |
 |---|---:|---:|
 | Replay of changed kernels | 15 min | 15 min |
-| New build, five layouts: start, speed, long prompt, long context | 40 min | 40 min |
+| New build, five layouts: quick pass, speed, long prompt | 40 min | 40 min |
 | Old build for the checks without a record | 25 min | 0 |
 | Quality, where arithmetic changed | 30 min | 0 to 30 min |
 | Model switch | 10 min | 10 min |
@@ -176,7 +176,7 @@ python3 tools/lab/radiance/comparison_gate.py --new <build root> --old <release 
 ```toml
 # comparison_gate.toml
 [layout.qwen27b-tp3-long-q8]
-checks = ["speed", "long-prompt", "long-context", "quality", "switch"]
+checks = ["speed", "long-prompt", "quality", "switch"]
 reference = "qwen27b-bf16-corpus4"
 ```
 
@@ -225,7 +225,7 @@ docs/standards/ARCHITECTURE_STANDARDS.md. Settings live in the file, not in the 
 
 Same day: the owner asked for fast bumps. Stored results replace the alternating runs, and the old build is started only when needed.
 
-Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers and the rules for results that stay valid were added.
+Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers and the rules for results that stay valid were added. The owner also agreed to drop the separate long-context timing. Its answer check stays in the quick pass: the quality texts are short and the other loads do not check what is said, so nothing else finds a wrong answer from deep in the context.
 
 ## Change Log
 
