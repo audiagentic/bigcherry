@@ -30,6 +30,7 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
 5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
+5b. [ ] Seven drafts alone and three from two clients on (D2): the one-line patch card-free, then one card run. After step 5 or together with it.
 6. [ ] Only if step 1 stops: the R9700 as an expert helper (E1), one start.
 
 ## Detailed Solution & Technical Design
@@ -120,6 +121,29 @@ Each arm is the production file on the installed release with only these changes
 | E1 | two ranks, R9700 as head helper, `prequeue: auto`, `small-lanes: [4, 32]` | the fallback |
 
 A start must show every expert on a card and nothing read from host memory. A stated cache size is only used where C1 shows that the engine does not find the size itself; then making the rule work for uneven ranks is a follow-up, so that the layout needs no fixed number.
+
+### Longer drafts alone, short ones together (D2)
+
+Asked for by the owner on 30 December as "four drafts". Plan only, nothing queued.
+
+**Four drafts are not possible.** This drafter works on blocks of 2, 4, 8 or 16 rows, so it can draft 1, 3, 7 or 15 words. Radiance refuses any other number. That is also why "draft depth 4 does not plan" on two cards; it was never a lack of memory.
+
+**What to do instead.** Seven drafts were measured on three cards on 30 December (D1), against three drafts (B3). One start each. B3 also had the exchange setting, D1 did not:
+
+| | Three drafts | Seven drafts | |
+|---|---:|---:|---:|
+| 1 client, easy text | 367 tok/s | 473 tok/s | +29 % |
+| 1 client, real text | 243 tok/s | 261 tok/s | +7 % |
+| 8 clients, easy text | 1,176 tok/s | 1,094 tok/s | -7 % |
+| 8 clients, real text | 766 tok/s | 745 tok/s | -3 % |
+
+So: seven alone, three from two clients on, as the 27B and Glimmer do. The cache stays the same (1,393,792 against 1,395,104 tokens).
+
+**What is missing.** Radiance has the setting (`draft-short-from: 2`), but Qwen4's drafter does not declare a short block, so the setting would only give a warning. The repair is one line in `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` (`o.short_block = true`), as an engine patch with its test. Check without cards: both blocks are declared at two and three ranks, every row has a kernel on both card types, and nothing changes without the setting.
+
+**The card run.** B3 against D2 (B3 with `num-speculative-tokens: 7`, a fixed window and `draft-short-from: 2`), one start each: 1, 2, 4 and 8 clients, easy and real text. Expected: D1's gain at one client, B3's speed from two on. In reverse order again only on a signal. Before a recommendation, the output check of ENG22, since checking more rows changed the wording of this model's replies before.
+
+The same patch serves the two-card layout, if seven drafts fit there.
 
 ### Not tried, and why
 
