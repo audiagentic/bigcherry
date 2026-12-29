@@ -385,6 +385,11 @@ pair was triggered.
 | Agent 8 median tok/s | 231.31 | 231.95 | 0.28% |
 | Easy 8 median tok/s | 431.46 | 435.17 | 0.86% |
 
+Both passages came from one novel, *Pride and Prejudice*. The 8–9%
+prefill reduction applies to those passages. The recorded prose replay
+supports the direction of the change. Its magnitude on other authors,
+genres and languages remains unknown.
+
 | Round | Agent shipped | Agent mixed | Easy shipped | Easy mixed |
 |---:|---:|---:|---:|---:|
 | 1 | 213.67 | 206.12 | 431.43 | 358.13 |
