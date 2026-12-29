@@ -197,6 +197,10 @@ stop. Exit 2 means some checks remain. Resolve a failure before publishing. A la
 bump can use `--carry-from "$earlier"` with the same installed baseline. Use `--format-changed` when
 engine arithmetic changed. See `docs/reference/build/RELEASES.md` for the graph and launcher options.
 
+Separately run the production 27B for ten minutes at its largest context under the default power profile.
+Any fault or stall fails this check. For a decode loss, first compare the engine log line
+"the cache can grow to N GiB a card" between builds. A smaller GPU cache can slow warm rounds first.
+
 Tooling rules on hardware:
 
 - Radiance tools (`rad-kbench`, the engine) enumerate cards themselves and ignore `ROCR_VISIBLE_DEVICES`, so a

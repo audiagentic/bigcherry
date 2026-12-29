@@ -221,7 +221,9 @@ For a later build of this bump add `--carry-from "$earlier"` and keep the instal
 Results stay under the measured build. Supply `--graphs DIR` with candidate graph listings named
 `LAYOUT.json`. For a host-only launcher change, repeat `--launcher LIBRARY:KERNEL=REASON` for each
 changed launcher, using the graph's plugin and kernel names. Without that evidence the gate widens
-the set of layouts it retests. Use `--format-changed` for changed weight or cache arithmetic in the engine.
+the set of layouts it retests. Changed device code requires checks on every layout using that library on
+the affected card, because several graph rows may share a function. Carried losses retain their acceptance
+plan ID. An unavailable historical perplexity appears as `-`. Use `--format-changed` for changed weight or cache arithmetic in the engine.
 Keep the decision and plan item with any loss accepted using `--accept LAYOUT/CHECK=PLAN-ID`.
 
 ## Versions

@@ -99,6 +99,7 @@ def test_quality_is_compared_with_the_old_score_and_has_no_pairs(mean, p99, top1
     assert calls == [OLD] and log["confirmed"] == lost
     calls, log = judged("quality", new, [{"build": "old", "values": old}])
     assert calls == [] and log["confirmed"] == lost
+    assert log["baseline"]["ppl"] == "-"
 
 
 def test_switch_times_never_start_the_old_build():
@@ -361,7 +362,7 @@ def test_launcher_and_device_reach(tmp_path):
         assert bool(gate.binaries.reach(changes, rules, tmp_path, name)) == (name == NAME)
         assert gate.binaries.reach(changes, {}, tmp_path, name)
         device = {"lib": {"host": False, "device": {"gfx1100": ["changed"]}}}
-        assert bool(gate.binaries.reach(device, {}, tmp_path, name)) == (name == NAME)
+        assert gate.binaries.reach(device, {}, tmp_path, name) == {"lib": {"gfx1100"}}
         device["lib"]["device"]["gfx1100"] = ["unmapped"]
         assert gate.binaries.reach(device, {}, tmp_path, name)
 
@@ -460,3 +461,21 @@ def test_hidden_fact_is_sized_before_inference(monkeypatch):
     prompt, code = gate.live.hidden_fact("url", "model", 32768)
     assert len(prompt.split()) + 11 == 32768
     assert .45 < prompt.index(code) / len(prompt) < .55
+
+
+def test_accepted_loss_remains_visible_when_carried(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(gate.live, "measure", lambda *a: {"quality": {"mean": 2, "p99": 1, "top1": 97}})
+    label = NAME + "/quality"
+    args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, accept={label: "RUM82"})
+    history = [{"build": "old", "values": {"mean": 1, "p99": 1, "top1": 97}}]
+    jobs = [(NAME, {"quality": ({"key": "k"}, history)}, tmp_path)]
+    store = tmp_path / "rows"
+    assert gate.execute(args, jobs, {"old": "old", "new": "first"}, [], store) == 0
+    rows = data.records(store)
+    assert len(rows) == 1 and rows[0]["accepted"] == "RUM82"
+    args.provenance = {"carried": {label: gate.reusable(rows, NAME, "quality", "k", "first")}}
+    args.accept = {}
+    capsys.readouterr()
+    assert gate.execute(args, [], {"old": "old", "new": "later"}, rows, store) == 0
+    assert "RUM82" in capsys.readouterr().out
+    assert "carried accepted RUM82" in (tmp_path / "comparison.md").read_text()

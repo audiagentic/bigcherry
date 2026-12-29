@@ -96,7 +96,7 @@ def judge(check, drafting, history, now, run, old, new, oldest, previous=None, n
         if not own:
             log["old"] = previous if previous is not None else run(old)
             own = [log["old"]]
-        log["baseline"] = own[-1]
+        log["baseline"] = {"ppl": "-", "sure_changed": "-", **own[-1]}
         log["other_step_only"] = bool(recorded_by and recorded_by in names)
         return dict(log, drift=[], confirmed=sorted(quality_losses(now, own[-1], log["other_step_only"])))
     tests = list(data.groups(check, drafting))
@@ -142,7 +142,8 @@ def reusable(rows, name, check, key, source):
     for row in rows:
         if (row["passed"] and row["layout"] == name and row["check"] == check
                 and row["key"] == key and row["build"] == source):
-            return {"measured_build": source, "key": key, "values": row["values"]}
+            return {"measured_build": source, "key": key, "values": row["values"],
+                    "accepted": row.get("accepted")}
     return None
 
 
@@ -224,17 +225,19 @@ def plan(args, rows, builds):
                 source = reusable(rows, name, check, info["key"], carried_id)
                 if source:
                     args.provenance["carried"][f"{name}/{check}"] = source
-                    print(" ", check, "carried from", carried_id)
+                    print(" ", check, "carried from", carried_id, carried_status(source))
                     continue
                 print(" ", check, "rerun: no matching passing measurement")
             history = series(rows, name, info["key"], data.digest(builds[1]))
-            if check == "quality":
-                history = [r for r in history if "ppl" in r["values"]]
             print("  run", check, "NOT CHECKED: no reference" if check == "quality" and not ref
                   else [r["build"] for r in history[-5:]] or "no records")
             jobs[check] = info, history
         if jobs:
             yield name, jobs, ref
+
+
+def carried_status(item):
+    return f"accepted {item['accepted']}" if item.get("accepted") else "PASS"
 
 
 def report(args, state):
@@ -244,7 +247,7 @@ def report(args, state):
     tmp.replace(path)
     table = ["| Layout/check | New | Baseline or confirmation | Result |", "|---|---|---|---|"]
     for label, item in state["provenance"].get("carried", {}).items():
-        table.append(f"| {label} | {item['values']} | measured on {item['measured_build']} | carried |")
+        table.append(f"| {label} | {item['values']} | measured on {item['measured_build']} | carried {carried_status(item)} |")
     for label, row in state["done"].items():
         baseline = row.get("baseline", row.get("pairs", []))
         note = " (other step only)" if row.get("other_step_only") else ""
@@ -350,12 +353,16 @@ def execute(args, jobs, ids, rows, store):
                 if side in row:
                     item = dict(info, layout=name, check=check, build=ids[side], values=row[side],
                                 passed=side == "old" or not failed, date=datetime.date.today().isoformat(), source="comparison")
+                    if side == "new" and row["result"].startswith("accepted "):
+                        item["accepted"] = row["result"].removeprefix("accepted ")
                     if not any((r["key"], r["build"]) == (item["key"], item["build"]) and r["passed"] for r in rows):
                         rows.append(item)
     if jobs:
         data.save(store, data.combined(rows, []))
+    accepted = {k: args.accept[k] for k in accepted}
+    accepted.update({k: v["accepted"] for k, v in provenance.get("carried", {}).items() if v.get("accepted")})
     if accepted:
-        print("Accepted", {k: args.accept[k] for k in accepted})
+        print("Accepted", accepted)
     print("FAIL: " + ", ".join(failed) if failed else "PASS with accepted losses" if accepted else "PASS")
     return int(bool(failed))
 

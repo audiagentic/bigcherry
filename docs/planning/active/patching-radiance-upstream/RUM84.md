@@ -48,9 +48,9 @@ Steps 6 to 9 are a second pull request, by the same implementer and reviewer.
 
 **Answers in the quick pass.** Ask in plain words and accept the word anywhere in a short reply. Two false alarms came from wording: a prompt that said to ignore earlier tasks was refused by Flash-Next, and "spell that word" was read literally by Qwen4.
 
-**Comparing builds.** For every library and the engine program: equal bytes, or equal device code with different host code, or different device code. Debug sections and build ids do not count. For changed device code, the graph listing says which layouts select it. For changed host code of one kernel library, the changed launchers are named by hand in the call and the reason is stored; without a name every layout that loads the library counts as affected. A changed engine program always asks for the quick pass and all timings, since scheduling cannot be judged from the file.
+**Comparing builds.** For every library and the engine program: equal bytes, or equal device code with different host code, or different device code. Debug sections and build ids do not count. For changed device code, repeat checks on all layouts that use the library on the affected card. Several graph rows may share the same device function. Only named host launchers can narrow the checks by graph row. For changed host code of one kernel library, the changed launchers are named by hand in the call and the reason is stored; without a name every layout that loads the library counts as affected. A changed engine program always asks for the quick pass and all timings, since scheduling cannot be judged from the file.
 
-**A build is one identity.** Results stay under the build that produced them; nothing is copied to the new build's rows.
+**A build is one identity.** Results stay under the build that produced them. A carried loss names the plan item that accepted it. Older quality scores without perplexity remain usable and show a dash for that figure.
 
 **The command.**
 
@@ -171,3 +171,8 @@ Same day: the owner approved the second part (one command) and decided that a fu
 - 2026-12-29T14:04:41.377627+00:00 (updated-by): Updated: section:title, work='L', section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-29T17:14:13.075904+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T18:17:24.532650+00:00 (state-transition): State: pending → in_progress
+
+## Reviews
+
+- RV9900
+- 2026-12-29T18:30:19.411124+00:00 (updated-by): Updated: section:detailed_solution

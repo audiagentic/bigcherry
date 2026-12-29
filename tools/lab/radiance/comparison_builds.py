@@ -112,7 +112,7 @@ def graph_rows(directory, name):
 def reach(changes, overrides, graphs, name):
     rows = graph_rows(graphs, name)
     known = set()
-    if rows and (overrides or any(change.get("device") for change in changes.values())):
+    if rows and overrides:
         for layout in SETTINGS["layout"]:
             known.update(graph_rows(graphs, layout) or ())
     affected = {}
@@ -124,8 +124,7 @@ def reach(changes, overrides, graphs, name):
             names = overrides.get(lib)
             if not names or rows is None or any((lib, k) in rows or (lib, k) not in known for k in names):
                 affected[lib] = {"*"}
-        for arch, symbols in change["device"].items():
-            # An unmapped symbol may be shared by multiple launchers.
-            if rows is None or any((lib, s) in rows or (lib, s) not in known for s in symbols):
-                affected.setdefault(lib, set()).add(arch)
+        # A device function can serve several launcher rows. Graph names cannot exclude callers.
+        if change["device"]:
+            affected.setdefault(lib, set()).update(change["device"])
     return affected
