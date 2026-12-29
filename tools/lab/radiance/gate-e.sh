@@ -135,7 +135,7 @@ grep -q '"status": *"verified"' <<<"$install_out" || fail "install did not repor
 verify_out=$("$BR" verify --root "$ROOT" --sdk "$ROCM_PATH" 2>&1) || fail "bc-release verify exited nonzero"
 grep -q '"status": *"verified"' <<<"$verify_out" || fail "verify did not report verified"
 
-# ---- 3. one start per layout, one short lease each -----------------------------------------------------------------
+# ---- 3. one short lease per layout, including a separate capped start -----------------------------------------------------------------
 BS=$ROOT/releases/$TAG/radiance_home/bin/bc-serve
 [ -x "$BS" ] || { echo "gate-e: the installed root has no bc-serve" >&2; fail "no bc-serve in the installed root"; }
 
@@ -174,8 +174,12 @@ if [ "${3:-}" = repeat ]; then
 fi
 # @layouts/heat/NAME is read from the folder above the arm file's own
 cp -R -- "$LAYOUT_HEAT" "$(dirname "$o")/" || { echo state=down >"$o/result"; exit 0; }
+if [ "${3:-}" = restore ]; then
+  python3 "$RESTORE" arm "$BASE_LAYOUT" "$o/native-input.yaml" "$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
+else
 python3 "$ARM_YAML" "${extra[@]}" --base "$BASE_LAYOUT" --out "$o/native-input.yaml" \
   --set x-bigcherry.power.profile=stock --set "server.port=$port" >"$o/serve.log" 2>&1 || { echo state=down >"$o/result"; exit 0; }
+fi
 "$BS" serve "$cfg" --native-config "$o/native-input.yaml" --model-root "$BC_MODEL_ROOT" --run-dir "$o/run" --work-root "$STATE/$cfg" \
   >>"$o/serve.log" 2>&1 &
 sp=$!
@@ -191,7 +195,9 @@ t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
 canary=""; tps=""; pps=""; load=""; load_rc=""
 if [ "$state" = running ] && [ -n "$port" ]; then
-  if [ "${3:-}" = repeat ]; then
+  if [ "${3:-}" = restore ]; then
+    python3 "$RESTORE" "$port" >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
+  elif [ "${3:-}" = repeat ]; then
     python3 "$LOAD" "$port" --repeat-only >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
   else
   model=$(curl -s -m 30 "http://127.0.0.1:$port/v1/models" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
@@ -223,7 +229,7 @@ fi
 wait "$sp"; serve_rc=$?
 # Preserve the shipped timing workload and its observed agreement. A failed
 # second start or missing result must never masquerade as an exact repeat.
-if [ "${3:-}" != repeat ] && [ "$load_rc" = 0 ] && [[ "$cfg" == nemochonk-* ]] &&
+if [ -z "${3:-}" ] && [ "$load_rc" = 0 ] && [[ "$cfg" == nemochonk-* ]] &&
    grep -Eq '^[[:space:]]+draft-window: *adaptive([[:space:]]|$)' "$o/native-input.yaml"; then
   load=${load/repeat=/adaptive_agreement=}
   r="$o/fixed/result"
@@ -234,6 +240,18 @@ if [ "${3:-}" != repeat ] && [ "$load_rc" = 0 ] && [[ "$cfg" == nemochonk-* ]] &
   else
     load_rc=1
     load="$load fixed_repeat_failed"
+  fi
+fi
+# Independent of the timed arm and its measured plan. A VRAM-only hit cannot pass.
+if [ -z "${3:-}" ] && [ "$load_rc" = 0 ] && [ "$stop_rc" = 0 ] && [ "$serve_rc" = 0 ]; then
+  r="$o/restore/result"
+  if STATE="$STATE/restore" bash "$0" "$cfg" "$o/restore" restore &&
+     grep -qx state=running "$r" && grep -qx stop=0 "$r" && grep -qx serve=0 "$r" &&
+     grep -qx load_rc=0 "$r" && grep -Eq '^load=return=0 reused=[1-9][0-9]* restored=[1-9][0-9]*$' "$r"; then
+    load="$load $(sed -n 's/^load=//p' "$r")"
+  else
+    load_rc=1
+    load="$load ram_restore_failed"
   fi
 fi
 printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\nload=%s\nload_rc=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" "$load" "$load_rc" >"$o/result"
@@ -257,7 +275,7 @@ LAYOUT_DIGEST=$({ for c in "${LAYOUTS[@]}"; do sha256sum <"$(layout_file "$c")";
 # ROCm version, the layouts this gate starts and their files
 PAYLOAD=""
 if [ -x "$BS" ] && [ ${#FAILS[@]} -eq 0 ]; then
-  PAYLOAD=$(python3 - "$ROOT/releases/$TAG/bundle.json" "${LAYOUTS[*]} $LAYOUT_DIGEST" <<'PY'
+  PAYLOAD=$(python3 - "$ROOT/releases/$TAG/bundle.json" "${LAYOUTS[*]} $LAYOUT_DIGEST $(sha256sum <tools/lab/radiance/cache_restore.py)" <<'PY'
 import hashlib, json, sys
 m = json.load(open(sys.argv[1]))
 rows = [f"{name} {f['sha256']} {f['mode']}" for name, f in sorted(m["files"].items()) if name != "bigcherry-build-metadata-radiance.json"]
@@ -277,7 +295,8 @@ fi
 if [ -x "$BS" ]; then
   ARM_YAML=$PWD/tools/lab/radiance/arm_yaml.py
   LOAD=$PWD/tools/lab/radiance/gate_e_load.py
-  export BS BC_MODEL_ROOT ARM_YAML STATE LOAD
+  RESTORE=$PWD/tools/lab/radiance/cache_restore.py
+  export BS BC_MODEL_ROOT ARM_YAML STATE LOAD RESTORE
   for cfg in "${LAYOUTS[@]}"; do
     o=$TMP/out-$cfg
     base=$(layout_file "$cfg")
