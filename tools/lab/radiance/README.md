@@ -30,14 +30,22 @@ A layout change reaches hosts without a release, so CI reads every layout with t
 bundle. It finds an option or key the release does not know, not a wrong budget or kernel choice. A test layout that needs
 a newer release states `x-bigcherry.min-release`; a production layout may not.
 
-## bump-sweep: OLD against NEW after a release bump
+## Comparison gate before publishing
 
 ```sh
-python3 tools/lab/radiance/bump_sweep.py --old <root>/releases/bc-radiance-A --new <root>/releases/bc-radiance-B \
-    --out docs/evidence/<date>-bump-sweep-A-B --work-root <work-root> --qwen4-arm <arm.yaml>   # --dry-run prints the plan
+python3 tools/lab/radiance/comparison_gate.py --old "$OLD" --new "$NEW" --out "$OUT" --dry-run
+python3 tools/lab/radiance/comparison_gate.py --old "$OLD" --new "$NEW" --out "$OUT"
 ```
 
-Two installed release roots, stock power, one `gpu` lease. `27b` (qwen27b-tp3-long-q8): decode-1stream tok/s and cold-8k-ttft, one start per slot. `qwen4`: the whole-helper arm with the heat from `measure_heat.py`'s store, decode-multiprompt-1stream ms/step. Slots run A B B A; a group inside its noise band after the first pair skips the second. Writes `sweep.json` and a `README.md` table; verdicts (inside noise / better / worse) are readings, not a gate. Bands are stated in the script (decode 2.2 tok/s, ms/step 0.5%, TTFT 5% until measured).
+Set `BC_MODEL_ROOT` and `BC_WORK_ROOT` or pass `--model-root` and `--work-root`. Both build roots contain `bin/radiance` and `radiance_home/bin/bc-serve`. Use a task worktree and a private output directory. The preview reads binaries and weights, checks layout compatibility offline and estimates card time. The live command plans first, hashing the model files without a card (the hashes are kept in the work root, so a preview warms them), then takes one GPU lease. The ROCm SDK whose objdump and version the gate reads is `sdk` in `comparison_gate.toml`. Repeat with the same arguments and output directory to resume completed checks. Keep the table and JSON from that directory and commit the updated `comparison_gate.jsonl` in the release PR. Leave raw logs in scratch.
+
+The default selection uses the runtime files, layout kernel lists and device code. An engine or serving change runs speed, cold first token and long context on every production layout. The switch uses the 27B, Flash-Next and the 27B again. Use `--format-changed` for arithmetic changes inside the engine's weight or cache formats. Use `--all` or `--layouts NAME,NAME` to force all applicable checks. Configure references under `references/kld/NAME/reference` in the work root. Quality uses the two-card topology for Flash-Next and a second batch size for NemoChonk when a reference is present.
+
+Gate E's fixed load supplies four step times and the mixed first-token time. On the 27B, a draft loss requires both tokens per second and tokens per step to fall for the same sample. The gate compares each figure with the worst of the last five comparable passes. The old build is also measured only where there are fewer than three records and none of its own, under its digest or its release name; with fewer than three, a reading counts as outside only beyond 1 %. A suspected loss triggers old/new and new/old pairs for that check. It stands only if every new reading, the first included, is worse than every old reading of the session, and still does after a third pair. A sustained shift between the first and last three results triggers confirmation against the oldest compatible installed release alongside the old build. Quality has no pairs, since the score repeats: the old build is scored once if it has no record, and the new score fails above the limits of `comparison_gate.toml` (`[quality-limits]`: mean, p99 and first-choice agreement). The model switch is judged on correctness only; its stop and reload times are recorded. A confirmed loss or missing reference needs explicit lead or owner approval with `--accept LAYOUT/CHECK=PLAN-ID`. A fault or incorrect answer always fails.
+
+Gate E stages rows under `GATE_E_STATE` (default `$BC_WORK_ROOT/gate-e-state`). The next comparison imports them when it verifies the weights. A drop over 10% in either single-client step time or eight-client throughput adds a CHECK SPEED warning without changing Gate E's verdict. The short decode sample has no vote.
+
+The initial load rows come from [Gate E](../../../docs/evidence/2026-11-24-gate-e-runs/README.md), using the recorded layout revisions or release tags, release dates and the release host's model and platform fingerprints at import. Those older logs lack independent file hashes. Historical [Flash-Next](../../../docs/evidence/2026-11-24-flashnext-config-comparison/README.md) and [27B](../../../docs/evidence/2026-11-30-rel02-2.4.1-regression/README.md) quality scores have separate keys because their settings differ. Add a layout digest equivalence to `comparison_gate.toml` only with a reason and a PR proving equal kernel selection. Register each new load digest. Change the load version for new prompts, token counts or measurement semantics, the cache format for incompatible cache changes, and the measurement version for other workload changes.
 
 ## CI-seeded ccache (BU01)
 
