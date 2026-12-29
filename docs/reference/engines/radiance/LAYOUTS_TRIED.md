@@ -19,7 +19,7 @@ layouts are in [LAYOUTS.md](LAYOUTS.md).
 | 2026-12-29 | source `de5ea0f40` | Fresh plan with two lanes | Starts after the budget fix | [record](../../../evidence/2026-12-29-flashnext-release-gate-6900-power/README.md) |
 
 Not tried: a 40-row second lane (its condition, a loss at eight clients, was not met); the two XTX alone with the
-four-draft production settings (about 65 GiB of experts do not fit in about 40 GiB, [RSC68](../../../planning/active/run-serving-configuration/RSC68.md)).
+four-draft production settings (about 65 GiB of experts do not fit in about 40 GiB, [RSC68](../../../planning/completed/run-serving-configuration/RSC68.md)).
 
 ## Qwen4-35B-A3B
 
@@ -33,7 +33,7 @@ four-draft production settings (about 65 GiB of experts do not fit in about 40 G
 | 2026-12-24 | Radiance 2.12.1 | IQ4R: XTX or RX 6900 XT helper against host memory, pre-queue on | Both slower; 178 ms a step with the 6900 XT (an IQ4R kernel, not the production IQ8R one) | [record](../../../evidence/2026-12-24-qwen4-helper-prequeue/README.md) |
 | 2026-12-24 | Radiance 2.12.1 | IQ8R: R9700 helper with pre-queue | One client 20.05 to 15.5 ms, eight clients 444 to 334-342 tok/s. Off for many clients | [record](../../../evidence/2026-12-24-qwen4-helper-prequeue/README.md) |
 | 2026-12-26 | 2130.1.0 | No helper, session cap 524,288 so that all experts stay on the cards | Seven running sessions: first token 8.62 s against 10.72 s. Owner kept the 1M session | [RSC53](../../../planning/completed/run-serving-configuration/RSC53.md) |
-| 2026-12-29 | 2130.9.0 | Offline screen of helper and session choices | No candidate worth a card run | [RSC68](../../../planning/active/run-serving-configuration/RSC68.md) |
+| 2026-12-29 | 2130.9.0 | Offline screen of helper and session choices | No candidate worth a card run | [RSC68](../../../planning/completed/run-serving-configuration/RSC68.md) |
 
 Not tried: the RX 6900 XT as the only helper with IQ8R (kernel check paused, not run: owner, layout work later); an R9700 helper under running
 sessions that exceed the cards (estimate only); IQ8R row times on the RX 6900 XT at small row counts.
@@ -68,7 +68,7 @@ Not tried: expert helpers (the model is dense).
 | 2026-12-23 | Radiance 2.12.1 | Experts ordered by use across three cards | Cold 32K prompt 1.8 % faster, fewer tokens a step. Not adopted | [record](../../../evidence/2026-12-23-nck22-heat/README.md) |
 | 2026-12-23 | Radiance 2.12.1 | RX 6900 XT helper for cold experts (NCK22) | Quality passes; one client 11.85-12.22 ms against 11.25 ms. Not adopted | [record](../../../evidence/2026-12-23-nck22-helper/README.md) |
 | 2026-12-27 | Radiance 2.13.0 | Expert split 214/214/84 with BF16 keys and INT8 values | 2,665,024 shared tokens against 1,048,640. Adopted | [record](../../../evidence/2026-12-27-nck25/README.md) |
-| 2026-12-29 | 2130.9.0 | A 3M-token cache | Closed on paper: experts would leave the cards | [RSC68](../../../planning/active/run-serving-configuration/RSC68.md) |
+| 2026-12-29 | 2130.9.0 | A 3M-token cache | Closed on paper: experts would leave the cards | [RSC68](../../../planning/completed/run-serving-configuration/RSC68.md) |
 | 2026-12-29 | 2130.9.0 | Efficient power, 30 minutes | No fault or wrong answer | [record](../../../evidence/2026-12-29-efficient-power-soak/README.md) |
 
 Not tried: helpers with the current 214/214/84 split.

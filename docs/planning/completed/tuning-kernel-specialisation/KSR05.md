@@ -182,7 +182,7 @@ The number says who gets a free branch, card or reviewer first. Items that do no
 **Order inside the library work** (owner, 27 December: now, without a stop until it is closed. bigcherry-2 owns all of it, bigcherry-3 reviews its pull requests first.)
 
 1. KSR08, PR 3 and 4. bigcherry-2.
-2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../active/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
+2. KSR13, by codex-rum64-212, now. The two decode groups ([GLM16](../../completed/run-glimmer-tp3/GLM16.md) step 3) no longer go before it. Nothing below waits for it. The coded exchange is written as a source file of its own, so that KSR13 moves it unchanged.
 3. KSR06, steps 2, 3 and 6. bigcherry-2. Step 3 follows KSR08 PR 4.
 4. Lists per card. bigcherry-2, after 1. KSR13 then adds its libraries to one list per card, not to 33 layouts. One PR for the tool with every layout still stating its list and a test that the generated list declares the same graph; one that removes the lists.
 5. The 16 shadow rows without a measurement: the case list by bigcherry-2, one session on one XTX by bigcherry-4, then keep or delete by the rules below.
@@ -379,3 +379,4 @@ Open (bigcherry-3), 2026-12-23: the scratch attention byte harness (attn_bytes2.
 - 2026-12-27T18:35:23.039801+00:00 (updated-by): Updated: section:steps
 - 2026-12-27T19:08:00.986744+00:00 (updated-by): Updated: section:steps
 - 2026-12-28T02:24:27.162612+00:00 (state-transition): State: pending → completed
+- 2026-12-29T01:10:43.944835+00:00 (updated-by): Updated: section:detailed_solution

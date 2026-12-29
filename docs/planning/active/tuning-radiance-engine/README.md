@@ -8,14 +8,10 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 |---:|---|---|
 | 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
 | 2 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: tidy our patches on the present pin once RSC44's pull request is in, then port |
-| 2 | [MRC10](../run-measurement-records/MRC10.md) | One paired measurement of a release build against a local one |
+| 2 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release; the script now, first used on RUM79 |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 3 | [RUM78](../patching-radiance-upstream/RUM78.md) | Card-free steps now; the first push waits for the owner's token for the new fork host |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
-| 5 | [ENG25](ENG25.md) | Helper speed records and rank balance, from the owner's request of 29 December (its own pull request) |
-| 5 | [RSC68](../run-serving-configuration/RSC68.md) | Keep current layouts. Qwen4 live pressure test only on owner request. |
-| 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
-| 8 | [GLM16](../run-glimmer-tp3/GLM16.md) | One start with the coded exchange on |
 | 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 10 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
 | 11 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
@@ -26,6 +22,9 @@ Within the speed group, items that one measurement can settle come before items 
 
 | Order | Item | Waits for |
 |---:|---|---|
+| 5 | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
+| 5 | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
+| 8 | [GLM16](../../completed/run-glimmer-tp3/GLM16.md) | Radiance 2.14 to repeat the exchange grid at 20–36 rows |
 | 12 | [GLM11](../run-glimmer-tp3/GLM11.md) | A faster RDNA3 kernel from upstream or a fork |
 | 13 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
 | 14 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
@@ -35,6 +34,7 @@ Within the speed group, items that one measurement can settle come before items 
 | 18 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
 | 19 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
 | 20 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
+| 21 | [HY01](../run-hy41/HY01.md) | RUM79 part B and owner approval for the model download |
 
 [RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
 

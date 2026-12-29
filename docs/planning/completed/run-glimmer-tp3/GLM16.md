@@ -2,7 +2,7 @@
 id: GLM16
 order: 8
 plan: run-glimmer-tp3
-state: pending
+state: deferred
 created-at: '2026-12-27T11:54:34.347278+00:00'
 breadth: ''
 skill: advanced
@@ -15,22 +15,21 @@ work: M
 
 ## Description
 
-**Queued, 29 December 2026.** Step 1 comes first: one start with the coded exchange on. A change of the production layout needs the owner.
-
-Three-card Glimmer with the 16/8 cache is in production ([GLM15](../../completed/run-glimmer-tp3/GLM15.md)). It holds 55 % more shared cache than two cards, and at four and eight busy clients it is slower: 59.5 against 53.6 ms a step at eight. What could still make it faster was open when GLM15 closed and continues here. The owner's order is three cards ahead of two; any repeatable gain ships.
-
-Review: bigcherry-3.
+**Deferred 29 December.** Resume the grid after Radiance 2.14 lands. [Coded exchange on today’s layout](../../../evidence/2026-12-29-glm16-exchange/README.md) improved code review throughput by 2.48% and 6.03% for 0.085% less shared cache. Owner decides production use.
 
 ## Steps
 
-1. [ ] **Switch the coded exchange on** (GLM15 6c, #3912) in the three-card layouts: `ts_coded_min=524288`, once a release has it. Served A B B A on this layout: 561 to 564 against 541 tok/s at eight clients with mixed prompts, everything else level. No new measurement; one start to see `coded3 rank=` on all three cards. bigcherry-4.
-2. [ ] **Link of the R9700** (GLM15 6c2). Two benches are built and wait for a free gap; neither loads a model. The probe shows why the card sends and receives in turn until about 1.3 MB of a launch have passed. The exchange bench compares four blocks with two and eight pieces and eight blocks with eight, with and without reading both peers first. Then decide: a change of the exchange, a setting, or closed. codex-nck13; cards bigcherry-4.
-3. [ ] **Two overlapping groups of clients in decode** (GLM15 6f). Engine version, off by default. After KSR13 and the XTX decode kernels; first one more replay on that build at 56 and 64 rows, because faster kernels move the point from which it pays. codex-rum64-212; cards bigcherry-4.
-4. [ ] **Local junction** (GLM15 6d, #3873): post norm, residual and the next norm in one launch, only at the row counts where it wins. After step 2. codex-nck13.
-
-5. [ ] **IQ8R at 17 to 64 rows on the XTX**, from [GLM11](../../active/run-glimmer-tp3/GLM11.md): one rule on M, N, K and alignment that picks the shapes where the native kernel wins. Figures and commits are in GLM11's notes.
+1. [x] Check coded exchange on three cards with short drafting. Both orders tested on 2130.9.0. The threshold of 524,288 elements needs 79 rows at width 6,656. Only steps carrying prompts can reach it.
+2. [ ] **Resume on 2.14.** Repeat the [unstamped exchange grid](../../../evidence/2026-12-29-glm16-exchange/grid.md) with `grid/run.sh` at 20, 24, 28, 32 and 36 rows. Test 4×2, 4×8 and 8×8 in both orders. A usable range contains sizes winning beyond repeat variation in both orders, ending at measured points. Expose the block and piece counts for that range as layout pin axes, default off, with no model-specific kernel constant. Then run one served pair at eight clients and verify one and four clients are unchanged. Close the link probe. The 32-row ceiling of 3 ms assumes overlap that needs around three times the message size.
+3. [x] Close the two-group replay at today's maximum of 32 rows. The earlier replay lost 1.9 ms at 48. Reopen at 56 rows or more.
+4. [x] Park the local junction until the kernel is touched again. Its best observed saving was 78 µs across 104 junctions.
+5. [x] Leave the native IQ8R selector with [GLM11](../../active/run-glimmer-tp3/GLM11.md). Keep upstream until the alternative wins across the shape range.
 
 ## Detailed Solution & Technical Design
+
+At 32 rows 8×8 saved 6.28–11.30 µs per call over 4×2. With 105 calls this could save 0.66–1.19 ms, but the calls were back to back. It also won at 24 and lost at 8, 16 and 40. The 20- and 28-row points remain unknown. The existing low piece count stops at four and the block count is shared across sizes. The library builds from upstream, so test again after the upgrade before adding controls.
+
+### Earlier design and bounds
 
 The measurements, the engine design of the two groups and the pseudocode of the junction are in [GLM15](../../completed/run-glimmer-tp3/GLM15.md). Only what decides the steps is repeated here.
 
@@ -40,19 +39,6 @@ The measurements, the engine design of the two groups and the pseudocode of the 
 | 2 | One direction of the link gives 6.6 to 7.0 GB/s. In a launch of up to about 1.3 MB both directions together give no more than that; beyond it the card reaches 11 to 12.6 GB/s. A decode exchange moves 0.4 to 0.9 MB on this card | A full overlap would save up to about 3 ms at 32 rows and 8 ms at 64. An upper bound, not a forecast |
 | 3 | Replay of the whole decode trunk: 1.8 to 2.1 ms less at 64 rows, 1.2 less at 56, 1.9 more at 48. The halves give the bytes of ordinary batches of the same clients | 2 to 3 % with eight clients, nothing with four |
 | 4 | 104 junctions: 56 µs slower at 8 rows, 78 µs faster at 32, 42 µs slower at 64 | About 0.1 ms between 17 and 48 rows |
-
-Step 2 decides in this order:
-
-```text
-probe on the R9700: rate of each piece, distance between the blocks,
-                    same bytes again in one place, pauses between launches
-  blocks drift apart     -> start them with that offset; bench on three cards
-  clock or link state    -> does it survive the pauses of a decode step? if not, closed
-  neither                -> closed: the limit of this card or slot in short transfers
-exchange bench:           -> a grid that is faster in both orders at 24 to 64 rows
-                             gets a block count of its own for small messages;
-                             prompts keep theirs
-```
 
 Exchange code goes into the exchange library of KSR13, not into libr3d-bc or a patch of libr4d.
 
@@ -73,12 +59,7 @@ No model name, card or slot in a rule: what applies follows from the measured ro
 
 ## Validation
 
-Test only what a step touches, on the three-card Glimmer layout.
-
-- Step 1: one start with known answers.
-- Step 2: benches without a model. Every output byte is compared on every card. A served A B B A at eight clients only if a form wins.
-- Step 3: host tests for the cut and the fallback; bytes of both halves against ordinary batches; a cancel with reused pages; 50 replays. Then one served A B B A at one, four and eight clients with known answers.
-- Step 4: bytes on both cards, then the chained time beside the three launches in both orders.
+The coded pair and its reverse used stock power, identical inputs and a known-answer canary. The grid checked 539 outputs per rank with no differences. Repeat on 2.14 with at least 200 calls per point, slowest rank per call and byte checks on every card. A served pair follows only if a winning interval remains.
 
 ## Effort & Risk
 
@@ -112,3 +93,10 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - 2026-12-28T03:19:25.074661+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:48.674334+00:00 (updated-by): Updated: order=16
 - 2026-12-28T23:40:36.091393+00:00 (updated-by): Updated: order=8
+- 2026-12-29T01:03:11.562874+00:00 (state-transition): State: pending → in_progress
+
+## Reviews
+
+- RV9896
+- 2026-12-29T01:12:54.481890+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:validation
+- 2026-12-29T01:12:54.636642+00:00 (state-transition): State: in_progress → deferred
