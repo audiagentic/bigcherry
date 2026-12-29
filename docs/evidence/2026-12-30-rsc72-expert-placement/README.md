@@ -34,3 +34,7 @@ The revised candidate uses the existing spare-space rule for exact helper owners
 | Arm E stated cache | 8,925,935,096 on first measure | 3,520 | 3,486 | 9,722 / 9,722 / 2,148 |
 
 The replays use recorded rank measurements and a 2,535,424-byte expert unit. E charges the recorded 86,208,512-byte mover reserve. Production uses its ordinary measured reservation of 4,086. The real model and heat file assign all 25,078 normal experts exactly once in each layout. Full-cache start receipts are stored in `artifacts/RSC72/full-cache-spare`.
+
+**Fresh stated-cache start.** The first rank measurement admitted 3,486 engine experts. The engine funded its mover by expanding the weights pool from 13,961 to 14,043 MiB beside the same stated cache, for 3,518 mover slots including 32 shadow slots. It held 3,486 of 3,486 experts, and the helpers held their planned 9,722 / 9,722 / 2,148. The pool held 1,048,588 KV tokens and no expert weights were in RAM. The built-in canary passed, the separate known answer was 42 and the server stopped cleanly.
+
+**Fresh automatic-cache production start.** The first measure reserved 4,086 engine experts. The engine held all 4,086 and the helpers held their planned 9,722 / 9,722 / 1,548. The cache held 941,800 KV tokens. It needed no mover top-up and no expert weights were in RAM. Both canaries passed, with a separate known answer of 42 and a clean stop.

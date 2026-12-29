@@ -59,7 +59,7 @@ So the control is good for helpers and missing for the engine card. The most use
     by the heads' free places plus one, with the protected-layer count as
     its floor. Check the reduced plan before measuring. Keep it if every
     helper can start, otherwise use the first measured plan as before.
-0c. [ ] **Reserve expert mover space at full cache.** Apply the engine's existing spare-space rule to a single discrete engine rank with stated KV and exact helper ownership. Cap its reported payload capacity after reserving mover slots, and fund the full weights pool from unused room when it fits beside the stated cache. Keep the automatic-cache path and warn when a rank falls short.
+0c. [x] **Reserve expert mover space at full cache.** Apply the engine's existing spare-space rule to a single discrete engine rank with stated KV and exact helper ownership. Cap its first measured payload capacity after reserving mover slots, and fund the full weights pool from unused room when it fits beside the stated cache. Keep the automatic-cache path and warn when a rank falls short.
 1. [ ] **Print the map.** `bc-serve explain` prints one row per card, before any start:
 
    ```
@@ -138,6 +138,8 @@ Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan
 
 Production A/B/B/A for #4104 is recorded in [the evidence table](../../../evidence/2026-12-30-rsc72-expert-placement/README.md). The repaired stated-cache E start left 81,100,800 bytes of expert weights in RAM because the gross reservation did not account for the mover's spare. Step 0c addresses that separate finding.
 
+**Full-cache size starts.** Stated E reserved 3,486 on the first engine-first measurement, held all 3,486 on the engine and 9,722 / 9,722 / 2,148 on the helpers, and served 1,048,588 KV tokens with no expert weights in RAM. Automatic-cache production retained 4,086 on the engine and 9,722 / 9,722 / 1,548 on the helpers, with 941,800 KV tokens and zero expert RAM. Both known answers were 42 and both servers stopped cleanly. Raw receipts are in `artifacts/RSC72/full-cache-spare`.
+
 ## Change Log
 
 - 2026-12-29T18:38:05.214632+00:00 (created-by): Created by bigcherry-3
@@ -154,3 +156,4 @@ Production A/B/B/A for #4104 is recorded in [the evidence table](../../../eviden
 - 2026-12-29T21:34:56.869218+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T21:49:37.798399+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T22:33:15.285593+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T22:50:18.414185+00:00 (updated-by): Updated: section:steps, section:notes
