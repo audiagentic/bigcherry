@@ -11,7 +11,7 @@ priority: P2
 work: S
 ---
 
-# Find the small Glimmer long-prompt loss of Radiance 2.14.0
+# Find the small Glimmer long-prompt and NemoChonk decode losses of Radiance 2.14.0
 
 ## Description
 
@@ -28,10 +28,11 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 
 ## Steps
 
-1. [ ] Compare the prompt step's kernel times and gaps of both builds in one trace each.
-2. [ ] Test the suspect that the trace points to, one change at a time.
-3. [ ] Fix it if the gain repeats, or record why it stays.
-4. [ ] Compare the expert rows on both architectures with the previous release. Confirm any candidate cause in a paired single-client run before changing dispatch.
+1. [ ] **Glimmer:** compare the prompt step's kernel times and gaps of both builds in one trace each.
+2. [ ] **NemoChonk:** one kernel trace of each build with one client, on all three cards. It separates longer kernels from longer gaps and shows the two parts that the row replay did not time. The 27B's slowdown on this bump was a gap, not a kernel.
+3. [ ] Test the suspect that each trace points to, one change at a time. Time single rows only for what the trace names, and confirm a candidate in a paired single-client run before changing dispatch.
+4. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
+5. [ ] Fix what repeats, or record why it stays.
 
 ## Detailed Solution & Technical Design
 
@@ -41,6 +42,16 @@ Two suspects from the source, neither tested:
 - **The combined gate kernel.** 2.14.0 gives Glimmer one combined kernel for the attention gate and its quantisation. Our two-part prompt step now issues it once for each part. The 27B's prompt step does not have this path.
 
 Start with the trace: it separates longer kernels from longer gaps.
+
+**What the row replay says about NemoChonk** (RX 7900 XTX, 2130.9.0 against 2.14.0, 84 matched rows):
+
+| Rows | 1 to 8 rows | From 32 rows |
+|---|---|---|
+| MXFP4 expert multiply, 4,096 entries | -1.5 % to -0.2 % | +2.0 % to +3.4 % |
+| MXFP4 expert multiply, 768 entries | -0.8 % to -0.6 % | -0.2 % to +2.7 % |
+| Fused expert multiply with activation | -1.2 % to +1.5 % | -1.2 % to +2.4 % |
+
+The medians of the GDP, activation quantisation and router rows are within 0.5 %. Several of the runs from 32 rows were limited by power, and one client does not reach 32 rows; eight clients and the mixed load showed no loss. So the timed rows do not explain the one-client loss. Not timed: the fused top-10 router, and every row on the R9700.
 
 ## Code Samples & Guidance
 
@@ -53,6 +64,8 @@ The limit is in `kernelcommon/rad_ar_entry.h` (`M <= 64` and `mm <= 64` beside `
 ## Validation
 
 Three alternated pairs of the long prompt from cold, on Glimmer and on the 27B, on a quiet host. Any kernel or exchange change also needs Glimmer's quality score.
+
+NemoChonk: three alternated pairs with one client, easy and real prompts, on a quiet host.
 
 ## Effort & Risk
 
@@ -68,9 +81,13 @@ docs/standards/ARCHITECTURE_STANDARDS.md.
 - Glimmer's long prompt is level with 2130.9.0, or the remaining loss is recorded with its reason
 - No layout loses speed or quality
 
+- NemoChonk's one-client decode is level with 2130.9.0, or the remaining loss is recorded with its reason
+
 ## Notes
 
 Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`, by decision of the lead. No card time before 2.14.0 is released.
+
+NemoChonk's one-client decode loss (+0.7 % on easy prompts, +1.5 % on real prompts) was accepted for the 2.14.0 release by the owner on 29 December 2026, relayed by bigcherry-1.
 
 ## Change Log
 
@@ -78,3 +95,5 @@ Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`
 - 2026-12-29T10:44:05.249474+00:00 (updated-by): Updated: order=4
 - 2026-12-29T11:09:22.146371+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-29T11:28:47.507013+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T14:04:41.487850+00:00 (updated-by): Updated: section:title, section:steps
+- 2026-12-29T14:04:41.591952+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria, section:notes

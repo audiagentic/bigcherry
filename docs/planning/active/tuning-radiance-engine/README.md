@@ -11,7 +11,7 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 | 2 | [RUM83](../patching-radiance-upstream/RUM83.md) | Housekeeping, right after the release: one read-only source copy per pin (plan only so far) |
 | 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
 | 4 | [RUM82](../patching-radiance-upstream/RUM82.md) | Glimmer prompt and NemoChonk decode losses after the 2.14.0 release |
-| 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes after the 2.14.0 release |
+| 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
 | 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 7 | [HY01](../run-hy41/HY01.md) | RUM79 part B, then owner approval for the model download |
