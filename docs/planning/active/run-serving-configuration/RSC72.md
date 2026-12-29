@@ -132,12 +132,6 @@ Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan
 
 ## Notes
 
-**Card-free replay, 30 December.** Arm E's measured budgets cover all 25,078 normal routed experts with 3,563 on the engine and 9,722, 9,722 and 2,071 on the helpers. The helpers hold none of the 2,038 normal experts from protected layers. Qwen4 and NemoChonk produce byte-identical owner maps. On the production budgets the initial 5,690-engine reservation leaves the heads at 9,694 each and the tail empty. Releasing 57 leaves 5,633 on the engine and assigns 9,722, 9,722 and one to the helpers. All 2,500 hottest normal experts stay with the engine. The raw card-free receipts are under `artifacts/RSC72/arm-e-owner-plan`. The production A/B/B/A remains the card check.
-
-**First production start on the repaired build, 30 December.** Planned and held counts matched on the three helpers at 9,722, 9,722 and 1,548. The engine held all 4,086 of its experts, with zero expert weights in RAM. Cache capacity was 941,800 tokens against the installed production control's 656,400, with the 524,288-token session limit. Both the start canary and the separate known-answer check passed, and the server stopped cleanly. At this measured reservation the tail already had experts, so the bounded retry was only exercised by the host replay. The raw startup receipts are under `artifacts/RSC72/first-production-start`. The timed A/B/B/A remains with bigcherry-4.
-
-Production A/B/B/A for #4104 is recorded in [the evidence table](../../../evidence/2026-12-30-rsc72-expert-placement/README.md). The repaired stated-cache E start left 81,100,800 bytes of expert weights in RAM because the gross reservation did not account for the mover's spare. Step 0c addresses that separate finding.
-
 **Card-free replay, 30 December.** Arm E's measured budgets cover all 25,078 normal routed experts with 3,563 on the engine and 9,722, 9,722 and 2,071 on the helpers. The helpers hold none of the 2,038 normal experts from protected layers. Qwen4 and NemoChonk produce byte-identical owner maps. On the production budgets the initial 5,690-engine reservation leaves the heads at 9,694 each and the tail empty. Releasing 57 leaves 5,633 on the engine and assigns 9,722, 9,722 and one to the helpers. All 2,500 hottest normal experts stay with the engine. The raw card-free receipts are under `artifacts/RSC72/arm-e-owner-plan`.
 
 **First production start on the repaired build, 30 December.** Planned and held counts matched on the three helpers at 9,722, 9,722 and 1,548. The engine held all 4,086 of its experts, with zero expert weights in RAM. Cache capacity was 941,800 tokens against the installed production control's 656,400, with the 524,288-token session limit. Both the start canary and the separate known-answer check passed, and the server stopped cleanly. At this measured reservation the tail already had experts, so the bounded retry was only exercised by the host replay. The raw startup receipts are under `artifacts/RSC72/first-production-start`.
@@ -158,3 +152,4 @@ Production A/B/B/A for #4104 is recorded in [the evidence table](../../../eviden
 - 2026-12-29T21:31:36.925263+00:00 (updated-by): Updated: section:steps, section:validation, section:notes
 - 2026-12-29T21:32:52.940162+00:00 (updated-by): Updated: section:steps
 - 2026-12-29T21:34:56.869218+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T21:49:37.798399+00:00 (updated-by): Updated: section:notes
