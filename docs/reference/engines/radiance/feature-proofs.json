@@ -224,5 +224,69 @@
   "answer": "acted",
   "reason": "The parallel engine completed generation across ranks. This does not identify the exchange variant.",
   "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 8/8/16 query heads (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 10/10/4 linear key shares (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 1/1/2 KV shares (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_split",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 214/214/84 routed experts (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_split",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 128/128 routed experts (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_workers",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with two RX 7900 XTX helpers and one RX 6900 XT helper (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "live_policy",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with hot-first expert placement (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with BF16 keys and INT8 values (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
  }
 ]

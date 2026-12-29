@@ -43,9 +43,9 @@ Keys: `tp-ownership`. Works with bc-serve or plain radiance.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| glimmer | yes | no recorded test yet |
-| nemochonk | yes | no recorded test yet |
-| qwen27b | yes | no recorded test yet |
+| glimmer | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
+| nemochonk | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
+| qwen27b | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
 
 ```yaml
 models:
@@ -75,8 +75,8 @@ Keys: `expert-split`. Works with bc-serve or plain radiance.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| nemochonk | yes | no recorded test yet |
-| qwen4 | yes | no recorded test yet |
+| nemochonk | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
+| qwen4 | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
 
 ```yaml
 models:
@@ -130,7 +130,7 @@ Keys: `x-bigcherry.helpers`, `x-bigcherry.helper.power-save`, `x-bigcherry.memor
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| flashnext | yes | no recorded test yet |
+| flashnext | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
 
 ```yaml
 x-bigcherry:
@@ -164,7 +164,7 @@ Keys: `x-bigcherry.handoff.heat`, `x-bigcherry.handoff.heat-form`, `x-bigcherry.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| flashnext | yes | no recorded test yet |
+| flashnext | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
 
 ```yaml
 x-bigcherry:
@@ -177,7 +177,7 @@ No heat file is shipped: name your own. With `x-bigcherry.handoff.learned-placem
 
 A helper card queues its next expert rows ahead of the hand-off, so each step waits less. On by default.
 
-Limits: Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's weight tables cannot be claimed the start goes on without it and the helper log says why. On the IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many clients. Not used with the placement policy or forced moves. On Flash-Next with three helpers a step took 19.8 ms with it and 38.8 ms without (2026-12-22). `small-lanes` lists a helper's small hand-off lanes (for example `[5, 32]`; on the same layout two lanes took 24-46 % less time a decode step at 2-8 clients, 2026-12-26). `small-lanes: auto` chooses the second lane from the session count; it is in the source, not yet in bundle 2130.9.0.
+Limits: Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's weight tables cannot be claimed the start goes on without it and the helper log says why. On the IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many clients. Not used with the placement policy or forced moves. On Flash-Next with three helpers a step took 19.8 ms with it and 38.8 ms without (2026-12-22). `small-lanes` lists a helper's small hand-off lanes (for example `[5, 32]`; on the same layout two lanes took 24-46 % less time a decode step at 2-8 clients, 2026-12-26). `small-lanes: auto` chooses the second lane from the session count (since 2130.10.0).
 
 Keys: `x-bigcherry.handoff.prequeue`, `x-bigcherry.handoff.small-lanes`. Works with **bc-serve**.
 
@@ -230,7 +230,7 @@ Keys: `kv-cache-dtype`, `state-cache-dtype`. Works with bc-serve or plain radian
 |---|---|---|
 | flashnext | yes | ran, effect not measured (bc-radiance-2130.8.0, [record](../../../evidence/2026-12-28-radiance-2130.8.0/README.md)) |
 | glimmer | yes | ran, effect not measured (bc-radiance-2130.9.0, [record](../../../evidence/2026-12-29-glm16-exchange/README.md)) |
-| nemochonk | yes | no recorded test yet |
+| nemochonk | yes | ran, effect not measured (bc-radiance-2130.10.0, [record](../../../evidence/2026-11-24-gate-e-runs/README.md)) |
 | qwen27b | yes | ran, effect not measured (bc-radiance-2130.8.0, [record](../../../evidence/2026-12-28-radiance-2130.8.0/README.md)) |
 | qwen4 | yes | ran, effect not measured (bc-radiance-2130.8.0, [record](../../../evidence/2026-12-28-radiance-2130.8.0/README.md)) |
 
@@ -380,17 +380,6 @@ Stops drafting on text where guesses fail and tries again later.
 
 Keys: `draft-depth0`, `draft-probe`, `draft-probe-backoff`, `draft-min-accept`, `draft-hybrid`, `draft-hybrid-match`. Works with bc-serve or plain radiance.
 
-| Model | Set in a shipped layout | Status |
-|---|---|---|
-| glimmer | yes | no recorded test yet |
-| qwen27b | yes | no recorded test yet |
-| qwen4 | yes | no recorded test yet |
-
-```yaml
-models:
-  glimmer: {draft-hybrid: 'off'}
-```
-
 ## Serving and operations
 
 ### Replies keep flowing while a prompt is read
@@ -418,19 +407,14 @@ models:
 
 Applies a named power profile to the cards while serving and restores them on stop.
 
-Limits: A profile is read from `<work-root>/power-profiles.yaml`. On a 7900 XTX a voltage offset needs a clock maximum. The RX 6900 XT lists no voltage offset range and takes clock and cap settings only; its offset is left alone and must read zero (in the source, not yet in bundle 2130.9.0).
+Limits: A profile is read from `<work-root>/power-profiles.yaml`. On a 7900 XTX a voltage offset needs a clock maximum. The RX 6900 XT lists no voltage offset range and takes clock and cap settings only; its offset is left alone and must read zero (since 2130.10.0).
 
 Keys: `x-bigcherry.power`. Works with **bc-serve**.
 
 | Model | Set in a shipped layout | Status |
 |---|---|---|
-| glimmer | yes | 43 rounds in 30 min, profile restored (bc-radiance-2130.9.0, [record](../../../evidence/2026-12-29-efficient-power-soak/README.md)) |
+| glimmer | no | 43 rounds in 30 min, profile restored (bc-radiance-2130.9.0, [record](../../../evidence/2026-12-29-efficient-power-soak/README.md)) |
 | nemochonk | no | 65 rounds in 30 min, profile restored (bc-radiance-2130.9.0, [record](../../../evidence/2026-12-29-efficient-power-soak/README.md)) |
-
-```yaml
-x-bigcherry:
-  power: {profile: stock}
-```
 
 ### Where the image encoder lives
 
@@ -546,6 +530,9 @@ Selected kernel rows from the registration tables
 | `libr2d-bc` | `moe_gemm_i8a8_bc` | Multiply quantised expert weights by activations |
 | `libr2d-bc` | `moe_gather_bf16_bc` | Combine routed expert outputs |
 | `libr2d-bc` | `gated_had_quant_fp8_bc` | Gate, rotate and quantise activations to FP8 |
+| `libr4d-bc` | `moe_gemm_w4a8_gemv_bc` | Multiply quantised expert weights by activations |
+| `libr4d-bc` | `gemm_iq8r_nt_m16_bc` | Multiply activations by transposed quantised weights |
+| `libr4d-bc` | `qkv_norm_rope_kv_store_h128_b16i8_bc` | Normalise queries and keys, apply rotary positions and store packed keys and values |
 | `libr4d-bc` | `attn_prefill_h128_gqa16_b16i8_bc` | Read paged keys and values for attention |
 | `libr4d-bc` | `attn_decode_h128_gqa16_b16i8_bc` | Read paged keys and values for attention |
 | `libr4d-bc` | `attn_window_h128_gqa16_b16i8kv_bc` | Read paged keys and values for attention |
@@ -557,7 +544,7 @@ Selected kernel rows from the registration tables
 | `libr3moe` | `r3_moe_mailbox_mask_ref` | diagnostic engine-row capture/restore around masked rescatter |
 | `libr3moe` | `r3_moe_mailbox_shadow` | diagnostic compare of helper and engine unweighted down rows |
 
-RX 7900 XTX registration tables in `libr3d-bc` cover `i8a8`, `moe_iqr`, `moe_w4i8`, `attn_prefill`, `attn_h128_gqa8`, `attn_h128_gqa16`, `quant_vit`, `kv_store`, `moe_bf16`, `fused_quant`, `dense_gdn`, `hc`, `attn_decode`, `moe_helper`, `wfmt`, `w4_gemv`, `packed`.
+RX 7900 XTX registration tables in `libr3d-bc` cover INT8 matrix products, rotated expert weights, 4-bit experts with INT8 activations, prompt attention, grouped attention with eight queries per key, grouped attention with sixteen queries per key, vision quantisation, KV writes, BF16 expert products, fused quantisation, recurrent state updates, hyper-connections, decode attention, expert helpers, weight formats, 4-bit matrix-vector products, packed KV attention.
 
 ### Kernel choice by card
 

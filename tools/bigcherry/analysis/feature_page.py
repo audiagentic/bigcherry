@@ -11,11 +11,10 @@ import yaml
 
 from ..core.paths import REPO_ROOT
 from .radiance_catalog import CATALOG, DETAILS, LIMITS, TEXT
-from .radiance_features import _OFF_SWITCH, _lookup, read_config
+from .radiance_features import _lookup, explicitly_off, read_config
 
 PAGE = Path("docs/reference/engines/radiance/BIGCHERRY_FEATURES.md")
 PROOFS = Path("docs/reference/engines/radiance/feature-proofs.json")
-_OFF = (False, "off", "0")
 # A layout names its heat file in the layouts folder, which neither a release nor the public fork carries.
 OWN_HEAT = "/path/to/your-model.hot-first"
 HEAT_NOTE = ("No heat file is shipped: name your own. With `x-bigcherry.handoff.learned-placement: on`, bc-serve writes a "
@@ -35,7 +34,7 @@ def settings(feature, config: dict) -> dict:
     """The keys of one layout that turn this feature on, or nothing."""
     found = {k: v for k in feature.controls.split() if (v := _lookup(config, k)) is not None}
     needs = feature.requires.split()
-    if found.get(_OFF_SWITCH.get(feature.feature_id)) in _OFF:
+    if explicitly_off(feature.feature_id, found):
         return {}
     if "multi_rank" in needs and int(config.get("tp", 1)) <= 1:
         return {}
@@ -106,6 +105,21 @@ def formats():
             *(f"| `{key}` | {types[key][0]} | {types[key][1]} |" for key in names), ""]
 
 
+def registered_rows(name, source):
+    """Read both standalone descriptors and entries in descriptor arrays."""
+    # Restrict matches to kernel descriptors. Other arrays list names for chaining.
+    tables = re.findall(r'\bRadKernelInfo\s+\w+\s*(?:\[\d*\])?\s*=\s*(\{.*?\})\s*;', source, re.S)
+    rows = re.findall(r'\{\s*"([^"]+)",\s*"([^"]+)",\s*"\w+"', "\n".join(tables))
+    if not rows:
+        raise ValueError(f"Missing kernel registrations in {name}")
+    for row, op in rows:
+        if name == "libr4d-bc" and row == "moe_gemm_w4a8":
+            # The registered GEMV copies this base descriptor and replaces its name.
+            gemv = (COMPONENTS / name / "w4_gemv_row.hip").read_text()
+            row, = re.findall(r'info\.name\s*=\s*"([^"]+)"', gemv)
+        yield row, op
+
+
 def libraries():
     cards = {"gfx1030": "RX 6900 XT", "gfx1100": "RX 7900 XTX", "gfx1201": "R9700"}
     roles = {
@@ -134,6 +148,8 @@ def libraries():
         "ar_rmsnorm_had_quant_i8g": "Reduce, normalise, rotate and quantise",
         "ar_hc_write": "Reduce and write the gated residual",
         "ar_gather_hc_write": "Gather expert outputs, reduce and write the residual",
+        "gemm_nt_q": "Multiply activations by transposed quantised weights",
+        "qkv_norm_rope_kv_store": "Normalise queries and keys, apply rotary positions and store packed keys and values",
         "moe_gemm_q": "Multiply quantised expert weights by activations",
         "moe_gather": "Combine routed expert outputs",
         "gated_had_quant_fp8": "Gate, rotate and quantise activations to FP8",
@@ -144,10 +160,9 @@ def libraries():
     for name, path in (("libexchange", "kernel-shared/exchange/collectives_rows.cpp"),
                        ("libr2d-bc", "libr2d-bc/extra_rows.cpp"), ("libr4d-bc", "libr4d-bc/extra_rows.cpp")):
         source = (COMPONENTS / path).read_text()
-        rows = re.findall(r'^\s*\{\s*"([^"]+)",\s*"([^"]+)",\s*"\w+"', source, re.M)
-        if not rows:
-            raise ValueError(f"Missing kernel registrations in {path}")
-        for row, op in rows:
+        for row, op in registered_rows(name, source):
+            if op not in operations:
+                raise ValueError(f"Unknown kernel operation {op!r} in {path} for row {row!r}. Add a description.")
             lines.append(f"| `{name}` | `{row}` | {operations[op]} |")
     mailbox = (COMPONENTS / "libr3moe/moe_mailbox_ops.hip").read_text()
     for block in mailbox.split("x.name = ")[1:]:
@@ -160,8 +175,18 @@ def libraries():
     families = re.findall(r"^int bc_(\w+)_row_count\(", source, re.M)
     if not families:
         raise ValueError("Missing RX 7900 XTX registry families")
+    descriptions = {
+        "i8a8": "INT8 matrix products", "moe_iqr": "rotated expert weights",
+        "moe_w4i8": "4-bit experts with INT8 activations", "attn_prefill": "prompt attention",
+        "attn_h128_gqa8": "grouped attention with eight queries per key",
+        "attn_h128_gqa16": "grouped attention with sixteen queries per key",
+        "quant_vit": "vision quantisation", "kv_store": "KV writes", "moe_bf16": "BF16 expert products",
+        "fused_quant": "fused quantisation", "dense_gdn": "recurrent state updates",
+        "hc": "hyper-connections", "attn_decode": "decode attention", "moe_helper": "expert helpers",
+        "wfmt": "weight formats", "w4_gemv": "4-bit matrix-vector products", "packed": "packed KV attention",
+    }
     lines += ["", "RX 7900 XTX registration tables in `libr3d-bc` cover "
-              + ", ".join(f"`{label}`" for label in families) + "."]
+              + ", ".join(descriptions[label] for label in families) + "."]
     return lines + [""]
 
 
