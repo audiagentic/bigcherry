@@ -31,7 +31,7 @@ Test layouts only. Production is the owner's decision.
 
 ## Steps
 
-0. [ ] **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Report the cost to the owner.
+0. [x] Done on 30 December, see "Cost of 1,048,576 tokens". **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Report the cost to the owner.
 0b. [ ] **Then arm F**: production without the RX 6900 XT. One start for the size, then speed as A, F, F, A.
 1. [ ] Size, starts only: arm B, then D. Stop if B does not reach 524,288 tokens with every expert on a card.
 2. [ ] Speed: A, B, B, A.
@@ -100,6 +100,21 @@ First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 e
 **B** needs 1,689 MiB. The encoder gives 857, so 832 MiB or 344 experts remain. 4,700 MiB leaves a small margin.
 
 The RX 6900 XT takes the experts used least, so B gives it the next least used ones. If the R9700 keeps them all the same, the explicit budget does not do what this plan assumes: stop and report.
+
+### Cost of 1,048,576 tokens
+
+30 December, release 2140.0.0 with the repaired planner (RSC72), order A E E A, means of two starts. A is production, 941,800 tokens. E is 1,048,588 tokens with the image encoder on the R9700; 77 MiB of experts were still in host memory.
+
+| | A | E | |
+|---|---:|---:|---:|
+| Prompt of 24,338 tokens | 6.41 s | 6.51 s | +1.5 % |
+| 1 client, easy / real, ms a step | 18.66 / 18.04 | 19.04 / 18.19 | +2 / +1 % |
+| 4 clients | 29.61 / 29.96 | 29.26 / 29.30 | -1 / -2 % |
+| 8 clients | 46.56 / 40.38 | 50.54 / 41.47 | +9 / +3 % |
+| 8 clients, tokens/s | 435 / 439 | 429 / 421 | -1 / -4 % |
+| First token with an image | 0.526 s | 0.549 s | +4 % |
+
+**So 107,000 more tokens cost about 1 to 2 % for one client and 1 to 4 % of the tokens at eight.** The two E starts differ by 7 % in the step at eight clients on easy text, so that value is uncertain. The follow-up of RSC72 brings the last experts back onto the card; after it one start shows whether the cost gets smaller.
 
 ### How far the cache can go
 
