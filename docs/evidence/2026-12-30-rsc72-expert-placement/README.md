@@ -3,7 +3,7 @@
 Stock power on the production layout, installed 2140.0.0 for A and the repaired planner and helper on the same engine and kernel libraries for B. Each arm started and stopped cleanly.
 
 | Measure | A1 | B1 | B2 | A2 |
-| --- | ---: | ---: | ---: | ---: | ---: |
+| --- | ---: | ---: | ---: | ---: |
 | Easy, 1 client, ms/step (tokens/step) | 18.77 (2.88) | 18.58 (3.20) | 18.67 (3.20) | 18.76 (2.88) |
 | Easy, 4 clients, ms/step (tokens/step) | 31.62 (10.67) | 29.45 (10.89) | 29.48 (10.89) | 31.64 (10.67) |
 | Easy, 8 clients, ms/step (tokens/step) | 48.99 (19.88) | 44.34 (20.90) | 46.20 (20.90) | 49.04 (19.88) |
@@ -30,7 +30,7 @@ The revised candidate uses the existing spare-space rule for exact helper owners
 
 | Replayed layout | Expert plane (bytes) | Gross slots | Normal engine experts | Helper experts |
 | --- | ---: | ---: | ---: | --- |
-| Production automatic cache | 10,447,418,872 on remeasure | 4,120 | 4,086 | 9,722 / 9,722 / 1,548 |
+| Production automatic cache | 10,361,435,640 on first measure | 4,086 | 4,086 | 9,722 / 9,722 / 1,548 |
 | Arm E stated cache | 8,925,935,096 on first measure | 3,520 | 3,486 | 9,722 / 9,722 / 2,148 |
 
-Both replays use recorded rank measurements, a 2,535,424-byte expert unit and the actual mover spare of 86,208,512 bytes. The real model and heat file assign all 25,078 normal experts exactly once in each layout. Full-cache start receipts are stored in `artifacts/RSC72/full-cache-spare`.
+The replays use recorded rank measurements and a 2,535,424-byte expert unit. E charges the recorded 86,208,512-byte mover reserve. Production uses its ordinary measured reservation of 4,086. The real model and heat file assign all 25,078 normal experts exactly once in each layout. Full-cache start receipts are stored in `artifacts/RSC72/full-cache-spare`.
