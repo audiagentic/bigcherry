@@ -81,12 +81,24 @@ The fork holds `bigcherry/docs/BIGCHERRY_FEATURES.md`, linked from `bigcherry/RE
 the release, with its relative links turned into links to BigCherry at that tag. A release without the page has none. It
 is scanned for private text like every file the generator writes.
 
-## The branch's front page
+## The branch's front page and model pages
 
-A `bc/` branch's `README.md` is upstream's README with a BigCherry section above it: that the branch is not upstream,
-the BigCherry version, what is added, how to build, and links to `bigcherry/README.md` and the feature page. It is the
-one file outside `bigcherry/` that the publisher writes, and it checks that upstream's text below is unchanged. `main`
-and the upstream tags hold no commit of ours.
+For a release that has `docs/public/radiance/`, that folder is what the fork shows (RUM81): its `README.md` is the whole
+`README.md` of the `bc/` branch, in place of upstream's and with a link to it, and the other pages go to
+`bigcherry/docs/`. The publisher runs the release's own generator on the release's own layouts and records, without the
+publish job's tokens, so the figures, settings and features are filled with no one running a command, and the same
+release gives the same bytes. A model with no record for its settings keeps the figures committed in the page. The pages
+are scanned for private text like every file the publisher writes.
+
+The front page has one link to upstream's documentation (`upstream-docs` in `engine.toml`) and names no page twice;
+the check fails otherwise.
+
+To write them in this repository, or check them: `python -m bigcherry feature-report --public-pages [--check]`. Which
+layout stands behind which model is in `tools/bigcherry/analysis/public_pages.toml`.
+
+A release without the folder gets upstream's README with a BigCherry section above it, and the publisher checks that
+upstream's text below is unchanged. `README.md` is the one file outside `bigcherry/` that the publisher writes. `main`
+and the upstream tags hold no commit of ours. Releases already on a host are never made again.
 
 ## The version branch follows main
 
@@ -199,7 +211,8 @@ can move the secrets into an Actions environment limited to `main` and the job c
 Each host's default branch is its newest `bc/vX.Y.Z`. After publishing, the job sets both (`engine-fork
 default-branch`, `--dry-run` to see it): the new host's with `RADIANCE_HOST_TOKEN`, GitHub's with
 `RADIANCE_GITHUB_ADMIN_TOKEN`, a fine-grained token limited to `bigcherry-radiance` with Administration read and write,
-given to that one call on `main`. A missing, expired or refused token is a warning; the daily fork watch reads both
+given to that one call on `main`. The same call writes the About text (`[fork] about` in `engine.toml`) when it differs.
+A missing, expired or refused token is a warning; the daily fork watch reads both
 hosts and lists in its issue a host that is behind and the right that is missing.
 
 ## Binaries

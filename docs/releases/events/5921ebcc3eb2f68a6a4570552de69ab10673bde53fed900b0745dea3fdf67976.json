@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261229_200617_fixed-a-test-that-failed-every_7488",
+  "files": [
+    "engines/radiance/components/serving/native_variant_contract_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "native_variant_contract_test: kv-cache-tokens added to the inspector field table (the Flash-Next layout no longer sets it in every variant since #4091), fixing bc_native_fleet_config_test on main.",
+  "timestamp-utc": "2026-12-29T20:06:17.143809Z",
+  "user-summary-candidate": "Fixed a test that failed every Radiance engine build."
+}

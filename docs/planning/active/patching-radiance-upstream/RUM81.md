@@ -40,6 +40,7 @@ Drafted 29 December 2026 by bigcherry-3. Hand-written drafts are in `<dev-root>/
 6. [ ] `ENGINE_FORK.md` and `PIN_BUMP.md`: one command regenerates the pages.
 7. [ ] Publish with the next release and read every page on both hosts.
 8. [ ] No manual step between a measurement and the pages (owner, 29 December): the publisher builds the figure, settings, feature and table blocks from the release's own layouts and results (in step 5); the comparison gate writes the release number into each result, which replaces the hand-kept hash list; the release pull request names, as a warning, each model with no result for its current settings. The last two follow the 2.14.0 release.
+9. [ ] The forks follow main (owner, 29 December). Every merge that changes what a fork shows is generated and pushed, on both hosts, to the version branch of the pinned upstream release (`bc/vX.Y.Z`); a bump starts the next branch and the older one stays. The default branch stays the newest numbered branch. No separate main branch. Releases stay as tags, with their bundles. Before a push, the generated tree is built once with `bigcherry/build.sh` for gfx1201, gfx1100 and gfx1030; a failure pushes nothing. Pull request #4074; reviewed before it is switched on.
 
 Steps 2 to 6 are one PR. Suggested split: a Codex session for 2 and 5, codex-rum64-212 for 4, bigcherry-2 for 6,
 bigcherry-3 for 3 and the review. Nothing needs a card.

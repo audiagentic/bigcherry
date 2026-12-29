@@ -64,6 +64,9 @@ jobs:
           docs/design/serving-manifest-v2/**
           tools/bigcherry/release/engine_fork*.py
           docs/reference/engines/radiance/BIGCHERRY_FEATURES.md
+          docs/public/**
+          tools/bigcherry/analysis/public_pages.*
+          tools/bigcherry/analysis/feature_page.py
           .github/workflows/radiance-fork-preview.yml
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py

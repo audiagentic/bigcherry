@@ -39,6 +39,10 @@ jobs:
         if: inputs.tag == ''
         with:
           python-version: '3.12'
+      # The pages of a release are written by its own generator, which reads the layouts (RUM81).
+      - name: Install the page generator's library
+        if: inputs.tag == ''
+        run: python -m pip install --quiet pyyaml==6.0.3
       - name: Generate the tree of this commit (nothing is published)
         if: inputs.tag == ''
         env:
