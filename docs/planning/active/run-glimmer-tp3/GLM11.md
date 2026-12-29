@@ -1,6 +1,6 @@
 ---
 id: GLM11
-order: 12
+order: 14
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
@@ -714,6 +714,8 @@ The 27B control agreed at all 8,240 scored positions, but disabled drafting. Wit
 
 2026-12-28: set aside for later by the owner. The faster kernels stay on the compatibility headers and none is rewritten for the RX 7900 XTX. The reason for each unit is in Steps. Acceptance criteria unchanged.
 
+29 December 2026: to be checked again against the kernels of Radiance 2.14.0 once RUM79 has landed.
+
 ## Taken over on 28 December 2026: ideas for the W4 row kernel (RUM51)
 
 This adds no step and no condition to the work above. Use it when the 4-bit expert unit is rewritten.
@@ -765,3 +767,4 @@ This adds no step and no condition to the work above. Use it when the 4-bit expe
 - 2026-12-28T23:40:36.582239+00:00 (updated-by): Updated: order=12
 - 2026-12-29T01:10:43.618210+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T01:10:58.794386+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T10:24:20.879958+00:00 (updated-by): Updated: order=14, section:notes

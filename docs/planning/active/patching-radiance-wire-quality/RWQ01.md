@@ -1,6 +1,6 @@
 ---
 id: RWQ01
-order: 18
+order: 20
 plan: patching-radiance-wire-quality
 state: pending
 created-at: '2026-10-15T00:00:00+00:00'
@@ -104,3 +104,4 @@ It needs the attribution above and waits for the same decision of the owner, so 
 - 2026-12-28T05:58:32.477835+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.831963+00:00 (updated-by): Updated: order=18, priority='P2'
 - 2026-12-28T23:40:37.202749+00:00 (updated-by): Updated: priority='P3'
+- 2026-12-29T10:24:22.503745+00:00 (updated-by): Updated: order=20

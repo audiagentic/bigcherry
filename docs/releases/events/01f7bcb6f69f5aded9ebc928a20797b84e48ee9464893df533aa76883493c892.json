@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_102442_plan-order-updated-new-plan-f_4214",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM81.md",
+    "docs/planning/active/patching-radiance-upstream/RUM78.md",
+    "docs/planning/active/run-serving-configuration/RSC44.md"
+  ],
+  "plan-item-ids": [
+    "RUM81",
+    "RUM78",
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reviewed the order of the open plans: order fields and table updated, RUM81 (fork pages) created, RUM78 steps 5 and 7 ticked with the publish proof, RSC44 noted as waiting for the Radiance 2.14.0 release.",
+  "timestamp-utc": "2026-12-29T10:24:42.650503Z",
+  "user-summary-candidate": "Plan order updated; new plan for the public fork pages."
+}

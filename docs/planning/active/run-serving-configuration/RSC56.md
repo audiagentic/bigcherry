@@ -1,6 +1,6 @@
 ---
 id: RSC56
-order: 10
+order: 11
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-24T11:33:50.499528+00:00'
@@ -917,3 +917,4 @@ memory counts it. Unstated stays one lane, so no layout changes. A derived defau
 - 2026-12-28T11:53:48.333231+00:00 (updated-by): Updated: order=13
 - 2026-12-28T18:21:15.696722+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples
 - 2026-12-28T23:40:36.309075+00:00 (updated-by): Updated: order=10
+- 2026-12-29T10:24:21.698473+00:00 (updated-by): Updated: order=11

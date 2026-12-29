@@ -1,6 +1,6 @@
 ---
 id: RSC68
-order: 5
+order: 13
 plan: run-serving-configuration
 state: deferred
 created-at: '2026-12-29T00:07:30.357580+00:00'
@@ -136,3 +136,4 @@ A valid YAML can still fail on allocation. Demand, loan policy and power can dom
 - 2026-12-29T01:02:13.545266+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
 - 2026-12-29T01:02:14.386008+00:00 (state-transition): State: pending → deferred
 - 2026-12-29T01:02:37.676196+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-29T10:24:22.009881+00:00 (updated-by): Updated: order=13

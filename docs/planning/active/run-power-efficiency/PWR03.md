@@ -1,6 +1,6 @@
 ---
 id: PWR03
-order: 17
+order: 19
 plan: run-power-efficiency
 state: pending
 created-at: '2026-10-27T02:15:48.543469+00:00'
@@ -118,3 +118,4 @@ Owner: consolidate the plans. All three need the same baseline and the same perm
 - 2026-12-28T05:58:50.974687+00:00 (updated-by): Updated: section:notes
 - 2026-12-28T11:53:48.905678+00:00 (updated-by): Updated: order=19, priority='P2'
 - 2026-12-28T23:40:37.076687+00:00 (updated-by): Updated: order=17, priority='P3'
+- 2026-12-29T10:24:22.418358+00:00 (updated-by): Updated: order=19

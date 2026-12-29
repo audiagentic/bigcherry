@@ -1,6 +1,6 @@
 ---
 id: ENG25
-order: 5
+order: 13
 plan: tuning-radiance-engine
 state: deferred
 created-at: '2026-12-28T23:38:51.519256+00:00'
@@ -172,3 +172,4 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 - 2026-12-29T00:04:36.387696+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-29T01:02:14.306103+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T01:02:14.470207+00:00 (state-transition): State: pending → deferred
+- 2026-12-29T10:24:21.928765+00:00 (updated-by): Updated: order=13
