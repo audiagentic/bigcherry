@@ -136,3 +136,8 @@ reason = "carried unchanged from rewrite:libr3 (RCS29 S08a transitional launch-s
 layer = "rewrite:kernel-shared"
 name = "__attribute__"
 reason = "a compiler keyword in the replacement text that relaxes the minimum wave count, not a new name"
+
+[[exception]]
+layer = "rewrite:libr4d-bc"
+name = "lds_barrier"
+reason = "RUM82: redefines upstream's barrier to the full fence in the window unit, so it must keep upstream's name"
