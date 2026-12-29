@@ -8,7 +8,6 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 |---:|---|---|
 | 1 | [RUM79](../patching-radiance-upstream/RUM79.md) | Radiance 2.14.0: finish the port and release it |
 | 1 | [RUM80](../patching-radiance-upstream/RUM80.md) | The check of a new build against recorded results before a release, run on RUM79 |
-| 2 | [RUM78](../patching-radiance-upstream/RUM78.md) | Both forks received 2130.10.0 unattended; close the item |
 | 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
 | 4 | RUM82 | Glimmer's long prompt, 0.04 s slower on 2.14.0 (item is on the 2.14.0 branch); card run after the release |
 | 5 | [RUM81](../patching-radiance-upstream/RUM81.md) | Front page, model pages and layouts on the public forks |
@@ -38,7 +37,7 @@ Within the speed group, items that one measurement can settle come before items 
 | 21 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
 | 22 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
 
-[RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
+[RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December. [RUM78](../../completed/patching-radiance-upstream/RUM78.md) (the fork on both hosts, order 2) closed the same day: 2130.10.0 reached both unattended.
 
 ## Earlier
 

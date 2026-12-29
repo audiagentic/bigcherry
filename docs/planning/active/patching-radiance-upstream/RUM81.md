@@ -35,7 +35,7 @@ Drafted 29 December 2026 by bigcherry-3. Hand-written drafts are in `<dev-root>/
    characters a diagram. How ours look is checked at the first publish (step 7).
 2. [ ] Generator: diagram, settings, features and figures blocks; the name check; `--check` in CI. The old SVG files go.
 3. [ ] Hand-written parts: front page, five model pages, the P2P page. All drafted: `pages/`, `without-p2p.md`; `draft.py` shows how settings and figures are filled in. Internal model pages lose the duplicated tables.
-4. [ ] Feature groups in the catalogue, and what only `models/features.md` has, with codex-rum64-212.
+4. [ ] Feature groups are in the catalogue (#4066). Left: move what only `models/features.md` has into the catalogue, or drop it (with codex-rum64-212).
 5. [ ] Publisher: public folder, README replaced, About on both hosts, About check in the watch.
 6. [ ] `ENGINE_FORK.md` and `PIN_BUMP.md`: one command regenerates the pages.
 7. [ ] Publish with the next release and read every page on both hosts.
@@ -101,15 +101,14 @@ best tested one for all five:
 | Qwen3.8-27B | 2 x RX 7900 XTX + R9700 | faster than the two XTX at 6 and 8 clients (+16 %, +13 %, exact exchange, November) |
 | Qwen3.8-Flash-Next | R9700, helpers 2 x RX 7900 XTX + RX 6900 XT | the two XTX as engine read a 32K prompt about 22 % slower |
 | Qwen4-35B-A3B | 2 x RX 7900 XTX | the variants with a helper or a third card measured slower |
-| Muse Glimmer 1.5 30B | 2 x RX 7900 XTX + R9700 | 55 % more shared cache than two XTX. The coded exchange (+2.5 and +6.0 % in one test) waits for the owner; if accepted, the page follows |
+| Muse Glimmer 1.5 30B | 2 x RX 7900 XTX + R9700 | 55 % more shared cache than two XTX. the coded exchange adds 2.5 and 6.0 % in one test |
 | NemoChonk Nano 95B-A7B | 2 x RX 7900 XTX + R9700 | helper variants measured slower or less accurate |
 
 Qwen3.6-35B-A3B has no layout of ours and gets no page.
 
-**Records must match the settings.** The gate's own settings key decides. On 29 December the stored 2130.9.0 records of
-Flash-Next and Glimmer are from before that morning's change, so they do not count; bigcherry-4's new records do
-(eight clients: 388 instead of 255 and 426 instead of 354 tokens a second). If no record matches, the page keeps the last
-published figures with their date and the check asks for a run.
+**Records must match the settings.** The gate's own settings key decides. Records of Glimmer and Flash-Next with today's
+settings exist (2130.10.0 and the 2.14.0 runs). If no record matches, the page keeps the last published figures with
+their date and the check asks for a run.
 
 **A name check.** The generator refuses a public page that contains a layout file name, a plan or patch id, a path of our
 machines or a private term. Links to bigcherry go to the release's start page only, because deeper addresses contain
