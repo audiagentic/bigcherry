@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_210555_build-cleanup-reports-allocate_3680",
+  "files": [
+    "docs/reference/build/BUILD_CACHE_GC.md",
+    "tools/bigcherry/campaign/workers.py",
+    "tools/bigcherry/core/build_gc.py",
+    "tools/bigcherry/core/resources.py",
+    "tools/bigcherry/core/retention.py",
+    "tools/tests/campaign/test_campaign_workers_build.py",
+    "tools/tests/core/test_cache_inventory.py"
+  ],
+  "plan-item-ids": [
+    "RUM90"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measure build cache blocks, trace recent links and active plans, track build reuse and reclaim dead local build locks and empty recipes. Preserve install receipts without pinning historical release records.",
+  "timestamp-utc": "2026-12-29T21:05:55.122980Z",
+  "user-summary-candidate": "Build cleanup reports allocated disk space and protects builds needed by active plans and recent task folders."
+}

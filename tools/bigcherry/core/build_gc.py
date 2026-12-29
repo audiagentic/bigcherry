@@ -1,7 +1,7 @@
 """Build cache garbage collection: opt-in removal of old, unused, content-addressed build trees.
 
 Only builds/<source-slice>/<build-plan-id> directories are eligible. A build is kept while a visible process uses it, an
-installed release root or a release bundle points at it, a build-plan lock exists, or it is younger than the age limit
+installed release, active plan or recent task link points at it, a live build-plan lock exists, or it is younger than the age limit
 (and, if asked, among the newest K of its recipe). Everything else is reclaimable: run manifests, run records and stored
 serving manifests are history and never pin a build. Inventory is read-only; apply takes the build-plan ResourceLock,
 deletes the tree (links and special files inside are unlinked, never followed) and journals each removal.
@@ -123,31 +123,58 @@ def _proc_references(proc_root: Path, owner_uid: int) -> tuple[list[tuple[str, s
     return refs, errors
 
 
-def _release_refs(releases: Path) -> tuple[dict[str, list[str]], list[str]]:
-    """Tracked release records explicitly pin their published build-plan IDs."""
-
+def _active_plans(active: Path) -> dict[str, list[str]]:
     refs: dict[str, list[str]] = {}
+    for plan in active.rglob("*.md"):
+        for identity in set(re.findall(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", plan.read_text())):
+            refs.setdefault(identity, []).append(f"active plan {plan.name}")
+    return refs
+
+
+def _task_root() -> Path | None:
+    from . import paths
+
+    # The shared workspace puts projects/<project>/workspaces and tmp/<project> side by side.
+    for project in paths.REPO_ROOT.parents:
+        if project.parent.name == "projects":
+            return project.parent.parent / "tmp" / project.name
+    return None
+
+
+def _linked_builds(root: Path, now: float) -> tuple[dict[Path, str], list[str]]:
+    """Walk real directories only. A link pins its target while the containing folder is fresh."""
+    links: dict[Path, str] = {}
     errors: list[str] = []
-    if not releases.exists():
-        return refs, errors
-    if releases.is_symlink() or not releases.is_dir():
-        return refs, ["release records directory is untrusted"]
-    try:
-        records = sorted(releases.glob("*.json"))
-        for record in records:
+    builds = root / "builds"
+    cutoff = now - 7 * 86400
+    for base in (root, _task_root()):
+        if base is None or not base.is_dir() or base.is_symlink():
+            continue
+        stack = [(base, 0)]
+        while stack:
+            here, depth = stack.pop()
             try:
-                if record.is_symlink():
-                    raise ValueError("symlinked release record")
-                doc = json.loads(record.read_text(encoding="utf-8"))
-                if not isinstance(doc, dict) or not isinstance(doc.get("notes", ""), str):
-                    raise TypeError("invalid release record")
-                for build_id in re.findall(r"\bbuild_plan_id=([0-9a-f]{32})\b", doc.get("notes", "")):
-                    refs.setdefault(build_id, []).append(f"release record {record.name}")
-            except (OSError, ValueError, TypeError) as exc:
-                errors.append(f"unreadable release record {record.name}: {exc}")
-    except OSError as exc:
-        errors.append(f"cannot enumerate release records: {exc}")
-    return refs, errors
+                fresh = here.stat().st_mtime >= cutoff
+                with os.scandir(here) as entries:
+                    for entry in entries:
+                        if not depth and entry.name in {"builds", "sources", ".ccache", ".cc-stable"}:
+                            continue
+                        if entry.is_dir(follow_symlinks=False) and depth < 8:
+                            stack.append((Path(entry.path), depth + 1))
+                        if not fresh or not entry.is_symlink():
+                            continue
+                        try:
+                            target = Path(entry.path).resolve()
+                        except (OSError, RuntimeError) as exc:
+                            errors.append(f"{entry.path}: {exc}")
+                            continue
+                        if target.is_relative_to(builds):
+                            parts = target.relative_to(builds).parts
+                            if len(parts) >= 2:
+                                links.setdefault(builds.joinpath(*parts[:2]), f"recent link {entry.path}")
+            except OSError as exc:
+                errors.append(f"{here}: {exc}")
+    return links, errors
 
 
 def _installed_release_refs(root: Path) -> tuple[dict[str, list[str]], list[str]]:
@@ -212,8 +239,11 @@ def _build_references(refs: dict[str, list[str]], build: Path) -> list[str]:
 def _age(build: Path, now: float) -> tuple[float, str, list[str]]:
     try:
         metadata = list(build.glob("bigcherry-build-metadata-*.json"))
+        mtimes = [build.stat().st_mtime]
+        marker = build / "last-used"
+        if marker.is_file() and not marker.is_symlink():
+            mtimes.append(marker.stat().st_mtime)
         if metadata:
-            mtimes = [build.stat().st_mtime]
             for path in metadata:
                 if path.is_symlink() or not path.is_file():
                     return 0.0, "invalid", ["build metadata is not a regular file"]
@@ -228,7 +258,7 @@ def _age(build: Path, now: float) -> tuple[float, str, list[str]]:
                 except (OSError, ValueError) as exc:
                     return 0.0, "invalid", [f"unreadable build metadata: {exc}"]
             return (now - max(mtimes)) / 86400, "present-unverified", []
-        return (now - build.stat().st_mtime) / 86400, "missing", []
+        return (now - max(mtimes)) / 86400, "missing", []
     except OSError as exc:
         return 0.0, "untrusted", [f"cannot determine build age: {exc}"]
 
@@ -244,7 +274,7 @@ def _validate_policy(policy) -> None:
 def inspect(root: Path, *, policy, now: float | None = None,
             measure: bool = True, blocked: str | None = None,
             proc_root: Path = Path("/proc"), owned_lock: str | None = None,
-            release_root: Path | None = None) -> list[dict]:
+            active_root: Path | None = None) -> list[dict]:
     """Candidate/protected inventory. Non-build cache paths are read-only."""
     from . import retention
     from .retention import dir_size
@@ -260,7 +290,7 @@ def inspect(root: Path, *, policy, now: float | None = None,
                age_days: float | None = None) -> None:
         records.append({
             "kind": kind, "path": str(path), "metadata": metadata,
-            "size_bytes": dir_size(path) if measure and path.is_dir() and not path.is_symlink() else None,
+            "size_bytes": dir_size(path, allocated=True) if measure and path.is_dir() and not path.is_symlink() else None,
             "age_days": round(age_days, 3) if age_days is not None else None,
             "action": "protected" if reasons else "candidate",
             "reasons": reasons or ["aged, unreferenced build; eligible for build GC"],
@@ -268,14 +298,12 @@ def inspect(root: Path, *, policy, now: float | None = None,
 
     activity = tree_activity.cleanup_activity_blocker(root)
     blockers = [f"cleanup blocked: {why}" for why in (blocked, activity) if why]
-    # Only a live install pins a build: an installed release root or a release bundle in the repo. Run manifests, run
-    # records and stored serving manifests are history (their evidence lives in the docs), so they do not pin, and an
-    # unreadable one never blocks cleanup.
-    references: dict[str, list[str]] = {}
     from . import paths
-    release_refs, _ = _release_refs(release_root if release_root is not None else paths.REPO_ROOT / "releases")
-    for key, names in release_refs.items():
-        references.setdefault(key, []).extend(names)
+    references = _active_plans(active_root or paths.REPO_ROOT / "docs/planning/active")
+    links, warnings = _linked_builds(root, now)
+    for message in warnings:
+        records.append({"path": str(root), "kind": "warning", "metadata": "unreadable",
+                        "size_bytes": None, "age_days": None, "action": "warning", "reasons": [message]})
     installed_refs, _ = _installed_release_refs(root)
     for key, names in installed_refs.items():
         references.setdefault(key, []).extend(names)
@@ -322,13 +350,16 @@ def inspect(root: Path, *, policy, now: float | None = None,
                     age, metadata, errors = _age(build, now)
                     builds_by_recipe[recipe].append((build, age))
                     reasons = list(errors)
+                    if build in links:
+                        reasons.append(links[build])
                     if age < policy.min_age_days:
                         reasons.append(f"younger than {policy.min_age_days:g} days ({age:.1f})")
                     reasons.extend(_build_references(references, build))
                     reasons.extend(proc_by_build.get(build, ()))
                     reasons.extend(blockers)
                     lock = ResourceLock(root / "resource-locks", f"build-{build.name}")
-                    if build.name != owned_lock and (lock.path.exists() or lock.path.is_symlink()):
+                    if (build.name != owned_lock and (lock.path.exists() or lock.path.is_symlink())
+                            and not lock.dead_local_owner()):
                         reasons.append(f"build-plan resource lock exists: {lock.path.name}")
                     reasons_by_path[build] = list(dict.fromkeys(reasons))
                     record(build, "build", metadata, [], age)
@@ -477,10 +508,16 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
         path = Path(entry["path"])
         try:
             lock = ResourceLock(root / "resource-locks", f"build-{path.name}")
+            lock.reclaim_dead()
             lock.acquire(timeout_seconds=0)
             try:
-                if path.is_symlink() or not path.is_dir():
+                if (path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink()
+                        or not path.is_dir()):
                     skipped.append({"path": str(path), "reason": "no longer a build directory"})
+                    continue
+                age, _, errors = _age(path, time.time() if now is None else now)
+                if errors or age < policy.min_age_days or blocked_check():
+                    skipped.append({"path": str(path), "reason": "build changed or cleanup blocked"})
                     continue
                 record = {
                     "path": str(path), "size_bytes": entry["size_bytes"],
@@ -500,4 +537,12 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                 lock.release()
         except (OSError, ResourceError, BuildGCError) as exc:
             skipped.append({"path": str(path), "reason": str(exc)})
+    base = root / "builds"
+    if base.is_dir() and not base.is_symlink() and not blocked_check() and not tree_activity.cleanup_activity_blocker(root):
+        for recipe in base.iterdir():
+            if _cache_id(recipe.name) and not recipe.is_symlink():
+                try:
+                    recipe.rmdir()  # atomic, empty recipe directories only
+                except OSError:
+                    pass
     return {"removed": removed, "skipped": skipped, "record": str(journal) if journal else None}
