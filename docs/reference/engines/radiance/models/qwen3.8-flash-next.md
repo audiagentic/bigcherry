@@ -22,9 +22,19 @@ Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/ta
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
 
-Since 29 December 2026 the production `flashnext-4gpu` places experts by a learned ranking and drafts up to four tokens.
-On a 27K-token prose prompt the ranking read the prompt 8 to 9 % faster (8.65 and 8.71 s down to 7.93 s); eight clients
-and code were level ([measurements](../../../../evidence/RUM57/README.md)). The table above predates both changes.
+## Production changes of 29 December 2026
+
+The production `flashnext-4gpu` layout changed three times after the release tables above, which have none of these
+changes. Each was measured separately against the layout as it then was, so the gains do not add up to one figure, and the
+three together have not been compared with the 2130.8.0 layout.
+
+| Change | Measured | Conditions and limits |
+| --- | --- | --- |
+| Drafts up to four tokens, adaptive depth, `spechub` kernels, a small helper lane of five rows | **+6.5 to +23 %** tokens a second over three drafts at 1, 2, 4 and 8 clients, temperature 0.8, in both run orders; at temperature 0 with several clients small and mixed (-3 to +9 %) | 2130.9.0, `efficient` power; needs 2130.9.0 or later. The output distribution check passed with the earlier single hand-off lane and was not repeated with two ([measurements](../../../../evidence/ENG22-law/README.md)) |
+| Two helper hand-off lanes, the one in use queued ahead | **24 to 46 % less time a decode step** at 2 to 8 clients, unchanged at 1; same replies | Card run of 26 December with three drafts and lanes of 4 and 32 rows; production now has 5 and 32 ([measurements](../../../../evidence/2026-12-26-rsc56-step-b/README.md)) |
+| Expert placement by a learned ranking (`flashnext-rum57.hot-first`) | **Prose prompts of 27K tokens read 8 to 9 % faster** (8.65 and 8.71 s down to 7.93 s), on two excerpts of one novel only (the opening and chapter XL of *Pride and Prejudice*); eight-client decode and code prompts level | 128 one-client prompts: +0.5 % (95 % interval -0.7 to +1.7). No reply matched word for word at temperature 0; KL +0.0014 (95 % interval -0.0048 to +0.0103), so no quality loss is shown and a small one is not excluded ([measurements](../../../../evidence/RUM57/README.md)) |
+
+The ranking is a fixed file learned from earlier traffic. Experts do not move while serving.
 
 ## Configurations
 

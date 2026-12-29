@@ -1,0 +1,23 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_000040_docs-describe-the-29-december_8983",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
+    "docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md",
+    "docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "layouts/radiance/README.md",
+    "layouts/radiance/heat/README.md",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "ENG22",
+    "RUM57",
+    "RSC56"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Root README and model pages state the production layout changes of 29 December (Flash-Next drafting, two helper lanes, learned ranking; Glimmer short drafting) with measured figures and limits, apart from the 2130.8.0 tables; feature and power docs cover small-lanes auto and the RX 6900 XT power rule.",
+  "timestamp-utc": "2026-12-29T00:00:40.061911Z",
+  "user-summary-candidate": "Docs describe the 29 December production layout changes and their measured effect."
+}

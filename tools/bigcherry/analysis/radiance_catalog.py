@@ -162,11 +162,17 @@ TEXT = {
 
 # What a user must know before relying on a feature: feature ID -> its limits.
 LIMITS = {
+    "power_profile": "A profile is read from `<work-root>/power-profiles.yaml`. On a 7900 XTX a voltage offset needs a clock "
+                     "maximum. The RX 6900 XT lists no voltage offset range and takes clock and cap settings only; its "
+                     "offset is left alone and must read zero (in the source, not yet in bundle 2130.9.0).",
     "helper_prequeue": "Works for helpers whose experts are in IQ8R, IQR (IQ4R containers) or W4NL64. Where the helper's "
                        "weight tables cannot be claimed the start goes on without it and the helper log says why. On the "
                        "IQ8R two-card tensor-parallel layout with an R9700 helper, one client went from 20.05 to 15.5 ms "
                        "a step but eight clients fell from 444 to 334-342 tok/s (2026-12-24): set it off there for many "
-                       "clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22).",
+                       "clients. Not used with the placement policy or forced moves. On flashnext-4gpu a step took 19.8 ms with it and 38.8 ms without (2026-12-22). "
+                       "`small-lanes` lists a helper's small hand-off lanes (`flashnext-4gpu`: `[5, 32]`; two lanes took "
+                       "24-46 % less time a decode step at 2-8 clients, 2026-12-26). `small-lanes: auto` chooses the second "
+                       "lane from the session count; it is in the source, not yet in bundle 2130.9.0.",
     "helper_combine": "Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, "
                       "not on the few rows of a reply step.",
     "live_moves": "Off by default: not yet shown to be as fast as a fixed placement, and prequeue is not used with it.",
