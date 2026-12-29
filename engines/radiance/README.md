@@ -1,5 +1,7 @@
 # Radiance in BigCherry
 
+The source pin is **Radiance 2.14.0**. See the [candidate comparison](../../docs/evidence/2026-12-29-rum79-radiance-2140/window.md) for performance, accepted losses and release checks.
+
 Radiance is BigCherry's primary engine. The [pinned build](recipes.toml)
 adds AMD RDNA2 and RDNA3 kernel components, remote MoE helpers and narrow
 engine patches alongside the RDNA4 engine kernels.

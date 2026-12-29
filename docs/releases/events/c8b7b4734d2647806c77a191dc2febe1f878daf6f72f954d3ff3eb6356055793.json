@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_093219_improved-the-reliability-of-re_7736",
+  "files": [
+    "tools/bigcherry/bench/served_model.py",
+    "tools/lab/radiance/comparison_runs.py",
+    "tools/tests/bench/test_served_model.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Refresh the served model on port reuse, vary answers across switch legs and omit unsupported vision and drafting settings in the text-only quality run.",
+  "timestamp-utc": "2026-12-29T09:32:19.496295Z",
+  "user-summary-candidate": "Improved the reliability of release checks across model switches."
+}

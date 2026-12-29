@@ -437,6 +437,17 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
             ))
         }
 
+    def fork_packaging() -> dict[str, list[str]]:
+        from ..release import engine_fork_packaging as packaging
+
+        declaration = Path("engines/radiance/fork/packaging.toml")
+        try:
+            edits = packaging.load((context.project_root / declaration).read_text(encoding="utf-8"))
+            packaging.packaged(lambda name: (source_dir / name).read_text(encoding="utf-8"), edits)
+        except (OSError, ValueError) as exc:
+            return {declaration.as_posix(): [str(exc)]}
+        return {}
+
     def origins(state: str) -> Callable[[], dict[str, list[str]]]:
         def run() -> dict[str, list[str]]:
             from ..release import pin_triage
@@ -455,6 +466,10 @@ def source_drift_checks(context: ProjectContext, source_dir: Path, runner: Rewri
         "component-coupling", "COMPONENT_COUPLING_DRIFT",
         "update owned [coupling] declarations and the consumer for this upstream pin, then rerun pin-bump",
         coupling_run,
+    ), DriftCheck(
+        "fork-packaging", "FORK_PACKAGING_DRIFT",
+        "review upstream packaging changes and update the named edits in engines/radiance/fork/packaging.toml",
+        fork_packaging,
     )]
     for name, component in sorted(declared.items()):
         if not is_rewriter(component):

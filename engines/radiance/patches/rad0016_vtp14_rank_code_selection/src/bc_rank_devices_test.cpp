@@ -17,6 +17,13 @@ using namespace rad;
 
 namespace {
 
+/* Upstream's sixth argument controls recording. A pre-2.14 rank there must fail to compile. */
+template<class T>
+concept ResolveSixth = requires(Registry& r, const Geometry& g, T arg) {
+    r.resolve("t_norm", g, RAD_DOMAIN_DEVICE, nullptr, nullptr, arg);
+};
+static_assert(ResolveSixth<bool> && !ResolveSixth<int>);
+
 std::string kernels_dir() { return home() + "/testkernels"; }
 std::string picked(const KernelRow* k) { return k ? k->info->name : std::string("<none>"); }
 
@@ -201,8 +208,8 @@ TEST(each_rank_selects_a_row_its_own_card_runs) {
     CHECK_EQ(picked(r.select("t_norm", g, RAD_DOMAIN_HOST, nullptr, true, nullptr, 2)), "t_norm_host");
 
     /* resolve and the bucket tables carry the rank through. */
-    CHECK_EQ(picked(r.resolve("t_norm", g, RAD_DOMAIN_DEVICE, nullptr, nullptr, 0).row), "t_over_norm");
-    CHECK_EQ(picked(r.resolve("t_norm", g, RAD_DOMAIN_DEVICE, nullptr, nullptr, 2).row), "t_norm_specialised");
+    CHECK_EQ(picked(r.resolve("t_norm", g, RAD_DOMAIN_DEVICE, nullptr, nullptr, true, 0).row), "t_over_norm");
+    CHECK_EQ(picked(r.resolve("t_norm", g, RAD_DOMAIN_DEVICE, nullptr, nullptr, true, 2).row), "t_norm_specialised");
     const std::vector<Band> b0 = r.build_bands("t_norm", "", 0, 0, g, nullptr, 0);
     const std::vector<Band> b2 = r.build_bands("t_norm", "", 0, 0, g, nullptr, 2);
     REQUIRE_EQ(b0.size(), (size_t)1);

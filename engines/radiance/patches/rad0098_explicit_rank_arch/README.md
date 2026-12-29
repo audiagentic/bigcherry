@@ -19,14 +19,14 @@ Release 2060.0.0 (Radiance 2.6.0) failed Gate E on `qwen27b-tp3-q8`: `models.qwe
 
 ### What
 
-`Fleet::group_by_arch(cards, entry)`: with `entry.cards` or `entry.cfg.rank_devices` non-empty, the cards are one group (the listed order); otherwise the stock partition. The five sites call it with the model's entry, and where cards of different architectures were chosen from a `cards:` list the fleet fills `rank_devices` from them so the engine takes the rad0016 path:
+`Fleet::group_by_arch(cards, entry)`: with `entry.cards` or `entry.cfg.rank_devices` non-empty, the cards are one group (the listed order); otherwise the stock partition. The four sites call it with the model's entry, and where cards of different architectures were chosen from a `cards:` list the fleet fills `rank_devices` from them so the engine takes the rad0016 path:
 
 | site | stock behaviour | with cards: or a rank list |
 |---|---|---|
 | `choose_cards` | groups smaller than tp erased, first group used | all cards one group, as in 2.5.0 |
 | restore after park | eligible cards counted per architecture | counted as one group |
-| reload validation | `tp needs N cards of one architecture` | tp against the card count |
-| startup validation (`Fleet::run`, returns 2) | same refusal | tp against the card count |
+| room plan | one plan per architecture | one plan for the listed cards |
+| startup and reload validation (`check_model_cards`) | `tp needs N cards of one architecture` | tp against the card count |
 
 Not changed: the engine's own device check (`Engine::start`, rad0016's admission of the explicit list), the messages, and any model that names neither `cards:` nor `rank_devices`.
 

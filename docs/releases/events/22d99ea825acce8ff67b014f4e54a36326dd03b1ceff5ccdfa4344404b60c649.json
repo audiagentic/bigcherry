@@ -1,0 +1,22 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_045618_engine-upgrades-now-work-with_1480",
+  "files": [
+    "docs/reference/build/PIN_BUMP.md",
+    "tools/bigcherry/cli/source.py",
+    "tools/bigcherry/release/pin.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/source/upstream.py",
+    "tools/tests/cli/test_cli_source_pull.py",
+    "tools/tests/release/test_cli_audit_stage.py",
+    "tools/tests/release/test_pin_bump.py",
+    "tools/tests/source/test_upstream_mirror_sync.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Reuse pinned local tags and fetch missing source and campaign refs from the engine declaration. Preserve mirror ancestry and stop pin-bump at pull if the mirror cannot resolve the target commit.",
+  "timestamp-utc": "2026-12-29T04:56:18.465251Z",
+  "user-summary-candidate": "Engine upgrades now work with a matching local release tag even when the checkout has an obsolete remote."
+}

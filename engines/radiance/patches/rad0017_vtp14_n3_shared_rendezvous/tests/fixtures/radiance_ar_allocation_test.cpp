@@ -2,6 +2,7 @@
 #include "bc_shared_slot.h"
 
 #include <cassert>
+#include <cstdio>
 #include <dlfcn.h>
 #include <stdexcept>
 #include <thread>
@@ -230,6 +231,7 @@ void test_native_traffic() {
 
 void test_exchange_libraries(const char* a, const char* b) {
     void* libs[] = {dlopen(a, RTLD_NOW | RTLD_LOCAL), dlopen(b, RTLD_NOW | RTLD_LOCAL)};
+    if (!libs[0] || !libs[1]) std::fprintf(stderr, "dlopen: %s\n", dlerror());
     assert(libs[0] && libs[1] && libs[0] != libs[1]);
     void* slots[2]{};
     auto run = [&](int rank) {

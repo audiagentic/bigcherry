@@ -20,7 +20,7 @@ from bigcherry.release import layout_check
 from bigcherry.release.runtime_assets import RUN_MANIFEST
 
 S = data.SETTINGS
-SHARED = ["speed", "long-prompt", "long-context"]
+SHARED = ["speed", "long-prompt"]
 
 
 def fingerprint(path):

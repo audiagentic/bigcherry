@@ -60,6 +60,7 @@ const RadKernelInfo kRows[] = {
 const char* const kChainedRows[] = {
     "gate_had_quant_i8g_bc",
     "gated_had_quant_iq8r_bc",
+    "gated_quant_fp8_bc",
     "rmsnorm_had_quant_iq8r_bc",
 };
 

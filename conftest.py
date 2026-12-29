@@ -172,3 +172,18 @@ def pytest_unconfigure(config) -> None:
         tempfile.tempdir = original_cached
 
     _cleanup_owned(directory, dev, inode, parent_dev, parent_inode)
+
+
+def pytest_terminal_summary(terminalreporter) -> None:
+    """Make incomplete pin coverage visible even without pytest -rs."""
+    sources = ("RADIANCE_SRC", "radiance checkout", "radiance source checkout")
+    skipped = terminalreporter.stats.get("skipped", ())
+    count = sum(
+        any(marker.casefold() in str(report.longrepr).casefold() for marker in sources)
+        for report in skipped
+    )
+    if count:
+        terminalreporter.write_sep(
+            "!", f"{count} Radiance source-dependent tests skipped. Check RADIANCE_SRC and BC_RADIANCE_SRC.",
+            yellow=True, bold=True,
+        )

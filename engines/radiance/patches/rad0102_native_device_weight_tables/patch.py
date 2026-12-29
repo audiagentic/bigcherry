@@ -84,7 +84,6 @@ PATCHES = (
               edits=(edit("declare-device-table-claim", DECL, DECL_NEW),)),
     FilePatch(path="core/runtime/issue.cpp", language="none", description="Transfer table ownership and prevent host mutation",
               edits=(
-                  edit("claim-log-include", "#include <cstdint>", "#include <cstdint>\n#include <cstdio>"),
                   edit("claim-device-tables", CLAIM, CLAIM_NEW),
                   edit("reject-direct-weight", DIRECT, "    if (!residency_) return device_weight_tables_owned() ? nullptr : p;"),
                   edit("reject-late-table", ENSURE, "    if (device_weight_tables_owned()) return RAD_E_STATE;\n" + ENSURE),

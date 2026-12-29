@@ -57,8 +57,8 @@ EXEC = FilePatch(path="core/runtime/tierexec.cpp", language="none", description=
         TIER_TRY(rad_event_record(ev_compute_, compute), "ordering the copy after the step");
 """, "BC_RSC61: on the step's own stream"),
     edit("restore",
-         "        rad_event_wait(compute, ev_restore_) != RAD_OK) {\n",
-         "        (compute != stream_ && rad_event_wait(compute, ev_restore_) != RAD_OK)) {   /* BC_RSC61: no wait on itself */\n",
+         "        (compute && rad_event_wait(compute, ev_restore_) != RAD_OK)) {\n",
+         "        (compute && compute != stream_ && rad_event_wait(compute, ev_restore_) != RAD_OK)) {   /* BC_RSC61: no wait on itself */\n",
          "BC_RSC61: no wait on itself"),
     edit("close",
          "    stream_ = nullptr; shared_ = nullptr; own_stream_ = false;\n",

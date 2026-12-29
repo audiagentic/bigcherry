@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_032129_the-experimental-admission-rul_9974",
+  "files": [
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/tests/admission_wake.inc",
+    "engines/radiance/patches/rad0133_kv_ranked_cuts/SUMMARY.md",
+    "engines/radiance/patches/rad0151_admission_wake/SUMMARY.md",
+    "engines/radiance/patches/rad0151_admission_wake/patch.py",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare both free and reclaimable room before a declined whole restore. Drop the global copy counter to avoid repeat hashing beside active prefills. Add three scheduler regression cases and clarify the ranking fixture.",
+  "timestamp-utc": "2026-12-29T03:21:29.917969Z",
+  "user-summary-candidate": "The experimental admission rule retries only when room grows, avoiding unnecessary retries during a neighbour\u2019s prompt."
+}

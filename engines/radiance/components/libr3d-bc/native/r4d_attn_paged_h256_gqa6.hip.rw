@@ -92,7 +92,7 @@ using std::max;
                                    grid, dim3(P_NWARPS * 32), 0, s, *a);
 @@ end
 
-# GLM11: remove the four unregistered geometries and their scratch branches.
+# GLM11: remove the five unregistered geometries and their scratch branches.
 @@ find 1
     if (which == 2) return (int64_t)r4d_attn_decode_h256_gqa2_scratch_bytes(r);
     if (which == 3) return (int64_t)r4d_attn_decode_h128_gqa2w_scratch_bytes(r);
@@ -101,6 +101,7 @@ using std::max;
 @@ find 1
     if (which == 5) return (int64_t)r4d_attn_decode_h128_gqa4w_scratch_bytes(r);
     if (which == 6) return (int64_t)r4d_attn_decode_h128_gqa3_scratch_bytes(r);
+    if (which == 7) return (int64_t)r4d_attn_decode_h128_gqa16w_scratch_bytes(r);
 @@ replace
 @@ end
 @@ find 1
@@ -197,5 +198,16 @@ DEF_SCR(r4d_rad_attn_decode_h128_gqa9w_scratch, 128, 4)
 DEF_SCR(r4d_rad_attn_decode_h128_gqa9w_i8_scratch, 128, 4, 260)
 DEF_DEC(r4d_rad_attn_decode_h128_gqa9w_i8, r4d_attn_decode_h128_gqa9w_i8kv, false, 128, 4, 260)
 DEF_DEC(r4d_rad_attn_decode_h128_gqa9w_bf16, r4d_attn_decode_h128_gqa9w_bf16kv, false, 128, 4)
+@@ replace
+@@ end
+
+# 2.14 adds the GQA16 window for i8 and bf16 KV. Neither entry is registered here.
+@@ find 1
+/* Muse Glimmer's sliding-window layers (head_dim 128, gqa 16, window 2048) at decode and verify
+ * heights; the kernels are in r4d_attn_paged_h128_gqa16w.hip. */
+DEF_SCR(r4d_rad_attn_decode_h128_gqa16w_scratch, 128, 7)
+DEF_SCR(r4d_rad_attn_decode_h128_gqa16w_i8_scratch, 128, 7, 260)
+DEF_DEC(r4d_rad_attn_decode_h128_gqa16w_i8, r4d_attn_decode_h128_gqa16w_i8kv, false, 128, 7, 260)
+DEF_DEC(r4d_rad_attn_decode_h128_gqa16w_bf16, r4d_attn_decode_h128_gqa16w_bf16kv, false, 128, 7)
 @@ replace
 @@ end

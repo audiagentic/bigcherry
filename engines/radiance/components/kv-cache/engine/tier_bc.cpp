@@ -203,8 +203,7 @@ bool IdleTiers::copy_out(const BlockHash& key) const {
     return it != recs_.end() && it->second.pending && it->second.tier == KVTier::Device;
 }
 
-/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
- * each of these; its own body stays in core/mem/kvtier.cpp, compiled and unused, and origins.toml watches it. */
+/* The owned cache units call these policies. origins.toml tracks the upstream equivalents. */
 
 void IdleTiers::bc_plan_writeback(int64_t max_entries, std::vector<TierJob>* out) {
     if (!host_on() || max_entries <= 0) return;
@@ -340,5 +339,58 @@ void IdleTiers::bc_plan(int budget, std::vector<TierJob>* out) {
         bc_room_.clear();
     }
 }
+
+#ifdef BC_KV_RANKED_CUTS
+void IdleTiers::disown(const std::vector<BlockHash>& chain, size_t from) {
+    for (size_t i = from; i < chain.size(); ++i) {
+        const auto r = recs_.find(chain[i]);
+        if (r != recs_.end() && r->second.owners > 0) --r->second.owners;
+    }
+}
+
+bool IdleTiers::unrowed(const BlockHash& key) const {
+    std::lock_guard lk(mu_);
+    const auto it = recs_.find(key);
+    return it != recs_.end() && it->second.owners == 0;
+}
+
+bool IdleTiers::ranked_victim(const BlockHash* arriving, const std::function<Tail(const BlockHash&)>& of,
+                              BlockHash* out) {
+    std::lock_guard lk(mu_);
+    int64_t arriving_at = -1;
+    if (arriving) {
+        const auto r = recs_.find(*arriving);
+        if (r != recs_.end()) arriving_at = r->second.depth;
+    }
+    /* Rows that can give nothing now leave the candidates for this decision and go back after it. */
+    std::vector<uint64_t> passed;
+    bool found = false;
+    while (!found) {
+        const auto cut = order_.victim(admissions_, (uint64_t)arena_.capacity());
+        if (!cut) break;
+        Session& s = sessions_.at(cut->id);
+        /* Blocks that have gone are cut off the row, as the dead pass would. */
+        while (!s.chain.empty() && of(s.chain.back()) == Tail::Gone) {
+            disown(s.chain, s.chain.size() - 1);
+            s.chain.pop_back();
+            s.n_tokens = std::min(s.n_tokens, (int64_t)s.chain.size() * cfg_.block_tokens);
+        }
+        if (s.chain.empty()) { drop_session(cut->id); continue; }
+        const bool own = arriving_at >= 0 && arriving_at < (int64_t)s.chain.size() &&
+                         s.chain[(size_t)arriving_at] == *arriving;
+        const auto r = recs_.find(s.chain.back());
+        if (!own && r != recs_.end() && r->second.listed && !arena_.is_pinned(r->second.host_slot) &&
+            of(s.chain.back()) == Tail::Removable) {
+            *out = s.chain.back();
+            found = true;
+            break;
+        }
+        passed.push_back(cut->id);
+        order_.update({ cut->id, s.last_used_ns, s.admitted_at_use, s.returned }, std::nullopt);
+    }
+    for (uint64_t id : passed) rank(id, sessions_.at(id));
+    return found;
+}
+#endif
 
 }  // namespace rad

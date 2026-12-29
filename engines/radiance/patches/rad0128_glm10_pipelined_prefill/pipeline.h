@@ -137,7 +137,13 @@ static void pipe_attn(RadCtx* c, const RadBatch* batch, const Model& m, int64_t 
                     brows(m.b_attn, T));
     }
 
-    if (l.op_gate_mul) {
+    if (l.op_gate_hq) {
+        // Only the layer's copy of a_attn is q8_fed. Use the allocated INT8
+        // scale pitch here. Calibration (the optional BF16 output) runs serially.
+        RAD_ISSUE_N(c, l.op_gate_hq, n, brow_slice(m.b_gate, r0, n, qw),
+                    brow_slice(m.b_attn, r0, n, qw), brow_slice(m.a_attn.q8, r0, n, qw),
+                    brow_slice(m.a_attn.s8, r0, n, qw / m.a_attn.g8), RAD_NONE);
+    } else if (l.op_gate_mul) {
         RAD_ISSUE_N(c, l.op_gate_mul, n, brow_slice(m.b_gate, r0, n, qw),
                     brow_slice(m.b_attn, r0, n, qw), brow_slice(m.b_attn, r0, n, qw));
     } else {
@@ -178,6 +184,7 @@ static bool pipe_ready(RadCtx* c, const RadBatch* batch, Model& m, PipeStep* s, 
     };
     if (!batch->cu_seqlens || batch->n_seq < 1 || batch->n_seq > m.g.max_seqs)
         return serial("no query bounds");
+    if (batch->control_vector) return serial("a control vector is active");
     if (batch->n_spec > 0) return serial("speculative rows in the step");
 
     int64_t dS = 0, dT = 0;

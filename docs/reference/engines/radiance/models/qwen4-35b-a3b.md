@@ -55,3 +55,7 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 10.27 and 22.37 ms per decode step on easy prompts at one and eight clients. Real prompts took 10.17 and 23.96 ms per step. The cold long prompt reached its first response in 1.053 s. Gate E will replace these candidate figures after release.

@@ -55,3 +55,7 @@ trial since 29 December 2026; `power: {profile: stock}` goes back. The earlier-r
 
 These configs have no separate diagram pages; the YAML files carry their settings and the reasons for them.
 Configured limits do not establish simultaneous full-context capacity.
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 22.39 and 33.26 ms per decode step on easy prompts at one and eight clients. Real prompts took 22.64 and 33.79 ms per step. The cold long prompt reached its first response in 2.577 s. Gate E will replace these candidate figures after release.

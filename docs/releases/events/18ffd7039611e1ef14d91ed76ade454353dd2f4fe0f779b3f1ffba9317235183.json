@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_055131_pin-triage-checks-the-fork-inp_7479",
+  "files": [
+    "tools/bigcherry/release/pin_triage.py",
+    "tools/tests/release/test_pin_triage.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Archive the target including fork packaging for exposure-only pin triage. Test the packaging declaration with a synthetic Dockerfile.",
+  "timestamp-utc": "2026-12-29T05:51:31.073719Z",
+  "user-summary-candidate": "Pin triage checks the fork inputs even when repair is disabled."
+}

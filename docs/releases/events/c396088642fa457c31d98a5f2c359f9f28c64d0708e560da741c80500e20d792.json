@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_052851_an-engine-upgrade-now-flags-in_7482",
+  "files": [
+    "docs/reference/build/PIN_BUMP.md",
+    "engines/radiance/fork/packaging.toml",
+    "tools/bigcherry/engine_adapters/radiance_bump.py",
+    "tools/tests/release/test_native_rewrite_drift.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Adapt the public fork Docker packaging to 2.14, including upstream ELF identification and option checks. Apply the packaging edits in memory during the pin-bump drift phase.",
+  "timestamp-utc": "2026-12-29T05:28:51.894651Z",
+  "user-summary-candidate": "An engine upgrade now flags incompatible container packaging edits before compilation."
+}
