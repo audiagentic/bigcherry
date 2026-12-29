@@ -87,13 +87,16 @@ CONFIG_TEST = _file(
 SCHEDULER_H = _file(
     "core/sched/scheduler.h",
     "the recorder's member and the scheduler's calls into it",
-    _edit("forward", "namespace rad {\n", "namespace bc::kv_trace { class Recorder; }\n\nnamespace rad {\n",
+    _edit("forward", "namespace rad {\n", "namespace bc::kv_trace { class Recorder; }\n\nnamespace rad {\nclass IdleTiers;\n",
           "namespace bc::kv_trace { class Recorder; }"),
+    _edit("open-declaration", "    int  init(Program& prog, const Config& cfg, IKVManager* kv, IPrefixCache* pc,\n",
+          "    void trace_open(const IdleTiers& tiers, int64_t copy_limit, const char* checkpoint_policy);\n"
+          "    int  init(Program& prog, const Config& cfg, IKVManager* kv, IPrefixCache* pc,\n",
+          "void trace_open(const IdleTiers& tiers, int64_t copy_limit, const char* checkpoint_policy);"),
     _edit("members", "    void release_locked(SchedReq& s);\n",
           """    void release_locked(SchedReq& s);
     /* BigCherry RSC67, components/kv-cache/engine/trace_hooks.cpp. Null with no --kv-trace. */
     std::shared_ptr<bc::kv_trace::Recorder> trace_;
-    void    trace_open();
     int64_t trace_step() const;
     void    trace_arrival(const Request& r);
     void    trace_admission(const Request& r);
@@ -106,8 +109,6 @@ SCHEDULER_H = _file(
 SCHEDULER_CPP = _file(
     "core/sched/scheduler.cpp",
     "the recorder's calls",
-    _edit("open", "    for (auto& v : hit_blocks_) v.reserve(64);\n",
-          "    for (auto& v : hit_blocks_) v.reserve(64);\n    trace_open();\n", "    trace_open();"),
     _edit("arrival", "    queue_insert(waiting_, slot);\n    return RAD_OK;\n",
           "    queue_insert(waiting_, slot);\n    if (trace_) trace_arrival(*s.req);\n    return RAD_OK;\n",
           "if (trace_) trace_arrival(*s.req);"),
@@ -125,6 +126,15 @@ SCHEDULER_CPP = _file(
           "if (trace_ && s.req) trace_release(*s.req);"),
 )
 
+_START_SCHEDULER = "        RAD_TRY(sched_.init(ranks_[0]->program, cfg_, kv_iface_.get(), pc_iface_.get(), rio, &geo_));\n"
+ENGINE_CPP = _file(
+    "core/engine.cpp",
+    "record the configured tier's copy budget and checkpoint policy at scheduler startup",
+    _edit("open", _START_SCHEDULER, _START_SCHEDULER + """        sched_.trace_open(ranks_[0]->tiers, pump_ ? pump_->max_copy : 0,
+                          !cfg_.kv_trace.empty() && cfg_.prefix_cache ? ranks_[0]->prefix.policy().name() : nullptr);
+""", "sched_.trace_open(ranks_[0]->tiers, pump_ ? pump_->max_copy : 0,"),
+)
+
 OPTIONS = FilePatch(path="tests/bc_rad0147_options.inc", language="none", create=True, description="rad0147 option values", edits=(
     Edit(id="rad0147-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0147: our option values, included in the first line of config_test's legal_values table. */"), text=(
     "/* rad0147: our option values, included in the first line of config_test's legal_values table. */\n"
@@ -133,4 +143,4 @@ OPTIONS = FilePatch(path="tests/bc_rad0147_options.inc", language="none", create
     )),
 ))
 
-PATCHES = (CMAKE, TESTS_CMAKE, CORE_H, CONFIG_CPP, CONFIG_TEST, SCHEDULER_H, SCHEDULER_CPP, OPTIONS)
+PATCHES = (CMAKE, TESTS_CMAKE, CORE_H, CONFIG_CPP, CONFIG_TEST, SCHEDULER_H, SCHEDULER_CPP, ENGINE_CPP, OPTIONS)

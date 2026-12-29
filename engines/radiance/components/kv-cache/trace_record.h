@@ -14,6 +14,8 @@
  *
  * `P N` is a chain of blocks: it continues block P (0: from the start), then N blocks not seen before, numbered on
  * from the last new one. A request that ends before admission has A and F and no L.
+ * The optional H fields checkpoint_policy and copy_limit name the engine's retention policy and maximum
+ * entries planned per copy step. A recorded copy_limit of zero means the copy pump was off.
  *
  * The callers hold the scheduler's lock, so a call only copies its ids into a queue bounded in bytes; a writer thread
  * hashes, numbers and writes. Nothing blocks or fails a request. */

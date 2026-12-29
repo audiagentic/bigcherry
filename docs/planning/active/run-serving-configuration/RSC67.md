@@ -2,7 +2,7 @@
 id: RSC67
 order: 8
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-28T10:33:31.579051+00:00'
 breadth: ''
 skill: ''
@@ -131,3 +131,4 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 - 2026-12-28T10:33:39.913505+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
 - 2026-12-28T23:40:35.823571+00:00 (updated-by): Updated: order=4
 - 2026-12-29T10:24:21.275982+00:00 (updated-by): Updated: order=8
+- 2026-12-29T23:35:36.644806+00:00 (state-transition): State: pending → in_progress
