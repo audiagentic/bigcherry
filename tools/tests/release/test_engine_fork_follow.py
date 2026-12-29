@@ -73,6 +73,20 @@ class Follow(unittest.TestCase):
         self.assertIn("later", self.push("words", first)["skipped"])
         self.assertEqual(fork.oid(self.hosts["GITHUB"], "rev-parse", "bc/v1.0.0"), b["commit"])
 
+    def test_only_pages_need_no_build(self):
+        repo = self.generated("words")
+        mirror = self.hosts["FORGE"]
+        self.assertTrue(follow.needs_build(repo, mirror))  # no branch yet
+        self.push("words", self.main_commit("one"), repo)
+        self.assertFalse(follow.needs_build(self.generated("other words"), mirror))
+        changed = self.generated("words")
+        (Path(changed) / "engine").write_text("patched again")
+        fork.git(changed, "add", "engine")
+        head = fork.commit(changed, fork.oid(changed, "write-tree"), [fork.oid(changed, "rev-parse", "bc-radiance-0.0.0^{commit}")],
+                           "1700000000", "x")
+        fork.git(changed, "tag", "-f", "bc-radiance-0.0.0", head)
+        self.assertTrue(follow.needs_build(changed, mirror))
+
     def test_a_private_word_and_a_hand_made_commit_stop_it(self):
         first = self.main_commit("one")
         with self.assertRaises(ValueError):

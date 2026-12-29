@@ -74,6 +74,25 @@ def newest(repo: str, tips: list[str]) -> str | None:
     return None
 
 
+def needs_build(repo: str, published: str) -> bool:
+    """Whether the generated tree holds code that the fork's branch tip in `published` does not: anything but Markdown
+    pages and publication.json. That tip was built before it was added, so pages alone need no build."""
+    ref = branch_of(repo)
+    if ref not in read_refs(repo, published):
+        return True
+    git(repo, "fetch", "--quiet", "--no-tags", "--", address(published), ref)
+    changed = git(repo, "diff", "--no-renames", "--name-only", "-z", "FETCH_HEAD", f"refs/tags/{TAG}^{{commit}}")
+    return any(not (name == b"bigcherry/publication.json"
+                    or name.endswith(b".md") and (name == b"README.md" or name.startswith(b"bigcherry/")))
+               for name in changed.split(b"\0")[:-1])
+
+
+def run_needs_build(args) -> int:
+    changed = needs_build(str(Path(args.generated).resolve()), str(Path(args.against).resolve()))
+    print(f"build={str(changed).lower()}")
+    return 0
+
+
 def follow(root, repo: str, source: str, hosts: dict[str, str], *, dry_run: bool = False) -> dict:
     head = oid(repo, "rev-parse", f"refs/tags/{TAG}^{{commit}}")
     patched = oid(repo, "rev-parse", head + "^")
