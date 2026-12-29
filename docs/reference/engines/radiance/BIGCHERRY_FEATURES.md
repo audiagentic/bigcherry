@@ -257,7 +257,9 @@ Keys: `max-model-len`, `kv-cache-tokens`, `max-num-seqs`, `max-num-batched-token
 
 ```yaml
 models:
-  flashnext: {kv-cache-tokens: 524288, max-num-seqs: 8, max-num-batched-tokens: 2048, rope-scaling: 'yarn:2'}
+  nemochonk: {max-num-seqs: 8, max-num-batched-tokens: 2048, rope-scaling: none}
+x-bigcherry:
+  memory: {host-pool-mib: 8192}
 ```
 
 ### Conversations saved in host memory
