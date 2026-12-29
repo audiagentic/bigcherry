@@ -16,6 +16,12 @@ A neighbour continuing prefill caused no retry. A decline that itself
 increased free blocks triggered exactly one retry. Both counts are sampled
 before each attempt.
 
+The native host gate runs these three cases in a separate executable.
+Linking the real KV manager pulls in device dispatch and overrides the weak
+device fakes that the scheduler suite uses to inject failures. CTest checks
+the fake binding in the scheduler executable and requires all three real
+cache results in the same report.
+
 Adding rad0151 as an experiment and appending it to the production patch
 list resolved to the same 55 patches in the same order. Independent
 compositions had the same SHA-256 over sorted relative paths, each followed
