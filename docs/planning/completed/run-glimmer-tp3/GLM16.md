@@ -2,7 +2,7 @@
 id: GLM16
 order: 9
 plan: run-glimmer-tp3
-state: deferred
+state: completed
 created-at: '2026-12-27T11:54:34.347278+00:00'
 breadth: ''
 skill: advanced
@@ -15,12 +15,12 @@ work: M
 
 ## Description
 
-**Grid deferred 29 December.** Resume step 2 after Radiance 2.14 lands. The production Glimmer layout now sets `ts_coded_min=524288`. [Coded exchange](../../../evidence/2026-12-29-glm16-exchange/README.md) improved eight-client code review throughput by 2.48% and 6.03% in opposite orders. Shared capacity fell by 2,064 tokens to 2,426,400 and pinned exchange buffers grew from about 501 to 869 MiB.
+The production Glimmer layout sets `ts_coded_min=524288`. [Coded exchange](../../../evidence/2026-12-29-glm16-exchange/README.md) improved eight-client code review throughput by 2.48% and 6.03% in opposite orders. Shared capacity fell by 2,064 tokens to 2,426,400 and pinned exchange buffers grew from about 501 to 869 MiB. The 2140.0.0 serving screen closed the separate 32-row exchange trial.
 
 ## Steps
 
 1. [x] Check coded exchange on three cards with short drafting. Both orders tested on 2130.9.0. The threshold of 524,288 elements needs 79 rows at width 6,656. Only steps carrying prompts can reach it.
-2. [ ] **Resume on 2.14.** Repeat the [unstamped exchange grid](../../../evidence/2026-12-29-glm16-exchange/grid.md) with `grid/run.sh` at 20, 24, 28, 32 and 36 rows. Test 4×2, 4×8 and 8×8 in both orders. A usable range contains sizes winning beyond repeat variation in both orders, ending at measured points. Expose the block and piece counts for that range as layout pin axes, default off, with no model-specific kernel constant. Then run one served pair at eight clients and verify one and four clients are unchanged. Close the link probe. The 32-row ceiling of 3 ms assumes overlap that needs around three times the message size.
+2. [x] Close the size-specific exchange trial. The [2140.0.0 grid and serving screen](../../../evidence/2026-12-29-glm16-exchange/grid.md) found adjacent grid wins at 32 and 36 rows. The private 32-row serving arm was slower in the first order and 0.194 ms faster in the reverse order. It missed the repeatability rule. The link probe is closed for this range.
 3. [x] Close the two-group replay at today's maximum of 32 rows. The earlier replay lost 1.9 ms at 48. Reopen at 56 rows or more.
 4. [x] Park the local junction until the kernel is touched again. Its best observed saving was 78 µs across 104 junctions.
 5. [x] Leave the native IQ8R selector with [GLM11](../../active/run-glimmer-tp3/GLM11.md). Keep upstream until the alternative wins across the shape range.
@@ -59,7 +59,7 @@ No model name, card or slot in a rule: what applies follows from the measured ro
 
 ## Validation
 
-The coded pair and its reverse used stock power, identical inputs and a known-answer canary. The grid checked 539 outputs per rank with no differences. Repeat on 2.14 with at least 200 calls per point, slowest rank per call and byte checks on every card. A served pair follows only if a winning interval remains.
+The coded pair and its reverse used stock power, identical inputs and a known-answer canary. On 2140.0.0 the unstamped grid used 200 calls per setting in each order, taking the slowest rank for each call. It passed 120 byte checks per rank plus a check after each timed arm. The A/B/B/A serving screen used the same private build and stock power for all starts. Both B starts logged the 8×8 band on all three ranks. All four starts answered correctly and stopped cleanly. The easy-step change failed the requirement to beat repeat spread in both orders. Code-review throughput stayed within repeat spread.
 
 ## Effort & Risk
 
@@ -104,3 +104,8 @@ Steps 1 and 2 are minutes of card time. Step 3 is the large one: it changes the 
 - 2026-12-29T01:12:54.636642+00:00 (state-transition): State: in_progress → deferred
 - 2026-12-29T05:56:27.028986+00:00 (updated-by): Updated: section:description
 - 2026-12-29T10:24:20.753547+00:00 (updated-by): Updated: order=9, section:notes
+- 2026-12-29T17:32:07.680585+00:00 (state-transition): State: deferred → pending
+- 2026-12-29T17:35:01.680054+00:00 (state-transition): State: pending → in_progress
+- RV9900
+- 2026-12-29T18:27:02.704681+00:00 (updated-by): Updated: section:description, section:steps, section:validation
+- 2026-12-29T18:27:07.290374+00:00 (state-transition): State: in_progress → completed
