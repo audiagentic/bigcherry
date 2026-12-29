@@ -200,6 +200,11 @@ class ForkBuildWorkflow(unittest.TestCase):
             "radiance-fork-publish.yml": [
                 "RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}"],
             "radiance-fork-watch.yml": ["BC_WATCH_FORGE: ${{ secrets.RADIANCE_HOST_TOKEN != '' }}"]})
+        mirror = {path.name: [line.strip() for line in path.read_text().splitlines()
+                              if "secrets.RADIANCE_GITHUB_ADMIN_TOKEN" in line]
+                  for path in (root / ".github/workflows").glob("*.yml")}
+        self.assertEqual({name: lines for name, lines in mirror.items() if lines}, {"radiance-fork-publish.yml": [
+            "MIRROR_ADMIN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_GITHUB_ADMIN_TOKEN || '' }}"]})
 
 
 class ForkCheck(unittest.TestCase):

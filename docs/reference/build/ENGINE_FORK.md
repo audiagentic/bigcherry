@@ -170,7 +170,7 @@ BC_FORK_GITHUB=https://github.com/audiagentic/bigcherry-radiance.git PYTHONPATH=
   python3 -m bigcherry --engine radiance engine-fork sync-upstream --dry-run
 ```
 
-The write access, both Actions secrets that only the publish job reads:
+The write access, the Actions secrets that only the publish job reads:
 
 | Secret | Writes | How it is used |
 |---|---|---|
@@ -179,15 +179,18 @@ The write access, both Actions secrets that only the publish job reads:
 
 The job also needs the secret `FORBIDDEN_TERMS`.
 
-Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the secret,
-so everyone with write access to BigCherry can use both. To narrow it, the owner can move the secret into an Actions
-environment limited to `main` and the job can name it with `environment:`.
+Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the
+secrets, so everyone with write access to BigCherry can use all three write secrets. `RADIANCE_GITHUB_ADMIN_TOKEN` has
+Administration write on the mirror, which also allows deleting it or changing its visibility. To narrow this, the owner
+can move the secrets into an Actions environment limited to `main` and the job can name it with `environment:`.
 
-### Default branch: by hand, once per upstream version
+### Default branch
 
-On both hosts. The deploy key cannot change repository settings. After the first release on a new upstream version has published
-`bc/<new tag>`, the owner sets it as the default branch of the GitHub fork (Settings → General → Default branch, or
-`gh repo edit audiagentic/bigcherry-radiance --default-branch bc/<new tag>`).
+Each host's default branch is its newest `bc/vX.Y.Z`. After publishing, the job sets both (`engine-fork
+default-branch`, `--dry-run` to see it): the new host's with `RADIANCE_HOST_TOKEN`, GitHub's with
+`RADIANCE_GITHUB_ADMIN_TOKEN`, a fine-grained token limited to `bigcherry-radiance` with Administration read and write,
+given to that one call on `main`. A missing, expired or refused token is a warning; the daily fork watch reads both
+hosts and lists in its issue a host that is behind and the right that is missing.
 
 ## Binaries
 
