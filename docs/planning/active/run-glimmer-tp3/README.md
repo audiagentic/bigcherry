@@ -25,7 +25,7 @@ Design: [Glimmer 1.5 TP3 with a copied KV head](../../../design/glimmer15-tp3-co
 | [GLM08](../../completed/run-glimmer-tp3/GLM08.md) | Optional: token table and tower on the R9700 | GLM07 | yes |
 | [GLM13](../../completed/run-glimmer-tp3/GLM13.md) | **Merged into [ENG22](../../completed/tuning-radiance-engine/ENG22.md)** (28 December): Bound overlapped TP2 drafting before implementation | GLM02, FMTP01–04 | no |
 
-**27 December 2026:** [GLM16](../../active/run-glimmer-tp3/GLM16.md), faster decode steps on three cards at many clients, is kept open for later (speed work). [GLM15](../../completed/run-glimmer-tp3/GLM15.md) is closed: 16/8 runs on two
+**27 December 2026:** [GLM16](../../completed/run-glimmer-tp3/GLM16.md), faster decode steps on three cards at many clients, is kept open for later (speed work). [GLM15](../../completed/run-glimmer-tp3/GLM15.md) is closed: 16/8 runs on two
 and three cards, and three cards are in production. [GLM11](GLM11.md), the shim headers, is open for later: the faster kernels stay on them (owner, 28 December).
 
 GLM03-GLM05 run alongside GLM02 once the RUM53 candidate exists. Critical path: RUM53, GLM02 and GLM05, GLM06.
