@@ -33,6 +33,7 @@ Within the speed group, items that one measurement can settle come before items 
 | 18 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
 | 19 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
 | 20 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
+| 21 | [HY01](../run-hy41/HY01.md) | RUM79 part B and owner approval for the model download |
 
 [RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
 
