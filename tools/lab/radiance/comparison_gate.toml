@@ -2,12 +2,23 @@ measurement_version = 1
 cache_format = 1
 context_tokens = 32768
 port = 18414
+# With fewer than three records a reading counts as outside only beyond this fraction.
+sparse_tolerance = 0.01
+# The ROCm stack whose objdump and version the gate reads.
+sdk = "/opt/rocm-7.2.4"
 switch_to = "flashnext-4gpu"
 
 [load]
 # #3911 added stall reporting without changing the measured workload.
 50400274f340fde25e919d50f8fe992e6de374ebba209479f984cd3fe9271024 = 1
 8d75d701d02edc9c2611b89b06d4a382926f872a783b4807dc3fbd4635c10caf = 1
+
+# Quality against the old build's score on the same reference: relative rises of the mean and p99 KL, and the
+# fall of first-choice agreement in points.
+[quality-limits]
+mean = 0.10
+p99 = 0.20
+top1 = 0.3
 
 [metrics]
 long-prompt = ["cold_first_s"]

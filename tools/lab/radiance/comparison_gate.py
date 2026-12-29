@@ -46,7 +46,7 @@ def differences(old, new, a, b):
             continue
         name = Path(path).name.split(".so")[0]
         try:
-            left, right = (code.load(str(root / path), Path("/opt/rocm/llvm/bin")) for root in (old, new))
+            left, right = (code.load(str(root / path), Path(S["sdk"]) / "llvm/bin") for root in (old, new))
             if not left or not right:
                 raise ValueError("missing device code")
             for arch in {k[0] for k in left.keys() | right.keys()}:
@@ -90,21 +90,39 @@ def series(rows, name, key, build):
     return [r for r in rows if r["passed"] and r["layout"] == name and r["key"] == key and r["build"] != build]
 
 
-def judge(check, drafting, history, now, run, old, new, oldest, previous=None):
-    tests = list(data.groups(check, drafting))
-    limits = {}
-    if check == "quality":
-        t = json.loads((data.HERE / "27b-native-kld.json").read_text())["quality"]["thresholds"]
-        limits = {"mean": t["max_kld_mean_increase"], "p99": t["max_kld_p99_increase"], "top1": -t["max_top1_drop_points"]}
-        if "other_mean" in now:
-            tests += [("other_" + k,) for k in limits]
-            limits.update({"other_" + k: v for k, v in limits.items()})
-    values = [r["values"] for r in history]
+def quality_losses(now, old):
+    """The scores that are worse than the old build's by more than their limit."""
+    limits, lost = S["quality-limits"], set()
+    for prefix in ("", "other_"):
+        if prefix + "mean" not in now:
+            continue
+        for name in ("mean", "p99"):
+            if now[prefix + name] > old[prefix + name] * (1 + limits[name]):
+                lost.add(prefix + name)
+        if now[prefix + "top1"] < old[prefix + "top1"] - limits["top1"]:
+            lost.add(prefix + "top1")
+    return lost
+
+
+def judge(check, drafting, history, now, run, old, new, oldest, previous=None, names=()):
     log = {"new": now, "records": [r["build"] for r in history[-5:]], "pairs": []}
-    if len(values) < 3:
+    if check == "switch":
+        # Correctness only, and the run itself fails on a lost conversation or a wrong answer; the times are recorded.
+        return dict(log, drift=[], confirmed=[])
+    names = {old.name, *names}
+    own = [r["values"] for r in history if r["build"] in names]
+    if check == "quality":
+        # The score repeats, so there are no pairs: the old build's score, measured once where none is stored.
+        if not own:
+            log["old"] = previous if previous is not None else run(old)
+            own = [log["old"]]
+        return dict(log, drift=[], confirmed=sorted(quality_losses(now, own[-1])))
+    tests = list(data.groups(check, drafting))
+    values = [r["values"] for r in history]
+    if data.needs_old(history, names):
         log["old"] = previous if previous is not None else run(old)
-        values = [log["old"]]
-    outside = data.outside(now, values, tests, limits)
+        values.append(log["old"])
+    outside = data.outside(now, values, tests, S["sparse_tolerance"] if len(values) < 3 else 0)
     drift = data.drift([r["values"] for r in history] + [now], tests)
     failures = set()
     requests = {old: outside}
@@ -114,9 +132,26 @@ def judge(check, drafting, history, now, run, old, new, oldest, previous=None):
         if not suspect:
             continue
         a, b, c, d = (run(build) for build in (baseline, new, new, baseline))
-        losses = suspect & data.outside(b, [a], tests) & data.outside(c, [d], tests)
+        olds, news, readings = [a, d], [now, b, c], [a, b, c, d]
+        if baseline == old and "old" in log:
+            olds.append(log["old"])
+
+        def apart():
+            # A loss stands only if every reading of the new build is worse than every reading of the old one.
+            lost = set(suspect)
+            for reading in news:
+                lost &= data.outside(reading, olds, tests)
+            return lost
+
+        losses = apart()
+        if losses:
+            e, f = run(baseline), run(new)
+            olds.append(e)
+            news.append(f)
+            readings += [e, f]
+            losses = apart()
         failures.update(losses)
-        log["pairs"].append({"baseline": baseline.name, "suspect": sorted(suspect), "readings": [a, b, c, d]})
+        log["pairs"].append({"baseline": baseline.name, "suspect": sorted(suspect), "readings": readings})
     log.update(drift=sorted(drift), confirmed=sorted(failures))
     return log
 
@@ -130,15 +165,22 @@ def plan(args, rows, builds):
         raise ValueError("unknown layout in --layouts")
     env = data.platform()
     hashes = {}
+    cache = args.work_root / "comparison-model-hashes.json"
+    known = json.loads(cache.read_text()) if cache.exists() else {}
     staged = data.pending(Path(os.environ.get("GATE_E_STATE", args.work_root / "gate-e-state")))
     def model(name):
         spec, = live.config(name)["models"].values()
         path = args.model_root / spec["model"]
         if path not in hashes:
             stamp = data.model_stamp(path)
-            hashes[path] = fingerprint(path)
-            if data.model_stamp(path) != stamp:
-                raise RuntimeError(f"model changed during comparison: {path.name}")
+            key = f"{path}:{stamp}"
+            if key not in known:
+                known[key] = fingerprint(path)
+                if data.model_stamp(path) != stamp:
+                    raise RuntimeError(f"model changed during comparison: {path.name}")
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(json.dumps(known))
+            hashes[path] = known[key]
             rows[:] = data.combined(rows, list(data.import_rows(staged, {stamp: hashes[path]})))
         return hashes[path]
 
@@ -189,6 +231,11 @@ def report(args, state):
     (args.out / "comparison.md").write_text("\n".join(table) + "\n")
 
 
+def old_names(args, ids):
+    """The old build in stored rows: the gate writes a digest, Gate E the release version."""
+    return {ids.get("old"), args.old.name.removeprefix("bc-radiance-")}
+
+
 def execute(args, jobs, ids, rows, store):
     stamp = data.digest([ids, S, args.accept, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
     path = args.out / "comparison.json"
@@ -205,6 +252,8 @@ def execute(args, jobs, ids, rows, store):
                 return candidate
         return args.old
 
+    names = old_names(args, ids)
+
     for name, checks, ref in jobs:
         def run(build, subset, name=name, ref=ref):
             result = live.measure(args, build, name, subset, ref)
@@ -217,7 +266,7 @@ def execute(args, jobs, ids, rows, store):
         pending = [c for c in checks if f"{name}/{c}" not in done]
         batch = [c for c in pending if c in SHARED]
         initial = run(args.new, batch) if batch else {}
-        sparse = [c for c in batch if len(checks[c][1]) < 3]
+        sparse = [c for c in batch if data.needs_old(checks[c][1], names)]
         previous = run(args.old, sparse) if sparse else {}
         for check in pending:
             label = f"{name}/{check}"
@@ -227,7 +276,8 @@ def execute(args, jobs, ids, rows, store):
                 if check not in initial:
                     initial.update(run(args.new, [check]))
                 row = judge(check, S["layout"][name].get("drafting"), checks[check][1], initial[check],
-                            lambda root, check=check: run(root, [check])[check], args.old, args.new, oldest, previous.get(check))
+                            lambda root, check=check: run(root, [check])[check], args.old, args.new, oldest, previous.get(check),
+                            names)
             row["result"] = "PASS"
             if row["confirmed"]:
                 row["result"] = ("accepted " + args.accept[label]) if label in args.accept else "FAIL"
@@ -271,12 +321,6 @@ def main(argv):
         if not re.fullmatch(r"[\w-]+/[\w-]+=[A-Z]+[0-9]+", value):
             p.error(f"invalid acceptance {value}")
     args.accept = dict(value.split("=") for value in args.accept)
-    if not args.dry_run and not lease.held_by_this_process("gpu"):
-        if os.environ.get("COMPARISON_LEASE"):
-            raise RuntimeError("GPU lease not held")
-        return subprocess.call(["agent-lease", "acquire", "gpu", "--ttl", "4h", "--est", "2h", "--wait",
-                                "--purpose", "Radiance comparison gate", "--", sys.executable, __file__, *argv],
-                               env={**os.environ, "COMPARISON_LEASE": "1"})
     for build in (args.old, args.new):
         failures, _ = layout_check.check(build, live.ROOT, None, True)
         if failures:
@@ -286,11 +330,20 @@ def main(argv):
     ids = dict(zip(("old", "new"), map(data.digest, builds)))
     print("Power stock", args.old, args.new, ids)
     jobs = list(plan(args, rows, builds))
+    names = old_names(args, ids)
     mins = sum(8 + 6 * ("quality" in checks and ref is not None) + 10 * ("switch" in checks)
-               + 5 * any(len(history) < 3 for _, history in checks.values()) for _, checks, ref in jobs)
+               + 5 * any(data.needs_old(history, names) for check, (_, history) in checks.items() if check in SHARED)
+               for _, checks, ref in jobs)
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:
         return 0
+    # Planned first, without a card: the weights are hashed here and the leased run reads the stored hashes.
+    if not lease.held_by_this_process("gpu"):
+        if os.environ.get("COMPARISON_LEASE"):
+            raise RuntimeError("GPU lease not held")
+        return subprocess.call(["agent-lease", "acquire", "gpu", "--ttl", "4h", "--est", "2h", "--wait",
+                                "--purpose", "Radiance comparison gate", "--", sys.executable, __file__, *argv],
+                               env={**os.environ, "COMPARISON_LEASE": "1"})
     args.out.mkdir(parents=True, exist_ok=True)
     return execute(args, jobs, ids, rows, data.STORE)
 

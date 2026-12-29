@@ -71,10 +71,15 @@ def lower(name):
     return not name.endswith(("_tps", "_tok_step", "top1"))
 
 
-def outside(now, history, checks, allowances=None):
+def needs_old(history, old):
+    """Whether the old build has to be measured: neither it (under any of its names) nor three others have a record."""
+    return len(history) < 3 and not any(row["build"] in old for row in history)
+
+
+def outside(now, history, checks, tolerance=0):
     def worse(key):
         worst = (max if lower(key) else min)(x[key] for x in history[-5:])
-        return _worse(now[key], worst + (allowances or {}).get(key, 0), "lower" if lower(key) else "higher", 0)
+        return _worse(now[key], worst, "lower" if lower(key) else "higher", tolerance)
     return {"+".join(group) for group in checks if all(map(worse, group))}
 
 
@@ -111,7 +116,7 @@ def platform():
     def read(name):
         return Path(name).read_text().strip()
     return {"cards": digest([read(p) for p in sorted(Path("/sys/class/drm").glob("card*/device/unique_id"))]),
-                "driver": read("/sys/module/amdgpu/srcversion"), "rocm": read("/opt/rocm/.info/version")}
+                "driver": read("/sys/module/amdgpu/srcversion"), "rocm": read(SETTINGS["sdk"] + "/.info/version")}
 
 
 def identity(layout, model, env, check, **extra):

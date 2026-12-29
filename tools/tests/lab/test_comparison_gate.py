@@ -53,12 +53,54 @@ def test_inside():
     assert trial([1, 3, 2], 3, [])[0] == []
 
 
-@pytest.mark.parametrize("last,loss", [(2, True), (3, False)])
-def test_pairs(last, loss):
-    calls, log = trial([1, 2, 3], 4, [1, 2, 3, last])
+def test_level_builds_with_an_outlier_pass():
+    calls, log = trial([1, 2, 3], 4, [3, 4, 3, 3])
     assert calls == [OLD, NEW, NEW, OLD]
+    assert not log["confirmed"] and len(log["pairs"]) == 1
+
+
+@pytest.mark.parametrize("third,loss", [((2, 4), True), ((4, 4), False), ((2, 2), False)])
+def test_a_loss_stands_only_through_a_third_pair(third, loss):
+    calls, log = trial([1, 2, 3], 4, [2, 4, 4, 2, *third])
+    assert calls == [OLD, NEW, NEW, OLD, OLD, NEW]
     assert bool(log["confirmed"]) == loss
-    assert len(log["pairs"]) == 1
+
+
+def judged(check, now, history, answers=()):
+    calls, answers = [], iter(answers)
+
+    def run(root):
+        calls.append(root)
+        return next(answers)
+
+    log = gate.judge(check, False, history, now, run, OLD, NEW, lambda _: OLD)
+    return calls, log
+
+
+def test_one_stored_record_of_the_old_build_starts_nothing():
+    for name in ("old", "2130.9.0"):
+        rows = [{"build": name, "values": sample(100)}]
+        log = gate.judge("long-prompt", False, rows, sample(100.9), None, OLD, NEW, None, names={"2130.9.0"})
+        assert not log["pairs"] and "old" not in log
+    calls, log = judged("long-prompt", sample(102), [{"build": "other", "values": sample(100)}],
+                        map(sample, [100, 100, 100, 100, 100]))
+    assert calls[0] == OLD and log["pairs"]
+
+
+@pytest.mark.parametrize("mean,p99,top1,lost", [
+    (1.09, 11.9, 96.8, []), (1.11, 10.0, 97.0, ["mean"]), (1.0, 12.1, 97.0, ["p99"]), (1.0, 10.0, 96.6, ["top1"])])
+def test_quality_is_compared_with_the_old_score_and_has_no_pairs(mean, p99, top1, lost):
+    old = {"mean": 1.0, "p99": 10.0, "top1": 97.0}
+    new = {"mean": mean, "p99": p99, "top1": top1}
+    calls, log = judged("quality", new, [], [old])
+    assert calls == [OLD] and log["confirmed"] == lost
+    calls, log = judged("quality", new, [{"build": "old", "values": old}])
+    assert calls == [] and log["confirmed"] == lost
+
+
+def test_switch_times_never_start_the_old_build():
+    calls, log = judged("switch", {"stop_s": 99.0, "reload_s": 99.0}, [])
+    assert calls == [] and not log["confirmed"]
 
 
 def test_window_drafting_and_drift():
@@ -67,8 +109,8 @@ def test_window_drafting_and_drift():
     history = [{"x_tps": 10, "x_tok_step": 5}]
     assert not data.outside({"x_tps": 9, "x_tok_step": 5}, history, group)
     assert data.outside({"x_tps": 9, "x_tok_step": 4}, history, group)
-    calls, log = trial([1, 1, 1, 3, 3], 3, [1, 3, 3, 1])
-    assert calls == [Path("first"), NEW, NEW, Path("first")]
+    calls, log = trial([1, 1, 1, 3, 3], 3, [1, 3, 3, 1, 1, 3])
+    assert calls == [Path("first"), NEW, NEW, Path("first"), Path("first"), NEW]
     assert log["drift"] == ["cold_first_s"]
 
 
@@ -138,7 +180,7 @@ def test_resume_and_sparse_history(tmp_path, monkeypatch):
 
 def test_missing_reference(tmp_path):
     store = tmp_path / "rows"
-    args = SimpleNamespace(out=tmp_path, accept={})
+    args = SimpleNamespace(out=tmp_path, old=OLD, accept={})
     jobs = [(NAME, {"quality": ({"key": NAME}, [])}, None)]
     assert gate.execute(args, jobs, {}, [], store) == 1
     assert not data.records(store)
@@ -180,7 +222,7 @@ def test_isolated_confirmation_and_failure(tmp_path, monkeypatch):
     store = tmp_path / "rows"
     assert gate.execute(args, jobs, {"old": "a", "new": "b"}, [], store) == 1
     assert calls[0] == (NEW, ["long-prompt", "long-context"])
-    assert calls[1:] == [(build, ["long-prompt"]) for build in (OLD, NEW, NEW, OLD)]
+    assert calls[1:] == [(build, ["long-prompt"]) for build in (OLD, NEW, NEW, OLD, OLD, NEW)]
     assert all(not r["passed"] for r in data.records(store))
 
 
