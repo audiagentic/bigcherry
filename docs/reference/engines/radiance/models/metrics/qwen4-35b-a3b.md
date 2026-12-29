@@ -36,3 +36,7 @@ Older releases or other settings; these are not current-release results.
   (2090.11.1 and 2090.13.1).
 
 - [Older serving and quality measurements](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) and [IQ4R quality comparison](../../../../../evidence/2026-12-07-qwen4-iq4r-single-card/README.md).
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 10.27 and 22.37 ms per decode step on easy prompts at one and eight clients. Real prompts took 10.17 and 23.96 ms per step. The cold long prompt reached its first response in 1.053 s. Gate E will replace these candidate figures after release.

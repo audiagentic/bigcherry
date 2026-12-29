@@ -36,6 +36,22 @@ MAIN = plugin(
         '#include "rad_block_wide_resid.h"',
         '#include <rad_expert_split.h>\n#include "rad_block_wide_resid.h"',
     ),
+    # Rate grouping must see exactly the windows declared for loading each rank.
+    edit(
+        "order-signature",
+        "static int moe_order(RadBuilder* b, Model& m, int world) {",
+        "static int moe_order(RadBuilder* b, Model& m, int world, const char* split) {",
+    ),
+    edit(
+        "order-window",
+        "RAD_ARCH_TRY(NemoChonkMoe::expert_window(m.s.moe, world, r, &c));",
+        "RAD_ARCH_TRY(NemoChonkMoe::expert_window(m.s.moe, world, r, &c, split));",
+    ),
+    edit(
+        "order-call",
+        "RAD_ARCH_TRY(moe_order(b, m, world));",
+        "RAD_ARCH_TRY(moe_order(b, m, world, ctx->expert_split));",
+    ),
     edit(
         "vocab",
         "if (!m.token || !m.head) return RAD_E_INVAL;",

@@ -1007,12 +1007,12 @@ void iqr_fused_prefill_kernel_rad0065(Ctx c, const uint8_t* __restrict__ A,
     if constexpr (F::SC == kRowF32) {
         constexpr Form f{F::KIND, F::B, F::LV, F::L, F::LRB, F::SC, 0};
         const uint8_t* const sb = c.S;
-        gemm_8a8_prefill_body<32, IqrFusedPre_rad0065<F>, true, kBlock, true>(
+        gemm_8a8_prefill_body<32, IqrFusedPre_rad0065<F>, true, kBlock, false, kPWA, true>(
             A, Sa, nullptr, Sw, C, M, K, N, a_ld, sa_ld, c.nkb, pre,
             (const float*)sb, (const float*)(sb + cf_off(f, N, K)));
     } else {
         static_assert(F::SC == kBf16 && F::LRB == 0u);
-        gemm_8a8_prefill_body<0, IqrFusedPre_rad0065<F>, false, kBlock, true>(
+        gemm_8a8_prefill_body<0, IqrFusedPre_rad0065<F>, false, kBlock, false, kPWA, true>(
             A, Sa, nullptr, Sw, C, M, K, N, a_ld, sa_ld, c.nkb, pre);
     }
 }
@@ -1295,7 +1295,7 @@ int tiled_launch(const Operands& g, void* scratch, long long scratch_bytes, RadS
         if (bands == 1u) {
             const Ctx c = ctx_of(g);
             const int rc = R4D_EMIT(stream, (iqr_fused_prefill_kernel_rad0065<F>),
-                dim3(bands, (uint32_t)(g.N / kPBN), 1), dim3(kPWaves * kWave), 0,
+                dim3(bands * (uint32_t)(g.N / kPBN), 1u, 1u), dim3(kPWaves * kWave), 0,
                 c, (const uint8_t*)g.a->data, (const float*)g.as->data,
                 (const uint16_t*)g.bs->data, (uint16_t*)g.y->data,
                 (uint32_t)g.M, (uint32_t)g.K, (uint32_t)g.N,
@@ -1311,8 +1311,10 @@ int tiled_launch(const Operands& g, void* scratch, long long scratch_bytes, RadS
     pre.fragp = (uint8_t*)scratch;
     pre.sc = own_scales_serve(f) ? nullptr : (uint16_t*)(pre.fragp + align256(g.N * g.K));
     pre.ctl = ctl;
-    const dim3 grid((uint32_t)((g.M + kPBM - 1) / kPBM), (uint32_t)(g.N / kPBN), 1);
-    pre.nbm = grid.x;
+    const uint32_t m_blks = (uint32_t)((g.M + kPBM - 1) / kPBM);
+    const uint32_t n_blks = (uint32_t)(g.N / kPBN);
+    const dim3 grid(m_blks * n_blks, 1u, 1u);
+    pre.nbm = m_blks;
     const uint16_t* const ws = pre.sc ? pre.sc : (const uint16_t*)g.bs->data;
     int rc;
 #define R4D_IQR_PF(rb_)                                                                          \

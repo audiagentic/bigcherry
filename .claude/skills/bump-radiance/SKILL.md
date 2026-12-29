@@ -183,6 +183,18 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 
 ## 4. Qualify on leased hardware before publishing
 
+Test in layers and stop at the first failure (reasons and the table of results that stay valid: RUM80, "Layers"):
+
+0. Card-free: the full suite, plus kernel choice and device code against the installed release.
+1. Quick pass over **all five production layouts**: start, one short answer, one 32,768-token prompt
+   with a hidden fact that the answer must give, eight clients at once, a second turn. Look at ms per step; do not judge small differences.
+2. Quality, where arithmetic changed.
+3. Full timings on a quiet host, once, only where kernels, scheduling or exchange code changed.
+
+A fix makes a new build. Repeat layer 1 on it, and layers 2 and 3 only where the difference between the two builds
+reaches. Take no timings before layers 1 and 2 have passed on every layout. The commands below are the parts of
+these layers.
+
 The regression set for a new upstream version, old (the installed release) against new (the bump's lane build), same
 session, same power profile:
 

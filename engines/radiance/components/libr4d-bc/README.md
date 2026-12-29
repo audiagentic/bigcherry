@@ -16,6 +16,13 @@ operation is left to upstream. Expert kernels have separate dispatch rules.
 
 ## Detail
 
+`gemm_iq8r_tiled_bc` serves tiled INT8 prefill with 256 values per scale on gfx1201.
+It has the constraints, priority, layout hooks and concurrency of upstream
+`gemm_iq8r_tiled` and does not chain. Library order breaks the tie.
+The private header rewrite restores the 2130.9.0 tile after a device fault in
+the 2.14.0 prefill kernel. Remove the row and rewrite when the upstream tile
+passes the same 27B quality window and score checks on the R9700.
+
 `had_quant_act_fp8_bc` (`had_quant_act_fp8`) is the rotated FP8 activation quantiser at any multiple of 128. The unit includes
 `libr4d/r4d_quant_act_fp8.hip` and calls its file-local launcher with rotation on; the operand shapes are upstream's `libr4d/r4d_shapes.cpp`,
 compiled in. Everything but the plugin ABI and what the

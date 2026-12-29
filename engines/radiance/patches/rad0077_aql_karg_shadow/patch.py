@@ -23,6 +23,8 @@ RAD_CORE = FilePatch(path="core/rad_core.h", language="none", description="--aql
 CONFIG = FilePatch(path="core/config.cpp", language="none", description="--aql-karg-shadow option", edits=(
     _edit("karg-shadow-option",
           '        opt_int("--max-num-batched-tokens", "N", "the largest token count one step may carry",\n',
+          '        opt_bool("--aql-host-kargs", "MODE", "on puts the kernel-argument rings in host memory\\n"\n'
+          '                "(diagnostic; off by default)", &Config::aql_host_kargs, "on", "off"),\n'
           '        opt_bool("--aql-karg-shadow", "MODE", /* BC_RSC26_KARG_SHADOW_OPTION */\n'
           '                "on keeps a host copy of every launch\'s kernel arguments and,\\n"\n'
           '                "when a queue faults, says where the card read other bytes\\n"\n'

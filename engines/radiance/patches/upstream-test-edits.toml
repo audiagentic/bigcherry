@@ -83,7 +83,7 @@ reason = "new test cases written inside upstream's file before RUM79; they move 
 
 [[keep]]
 patch = "rad0076_tier_kernels_per_rank"
-edits = ["tier-rank-transfer-test", "tier-rank-empty-follower", "tier-rank-loan-test"]
+edits = ["tier-rank-transfer-test", "tier-rank-empty-follower", "tier-rank-loan-test", "tier-rank-back-to-back-test"]
 reason = "extends upstream's transfer or scheduler test harness, which our cases need"
 
 [[keep]]
@@ -118,7 +118,7 @@ reason = "gives upstream's test fakes the members our interface change adds"
 
 [[keep]]
 patch = "rad0082_kv_cache_method"
-edits = ["kv-cache-mem-test-cpp-tests-1", "kv-cache-mem-test-cpp-tests-2", "kv-cache-mem-test-cpp-tests-3", "kv-cache-mem-test-settle-sweep-1a", "kv-cache-mem-test-settle-sweep-1b", "kv-cache-mem-test-settle-sweep-3", "kv-cache-mem-test-small-pools-1", "kv-cache-mem-test-small-pools-2"]
+edits = ["kv-cache-mem-test-cpp-tests-1", "kv-cache-mem-test-cpp-tests-2", "kv-cache-mem-test-cpp-tests-3", "kv-cache-mem-test-settle-shared-tips", "kv-cache-mem-test-shared-tip-checkpoints", "kv-cache-mem-test-settle-sweep-1a", "kv-cache-mem-test-settle-sweep-1b", "kv-cache-mem-test-settle-sweep-3", "kv-cache-mem-test-small-pools-1", "kv-cache-mem-test-small-pools-2"]
 reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
 
 [[keep]]

@@ -69,6 +69,29 @@ class PullSourceRefResolutionTests(unittest.TestCase):
         base.update(kwargs)
         return Namespace(**base)
 
+    def test_local_tag_matching_pinned_commit_works_offline(self):
+        from bigcherry.source.upstream import _git
+
+        args = self._args(ref="b10705")
+        root = Path(args.llama_root)
+        root.mkdir(parents=True)
+        _git(root, "init", "-q")
+        _git(root, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base")
+        _git(root, "-c", "user.email=t@t", "-c", "user.name=t", "tag", "-a", "b10705", "-m", "release")
+        _git(root, "remote", "add", "origin", str(root.parent / "unreachable"))
+        sha = _git(root, "rev-parse", "HEAD").strip()
+        self.recipes_path.write_text(_RECIPES_TOML.replace("b10705", sha), encoding="utf-8")
+        with (
+            mock.patch.object(cli_source.pin_release, "uncommitted_pin_change", return_value=None),
+            mock.patch.object(cli_source.pin_transition, "marker_path", return_value=root / "absent"),
+            mock.patch.object(cli_source.paths, "REPO_ROOT", Path(self._tmp.name)),
+            mock.patch.object(cli_source, "_run_network", side_effect=AssertionError("unexpected fetch")),
+            mock.patch.object(cli_source.releases, "record_for_checkout") as record,
+        ):
+            record.return_value.revision = sha
+            self.assertEqual(cli_source.cmd_pull(args), 0)
+        self.assertFalse(cli_source.upstream.pinned_locally(root, "b10705", "0" * 40))
+
     def test_source_with_pinned_ref_resolves_to_cfg_pinned(self):
         resolved_refs = []
 

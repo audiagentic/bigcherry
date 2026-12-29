@@ -62,7 +62,7 @@ def resolve_pin_sha(engine: str, ref: str, root=None) -> str:
             f"vendor checkout missing at {root}; run 'python -m bigcherry --engine {engine} pull' "
             "before repinning"
         )
-    checkout_ref = upstream.ensure_ref(root, ref)
+    checkout_ref = upstream.ensure_ref(root, ref, remote=ProjectContext.resolve(engine=engine).upstream_url)
     resolved = ref if checkout_ref == ref else checkout_ref
     return upstream._git(root, "rev-parse", f"{resolved}^{{commit}}").strip()
 

@@ -1,5 +1,7 @@
 # BigCherry
 
+The source pin is **Radiance 2.14.0**. See the [candidate comparison](docs/evidence/2026-12-29-rum79-radiance-2140/window.md) for performance, accepted losses and release checks.
+
 BigCherry builds and tests inference engines for AMD GPUs. The focus is
 **Radiance on mixed-generation Radeon systems**: an RDNA4 card can run the
 model while RDNA2 and RDNA3 cards handle selected experts.

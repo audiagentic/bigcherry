@@ -1,0 +1,28 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_031703_the-experimental-cache-schedul_8211",
+  "files": [
+    "engines/radiance/components/kv-cache/engine/kvtier.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/prefix_members.inc",
+    "engines/radiance/components/kv-cache/engine/tier_bc.cpp",
+    "engines/radiance/components/kv-cache/tests/admission_wake.inc",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/engine.toml",
+    "engines/radiance/gfx11-not-built.toml",
+    "engines/radiance/patches/rad0082_kv_cache_method/tests/test_rad0082_replaced_policies.py",
+    "engines/radiance/patches/rad0133_kv_ranked_cuts/patch.py",
+    "engines/radiance/patches/rad0151_admission_wake/SUMMARY.md",
+    "engines/radiance/patches/rad0151_admission_wake/patch.py",
+    "engines/radiance/patches/rad0151_admission_wake/patch.toml",
+    "engines/radiance/patches/upstream-test-edits.toml",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Keep exchange parking and admission retries in separate experiments pending card validation. Retry whole restores when reclaimable space grows or a copy lands. Move conversation ranking into the compiled cache and reject patches targeting replaced files. Document gfx11 coverage for 2.14.",
+  "timestamp-utc": "2026-12-29T03:17:03.500640Z",
+  "user-summary-candidate": "The experimental cache scheduler can retry a waiting conversation sooner when another request finishes."
+}

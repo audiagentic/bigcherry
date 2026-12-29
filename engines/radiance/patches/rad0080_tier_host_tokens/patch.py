@@ -22,32 +22,6 @@ PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", description="res
           "BC_RSC26_HOST_TOKENS_AT", "the restorable_from declaration"),
 ))
 
-PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", description="restorable_from names each entry's block", edits=(
-    _edit("host-tokens-at-def",
-          "                                                    int64_t fit, bool* cut) const {\n"
-          "    std::vector<BlockHash> out;\n"
-          "    if (cut) *cut = false;\n",
-          "                                                    int64_t fit, bool* cut,\n"
-          "                                                    std::vector<int64_t>* at_out) const {\n"
-          "    std::vector<BlockHash> out;\n"
-          "    if (cut) *cut = false;\n"
-          "    if (at_out) at_out->clear();   /* BC_RSC26_HOST_TOKENS_AT_DEF */\n",
-          "BC_RSC26_HOST_TOKENS_AT_DEF", "the restorable_from definition"),
-    _edit("host-tokens-at-whole",
-          "    if (out.empty() || (int64_t)out.size() <= fit) return out;\n",
-          "    if (out.empty() || (int64_t)out.size() <= fit) {\n"
-          "        if (at_out) *at_out = at;   /* BC_RSC26_HOST_TOKENS_AT_WHOLE */\n"
-          "        return out;\n"
-          "    }\n",
-          "BC_RSC26_HOST_TOKENS_AT_WHOLE", "the uncut return"),
-    _edit("host-tokens-at-cut",
-          "    out.resize((size_t)keep);\n    return out;\n",
-          "    out.resize((size_t)keep);\n"
-          "    if (at_out) at_out->assign(at.begin(), at.begin() + keep);   /* BC_RSC26_HOST_TOKENS_AT_CUT */\n"
-          "    return out;\n",
-          "BC_RSC26_HOST_TOKENS_AT_CUT", "the cut return"),
-))
-
 MEM_IFACE = FilePatch(path="core/sched/mem_iface.h", language="none", description="the restored token runs", edits=(
     _edit("host-tokens-iface",
           "    /* A step's admissions begin; the last step's lookup results have been consumed. */\n"
@@ -278,5 +252,5 @@ MEM_TEST = FilePatch(path="tests/mem_test.cpp", language="none", description="re
          rationale="new tests beside the hybrid restore tests, after the helpers they use"),
 ))
 
-PATCHES = (PREFIX_H, PREFIX_CPP, MEM_IFACE, ENGINE, SCHED_H, SCHED_CPP, METRICS_H, IFACE, ADAPTERS, DASHBOARD,
+PATCHES = (PREFIX_H, MEM_IFACE, ENGINE, SCHED_H, SCHED_CPP, METRICS_H, IFACE, ADAPTERS, DASHBOARD,
            FAKES, SCHED_TEST, MEM_TEST)

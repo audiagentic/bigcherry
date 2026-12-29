@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_093219_added-a-candidate-fix-for-slow_2940",
+  "files": [
+    "engines/radiance/patches/rad0152_rum79_queue_pick/patch.py",
+    "engines/radiance/patches/rad0152_rum79_queue_pick/patch.toml",
+    "engines/radiance/patches/rad0152_rum79_queue_pick/SUMMARY.md",
+    "engines/radiance/patches/rad0152_rum79_queue_pick/tests/test_rum79_queue_pick.py",
+    "engines/radiance/recipes.toml",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a RUM79 candidate that reuses the oldest spare on the least occupied AQL pipe by active queue count, independently of priority. Log the first compute queue per device.",
+  "timestamp-utc": "2026-12-29T09:32:19.464457Z",
+  "user-summary-candidate": "Added a candidate fix for slower multi-card decoding after the Radiance 2.14 update."
+}

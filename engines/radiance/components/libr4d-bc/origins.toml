@@ -11,7 +11,8 @@ owned-source = "../kernel-shared/iqr/bc_iqr_gemm.hip"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
 # 2.12.0: Keep owned m64 dispatch. Defer the IQ6 six-row specialization pending a direct speed win.
 # docs/evidence/RUM64/README.md records the m64 and gated overlay check.
-last-integrated = "45bdf760b6269c60f172a84ff5cad84107717569"
+# 2.14.0: flat grid on the plane and fused paths. Keep RB32 for row-f32.
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
 strategy = "whole-unit"
 # KSR11 folds the kept dense forms into one unit. The gated operation stays upstream.
 base-rows = ["gemm_iqr_nt_m64", "gemm_iqr_tiled"]
@@ -25,8 +26,9 @@ name = "r4d_gemm_8a8_prefill.h"
 upstream-path = "libr4d/r4d_gemm_8a8_prefill.h"
 owned-source = "../kernel-shared/iqr/bc_gemm_8a8_prefill.h"
 base-commit = "b6b8751cccb0e834a13ae9e5afca824ee9a487aa"
-# 2.11.0 reviewed, not taken: upstream restructured the prefill tile; the owned copy keeps the earlier structure (follow-up: re-extract).
-last-integrated = "127f164786e107d2c93c7021d9711db1c06a4a43"
+# 2.14.0 re-extraction: flat grid, pipelined tile and per-row BF16 scale fold.
+# Reapply native gfx11 operands and the single-band decoded LDS plane.
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
 strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
@@ -48,3 +50,15 @@ strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
 architectures = ["gfx1100", "gfx1201"]
+
+[[unit]]
+# Drop with the row when upstream passes the RUM79 27B quality window and score checks on gfx1201.
+name = "r4d_iq8r_tiled_prefill"
+upstream-path = "libr4d/r4d_gemm_8a8_prefill.h"
+owned-source = "native/r4d_gemm_8a8_prefill.h.rw"
+base-commit = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
+strategy = "extracted-family"
+base-rows = ["gemm_iq8r_tiled"]
+overlay-rows = ["gemm_iq8r_tiled_bc"]
+architectures = ["gfx1201"]

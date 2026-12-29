@@ -44,6 +44,18 @@ class Ds41Rows(unittest.TestCase):
         self.assertIn("${ds41_wrappers}", self.cmake)
         self.assertIn("ds41_rows.cpp", self.cmake)
 
+    def test_ggml_dispatcher_has_all_upstream_launchers(self):
+        if not (SRC / "CMakeLists.txt").is_file():
+            self.skipTest("no radiance source")
+        upstream = (SRC / "CMakeLists.txt").read_text(encoding="utf-8")
+        units = set(re.findall(r'"(r4d_ds41_ggml\w*)\|', upstream))
+        self.assertIn("r4d_ds41_ggml", units)
+        files = tomllib.loads((BC / "component.toml").read_text(encoding="utf-8"))["coupling"]["upstream-files"]
+        wrappers = set(re.findall(r"\br4d_ds41_ggml\w*", self.cmake))
+        for unit in sorted(units):
+            self.assertIn(unit, wrappers)
+            self.assertIn(f"libr4d/{unit}.hip", files)
+
     def test_rows_are_registered_and_concurrent(self):
         self.assertIn("bc_ds41_row_count()", self.registry)
         self.assertIn("bc_ds41_owns(k)", self.registry)

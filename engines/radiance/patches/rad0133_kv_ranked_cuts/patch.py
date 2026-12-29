@@ -33,49 +33,11 @@ CORE_MEM_KVTIER_H = FilePatch(path="core/mem/kvtier.h", language="none", descrip
           '    void rank(uint64_t id, const Session& s) { order_.update({ id, s.last_used_ns, s.admitted_at_use, s.returned }, 1); }'),
 ))
 
-CORE_MEM_KVTIER_CPP = FilePatch(path="core/mem/kvtier.cpp", language="none", description="ranked host victims", edits=(
-    _edit('kv-ranked-kvtier-cpp-1',
-          '    recs_.clear();\n    sessions_.clear();\n    roots_.clear();\n    host_lru_.clear();\n',
-          '    recs_.clear();\n    sessions_.clear();\n    order_ = {};\n    roots_.clear();\n    host_lru_.clear();\n',
-          '    order_ = {};'),
-    _edit('kv-ranked-kvtier-cpp-2',
-          '    std::string kept_label = label;\n    bool absorbed = false;\n    std::vector<uint64_t>& at_root = roots_[chain[0]];\n    for (size_t i = 0; i < at_root.size();) {\n',
-          "    std::string kept_label = label;\n    bool absorbed = false;\n    const bool ranks = method_->ranks_conversations();\n    bool returned = false;\n    std::vector<std::vector<BlockHash>> before;      /* the absorbed rows' chains, for a ranking method */\n    std::vector<uint64_t>& at_root = roots_[chain[0]];\n    for (size_t i = 0; i < at_root.size();) {\n",
-          "    std::vector<std::vector<BlockHash>> before;      /* the absorbed rows' chains, for a ranking method */"),
-    _edit('kv-ranked-kvtier-cpp-3',
-          '            first_seen = it->second.first_seen_ns;\n        if (kept_label.empty()) kept_label = it->second.label;\n        sessions_.erase(it);\n        at_root.erase(at_root.begin() + (long)i);\n',
-          '            first_seen = it->second.first_seen_ns;\n        if (kept_label.empty()) kept_label = it->second.label;\n        if (ranks) {\n            returned = returned || it->second.returned;\n            before.push_back(std::move(it->second.chain));\n            order_.erase(it->first);\n        }\n        sessions_.erase(it);\n        at_root.erase(at_root.begin() + (long)i);\n',
-          '            before.push_back(std::move(it->second.chain));'),
-    _edit('kv-ranked-kvtier-cpp-4',
-          '            newest->last_lora_slot = lora_slot;\n            if (!label.empty()) newest->label = label;\n            return;\n        }\n',
-          '            newest->last_lora_slot = lora_slot;\n            if (!label.empty()) newest->label = label;\n            if (ranks) {\n                newest->admitted_at_use = admissions_;\n                for (uint64_t sid : at_root)\n                    if (&sessions_[sid] == newest) rank(sid, *newest);\n            }\n            return;\n        }\n',
-          '                    if (&sessions_[sid] == newest) rank(sid, *newest);'),
-    _edit('kv-ranked-kvtier-cpp-5',
-          '    s.chain = chain;\n    s.label = std::move(kept_label);\n    at_root.push_back(id);\n    /* Rows under one root are pruned only when the root block goes, and a prompt every request\n',
-          '    s.chain = chain;\n    s.label = std::move(kept_label);\n    if (ranks) {\n        /* A return: the chain carries on from a row that reached past what the other conversations share with it. */\n        for (const std::vector<BlockHash>& old : before) {\n            size_t shared = 0;\n            for (uint64_t sid : at_root) {\n                if (sid == id) continue;\n                const std::vector<BlockHash>& o = sessions_[sid].chain;\n                size_t n = 0;\n                while (n < old.size() && n < o.size() && old[n] == o[n]) ++n;\n                shared = std::max(shared, n);\n            }\n            returned = returned || (chain.size() > old.size() && old.size() > shared);\n        }\n        s.returned = returned;\n        s.admitted_at_use = admissions_;\n        rank(id, s);\n        /* The absorbed rows were prefixes of this chain, so with one of them only the new tail changes. */\n        for (size_t i = before.size() == 1 ? before[0].size() : 0; i < s.chain.size(); ++i) {\n            const auto r = recs_.find(s.chain[i]);\n            if (r == recs_.end()) continue;\n            uint32_t had = 0;\n            for (const std::vector<BlockHash>& old : before) had += i < old.size();\n            r->second.owners = r->second.owners + 1 > had ? r->second.owners + 1 - had : 0;\n        }\n    }\n    at_root.push_back(id);\n    /* Rows under one root are pruned only when the root block goes, and a prompt every request\n',
-          '        /* A return: the chain carries on from a row that reached past what the other conversations share with it. */'),
-    _edit('kv-ranked-kvtier-cpp-6',
-          '    auto it = sessions_.find(id);\n    if (it == sessions_.end()) return;\n    if (!it->second.chain.empty()) {\n        auto ri = roots_.find(it->second.chain[0]);\n',
-          '    auto it = sessions_.find(id);\n    if (it == sessions_.end()) return;\n    if (method_->ranks_conversations()) {\n        order_.erase(id);\n        disown(it->second.chain, 0);\n    }\n    if (!it->second.chain.empty()) {\n        auto ri = roots_.find(it->second.chain[0]);\n',
-          '    if (method_->ranks_conversations()) {'),
-    _edit('kv-ranked-kvtier-cpp-7',
-          '    Session& s = it->second;\n    if ((int64_t)s.chain.size() <= keep_blocks) return;\n    s.chain.resize((size_t)keep_blocks);\n    s.n_tokens = keep_tokens;\n}\n\nint64_t IdleTiers::session_count() const {\n    std::lock_guard lk(mu_);\n',
-          '    Session& s = it->second;\n    if ((int64_t)s.chain.size() <= keep_blocks) return;\n    if (method_->ranks_conversations()) disown(s.chain, (size_t)keep_blocks);\n    s.chain.resize((size_t)keep_blocks);\n    s.n_tokens = keep_tokens;\n}\n\nvoid IdleTiers::disown(const std::vector<BlockHash>& chain, size_t from) {\n    for (size_t i = from; i < chain.size(); ++i) {\n        const auto r = recs_.find(chain[i]);\n        if (r != recs_.end() && r->second.owners > 0) --r->second.owners;\n    }\n}\n\nbool IdleTiers::unrowed(const BlockHash& key) const {\n    std::lock_guard lk(mu_);\n    const auto it = recs_.find(key);\n    return it != recs_.end() && it->second.owners == 0;\n}\n\nbool IdleTiers::ranked_victim(const BlockHash* arriving, const std::function<Tail(const BlockHash&)>& of,\n                              BlockHash* out) {\n    std::lock_guard lk(mu_);\n    int64_t arriving_at = -1;\n    if (arriving) {\n        const auto r = recs_.find(*arriving);\n        if (r != recs_.end()) arriving_at = r->second.depth;\n    }\n    /* Rows that can give nothing now leave the candidates for this decision and go back after it. */\n    std::vector<uint64_t> passed;\n    bool found = false;\n    while (!found) {\n        const auto cut = order_.victim(admissions_, (uint64_t)arena_.capacity());\n        if (!cut) break;\n        Session& s = sessions_.at(cut->id);\n        /* Blocks that have gone are cut off the row, as the dead pass would. */\n        while (!s.chain.empty() && of(s.chain.back()) == Tail::Gone) {\n            disown(s.chain, s.chain.size() - 1);\n            s.chain.pop_back();\n            s.n_tokens = std::min(s.n_tokens, (int64_t)s.chain.size() * cfg_.block_tokens);\n        }\n        if (s.chain.empty()) { drop_session(cut->id); continue; }\n        const bool own = arriving_at >= 0 && arriving_at < (int64_t)s.chain.size() &&\n                         s.chain[(size_t)arriving_at] == *arriving;\n        const auto r = recs_.find(s.chain.back());\n        if (!own && r != recs_.end() && r->second.listed && !arena_.is_pinned(r->second.host_slot) &&\n            of(s.chain.back()) == Tail::Removable) {\n            *out = s.chain.back();\n            found = true;\n            break;\n        }\n        passed.push_back(cut->id);\n        order_.update({ cut->id, s.last_used_ns, s.admitted_at_use, s.returned }, std::nullopt);\n    }\n    for (uint64_t id : passed) rank(id, sessions_.at(id));\n    return found;\n}\n\nint64_t IdleTiers::session_count() const {\n    std::lock_guard lk(mu_);\n',
-          'bool IdleTiers::ranked_victim(const BlockHash* arriving, const std::function<Tail(const BlockHash&)>& of,'),
-))
-
 CORE_MEM_PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", description="ranked host victims", edits=(
     _edit('kv-ranked-prefix-h-1',
           '#include "engine/prefix_members.inc"   // BigCherry: the kv-cache component\'s members\n',
-          '    /* rad0133: the host entry a ranking method gives up (prefix.cpp). */\n    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);\n#include "engine/prefix_members.inc"   // BigCherry: the kv-cache component\'s members\n',
+          '    /* rad0133: the host entry a ranking method gives up (prefix_bc.cpp). */\n    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);\n#include "engine/prefix_members.inc"   // BigCherry: the kv-cache component\'s members\n',
           '    bool ranked_leaf(const BlockHash* arriving, BlockHash* key);'),
 ))
 
-CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", description="ranked host victims", edits=(
-    _edit('kv-ranked-prefix-cpp-1',
-          'int64_t PrefixCache::evict_lru(int64_t n) {\n',
-          "/* The host entry a ranking method gives up: the oldest leaf standing on no conversation's row, else the deepest\n * block of the conversation ranked lowest. */\nbool PrefixCache::ranked_leaf(const BlockHash* arriving, BlockHash* key) {\n    if (oldest_host_leaf(key) && tiers_->unrowed(*key) && (!arriving || !(*key == *arriving))) return true;\n    return tiers_->ranked_victim(arriving, [&](const BlockHash& h) {\n        const auto it = map_.find(h);\n        if (it == map_.end()) return IdleTiers::Tail::Gone;\n        const Entry& e = it->second;\n        return e.in_lru || e.first_child.valid() || held_.count(h) || (reclaim_spare_ && reclaim_spare_->count(h)) ||\n                       handed(h) || reserved(h)\n                   ? IdleTiers::Tail::Held\n                   : IdleTiers::Tail::Removable;\n    }, key);\n}\n\nint64_t PrefixCache::evict_lru(int64_t n) {\n",
-          '        return e.in_lru || e.first_child.valid() || held_.count(h) || (reclaim_spare_ && reclaim_spare_->count(h)) ||'),
-))
-
-PATCHES = (CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP,)
+PATCHES = (CORE_MEM_KVTIER_H, CORE_MEM_PREFIX_H)

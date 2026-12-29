@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_053934_the-upgrade-checks-now-report_7654",
+  "files": [
+    "conftest.py",
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/tests/fixtures/radiance_ar_allocation_test.cpp",
+    "engines/radiance/patches/rad0017_vtp14_n3_shared_rendezvous/tests/test_vtp14_n3_shared_rendezvous.py",
+    "engines/radiance/patches/rad0048_abi44_kv_contract/patch.py",
+    "engines/radiance/patches/rad0048_abi44_kv_contract/tests/test_radiance_rad0048.py",
+    "tools/tests/patch/test_radiance_patch_packages.py",
+    "tools/tests/patch/test_radiance_upstream_mtp_replay.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Restore source-backed checks of the ABI 54 fingerprint and KV contract, rank allocation and retirement, routing and replay. Flag skipped source tests in the pytest summary.",
+  "timestamp-utc": "2026-12-29T05:39:34.202501Z",
+  "user-summary-candidate": "The upgrade checks now report missing source coverage and test cache replay with a nonstandard page size."
+}

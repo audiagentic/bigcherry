@@ -175,12 +175,14 @@ def cmd_pull(args: Namespace) -> int:
                 "interrupted run"
             )
 
-        print(f"fetching into {root}")
-        fetch = ["git", "-C", str(root), "fetch", "--no-tags"]
-        if not args.full:
-            fetch += ["--depth", "1"]
-        fetch += ["origin", ref or "HEAD"]
-        _run_network(fetch)
+        pin = recipes.pinned(context.layout.recipes_path(paths.REPO_ROOT))
+        if not ref or not upstream.pinned_locally(root, ref, pin):
+            print(f"fetching into {root}")
+            fetch = ["git", "-C", str(root), "fetch", "--no-tags"]
+            if not args.full:
+                fetch += ["--depth", "1"]
+            fetch += [context.upstream_url, ref or "HEAD"]
+            _run_network(fetch)
 
     checkout_target = ref
     if ref:
@@ -189,7 +191,7 @@ def cmd_pull(args: Namespace) -> int:
         # Fetch exactly this ref rather than making everyone unshallow.
         try:
             checkout_target = upstream.ensure_ref(
-                root, ref, deepen=not args.full
+                root, ref, deepen=not args.full, remote=context.upstream_url
             )
         except upstream.UpstreamError as exc:
             print(f"could not make {ref} available: {exc}", file=sys.stderr)
@@ -200,7 +202,7 @@ def cmd_pull(args: Namespace) -> int:
 
     record = releases.record_for_checkout(root)
     if ref:
-        warning = upstream.sync_mirror_ref(context.upstream_repo, ref, record.revision)
+        warning = upstream.sync_mirror_ref(context.upstream_repo, ref, record.revision, remote=context.upstream_url)
         if warning:
             print(f"pull: WARNING {warning}", file=sys.stderr)
     # Like a repeated audit, re-pulling a revision must not demote a record

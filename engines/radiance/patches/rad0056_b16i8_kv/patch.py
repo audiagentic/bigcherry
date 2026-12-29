@@ -965,8 +965,7 @@ static const RadKernelInfo kKernels[] = {
              max_span_lines=2,
              rationale='Add the resident packed KV path at the matching native attachment'),
         Edit(id="b16-ref-attention-refusal",
-             anchor=re.escape(r"""    const int64_t q_len = cus ? 0 : rows / n_seq;
-    if (numel(o) < rows * q_heads * head_dim) return RAD_E_SHAPE;
+             anchor=re.escape(r"""    if (numel(o) < rows * q_heads * head_dim) return RAD_E_SHAPE;
     if (kv->rank == 4 && kv->shape[2] != block_size) return RAD_E_SHAPE;
 """),
              mode="insert_before",

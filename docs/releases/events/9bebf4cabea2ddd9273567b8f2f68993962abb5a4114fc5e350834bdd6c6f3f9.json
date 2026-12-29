@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_103343_prevent-large-nemochonk-prompt_2861",
+  "files": [
+    "engines/radiance/components/libr3d-bc/grouped_quant_and_gdp_rows.h",
+    "engines/radiance/components/libr3d-bc/moe/grouped_mx.h",
+    "engines/radiance/components/libr3d-bc/moe/README.md",
+    "tools/tests/release/test_libr3d_bc_grouped_mx.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Omit no_zero_tail on a private argument copy for large gfx1100 MXFP4 routes delegated to the upstream 2.14 launcher. Exercise both branches with a host recorder.",
+  "timestamp-utc": "2026-12-29T10:33:43.020772Z",
+  "user-summary-candidate": "Prevent large NemoChonk prompts from being refused by the native MXFP4 launcher."
+}
