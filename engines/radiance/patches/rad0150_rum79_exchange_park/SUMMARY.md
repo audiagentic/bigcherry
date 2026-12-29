@@ -1,6 +1,6 @@
 # rad0150_rum79_exchange_park
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RUM79
 
 ## Summary

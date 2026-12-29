@@ -66,6 +66,7 @@ patches = [
   "rad0149_eng22_rank_choices",
   "rad0151_admission_wake",
   "rad0152_rum79_queue_pick",
+  "rad0150_rum79_exchange_park",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -161,7 +162,7 @@ patches = []
 
 [experiment.exchange-park]
 description = "RUM79: release exchange memory on every card when parking a model inside a running engine."
-patches = ["rad0150_rum79_exchange_park"]
+patches = []
 
 [experiment.kv-trace]
 description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."

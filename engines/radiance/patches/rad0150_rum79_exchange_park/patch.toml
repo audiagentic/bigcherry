@@ -1,7 +1,7 @@
 schema = 1
 id = "rad0150_rum79_exchange_park"
 order = 150
-state = "untested"
+state = "validated"
 kind = "enhancement"
 origin = "local"
 backend = "agnostic"
