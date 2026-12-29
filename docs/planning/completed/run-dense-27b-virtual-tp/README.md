@@ -6,7 +6,7 @@
 
 | Active plan | Single responsible scope |
 | --- | --- |
-| [VTP36](../../active/run-dense-27b-virtual-tp/VTP36.md) | **Parked** (25 December): Three-card 27B on Radiance 2.12: baseline, waits between the cards, split of work per card |
+| [VTP36](VTP36.md) | Closed 29 December. The 5/5/6 split violates IQ8R scale alignment and moving weights to the R9700 costs cache. |
 | [VTP37](../../completed/run-dense-27b-virtual-tp/VTP37.md) | Shared native kernel performance and INT8 prefill; absorbs VTP46/48 and non-IQR VTP50; retains reordering quality gate |
 | [VTP57](../../completed/run-dense-27b-virtual-tp/VTP57.md) | IQR-specific head, trellis decode/prefill; absorbs VTP58 and IQR VTP50 |
 | [VTP38](VTP38.md) | Production physical TP3 host transport and optional ordered reduction |

@@ -2,7 +2,7 @@
 id: ENG25
 order: 5
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-12-28T23:38:51.519256+00:00'
 breadth: ''
 skill: advanced
@@ -154,7 +154,7 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 
 ## Notes
 
-
+29 December. Owner paused layout work after the recorder, text list and scoring rule were prepared. No new routes collected. Resume with owner agreement during an otherwise necessary Flash-Next start.
 
 ## Change Log
 
@@ -170,3 +170,5 @@ The largest risks are fitting on partial rank counts, confusing helper and engin
 - 2026-12-28T23:55:54.081487+00:00 (updated-by): Updated: section:detailed_solution
 - RV9891
 - 2026-12-29T00:04:36.387696+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-29T01:02:14.306103+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T01:02:14.470207+00:00 (state-transition): State: pending → deferred

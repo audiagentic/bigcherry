@@ -2,7 +2,7 @@
 id: RSC68
 order: 5
 plan: run-serving-configuration
-state: pending
+state: deferred
 created-at: '2026-12-29T00:07:30.357580+00:00'
 breadth: ''
 skill: advanced
@@ -19,7 +19,7 @@ Owner request, 29 December 2026. Find out whether helpers buy useful capacity fo
 
 ## Steps
 
-1. Keep the recorded screen and existing layouts. Exclude Qwen4 on the 6900 XT and do not repeat the shorter-session test.
+1. Keep the recorded screen and existing layouts. Separate the two Qwen4 kernel formats. Do not repeat the shorter-session test.
 2. Retain the live Qwen4 pressure protocol only if the owner requests it. No card time requested.
 3. Leave the Flash-Next prompt gap to RSC56 P5 and close NemoChonk 3M. The dense two-card options free a card with tradeoffs.
 
@@ -60,11 +60,13 @@ Private copies keep TP2, exact wire, 128/128, three drafts, eight sessions, I8 c
 
 Estimate per XTX from the stored plan. Add 5,800 bytes per extra token to 6,647,971,840 bytes of KV. Subtract KV and 190,791,680 bytes of staging from 19,190,058,744 elastic bytes. Divide down by 3,194,880 bytes per slot. This reproduces 3,865 slots at 1M and projects 1,962 and 58 at 2M and 3M. Subtract 32 shadow slots before comparing with 5,120 units per rank. This freezes geometry and overhead. Check page rounding, host pool growth, activation buffers, minimum slots and reserve at measurement. In particular 3M can refuse. Helper placement changes the memory plan, so all three R cases require actual sizing. No promise of zero host weights.
 
-### Why test only the R helper
+### What the helper timings rule out
 
 [23 December, Radiance 2.12.0](../../../evidence/2026-12-23-qwen4-helper-layouts/README.md) measured TP2 IQ8R at a 1M window with helper prequeue disabled. The no-helper arm took 10.9–11.3 ms per step solo, R took 20.5 and R plus T took 20.6. Do not repeat those settings.
 
-[24 December, Radiance 2.12.1](../../../evidence/2026-12-24-qwen4-helper-prequeue/README.md) found that on IQ4R an XTX helper improved from 18.7 to 13.7 ms solo with prequeue. At eight clients it rose from 524–555 to 652–655 tok/s and still lost to 868–881 with host RAM. The T kernel alone cost about 169 ms per step. Exclude T from Qwen4 runs, even though the three private R plus T configs parsed.
+[24 December, Radiance 2.12.1](../../../evidence/2026-12-24-qwen4-helper-prequeue/README.md) found that on IQ4R an XTX helper improved from 18.7 to 13.7 ms solo with prequeue. At eight clients it rose from 524–555 to 652–655 tok/s and still lost to 868–881 with host RAM. The 169 ms on T was upstream IQ4R. Production IQ8R uses `moe_gemm_i8a8_bc`, which already limits the small grid by routed rows. The earlier IQ8R pair with T added took 8.0 vs 7.8 seconds for 32K. The T-only case remains unmeasured.
+
+On resumption, agree the layouts before starting. Bench IQ8R against the CPU reference and [KSR12 bounded IQ4R](../../../evidence/2026-12-25-ksr12-bounded-grid/README.md) against upstream on T. Check output bytes, time and grid from 1 to 512 rows including 1, 4, 8, 17 and 32, plus 2,048. Then test XX with T alone holding the coldest 7.7 GiB against XX alone at 1 and 8 clients and under the active pressure rule below, confirming IQ8R and prequeue. Separately compare the R engine on IQ4R with T bounded, T upstream and no helper. Require the same solo answers and check kernel savings against the bench, recording publication, wait and other hand-off costs.
 
 On TP2 IQ8R with R after the weight-table claim fix, prequeue cut solo time from 20.05 to 15.5 ms but cut eight-client throughput from 444–445 to 334–342 tok/s. Restoring parity needs about 30–33% higher throughput or 23–25% lower time at fixed acceptance. The old 32-row large-lane wait rose from 468 to 751–756 µs per layer. Even recovering all that difference would save only about 11.3–11.5 ms over 40 layers at unchanged compute. This is the ceiling for removing that delay alone. It cannot establish a win over the engine alone. [RSC56](../../../evidence/2026-12-26-rsc56-step-b/README.md) changed lane scheduling on Flash-Next. Its gain cannot be transferred to Qwen4.
 
@@ -86,7 +88,7 @@ Moving both ranks' 3.83 GiB off host RAM needs about 7.7 GiB of helper storage. 
 
 ### Flash-Next, then NemoChonk
 
-- **Flash-Next. Refer to [RSC56 P5](RSC56.md).** [24 December UTC, 2.12.1](../../../evidence/2026-12-25-flashnext-two-xtx/README.md) already compared the XX engine using R and T helpers with the R engine using XX and T helpers. With a 32-row lane on both, eight-client code took 40.4 vs 43.8 ms per step, words 41.2 vs 42.5 ms. Solo words lost at 22.7 vs 21.0 ms. The 32K prompt rate was 2,757–2,821 vs 3,543–3,568 tok/s, about 22% slower. The production control has since improved. Private TP2 copies with production IQ4R, four drafts, I8, exact wire, P2P off and 524,288 requested tokens passed explain alone and with R. The checked-in TP2 tests instead use HCBF16. Two XTX alone cannot keep about 65 GiB of weights in roughly 40 GiB available for experts. Actual spill and KV for these new variants remain unknown. No separate trial here.
+- **Flash-Next. Refer to [RSC56 P5](../../active/run-serving-configuration/RSC56.md).** [24 December UTC, 2.12.1](../../../evidence/2026-12-25-flashnext-two-xtx/README.md) already compared the XX engine using R and T helpers with the R engine using XX and T helpers. With a 32-row lane on both, eight-client code took 40.4 vs 43.8 ms per step, words 41.2 vs 42.5 ms. Solo words lost at 22.7 vs 21.0 ms. The 32K prompt rate was 2,757–2,821 vs 3,543–3,568 tok/s, about 22% slower. The production control has since improved. Private TP2 copies with production IQ4R, four drafts, I8, exact wire, P2P off and 524,288 requested tokens passed explain alone and with R. The checked-in TP2 tests instead use HCBF16. Two XTX alone cannot keep about 65 GiB of weights in roughly 40 GiB available for experts. Actual spill and KV for these new variants remain unknown. No separate trial here.
 - **NemoChonk. Close the 3M option.** The existing 214/214/84 split uses the space left after experts. A private 3M cap parsed. At the previous 21.13 GiB R cache for 2,665,024 tokens, proportional scaling requires about 24.9 GiB, roughly 3.8 GiB extra before overhead. Displacing R experts would violate the owner's experts-first priority. [NCK22 helper check](../../../evidence/2026-12-23-nck22-helper/README.md), provisional 2.12.1 on the earlier split, already lost solo step time (11.85–12.22 vs 11.25 ms). No T retry.
 
 ## Code Samples & Guidance
@@ -120,7 +122,7 @@ A valid YAML can still fail on allocation. Demand, loan policy and power can dom
 
 ## Notes
 
-
+29 December. Owner paused layout work before the first bench. Host harness compiled. No new GPU results. Resume on owner request with kernel validation first.
 
 ## Change Log
 
@@ -130,3 +132,7 @@ A valid YAML can still fail on allocation. Demand, loan policy and power can dom
 
 - RV9892
 - 2026-12-29T00:09:38.697737+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- RV9893
+- 2026-12-29T01:02:13.545266+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:notes
+- 2026-12-29T01:02:14.386008+00:00 (state-transition): State: pending → deferred
+- 2026-12-29T01:02:37.676196+00:00 (updated-by): Updated: section:detailed_solution
