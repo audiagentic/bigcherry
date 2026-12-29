@@ -165,6 +165,8 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             "pending": [],
             "skipped": [],
         }
+    # Decided before any host is dropped: a branch that follows main anywhere is moved on no host.
+    follows = {r.branch for r in releases for refs in snapshots.values() if followed(repo, refs.get(r.branch))}
     # A host's main may be ahead of every pin only at an upstream release that descends from them (sync_upstream).
     released = set(upstream_releases(upstream).values())
     known = {}
@@ -257,8 +259,7 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
         }
         # a branch that follows main stays where main put it, on every host, also one a follow did not reach: moving
         # that one would make the two diverge. The release is then its tag.
-        follows = any(followed(repo, refs.get(r.branch)) for refs in snapshots.values())
-        wanted_now = {name: obj for name, obj in desired.items() if not (follows and name == r.branch)}
+        wanted_now = {name: obj for name, obj in desired.items() if not (r.branch in follows and name == r.branch)}
         for host, refs in list(snapshots.items()):
             try:
                 if publish(repo, hosts[host], refs, wanted_now, dry_run=dry_run or status):

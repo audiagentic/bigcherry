@@ -156,6 +156,26 @@ class Reconcile(unittest.TestCase):
         for host in self.hosts:
             self.assertIn(self.batch[1].ref, self.refs(host))
 
+    def test_a_followed_host_that_fails_mid_pass_still_holds_the_branch(self):
+        self.run_pass(batch=self.batch[:1])
+        branch = self.batch[0].branch
+        released = self.refs("github")[branch]
+        remote = self.hosts["forge"]
+        followed = commit(remote, oid(remote, "rev-parse", released + "^{tree}"), [released], "1700000003",
+                          "BigCherry main abc\n\nBigCherry-Commit: abc\n")
+        git(remote, "update-ref", branch, followed)
+        original = sync.push
+
+        def fail_forge(repo, target, updates):
+            if target == remote:
+                raise ValueError("push refused")
+            original(repo, target, updates)
+
+        with patch.object(sync, "push", fail_forge):
+            self.assertTrue(self.run_pass(batch=self.batch[:3])["errors"])
+        self.assertEqual(self.refs("forge")[branch], followed)
+        self.assertEqual(self.refs("github")[branch], released)
+
     def test_tag_disagreement(self):
         self.run_pass()
         git(self.hosts["github"], "update-ref", self.batch[0].ref, self.one)
