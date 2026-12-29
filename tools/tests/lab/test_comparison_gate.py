@@ -392,7 +392,7 @@ def test_carry_plan_retests_changed_launcher_and_all_quick_checks(tmp_path, monk
     monkeypatch.setattr(gate.binaries, "differences", lambda *a: (set(), changes))
     args = SimpleNamespace(work_root=tmp_path, model_root=tmp_path, graphs=tmp_path,
                            carry_from=None, old=OLD, new=NEW, launcher=[], layouts=None,
-                           all=True, format_changed=False)
+                           all=True, format_changed=False, soak_27b=True)
     changed = "nemochonk-tp3-xtx"
     for name in gate.S["layout"]:
         model, = gate.live.config(name)["models"].values()
@@ -412,11 +412,13 @@ def test_carry_plan_retests_changed_launcher_and_all_quick_checks(tmp_path, monk
     assert jobs.pop(changed) == {"quality", "speed", "long-prompt", "quick"}
     assert len(jobs) == 4 and all(group == {"quick"} for group in jobs.values())
     assert args.provenance["launchers"]["libr3d-bc"]["changed"] == "tail handling"
+    assert "qwen27b-tp3-long-q8/soak" in args.provenance["carried"]
     args.launcher = []
     monkeypatch.setattr(gate.binaries, "differences", lambda *a: ({"bin/radiance"}, {}))
     for name, checks, _ in gate.plan(args, rows, builds):
         assert {"quick", "speed", "long-prompt"} <= checks.keys()
         assert ("switch" in checks) == bool(gate.S["layout"][name].get("switch"))
+        assert ("soak" in checks) == (name == "qwen27b-tp3-long-q8")
 
 
 def test_host_sections_compare_code_and_ignore_build_id(tmp_path, monkeypatch):
@@ -493,3 +495,24 @@ def test_same_code_needs_no_cards_or_models(monkeypatch, host, device, expected)
     monkeypatch.setattr(gate, "members", lambda path: {"file": str(path)})
     monkeypatch.setattr(gate.binaries, "differences", lambda *args: (host, device))
     assert gate.main(["--same-code", "tested", "rebuilt"]) == expected
+
+
+def test_soak_uses_served_limit_and_ten_minutes(monkeypatch):
+    import recall
+
+    live = gate.live
+    monkeypatch.setattr(recall, "served_max_len", lambda *args: 450560)
+    monkeypatch.setattr(live, "served_model", lambda url: "qwen27b")
+    monkeypatch.setattr(live, "token_count", lambda *args: 8)
+    monkeypatch.setattr(live, "hidden_fact", lambda url, model, target: (target, "code"))
+    ticks = iter([0, 0, 599, 601, 601])
+    steps = iter([1, 2, 2, 3])
+    monkeypatch.setattr(live, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
+    monkeypatch.setattr(live, "counters", lambda url: (1, next(steps)))
+
+    def chat(url, model, prompt, *args):
+        length = 9 if isinstance(prompt, str) else prompt + 1
+        return {"usage": {"prompt_tokens": length, "completion_tokens": 20}}, 0
+
+    monkeypatch.setattr(live.needle_probe, "chat", chat)
+    assert live.soak("url", 600) == {"context": 450560, "seconds": 601, "requests": 2}

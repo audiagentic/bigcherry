@@ -10,10 +10,11 @@ import time
 import tomllib
 from pathlib import Path
 
+from ..core import engines
 from . import pin_bump, pin_release, runtime_assets
 from .bump_run import Stop, digest, run_command
 
-BC = [sys.executable, "-m", "bigcherry", "--engine", "radiance"]
+BC = [sys.executable, "-m", "bigcherry", "--engine", engines.RADIANCE]
 LAB = Path("tools/lab/radiance")
 
 
@@ -22,8 +23,9 @@ class RadianceBump:
         self.root, self.directory, self.args = root, directory, args
         self.target, self.old = args.target, args.old.resolve()
         self.summary, self.decisions = summary, decisions
-        self.report = pin_bump.default_report_dir("radiance", self.target)
+        self.report = pin_bump.default_report_dir(engines.RADIANCE, self.target)
         self.work = Path(os.environ.get("BC_WORK_ROOT", self.root.parent / "work"))
+        self.previous = None
         self.promotion = directory / "promotion.json"
         self.out = directory / "comparison"
         self.logs = directory / "logs" / str(time.time_ns())
@@ -82,6 +84,8 @@ class RadianceBump:
         return True
 
     def cmd(self, name, command, code, **kwargs):
+        if "gpu" in kwargs.get("lease", ""):
+            kwargs["watch"] = (self.report,) if name == "hardware" else (self.out,)
         return run_command([str(arg) for arg in command], self.root, self.logs / (name + ".log"), code, **kwargs)
 
     def perform(self, phase, done):
@@ -107,6 +111,12 @@ class RadianceBump:
             return self.publish(Path(receipt["path"]))
         return self.gate_e(done["publish"]["result"]["release"])
 
+    def patch_id(self, start, end):
+        diff = subprocess.run(["git", "diff", "--binary", "--no-renames", start, end, "--", "engines/radiance"],
+                              cwd=self.root, check=True, capture_output=True).stdout
+        return subprocess.run(["git", "patch-id", "--verbatim"], cwd=self.root, input=diff, check=True,
+                              capture_output=True).stdout
+
     def ready(self, done):
         if os.environ.get("AGENT_INSTANCE") and self.args.reviewer == os.environ["AGENT_INSTANCE"]:
             raise Stop("NOT_REVIEWED", "the bump needs an independent reviewer")
@@ -121,12 +131,15 @@ class RadianceBump:
         base = self.promoted().get("commit", reviewed)
         if self.git("merge-base", base, "HEAD") != base:
             raise Stop("NOT_REVIEWED", "promotion is not on this branch")
-        if self.git("diff", "--name-only", base, "HEAD", "--", "engines/radiance"):
-            raise Stop("NOT_REVIEWED", "engine changed since review")
         self.git("fetch", "origin", "main")
         ancestor = self.git("merge-base", "origin/main", "HEAD")
-        if ancestor != self.git("rev-parse", "origin/main") and not (record and ancestor == self.git("rev-parse", "HEAD")):
-            raise Stop("BEHIND_MAIN", "merge origin/main and resume")
+        published = record and ancestor == self.git("rev-parse", "HEAD")
+        if not published:
+            if ancestor != self.git("rev-parse", "origin/main"):
+                raise Stop("BEHIND_MAIN", "merge origin/main and resume")
+            original = self.git("merge-base", "origin/main", base)
+            if self.patch_id(original, base) != self.patch_id("origin/main", "HEAD"):
+                raise Stop("NOT_REVIEWED", "engine changed since review")
         if not (self.old / "bin/radiance").is_file():
             raise Stop("STOP", f"missing installed baseline {self.old}")
         if not (self.report / "state.json").is_file():
@@ -157,7 +170,7 @@ class RadianceBump:
     def suite(self, candidate, prefix):
         self.cmd(prefix + "-pytest", [sys.executable, "-m", "pytest", "-n", "4", "-q", "tools/tests"],
                  "SUITE_FAILED", lease="build")
-        for suite in ("core", "radiance", "bench"):
+        for suite in ("core", engines.RADIANCE, "bench"):
             self.cmd(prefix + "-" + suite, [sys.executable, "-m", "unittest", "discover",
                      "-s", "tools/tests/" + suite, "-p", "test_*.py"], "SUITE_FAILED", lease="build")
         cache = (candidate / "CMakeCache.txt").read_text()
@@ -185,8 +198,11 @@ class RadianceBump:
         return {"suite": prefix}
 
     def gate_command(self, candidate):
-        return [sys.executable, LAB / "comparison_gate.py", "--old", self.old, "--new", candidate,
-                "--out", self.out, "--save-graphs", *(["--format-changed"] if self.args.format_changed else [])]
+        carry = []
+        if self.previous and Path(self.previous["path"]) != candidate and self.valid("build", self.previous):
+            carry = ["--carry-from", self.previous["path"]]
+        return [sys.executable, LAB / "comparison_gate.py", *carry, "--old", self.old, "--new", candidate,
+                "--out", self.out, "--save-graphs", "--soak-27b", *(["--format-changed"] if self.args.format_changed else [])]
 
     def quick(self, candidate):
         self.cmd("quick", [*self.gate_command(candidate), "--checks", "quick"], "STOP",
@@ -212,6 +228,15 @@ class RadianceBump:
                     and decision["by"] != "owner"):
                 raise Stop("LOSS", f"{label} decode speed requires --accepted-by {label}=owner")
             command.extend(["--accept", label + "=" + decision["plan"]])
+        status = self.cmd("quality", [*command, "--checks", "quality,soak"], "QUALITY", lease="gpu", allowed=(0, 1, 2))
+        state = json.loads((self.out / "comparison.json").read_text())
+        for label, row in state["done"].items():
+            if label.endswith("/quality") and row["result"] == "FAIL":
+                raise Stop("QUALITY", f"{label} {row.get('new')} (log {self.logs / 'quality.log'})")
+        if status == 1 and not any(row["result"] == "FAIL" for row in state["done"].values()):
+            path = self.logs / "quality.log"
+            detail = path.read_text(errors="replace").strip().splitlines()[-1]
+            raise Stop("STOP" if "/soak" in detail else "QUALITY", f"{detail} (log {path})")
         status = self.cmd("compare", command, "LOSS", lease="gpu + quiet build", allowed=(0, 1, 2))
         state = json.loads((self.out / "comparison.json").read_text())
         for label, row in state["done"].items():
@@ -248,7 +273,7 @@ class RadianceBump:
         if self.args.experiment and (not self.promoted() or self.promoted()["tested"] == str(candidate)):
             candidate = self.promote(candidate, evidence)
         self.document()
-        plan = pin_release.make_plan(self.root, "radiance", self.target)
+        plan = pin_release.make_plan(self.root, engines.RADIANCE, self.target)
         self.cmd("record", BC + ["pin-release", self.target, "--through", "notes", "--evidence",
                  "@" + str(evidence), "--summary", self.summary], "DOCS_FAILED", lease="build")
         return {"path": str(candidate), "payload": runtime_assets.candidate_payload_sha256(candidate, self.root),
@@ -259,7 +284,7 @@ class RadianceBump:
         self.suite(candidate, "final")
         if self.git("status", "--porcelain"):
             raise Stop("DOCS_FAILED", "suite left a dirty worktree")
-        plan = pin_release.make_plan(self.root, "radiance", self.target)
+        plan = pin_release.make_plan(self.root, engines.RADIANCE, self.target)
         self.cmd("publish", BC + ["pin-release", self.target, "--yes", "--through", "unpin"], "CI_FAILED")
         return {"release": plan.release_tag}
 
@@ -268,12 +293,15 @@ class RadianceBump:
         if not result.exists() or " | PASS " not in result.read_text():
             fresh = self.logs / "gate-e.txt"
             command = ["bash", LAB / "gate-e.sh", release, "--wait", "--result", fresh]
+            folder = self.work / "bump-run" / self.target / self.logs.name / "gate-e"
+            folder.mkdir(parents=True, exist_ok=True)
+            options = {"watch": (folder,), "env": {"GATE_E_TMP": str(folder), "GATE_E_STOP_FIRST": "1"}}
             try:
-                self.cmd("gate-e", command, "GATE_E", lease="quiet build")
+                self.cmd("gate-e", command, "GATE_E", **options)
             except Stop as exc:
                 if exc.code != "GATE_E" or "gate-e: download failed" not in str(exc):
                     raise
-                self.cmd("download-retry", command, "GATE_E", lease="quiet build")
+                self.cmd("download-retry", command, "GATE_E", **options)
             fresh.replace(result)
         if " | PASS " not in result.read_text():
             raise Stop("GATE_E", f"missing PASS row for {release}")
@@ -288,7 +316,7 @@ class RadianceBump:
         ids = recipes["experiment"][self.args.experiment]["patches"]
         if not ids:
             raise Stop("NOT_REVIEWED", "empty bump experiment")
-        layout = patch_promote._layout(self.root, "radiance")
+        layout = patch_promote._layout(self.root, engines.RADIANCE)
         infos = tuple(patch_promote._load_patch(self.root, layout, pid) for pid in ids)
         if any(info.state == "validated" for info in infos) or len(patch_promote._named_models(evidence.read_text())) < 2:
             raise Stop("DOCS_FAILED", "promotion needs unvalidated patches and evidence from two models")
@@ -331,9 +359,15 @@ class RadianceBump:
         if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root, check=False).returncode:
             invoke("commit", ["git", "commit", "-m", title])
         invoke("push", ["git", "push", "-u", "origin", branch])
-        invoke("pr", ["gh", "pr", "create", "--base", "main", "--head", branch, "--title", title,
-                      "--body", result.read_text()])
-        return {"release": release, "pr": (self.logs / "pr.log").read_text().strip()}
+        invoke("existing", ["gh", "pr", "list", "--base", "main", "--head", branch, "--json", "url",
+                            "--jq", ".[].url"])
+        pr = (self.logs / "existing.log").read_text().strip()
+        if not pr:
+            invoke("pr", ["gh", "pr", "create", "--base", "main", "--head", branch, "--title", title,
+                          "--body", result.read_text()])
+            pr = (self.logs / "pr.log").read_text().strip()
+        invoke("merge", ["gh", "pr", "merge", pr, "--auto", "--squash"])
+        return {"release": release, "pr": pr}
 
     def document(self):
         """Write the selection fixture, generated pages and the repository's change event."""

@@ -90,6 +90,7 @@ def bump(tmp_path):
 
     args = SimpleNamespace(old=tmp_path / "old", target="v2.15.0", reviewed="1234567", reviewer="second-agent", experiment=None, format_changed=False)
     workflow = RadianceBump(tmp_path, tmp_path / "run", args, "Public summary", {})
+    workflow.work = tmp_path / "work"
     workflow.out.mkdir(parents=True)
     return workflow
 
@@ -97,9 +98,10 @@ def bump(tmp_path):
 def test_changed_engine_refused_before_commands(bump, monkeypatch):
     def git(*args):
         return {"status": "", "branch": "node/test", "rev-parse": "1234567",
-                "merge-base": "1234567", "diff": "engines/radiance/recipes.toml"}[args[0]]
+                "merge-base": "1234567", "fetch": ""}[args[0]]
 
     monkeypatch.setattr(bump, "git", git)
+    monkeypatch.setattr(bump, "patch_id", lambda start, end: end)
     with pytest.raises(Stop, match="engine changed") as error:
         bump.ready({})
     assert error.value.code == "NOT_REVIEWED"
@@ -122,7 +124,11 @@ def test_measured_decode_loss_requires_owner_and_goes_in_evidence(bump, monkeypa
     bump.decisions[label]["by"] = "owner"
 
     def cmd(name, argv, code, **kwargs):
-        assert name == "compare" and argv[-2:] == ["--accept", "qwen/speed=RUM82"]
+        assert "qwen/speed=RUM82" in argv
+        if name == "quality":
+            assert kwargs["lease"] == "gpu"
+            return 2
+        assert name == "compare" and kwargs["lease"] == "gpu + quiet build"
         row["result"] = "accepted RUM82"
         path.write_text(json.dumps(state))
         return 0
@@ -217,6 +223,7 @@ def test_adapter_through_record_then_held_then_released(bump, monkeypatch):
     bump.report.mkdir()
     (bump.report / "state.json").touch()
     bump.args.record_step = []
+    bump.work = bump.root / "work"
     calls = []
     hold = [True]
     release = "bc-radiance-2150.0.0"
@@ -248,7 +255,10 @@ def test_adapter_through_record_then_held_then_released(bump, monkeypatch):
             assert "--yes" in command and "pin-release" in command
             if hold and hold.pop():
                 raise Stop("HELD", "release:hold")
+        if name == "quality":
+            assert kwargs["lease"] == "gpu" and "quality,soak" in command
         if name == "gate-e":
+            assert "lease" not in kwargs
             assert release in command
             command[-1].parent.mkdir(parents=True)
             command[-1].write_text("2150.0.0 | PASS (decode tok/s)")
@@ -263,6 +273,7 @@ def test_adapter_through_record_then_held_then_released(bump, monkeypatch):
     monkeypatch.setattr(pin_release, "make_plan", lambda *args: SimpleNamespace(release_tag=release))
     monkeypatch.setattr(bump, "git", git)
     monkeypatch.setattr(bump, "cmd", cmd)
+    monkeypatch.setattr(bump, "patch_id", lambda *args: "same")
     monkeypatch.setattr(bump, "document", lambda: calls.append("document"))
     monkeypatch.setattr(bump, "pages", lambda *args: calls.append("pages"))
     Journal(bump.directory).run(bump, through="record")
@@ -298,3 +309,64 @@ def test_reject_unmeasured_acceptance(bump):
     bump.decisions = {"q/quality": {"by": "owner", "plan": "RUM84"}}
     with pytest.raises(Stop, match="measured loss"):
         bump.compare(bump.root)
+
+
+@pytest.mark.parametrize("message", ["Memory access fault by GPU", "unexpected exit"])
+def test_server_log_or_unexplained_death_stops_cards(tmp_path, message):
+    import sys
+
+    from bigcherry.release.bump_run import run_command
+
+    folder = tmp_path / "comparison"
+    folder.mkdir()
+    log = folder / "serve.log"
+    script = ("import sys, pathlib; pathlib.Path(sys.argv[1]).write_text(sys.argv[2]); "
+              "sys.exit('bc-serve exited 1 before the server ran; see ' + sys.argv[1])")
+    with pytest.raises(Stop) as error:
+        run_command([sys.executable, "-c", script, str(log), message], tmp_path,
+                    tmp_path / "quick.log", "STOP", watch=(folder,))
+    assert error.value.code == "FAULT"
+    if message.startswith("Memory"):
+        assert "serve.log" in str(error.value)
+    # The health-checked resume must ignore the previous attempt's log.
+    run_command([sys.executable, "-c", "pass"], tmp_path, tmp_path / "later.log", "STOP", watch=(folder,))
+
+
+def test_reviewed_delta_survives_main_but_not_an_edited_port(bump):
+    import subprocess
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=bump.root, text=True, capture_output=True, check=True).stdout.strip()
+
+    git("init", "-b", "main")
+    git("config", "user.name", "Fixture")
+    git("config", "user.email", "fixture@example.org")
+    engine = bump.root / "engines/radiance"
+    engine.mkdir(parents=True)
+    (engine / "first").write_text("original\n")
+    git("add", "engines")
+    git("commit", "-m", "base")
+    git("switch", "-c", "port")
+    (engine / "first").write_text("reviewed\n")
+    git("commit", "-am", "port")
+    reviewed = git("rev-parse", "HEAD")
+    git("switch", "main")
+    (engine / "second").write_text("unrelated\n")
+    git("add", "engines")
+    git("commit", "-m", "main change")
+    git("switch", "port")
+    git("merge", "--no-edit", "main")
+    expected = bump.patch_id(git("merge-base", "main", reviewed), reviewed)
+    assert expected and bump.patch_id("main", "HEAD") == expected
+    (engine / "first").write_text("unreviewed resolution\n")
+    git("commit", "-am", "change")
+    assert bump.patch_id("main", "HEAD") != expected
+
+
+def test_passed_candidate_survives_rebuild_for_carry(bump, monkeypatch):
+    previous = {"path": str(bump.root / "tested"), "payload": "tested"}
+    bump.previous = previous
+    monkeypatch.setattr(bump, "valid", lambda phase, result: result == previous)
+    command = bump.gate_command(bump.root / "new")
+    assert command[command.index("--carry-from") + 1] == previous["path"]
+    assert "--carry-from" not in bump.gate_command(bump.root / "tested")

@@ -86,7 +86,7 @@ def quality_losses(now, old, own_reference):
 
 def judge(check, drafting, history, now, run, old, new, oldest, previous=None, names=(), recorded_by=None):
     log = {"new": now, "records": [r["build"] for r in history[-5:]], "pairs": []}
-    if check in ("quick", "switch"):
+    if check in ("quick", "switch", "soak"):
         # Correctness only, and the run itself fails on a lost conversation or a wrong answer; the times are recorded.
         return dict(log, drift=[], confirmed=[])
     names = {old.name, *names}
@@ -201,7 +201,11 @@ def plan(args, rows, builds):
         if selected and name not in selected:
             checks, reason = [], "quick only (--layouts)"
         checks = ["quick", *checks]
-        if host or changes or force:
+        if getattr(args, "soak_27b", False) and name == "qwen27b-tp3-long-q8":
+            checks.append("soak")
+            if required:
+                required.add("soak")
+        if host or changes or force or getattr(args, "save_graphs", False):
             required.add("quick")
         print(name, reason, flush=True)
         jobs = {}
@@ -213,6 +217,9 @@ def plan(args, rows, builds):
             if check == "quality" and ref:
                 extra.update(reference={p.name: fingerprint(p) for p in ref.iterdir() if p.is_file()},
                              step=spec.get("other_step"))
+            if check == "soak":
+                profiles = args.work_root / "power-profiles.yaml"
+                extra.update(duration=600, default_profile=fingerprint(profiles) if profiles.exists() else "default")
             if check == "quick":
                 # The probe's filler text (the docs tree) is not part of the key: every docs change would end the series.
                 extra.update(tokens=S["context_tokens"], reply=spec.get("reply_tokens", 40))
@@ -274,7 +281,7 @@ def requested_checks(only):
 
 def phases(jobs):
     # Finish a layer on every layout before opening the next one.
-    for phase in ({"quick"}, {"quality"}, {*SHARED, "switch"}):
+    for phase in ({"quick"}, {"quality"}, {"soak"}, {*SHARED, "switch"}):
         for name, checks, ref in jobs:
             subset = {k: v for k, v in checks.items() if k in phase}
             if subset:
@@ -303,7 +310,7 @@ def execute(args, jobs, ids, rows, store):
     names = old_names(args, ids)
 
     for name, checks, ref in phases(jobs):
-        if set(checks) & set(SHARED) and (not only or only.intersection(SHARED)):
+        if set(checks) & (set(SHARED) | {"soak"}) and (not only or only.intersection([*SHARED, "soak"])):
             blocked = [f"{n}/quality" for n, group, _ in jobs if "quality" in group
                        and (f"{n}/quality" not in done or verdict(args, f"{n}/quality", done[f"{n}/quality"]) == "FAIL")]
             if blocked:
@@ -384,6 +391,7 @@ def main(argv):
     override.add_argument("--layouts", help="comma-separated names")
     override.add_argument("--all", action="store_true")
     p.add_argument("--carry-from", type=Path, help="earlier build of this bump with stored passing results")
+    p.add_argument("--soak-27b", action="store_true", help="ten minutes at maximum context under the default power profile")
     p.add_argument("--save-graphs", action="store_true", help="save candidate graph exports during quick checks")
     p.add_argument("--graphs", type=Path, help="directory of LAYOUT.json graph listings for the candidate")
     p.add_argument("--launcher", action="append", default=[], metavar="LIBRARY:KERNEL=REASON")
@@ -397,7 +405,7 @@ def main(argv):
             p.error(f"invalid acceptance {value}")
     args.accept = dict(value.split("=") for value in args.accept)
     args.checks = set(args.checks.split(",")) if args.checks else None
-    if args.checks and args.checks - {*SHARED, "quick", "quality", "switch"}:
+    if args.checks and args.checks - {*SHARED, "quick", "quality", "switch", "soak"}:
         p.error("unknown check in --checks")
     if args.launcher and not args.graphs:
         p.error("--launcher requires --graphs")
@@ -412,7 +420,7 @@ def main(argv):
     rows = data.records()
     builds = [members(root) for root in (args.old, args.new)]
     ids = dict(zip(("old", "new"), map(data.digest, builds)))
-    print("Power stock", args.old, args.new, ids)
+    print("Power stock (27B soak uses default)" if args.soak_27b else "Power stock", args.old, args.new, ids)
     jobs = list(plan(args, rows, builds))
     names = old_names(args, ids)
     mins = 0
@@ -420,7 +428,7 @@ def main(argv):
     for _, checks, ref in jobs:
         chosen = [c for c in checks if not only or c in only]
         shared = [c for c in chosen if c in SHARED]
-        mins += (3 * ("quick" in chosen) + 8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
+        mins += (10 * ("soak" in chosen) + 3 * ("quick" in chosen) + 8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
                  + 5 * any(data.needs_old(checks[c][1], names) for c in shared))
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:

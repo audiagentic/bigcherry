@@ -56,7 +56,7 @@ class SwitchArm(served_run.Arm):
         return super().command(run_dir) + ["--keep-cache-dir", self.ram, "--keep-cache-disk-dir", self.disk]
 
 
-def arm(args, build, name, folder, cache=None, quality=False, step=None):
+def arm(args, build, name, folder, cache=None, quality=False, step=None, default_power=False):
     doc = config(name, quality)
     doc["server"]["port"] = SETTINGS["port"]
     if step:
@@ -65,6 +65,8 @@ def arm(args, build, name, folder, cache=None, quality=False, step=None):
     arm_file = folder / f"{name}.yaml"
     arm_file.write_text(yaml.safe_dump(doc, sort_keys=False))
     arm_yaml.resolve_bundle_seeds(PRODUCTION / arm_file.name, arm_file, ROOT)
+    if default_power:
+        return served_run.Arm(build, name, arm_file, PRODUCTION, args.model_root, args.work_root, allow_power_apply=True)
     pinned = served_run.pin_power_profile(arm_file, "stock", folder / "stock.yaml")
     common = build, name, pinned, PRODUCTION, args.model_root, args.work_root
     return SwitchArm(*common, ram=cache[0], disk=cache[1]) if cache else served_run.Arm(*common)
@@ -216,11 +218,42 @@ def switch(args, build, name, folder):
     return {"stop_s": stop_s, "reload_s": reload_s}
 
 
+def soak(url, seconds):
+    """Keep the 27B at the server's largest context, reserving only the reply budget."""
+    from recall import served_max_len
+
+    model = served_model(url)
+    limit = served_max_len(url, 30)
+    reply = 128
+    sample, _ = needle_probe.chat(url, model, "Count to ten.", reply, 120)
+    overhead = sample["usage"]["prompt_tokens"] - token_count(url, model, "Count to ten.")
+    prompt, _ = hidden_fact(url, model, limit - reply - overhead)
+    started = time.monotonic()
+    requests = 0
+    while time.monotonic() - started < seconds:
+        before = counters(url)
+        response, _ = needle_probe.chat(url, model, prompt, reply, 600)
+        usage = response["usage"]
+        if usage["prompt_tokens"] != limit - reply or not usage["completion_tokens"]:
+            raise ValueError(f"expected {limit - reply} prompt tokens and a reply, got {usage}")
+        if counters(url)[1] <= before[1]:
+            raise ValueError("decode stalled at maximum context")
+        requests += 1
+    return {"context": limit, "seconds": time.monotonic() - started, "requests": requests}
+
+
 def measure(args, build, name, checks, ref):
     folder = Path(tempfile.mkdtemp(prefix=name + "-", dir=args.out))
     print(build.name, name, checks, folder, flush=True)
     result = {}
-    shared = set(checks) - {"quality", "switch"}
+    if "soak" in checks:
+        try:
+            with served_run.served(arm(args, build, name, folder, default_power=True),
+                                   folder, start_timeout_s=600) as (url, _):
+                result["soak"] = soak(url, 600)
+        except Exception as exc:
+            raise RuntimeError(f"{name}/soak: {exc}") from exc
+    shared = set(checks) - {"quality", "switch", "soak"}
     if shared:
         a = arm(args, build, name, folder)
         with served_run.served(a, folder, start_timeout_s=600) as (url, manifest):

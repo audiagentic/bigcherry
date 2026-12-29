@@ -23,11 +23,11 @@ PHASES = (
     Phase("build", "build", ("port", "recipe")),
     Phase("suite", "build", ("port", "recipe", "tests", "docs")),
     Phase("quick", "gpu", ("port", "recipe", "layouts", "gate", "old")),
-    Phase("compare", "gpu + quiet build", ("port", "recipe", "layouts", "gate", "old", "reference", "accept")),
+    Phase("compare", "gpu, quiet build for timings", ("port", "recipe", "layouts", "gate", "old", "reference", "accept")),
     Phase("record", "build", ("port", "recipe", "layouts", "gate", "old", "reference", "accept", "summary")),
     Phase("publish", "build for suite", ("port", "recipe", "layouts", "gate", "old", "reference", "accept",
                                           "summary", "tests", "docs")),
-    Phase("gate-e", "gpu + quiet build", ("release", "layouts", "pages", "port")),
+    Phase("gate-e", "gpu", ("release", "layouts", "pages", "port")),
 )
 
 
@@ -76,6 +76,7 @@ class Journal:
 
     def run(self, workflow, *, dry_run=False, through="gate-e", health_checked=False, log=print):
         done = self.state["done"]
+        workflow.previous = self.state.get("passed_candidate")
         if not dry_run:
             if self.state.get("fault") and not health_checked:
                 raise Stop("FAULT", "a GPU health check is required before resuming")
@@ -107,6 +108,8 @@ class Journal:
                     self.state["fault"] = code == "FAULT"
                     self.event(phase.name, "stop", code=code, detail=str(exc))
                     raise Stop(code, f"{phase.name} {exc} (see {self.path}, retained {', '.join(done) or 'none'}). Resolve {code} and resume the same command.") from exc
+                if phase.name == "compare":
+                    self.state["passed_candidate"] = done["build"]["result"]
                 if phase.name == "record":
                     # Promotion changes recipes, the record changes docs. Bind the equal-code
                     # proof and completed checks to the resulting tree.
@@ -123,7 +126,19 @@ class Journal:
             self.event(through, "end")
 
 
-def run_command(command: list[str], root: Path, logfile: Path, code: str, *, lease="", allowed=(0,)) -> int:
+FAULT = re.compile(r"GPU fault|GPU reset|HSA_STATUS_ERROR|memory access fault|GPU page fault|"
+                   r"bc-serve exited|server did not (?:run|stop)|server .* is still running|"
+                   r"never reached running|serve exit code [1-9]|connection reset by peer|"
+                   r"remote end closed connection|timed out|timeout expired", re.IGNORECASE)
+
+
+def log_files(roots):
+    return {path: (path.stat().st_mtime_ns, path.stat().st_size)
+            for folder in roots for path in folder.rglob("*.log") if path.is_file()}
+
+
+def run_command(command: list[str], root: Path, logfile: Path, code: str, *, lease="", allowed=(0,),
+                watch=(), env=None) -> int:
     """Acquire only the resources for this invocation. Always take the quiet host before GPUs."""
     argv = command
     for resource in ("gpu", "build"):
@@ -133,12 +148,21 @@ def run_command(command: list[str], root: Path, logfile: Path, code: str, *, lea
         argv = ["agent-lease", "acquire", resource, *exclusive, "--wait", "--ttl", "6h",
                 "--purpose", f"Radiance bump {logfile.stem}", "--", *argv]
     logfile.parent.mkdir(parents=True, exist_ok=True)
+    before = log_files(watch)
     with logfile.open("w") as stream:
         status = subprocess.run(argv, cwd=root, check=False, stdout=stream, stderr=subprocess.STDOUT,
-                                env={**os.environ, "PYTHONPATH": str(root / "tools") + os.pathsep + str(root)}).returncode
+                                env={**os.environ, **(env or {}), "PYTHONPATH": str(root / "tools") + os.pathsep + str(root)}).returncode
+    for path, stamp in log_files(watch).items():
+        if before.get(path) == stamp:
+            continue
+        with path.open(errors="replace") as stream:
+            for line in stream:
+                if FAULT.search(line):
+                    raise Stop("FAULT", f"{line.strip()[:200]} (log {path})")
     if status:
         text = logfile.read_text(errors="replace")
-        if re.search(r"GPU fault|GPU reset|HSA_STATUS_ERROR|memory access fault", text, re.IGNORECASE):
+        if re.search(r"GPU fault|GPU reset|HSA_STATUS_ERROR|memory access fault", text, re.IGNORECASE) or (
+                watch and (FAULT.search(text) or status < 0)):
             code = "FAULT"
         elif "wrong switch answer" in text or "lost conversation" in text or "cache restore failed" in text:
             code = "SWITCH"
@@ -155,7 +179,7 @@ def run_command(command: list[str], root: Path, logfile: Path, code: str, *, lea
         if "gpu" in lease:
             # A failed start or chat can stop the gate before a row is written.
             arm = next((line for line in reversed(lines) if re.search(
-                r"\['(?:quick|quality|speed|long-prompt|switch)'", line)), "")
+                r"\['(?:quick|quality|speed|long-prompt|switch|soak)'", line)), "")
             last = f"{arm} {last}".strip()
         raise Stop(code, f"{last} (log {logfile})")
     return status
