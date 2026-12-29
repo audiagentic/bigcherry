@@ -13,7 +13,8 @@
 
 namespace rad {
 
-void Scheduler::trace_open(const IdleTiers& tiers, int64_t copy_limit, const char* checkpoint_policy) {
+void Scheduler::trace_open(const IdleTiers& tiers, int64_t copy_limit, int64_t copy_beside,
+                           const char* checkpoint_policy) {
     trace_.reset();
     if (cfg_.kv_trace.empty() || !cfg_.prefix_cache || !pc_) return;
     bc::kv_trace::Recorder::Options o;
@@ -54,7 +55,7 @@ void Scheduler::trace_open(const IdleTiers& tiers, int64_t copy_limit, const cha
             kv("interval", geo_.checkpoint_interval) + " " + kv("quantum", geo_.quantum) +
             " resume=" + (geo_.exact ? "exact" : "nearest") + " " + kv("snapshot_slots", cfg_.checkpoint_slots),
         std::string("checkpoint_policy=") + (checkpoint_policy ? checkpoint_policy : "default") + " " +
-            kv("copy_limit", copy_limit),
+            kv("copy_limit", copy_limit) + " " + kv("copy_beside", copy_beside),
     };
     std::string error;
     trace_ = bc::kv_trace::Recorder::open(o, &error);

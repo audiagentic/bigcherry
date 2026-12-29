@@ -59,8 +59,9 @@ bc_kv_cache_replay TRACE --method copy-all --method auto --method responsive
 ```
 
 With no method override it replays the recorded method and window. An old
-header without a copy budget uses 256 entries per step; `--copy-limit N`
-overrides the budget. Override `--vram-entries`, `--host-entries` or
+header without a copy budget uses 256 entries per step. A header without a
+beside-step budget uses the same limit for steps and flushes.
+`--copy-limit N` overrides the maximum budget. Override `--vram-entries`, `--host-entries` or
 `--snapshot-slots` to compare capacities. Build with the ranked-cuts
 experiment to select `--method conversation` in the replay.
 

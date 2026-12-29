@@ -90,9 +90,9 @@ SCHEDULER_H = _file(
     _edit("forward", "namespace rad {\n", "namespace bc::kv_trace { class Recorder; }\n\nnamespace rad {\nclass IdleTiers;\n",
           "namespace bc::kv_trace { class Recorder; }"),
     _edit("open-declaration", "    int  init(Program& prog, const Config& cfg, IKVManager* kv, IPrefixCache* pc,\n",
-          "    void trace_open(const IdleTiers& tiers, int64_t copy_limit, const char* checkpoint_policy);\n"
+          "    void trace_open(const IdleTiers& tiers, int64_t copy_limit, int64_t copy_beside, const char* checkpoint_policy);\n"
           "    int  init(Program& prog, const Config& cfg, IKVManager* kv, IPrefixCache* pc,\n",
-          "void trace_open(const IdleTiers& tiers, int64_t copy_limit, const char* checkpoint_policy);"),
+          "void trace_open(const IdleTiers& tiers, int64_t copy_limit, int64_t copy_beside, const char* checkpoint_policy);"),
     _edit("members", "    void release_locked(SchedReq& s);\n",
           """    void release_locked(SchedReq& s);
     /* BigCherry RSC67, components/kv-cache/engine/trace_hooks.cpp. Null with no --kv-trace. */
@@ -131,6 +131,7 @@ ENGINE_CPP = _file(
     "core/engine.cpp",
     "record the configured tier's copy budget and checkpoint policy at scheduler startup",
     _edit("open", _START_SCHEDULER, _START_SCHEDULER + """        sched_.trace_open(ranks_[0]->tiers, pump_ ? pump_->max_copy : 0,
+                          pump_ ? pump_->max_beside : 0,
                           !cfg_.kv_trace.empty() && cfg_.prefix_cache ? ranks_[0]->prefix.policy().name() : nullptr);
 """, "sched_.trace_open(ranks_[0]->tiers, pump_ ? pump_->max_copy : 0,"),
 )

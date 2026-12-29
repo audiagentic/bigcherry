@@ -91,7 +91,7 @@ private:
         const auto exact_grid = h.resume == "exact" ? h.step_tokens / quantum * quantum : 0;
         return {h.block_tokens, h.max_seqs, h.interval,
                 options.snapshot_slots < 0 ? h.snapshot_slots : options.snapshot_slots,
-                exact_grid, h.state != "paged", true, h.checkpoint_policy, h.entry_bytes};
+                exact_grid, h.state != "paged", true, h.checkpoint_policy, h.entry_bytes, h.copy_beside};
     }
 
     void arrive(const TraceEvent& e) {
@@ -168,6 +168,7 @@ private:
         int64_t left = h_.step_tokens;
         int64_t remaining = 0;
         bool decode_only = true;
+        bool includes_decode = false;
         for (auto& [id, r] : live_) {
             if (r.pending) admit(id, r);
             if (!r.admitted) continue;
@@ -180,13 +181,14 @@ private:
                 remaining += prompt - r.computed;
                 continue;
             }
+            includes_decode = true;
             const auto reply = (int64_t)r.tokens.size() - prompt;
             const auto duration = std::max<int64_t>(1, r.finish_step - r.first_step);
             const auto elapsed = std::min(duration, step - r.first_step + 1);
             const auto target = prompt + (int64_t)((__int128)reply * elapsed / duration);
             grow(id, r, target - r.computed);
         }
-        rig_.tick(decode_only, remaining);
+        rig_.tick(decode_only, includes_decode ? 0 : remaining);
     }
 
     void finish(int64_t id, Live& r, const TraceEvent& event) {

@@ -16,7 +16,7 @@ namespace bc::kv_cache::test {
 
 struct TraceHeader {
     int64_t block_tokens, entry_bytes, vram_entries, host_mib, max_seqs, step_tokens;
-    int64_t interval, quantum, snapshot_slots, copy_limit;
+    int64_t interval, quantum, snapshot_slots, copy_limit, copy_beside;
     bool early_publish;
     std::string method, window, state, resume, checkpoint_policy;
 };
@@ -104,11 +104,13 @@ inline TraceHeader read_trace_header(const std::unordered_map<std::string, std::
         trace_integer(get("host_mib")), trace_integer(get("max_seqs")), trace_integer(get("step_tokens")),
         trace_integer(get("interval")), trace_integer(get("quantum")), trace_integer(get("snapshot_slots")),
         fields.contains("copy_limit") ? trace_integer(get("copy_limit")) : -1,
+        fields.contains("copy_beside") ? trace_integer(get("copy_beside")) : -1,
         trace_integer(get("early_publish")) == 1,
         get("method"), get("window"), get("state"), get("resume"), get("checkpoint_policy", "default"),
     };
     if (h.block_tokens == 0 || h.entry_bytes == 0 || h.vram_entries == 0 || h.max_seqs == 0 || h.step_tokens == 0 ||
         trace_integer(get("early_publish")) > 1 ||
+        (h.copy_beside >= 0 && h.copy_limit >= 0 && h.copy_beside > h.copy_limit) ||
         (h.state != "paged" && h.state != "linear" && h.state != "window") ||
         (h.resume != "exact" && h.resume != "nearest"))
         throw std::runtime_error("invalid header settings");

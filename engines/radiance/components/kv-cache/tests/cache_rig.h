@@ -104,6 +104,7 @@ struct RigCapacity {
     bool exact_capacity = false;
     std::string checkpoint_policy;
     int64_t entry_bytes = 1024;
+    int64_t copy_beside = -1;
 };
 
 class Carousel {
@@ -179,7 +180,7 @@ public:
 #endif
         if (ok_ && (by_step || by_batch))
             CacheMethodTestAccess::set(tiers_, std::make_unique<SizedOverlap>(
-                                                   by_step ? std::max<int64_t>(1, step_tokens / kBlock) : max_copy));
+                                                   by_step ? std::max<int64_t>(1, step_tokens / capacity_.block_tokens) : max_copy));
         pc_.set_tiers(&tiers_);
         tiers_.set_drop_sink([this](const BlockHash& h) { pc_.drop_offdevice(h); });
         binding_ = std::make_unique<PCBinding<PrefixCache>>(&pc_);
@@ -401,10 +402,12 @@ private:
         last_copy_ = copied;
         std::vector<TierJob> v;
         const auto t0 = std::chrono::steady_clock::now();
-        int64_t limit = max_copy_;
+        const auto beside = capacity_.copy_beside < 0 ? max_copy_ : std::min(max_copy_, capacity_.copy_beside);
+        int64_t limit = decode_only ? beside : bc::kv_cache::prefill_copy_limit(
+            beside, max_copy_, capacity_.block_tokens, cfg_.max_tok, remaining);
         if (alternate_) {
             if (remaining && ++polls_ % 2 == 0) limit = 0;
-            else limit = ahead_ ? bc::kv_cache::prefill_copy_limit(max_copy_ / 4, max_copy_, kBlock, cfg_.max_tok, remaining)
+            else limit = ahead_ ? bc::kv_cache::prefill_copy_limit(max_copy_ / 4, max_copy_, capacity_.block_tokens, cfg_.max_tok, remaining)
                                 : max_copy_ / 4;
         }
         if (limit && pc_.writeback_waiting()) pc_.plan_writeback(limit, &v, pace_ && decode_only);

@@ -27,24 +27,27 @@ public:
     std::filesystem::path path;
 };
 
-void exact_serial(const char* method) {
+void exact_serial(const char* method, int64_t beside = kMaxCopy) {
+    const int64_t step_tokens = beside < kMaxCopy ? 128 : 2048;
     TempDir temp;
     bc::kv_trace::Recorder::Options options;
     options.dir = temp.path.string();
     options.block_tokens = kBlock;
     options.max_bytes = options.queue_bytes = 1 << 20;
-    options.header = {"block_tokens=16 entry_bytes=1024 vram_entries=128 host_mib=1",
-                      "max_seqs=16 step_tokens=2048 early_publish=0",
+    options.header = {"block_tokens=16 entry_bytes=1024 vram_entries=64 host_mib=1",
+                      "max_seqs=16 step_tokens=" + std::to_string(step_tokens) + " early_publish=0",
                       std::string("method=") + method + " window=auto",
-                      "state=paged interval=64 quantum=16 resume=nearest snapshot_slots=0 copy_limit=256"};
+                      "state=paged interval=64 quantum=16 resume=nearest snapshot_slots=0 copy_limit=256 copy_beside=" +
+                          std::to_string(beside)};
     std::string error;
     auto recorder = bc::kv_trace::Recorder::open(options, &error);
     check(recorder != nullptr, error);
     const std::string path = recorder->path();
     RigCapacity capacity;
     capacity.exact_capacity = true;
-    Carousel rig(method, 128, 1024, 4, 0, 2048, kMaxCopy, {}, 1, 1, false, 0, true, capacity);
-    check(rig.ok() && rig.pool_blocks() == 128, "fixture cache geometry");
+    capacity.copy_beside = beside;
+    Carousel rig(method, 64, 1024, 4, 0, step_tokens, kMaxCopy, {}, 1, 1, false, 0, true, capacity);
+    check(rig.ok() && rig.pool_blocks() == 64, "fixture cache geometry");
     int64_t reused = 0, step = 0;
     for (uint64_t id = 1; id <= 20; ++id) {
         const auto prompt = rig.prompt({true, (int)(id % 4), 24 + (int)(id / 4), 0});
@@ -52,13 +55,18 @@ void exact_serial(const char* method) {
         auto hit = rig.admit(id, prompt);
         check(hit.has_value(), "fixture admit");
         recorder->admission(step, id, hit->cached, hit->resumed);
-        check(rig.grow(id, (int64_t)prompt.size()), "fixture grow");
-        rig.tick(false, 0);
-        recorder->first_token(++step, id);
+        const auto size = (int64_t)prompt.size();
+        for (auto computed = hit->resumed; computed < size;) {
+            computed = std::min(size, computed + step_tokens);
+            check(rig.grow(id, computed), "fixture grow");
+            rig.tick(false, size - computed);
+            ++step;
+        }
+        recorder->first_token(step, id);
         check(rig.publish(id, prompt, (int64_t)prompt.size(), hit->resumed), "fixture publish");
         recorder->release(step, id, nullptr, 0, (int)ReqState::Finished);
         rig.release(id);
-        rig.tick(false, 0);
+        rig.tick(id != 20, 0);
         reused += hit->resumed;
         ++step;
     }
@@ -68,11 +76,15 @@ void exact_serial(const char* method) {
     CacheReplay replay(trace, {});
     const auto result = replay.run();
     const auto original = rig.result();
-    check(reused > 0 && original.to_host > 0, "fixture must reuse and copy");
+    check(reused > 0 && original.to_host > 0 && original.promoted > 0, "fixture must reuse, offload and restore");
+    check(trace.header.copy_beside == beside, "fixture must replay its beside-step copy budget");
     check(result.resumed == reused && result.recorded == reused, "exact resume");
     check(result.cache.to_host == original.to_host && result.cache.promoted == original.promoted, "exact tier copies");
     check(result.waits == original.waits, "exact waits");
     check(!result.cache.broken && !result.delayed && !result.unfinished, "fixture replay invariants");
+    std::cout << method << " beside " << beside << ": " << result.resumed << " reused tokens, "
+              << result.cache.to_host << " offloads, " << result.cache.promoted << " restores, "
+              << result.waits << " waits\n";
 }
 void checkpoint_resume() {
     TempDir temp;
@@ -195,6 +207,7 @@ int main() {
     try {
         exact_serial("copy-all");
         exact_serial("overlap");
+        exact_serial("overlap", 4);
         checkpoint_resume();
         trace_controls();
         shared_and_preempted(1 << 20);
