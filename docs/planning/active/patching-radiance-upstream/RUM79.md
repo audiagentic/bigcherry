@@ -31,11 +31,11 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
 
 **Part A: make our patches hold, on the present pin (one pull request, card-free)**
 
-1. [ ] **Tidy the patches that break for no good reason** (bigcherry-4). Everything outside `tests/` in the composed source must come out byte for byte as before.
+1. [x] **Tidy the patches that break for no good reason** (bigcherry-4). Everything outside `tests/` in the composed source must come out byte for byte as before.
    - Our tests leave upstream's test files: rad0077, 0081, 0082, 0132 and 0147 go into our own included files, as RUM74 did for the cache tests. The stored graph digests that rad0027 and rad0028 rewrite are removed for the graphs we change, and our own test states the property that matters.
    - Fields added to `RadBuildCtx` and `RadArchProbe` (rad0018, 0020, 0048) are anchored on the closing line alone. The size checks add our fields to upstream's number instead of repeating the total.
    - Shorter anchors in rad0142 and rad0143.
-2. [ ] **`pin-triage --compose` goes on after the first failing patch** (bigcherry-5): it composes the patches that fit, runs the gates on them and lists the rest with a cause. Today it stops, and the 2.14.0 trial had to do this by hand. Add a gfx1030 gate.
+2. [x] **`pin-triage --compose` goes on after the first failing patch** (bigcherry-5): it composes the patches that fit, runs the gates on them and lists the rest with a cause. Today it stops, and the 2.14.0 trial had to do this by hand. Add a gfx1030 gate.
 
 **Part B: the bump (one pull request, on ROCm 7.2.4)**
 
@@ -43,11 +43,11 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
 4. [ ] **Port, card-free**, on a branch from main with part A.
    - Small ones (bigcherry-5): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
    - Cache (bigcherry-5 as well, after the small ones), as decided below: rad0076, 0078 to 0083, 0132, 0142, 0143 and the `kv-cache` component.
-   - Owned kernels (codex-eng22): `r4d_gemm_iqr` and `r4d_gemm_8a8_prefill.h`, from upstream's new text. `libexchange` gets the three park functions that the engine looks up.
+   - Owned kernels (codex-eng22): `r4d_gemm_iqr` and `r4d_gemm_8a8_prefill.h`, from upstream's new text. `libexchange` gets the three park functions that the engine looks up. The engine asks only the first library that has them, so a layout with XTX and R9700 ranks would keep part of the memory; rad0150 asks every library.
 5. [ ] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011.
 6. [ ] **Card-free gates**: all patched sources compose, both syntax gates and the new one pass, component tests, full suite, `explain` for every shipped layout, shadow test against the built library. Then the graph listing of the five production layouts, old against new, with a reason for each row that changes.
 7. [ ] **One `pin-bump v2.14.0` run**, after the only merge of main into the branch.
-8. [ ] **One card window** (bigcherry-4): the comparison gate of [RUM80](RUM80.md) and three checks for this version, see Validation. Then merge and `pin-release`.
+8. [ ] **One card window** (bigcherry-4): the comparison gate of [RUM80](RUM80.md) and four checks for this version, see Validation. Then merge and `pin-release`.
 
 **Part C: ROCm 10.1 (after step 6, on the ported 2.14.0 source)**
 
@@ -155,8 +155,9 @@ Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches nam
 1. Kernel replay of the units whose compiled code differs, on the card types that use them.
 2. Flash-Next: the same long prompt with `--prefill-staging` on and off.
 3. Glimmer: one image request.
+4. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`), and KL with drafting off cannot see it. The gate's check of the 27B with drafting on covers it. If accepted tokens per step fall and the graph listing shows the row, run the same prompts with the old form against the new. A lower acceptance beyond the repeat spread brings the old form back.
 
-In the switch, the folder has room for one and a half images and the last three conversations must come back. Memory is freed while the model is parked. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
+In the switch, the folder has room for one and a half images and the last three conversations must come back. The switch uses the three-card 27B layout: exchange memory is freed on all three cards while it is parked, and the answers are equal afterwards. This is the promotion record of rad0150. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
 
 **Part C, cards.** The same 2.14.0 source built with 7.2.4 and with repeatable 10.1:
 

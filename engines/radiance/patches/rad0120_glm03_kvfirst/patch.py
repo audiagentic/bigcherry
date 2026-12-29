@@ -49,7 +49,7 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="GLM03 h
     ),
 ))
 
-CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="GLM03 option inventory", edits=(
+CONFIG_TEST = FilePatch(path="tests/bc_rad0018_options.inc", language="none", description="GLM03 option value (in rad0018's own file)", edits=(
     _edit(
         "glm03-config-test",
         '"kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */',
