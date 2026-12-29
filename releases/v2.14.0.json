@@ -11,7 +11,7 @@
       "warnings": 0
     }
   },
-  "bigcherry_revision": "7899a6a369106847cd278770052a87bd7e01c7fd",
+  "bigcherry_revision": "ae3bb1f22616f81b73205ef2fb73e1c9d98efc80",
   "evidence_gate": {
     "message": "",
     "pin": "v2.14.0",
@@ -189,14 +189,14 @@
         "rsc53-experts-first-a2-option": "applied"
       },
       "core/device/aql.cpp": {
-        "stream-reload-before-report": "applied",
-        "stream-reload-card": "applied",
-        "stream-reload-detect": "applied",
-        "stream-reload-export": "applied",
-        "stream-reload-net": "applied",
-        "stream-reload-once": "applied",
-        "stream-reload-try-lock": "applied",
-        "stream-reload-waited": "applied"
+        "rum79-spare-hint": "applied",
+        "rum79-spare-load": "applied",
+        "rum79-spare-log": "applied",
+        "rum79-spare-pick": "applied",
+        "rum79-spare-priority": "applied"
+      },
+      "core/device/aql.h": {
+        "rum79-spare-declare": "applied"
       },
       "core/diag/checks.cpp": {
         "spill-advice": "applied",
@@ -377,9 +377,7 @@
         "rsc53-experts-first-a2-field": "applied"
       },
       "core/runtime/ctx.cpp": {
-        "reject-host-domain": "applied",
-        "reject-second-lane": "applied",
-        "reject-stager": "applied"
+        "rum79-spare-compute": "applied"
       },
       "core/runtime/ctx.h": {
         "rsc61-idle-ctx": "applied"
@@ -443,12 +441,17 @@
         "early-publish-metrics-h-1": "applied"
       },
       "core/sched/scheduler.cpp": {
-        "loan-return-admission": "applied"
+        "wake-ask": "applied",
+        "wake-decline": "applied",
+        "wake-free": "applied",
+        "wake-init": "applied",
+        "wake-remember": "applied",
+        "wake-reset": "applied",
+        "wake-retry": "applied",
+        "wake-room": "applied"
       },
       "core/sched/scheduler.h": {
-        "early-publish-scheduler-h-1": "applied",
-        "early-publish-scheduler-h-2": "applied",
-        "early-publish-scheduler-h-3": "applied"
+        "wake-state": "applied"
       },
       "core/server/bridges.h": {
         "kv-cache-adapters-h-1": "applied"
@@ -699,7 +702,7 @@
         "loan-return-fake": "applied"
       },
       "tests/sched_test.cpp": {
-        "draft-window-sched_test-1": "applied"
+        "wake-test": "applied"
       }
     }
   },
@@ -709,5 +712,5 @@
   "runtime_assets": {},
   "stage": "patched",
   "tree_state": "",
-  "updated_at": "2026-12-29T04:53:24.641485+00:00"
+  "updated_at": "2026-12-29T11:13:47.550588+00:00"
 }
