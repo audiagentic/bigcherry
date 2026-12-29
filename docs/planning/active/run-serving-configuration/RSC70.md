@@ -1,0 +1,138 @@
+---
+id: RSC70
+order: 3
+plan: run-serving-configuration
+state: pending
+created-at: '2026-12-29T18:17:47.150924+00:00'
+breadth: ''
+skill: ''
+created-by: bigcherry-3
+work: S
+priority: P1
+---
+
+# Flash-Next: a cache of 1,048,576 tokens, and a full-length session with the 16/8 cache
+
+## Description
+
+**First, by the owner's wish of 30 December 2026: an INT8 cache of 1,048,576 tokens, and what it costs in speed.** As few experts as possible leave the R9700; they go to the RX 6900 XT first and to host memory last. That is room for two full sessions; one session stays limited to 524,288 tokens.
+
+By arithmetic it fits without host memory for experts: the image encoder moves to host memory and about 1,850 of the R9700's 5,690 experts to the RX 6900 XT.
+
+**Second: the 16/8 cache at one full session.**
+
+Production (`flashnext-4gpu`) uses the INT8 cache and holds 656,400 tokens. The 16/8 cache (BF16 keys, INT8 values) holds 440,816, less than one full session of 524,288. The RX 6900 XT has about 11.6 GiB free. Can that room give 16/8 a full session, and at what speed?
+
+**In short.** Yes by arithmetic: 16/8 lacks about 1.65 GiB on the R9700. Half of it needs no experts moved: the image encoder (857 MiB) still sits on the R9700 here, while the Glimmer and NemoChonk layouts keep it in host memory. The rest is about 350 rarely used experts moved from the R9700 to the RX 6900 XT.
+
+Why 16/8: in an earlier test over 11 documents it was closer to the BF16 reference than the FP8 cache in every document ([record](../../../evidence/2026-11-16-vtp44-generic-kv-layouts/FLASHNEXT-REPLAY-11DOCS.md)). It has not been compared with today's INT8 cache.
+
+Test layouts only. Production is the owner's decision.
+
+## Steps
+
+0. [ ] **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Report the cost to the owner.
+0b. [ ] **Then arm F**: production without the RX 6900 XT. One start for the size, then speed as A, F, F, A.
+1. [ ] Size, starts only: arm B, then D. Stop if B does not reach 524,288 tokens with every expert on a card.
+2. [ ] Speed: A, B, B, A.
+3. [ ] Only if B is slower: arm D tells whether the moved parts or the cache type cost the time.
+4. [ ] Only if B is not slower: 16/8 against INT8 with the expert choices replayed, as in the earlier record.
+5. [ ] One recommendation to the owner.
+
+## Detailed Solution & Technical Design
+
+### The room on the R9700
+
+From the starts of 30 December on 2140.0.0 without `kv-cache-tokens` (one start each, no timing):
+
+| | INT8 | 16/8 |
+|---|---:|---:|
+| Cache memory | 10.44 GiB | 10.44 GiB |
+| of which fixed, for 8 sessions | 1.73 GiB | 1.73 GiB |
+| per token | 13.9 KiB | 20.7 KiB |
+| Tokens | 656,400 | 440,816 |
+| Needed for 524,288 tokens | 8.69 GiB | 12.09 GiB |
+
+Experts now: 9,722 on each RX 7900 XTX (22.95 GiB, full), 5,690 on the R9700, 1,582 on the RX 6900 XT (3.73 GiB). One expert is 2.42 MiB.
+
+### The arms
+
+| Arm | Cache | Image encoder | RX 6900 XT `budget-mib` | Expected tokens |
+|---|---|---|---:|---:|
+| A | INT8 | R9700 | not set (3.74 GiB) | 656,400 |
+| **E, first** | INT8 | host memory | 8,340 | about 1,051,000 |
+| F | INT8 | R9700 | card not used | about 650,000 |
+| B | 16/8 | host memory | 4,700 | 525,000 |
+| D | INT8 | host memory | 4,700 | about 780,000 |
+
+**E** needs 16,018 MiB of cache and has 10,689. The encoder gives 857 of the missing 5,329 MiB, so 4,472 MiB or about 1,850 experts remain. The RX 6900 XT then holds between 1,800 and 3,450 experts, depending on whether the planner sets the engine's experts aside first (RSC72, "Room that stays empty today"); it held 4,941 in December.
+
+**Second start, 30 December, with 1,048,576 stated: the size is met, the experts are not.** 1,048,588 tokens, but 4.15 GiB of experts in RAM while the RX 6900 XT had 3.25 GiB of its budget unused. The cause is a planner fault, described in [RSC72](RSC72.md). At the lead's order the speed runs A, E, E, A take place in this state, labelled as such. They show an upper limit of the cost. **Arms B, D and F wait for RSC72 step 0; E is then repeated.**
+
+First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 experts still on the R9700, and only 3.73 GiB of the RX 6900 XT's 8.14 GiB used. Without a stated size the cache gets only what the experts leave, so a larger helper budget changes nothing. E therefore states `kv-cache-tokens: 1048576`. The start must show: more than 1,000,000 tokens, no lowered setting, no expert in host memory, and the four cards' counts add up to 25,078.
+
+**F** asks whether the slowest card is needed. After the repair of RSC72 step 0, the R9700 (5,690) and the XTX pair (2 x 9,722) have room for 25,134 experts, and the model has 25,078. In December a layout without this card was slower (8.0 against 7.1 s for a prompt of 27,000 tokens), but then the missing experts were in host memory. With a tenth or a quarter of its old share the time hardly differed, so expect little for prompts. A result as good as A would free the card and its power. It cannot be combined with E.
+
+16/8 at 1,048,576 tokens is not an arm. It lacks 12,295 MiB, more than the encoder and the RX 6900 XT can take, so about 1,400 experts would be read from host memory.
+
+**B** needs 1,689 MiB. The encoder gives 857, so 832 MiB or 344 experts remain. 4,700 MiB leaves a small margin.
+
+The RX 6900 XT takes the experts used least, so B gives it the next least used ones. If the R9700 keeps them all the same, the explicit budget does not do what this plan assumes: stop and report.
+
+### What it may cost
+
+- **Prompts.** This card is the slowest helper. In [December](../../../evidence/2026-12-16-flashnext-tail-share/README.md), doubling its share from 2.92 to 5.83 GiB made a 27,000-token prompt 8 % slower and eight clients 6 % slower. B goes from 3.73 to about 4.6 GiB, so expect 2 to 3 %. E goes to about 8.1 GiB: by the same table about 15 % slower prompts, 7 % less at eight clients and little change at one. The ranking and the release have changed since.
+- **Decode.** 16/8 reads about half as much again per token on long sessions. No current figure on this layout.
+- **Images.** The first token of a request with an image is slower, as the encoder is read over the link.
+
+## Code Samples & Guidance
+
+Changes of arm B against a private copy of the production file:
+
+```yaml
+models:
+  flashnext:
+    kv-cache-dtype: bf16_i8
+    vision-tower-placement: ram
+x-bigcherry:
+  helpers:
+    - {arch: "gfx1100", count: "all", placement: "head"}
+    - {arch: "gfx1030", count: 1, placement: "tail", budget-mib: 4700}
+```
+
+Take the copy from the current production file and compare the two before the start. Run `explain` first.
+
+## Files
+
+Private copies in the task folder. A test layout under `layouts/radiance/test/` only for a winner. Result under `docs/evidence/`.
+
+## Validation
+
+Size: tokens, experts per card, free memory per card and host memory, from the start log and `status`. Memory of the RX 6900 XT stays inside the card at 2,048-token chunks.
+
+Speed, one build, stock power, A B B A: a cold prompt of 27,000 tokens, decode with 1, 4 and 8 clients, decode at about 400,000 tokens in one session, one request with an image. Report milliseconds per step beside tokens per second, as the drafts differ between runs.
+
+One known answer from the start of a prompt of about 500,000 tokens in B. In E two such sessions one after the other, then a return to the first: it must be answered from the cards, with no tokens restored from RAM.
+
+## Effort & Risk
+
+Small: configuration only (F is about 40 minutes of cards), one start for the size and four for the speed of E, about an hour and a half of cards; B and D as much again. Risks: the RX 6900 XT slows prompts more than expected on text that uses rare experts; the plan is measured anew for each arm.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+- It is known whether 16/8 holds 524,288 tokens with every expert on a card.
+- Speed of B against A is recorded for prompts, 1, 4 and 8 clients and a long session.
+- The owner knows whether 1,048,576 tokens fit and what they cost at prompts, 1, 4 and 8 clients.
+- The owner has one recommendation. A loss that repeats is named with its size.
+
+## Notes
+
+30 December 2026: asked for by the lead after the sizing starts of RUM82. Runs after RSC69 step 1, in the same kind of window.
+
+## Change Log
+
+- 2026-12-29T18:17:47.150924+00:00 (created-by): Created by bigcherry-3

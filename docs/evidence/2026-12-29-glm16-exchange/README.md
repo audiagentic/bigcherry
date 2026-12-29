@@ -25,4 +25,4 @@ Shared capacity fell from 2,428,464 to 2,426,400 tokens. Across three ranks and 
 
 ## Decode work
 
-The [separate grid benchmark and bounds](grid.md) explain why the size-specific exchange trial waits for Radiance 2.14.
+The [separate grid benchmark and bounds](grid.md) include the 2140.0.0 repeat. Eight blocks and eight pieces won at 32 and 36 rows in the grid. The exact 32-row setting did not pass the serving screen.

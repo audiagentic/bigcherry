@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_181931_radiance-release-comparisons-c_8663",
+  "files": [
+    "tools/lab/radiance/comparison_gate.py",
+    "tools/lab/radiance/comparison_gate.toml",
+    "tools/lab/radiance/comparison_builds.py",
+    "tools/lab/radiance/comparison_runs.py",
+    "tools/tests/lab/test_comparison_gate.py",
+    ".claude/skills/bump-radiance/SKILL.md",
+    "docs/reference/build/RELEASES.md"
+  ],
+  "plan-item-ids": [
+    "RUM84"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Run quick answer checks across production layouts before quality and timings. Judge self-recorded references at the alternate step when the baseline recorded them. Report perplexity and high-confidence disagreements. Compare runtime and device code and retain the original build identity when reusing measurements.",
+  "timestamp-utc": "2026-12-29T18:19:31.905295Z",
+  "user-summary-candidate": "Radiance release comparisons check every layout for wrong answers before timing and avoid false quality failures when the earlier build recorded the reference."
+}

@@ -36,7 +36,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
 | qwen27b-tp3-long-q8 | 192.7 | 2459 |
-| flashnext-4gpu | 191.6 | 3297 |
+| flashnext-4gpu | 195.9 | 3319 |
 | qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
 | glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
 | nemochonk-tp3-xtx | 187.7 | 3677 |
@@ -44,7 +44,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
-| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
+| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
 | qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
 | glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
 | nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |
