@@ -1,32 +1,45 @@
-"""RUM74 step 3: every upstream policy the kv-cache component's origins.toml calls replaced starts, in rad0082, with a
-return to our bc_ version, which the component defines; the watch in origins.toml is what reports upstream changes to
-the bodies left unused."""
-from __future__ import annotations
-
-import re
+"""RUM79. The component owns all three units and tracks their upstream methods."""
+from pathlib import Path
 import tomllib
 import unittest
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[5]
-COMPONENT = ROOT / "engines/radiance/components/kv-cache"
-PATCH = Path(__file__).resolve().parents[1] / "patch.py"
+from bigcherry.release.pin_triage import defined_functions, function_text
+
+COMPONENT = Path(__file__).resolve().parents[3] / "components/kv-cache"
 
 
 class Rad0082ReplacedPoliciesTests(unittest.TestCase):
-    def test_each_replaced_function_returns_to_ours(self):
-        patch = PATCH.read_text(encoding="utf-8")
-        units = [u for u in tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
-                 if u["strategy"] == "replaced-function"]
-        self.assertTrue(units)
+    def test_each_owned_unit_tracks_its_functions(self):
+        units = tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
+        self.assertEqual({u["upstream-path"] for u in units},
+                         {"core/mem/prefix.cpp", "core/mem/kvtier.cpp", "core/mem/prefix_file.cpp"})
         for unit in units:
-            ours = (COMPONENT / unit["owned-source"]).read_text(encoding="utf-8")
-            for name in unit["functions"]:
-                cls, member = name.split("::")
-                self.assertRegex(patch, rf"return bc_{member}\(", name)
-                self.assertRegex(ours, rf"(?m)^\S.*\b{cls}::bc_{member}\(", name)
-                self.assertIsNone(re.search(rf"(?m)^\S.*\b{cls}::{member}\(", ours), f"{name} is upstream's, not ours")
+            source = (COMPONENT / unit["owned-source"]).read_text()
+            self.assertFalse(set(defined_functions(source)) - set(unit["functions"]))
+            for fn in unit["functions"]:
+                self.assertTrue(function_text(source, fn), fn)
 
+    def test_cache_policy_calls_the_component_once(self):
+        for unit, cls, members in (
+            ("prefix", "PrefixCache", ("evict_lru", "trim_sparing", "drop_clean",
+                                       "drop_stragglers", "clear", "drop_offdevice")),
+            ("tier", "IdleTiers", ("plan_writeback", "plan")),
+        ):
+            wrappers = (COMPONENT / "engine" / ("prefix.cpp" if unit == "prefix" else "kvtier.cpp")).read_text()
+            policies = (COMPONENT / "engine" / f"{unit}_bc.cpp").read_text()
+            for member in members:
+                name = f"{cls}::{member}"
+                body = "\n".join(function_text(wrappers, name))
+                self.assertEqual(body.count(f"return bc_{member}("), 1, name)
+                self.assertEqual(len(function_text(policies, f"{cls}::bc_{member}")), 1)
+                self.assertFalse(function_text(policies, name))
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_no_patch_changes_sources_the_component_replaces(self):
+        from bigcherry.patch import patchset, registry
+
+        root = COMPONENT.parents[1] / "patches"
+        replaced = {u["upstream-path"] for u in tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]}
+        catalog = registry.load_registry("radiance", root)
+        for module in patchset.catalog("radiance", directory=root):
+            edits = registry.load_implementation("radiance", catalog.get(module.patch_id), root=root)
+            self.assertFalse(replaced.intersection(edit.path for edit in edits), module.patch_id)

@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_140452_plans-for-a-one-command-radian_5303",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM82.md",
+    "docs/planning/active/patching-radiance-upstream/RUM84.md"
+  ],
+  "plan-item-ids": [
+    "RUM82",
+    "RUM84"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan one resumable command from a reviewed pin bump to its release, and add NemoChonk's row timings and trace order to the 2.14.0 loss follow-up.",
+  "timestamp-utc": "2026-12-29T14:04:52.462186Z",
+  "user-summary-candidate": "Plans for a one-command Radiance bump and for the two small speed losses of 2.14.0."
+}

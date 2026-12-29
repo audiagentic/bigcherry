@@ -49,6 +49,9 @@ class ExchangePlugin(unittest.TestCase):
             self.skipTest("set BC_EXCHANGE_SO to the exchange plugin")
         self.assertTrue(path)
         library = ctypes.CDLL(path)
+        # The engine binds these as a set. A missing export silently disables parking.
+        for symbol in ("r4d_ar_park", "r4d_ar_parked_bytes", "r4d_ar_restore"):
+            self.assertTrue(hasattr(library, symbol), f"{path} lacks {symbol}")
         library.rad_kernel_at.restype = ctypes.POINTER(Row)
         library.rad_kernel_schema_at.restype = ctypes.c_void_p
         fx = json.loads(FIXTURE.read_text(encoding="utf-8"))

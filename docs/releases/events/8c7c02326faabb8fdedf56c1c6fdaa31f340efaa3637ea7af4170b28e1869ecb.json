@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_090420_fixed-a-glimmer-failure-on-lon_7243",
+  "files": [
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/pipeline.h",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/pipeline_test.inc",
+    "engines/radiance/patches/rad0128_glm10_pipelined_prefill/README.md",
+    "docs/evidence/2026-12-29-rum79-radiance-2140/card-free.md"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Issue the declared fused attention gate for each Glimmer prefill slice using the INT8 scale pitch. Route batches with control vectors through serial block projections.",
+  "timestamp-utc": "2026-12-29T09:04:20.245059Z",
+  "user-summary-candidate": "Fixed a Glimmer failure on long prompts with Radiance 2.14 and preserved control vectors during prefill."
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.10.0...bc-radiance-2140.0.0) (2026-12-29)
+
+
+### New and changed
+
+* **radiance:** move the engine pin to 2.14.0 (RUM79 part B) ([#4061](https://github.com/audiagentic/bigcherry/issues/4061)) ([8289496](https://github.com/audiagentic/bigcherry/commit/828949657c6cbb00e80a836a8b250aa1bd3822ca))
+
 ## [2130.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.9.0...bc-radiance-2130.10.0) (2026-12-29)
 
 

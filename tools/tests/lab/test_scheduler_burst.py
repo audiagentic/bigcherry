@@ -16,7 +16,8 @@ spec.loader.exec_module(burst)
 def test_stage_native_target_once(tmp_path):
     tests = tmp_path / "tests"
     tests.mkdir()
-    (tests / "sched_test.cpp").write_text("RAD_TEST_MAIN()\n")
+    (tests / "sched_test.cpp").write_text(
+        'struct Fixture {};\nTEST(fake_device) {}\n#include "tests/admission_wake.inc"\n')
     (tests / "config_test.cpp").write_text("RAD_TEST_MAIN()\n")
     core = tmp_path / "core"
     core.mkdir()
@@ -25,9 +26,16 @@ def test_stage_native_target_once(tmp_path):
     burst.stage_fixture(tmp_path)
     assert '#include "bc_scheduler_burst_cases.h"' in (tests / "sched_test.cpp").read_text()
     assert '#include "sched_test.cpp"' not in (tests / "bc_scheduler_burst_cases.h").read_text()
+    assert "admission_wake.inc" not in (tests / "sched_test.cpp").read_text()
+    wake = (tests / "bc_wake_cases.cpp").read_text()
+    assert "struct Fixture" in wake and "TEST(fake_device)" not in wake
+    assert wake.startswith("#define SCHED_FAKES_KV_ONLY 1")
+    assert wake.count('#include "tests/admission_wake.inc"') == 1
     cmake = (tests / "CMakeLists.txt").read_text()
-    for case, name in zip(burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES, burst.TESTS):
-        target = ("sched_test" if case in burst.CASES else
+    assert "rad_add_test_suite(rad_suite_bc_wake TESTS bc_wake_cases)" in cmake
+    for case, name in zip(burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES + burst.WAKE_CASES, burst.TESTS):
+        target = ("bc_wake_cases" if case in burst.WAKE_CASES else
+                  "sched_test" if case in burst.CASES else
                   "config_test" if case in burst.CONFIG_CASES else "fleet_config_test")
         assert f"add_test(NAME {name} COMMAND {burst.SUITE_BINARY[target]} --suite {target} {case})" in cmake
     assert "PASS_REGULAR_EXPRESSION" not in cmake
@@ -68,11 +76,19 @@ def test_slice_mismatch_refused_before_attestation(tmp_path):
 @pytest.fixture
 def junit(tmp_path):
     root = ET.Element("testsuite")
-    for name, case in zip(burst.TESTS, burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES):
+    for name, case in zip(burst.TESTS, burst.CASES + burst.CONFIG_CASES + burst.FLEET_CASES + burst.WAKE_CASES):
         node = ET.SubElement(root, "testcase", {"name": name})
         ET.SubElement(node, "system-out").text = "  ok   " + case + "\n1 check(s)"
     path = tmp_path / "tests.xml"
     return root, path
+
+
+def test_missing_real_cache_case_fails_gate(junit):
+    root, path = junit
+    root.remove(root.find(f"testcase[@name='bc_host_{burst.WAKE_CASES[0]}']"))
+    ET.ElementTree(root).write(path)
+    with pytest.raises(ValueError, match="missing"):
+        burst.validate_results(path)
 
 
 def test_valid_native_pass(junit):

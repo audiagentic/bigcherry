@@ -123,7 +123,7 @@ RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f "$ROCM_P
     mkdir -p $L $R/lib64 $R/usr/bin $R/bin $R/etc/ssl/certs $R/data $R/tmp /work-owned $R/opt $R$sdk/.info $R$sdk/lib; \
     chmod 1777 $R/tmp; \
     cp -a /opt/bc $R/opt/; chmod 0666 $R/opt/bc/.bc-release.lock; ln -s /opt/bc/releases/$tag $R/opt/radiance; \
-    elves=$(find /opt/bc/releases/$tag -type f -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print); \
+    elves=$(find /opt/bc/releases/$tag -type f -exec sh -c 'od -An -tx1 -N4 "$1" | tr -d "[:space:]" | grep -qx 7f454c46' _ {} \; -print); \
     libs=$(for f in $elves /usr/bin/curl /usr/bin/jq $sdk/lib/libamd_comgr.so.3; do ldd "$f"; done \
            | awk '/=> \//{print $3} /^\t\/lib64\//{print $1}' | grep -v "^/opt/bc/" | sort -u); \
     for lib in $libs $sdk/lib/libamd_comgr.so.3; do \
@@ -144,7 +144,7 @@ RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f "$ROCM_P
     for l in vendor/llama/LICENSE:llama.cpp vendor/yyjson/LICENSE:yyjson vendor/cpp-httplib/LICENSE:cpp-httplib \
              vendor/rapidyaml/LICENSE.txt:rapidyaml core/server/adapters/LICENSE.lfm:liquidai-d1 \
              dashboard/THIRD-PARTY-LICENSES.txt:dashboard; do cp "${l%:*}" "$D/third_party/${l#*:}.LICENSE"; done; \
-    for f in $(cd $R && find opt/bc usr/lib "${sdk#/}" -type f -exec sh -c 'head -c4 "$1" | grep -q ELF' _ {} \; -print) \
+    for f in $(cd $R && find opt/bc usr/lib "${sdk#/}" -type f -exec sh -c 'od -An -tx1 -N4 "$1" | tr -d "[:space:]" | grep -qx 7f454c46' _ {} \; -print) \
              usr/bin/curl usr/bin/jq; do \
       out=$(chroot $R /lib64/ld-linux-x86-64.so.2 --list "/$f" 2>&1) || { echo "$f: $out" >&2; exit 1; }; \
       if echo "$out" | grep -q 'not found'; then echo "$f: $out" >&2; exit 1; fi; \
@@ -155,7 +155,7 @@ RUN set -e; R=/rootfs; L=$R/usr/lib/x86_64-linux-gnu; sdk=$(readlink -f "$ROCM_P
     du -sh $R $L $R/opt/bc
 
 '''
-sha256 = "26faf98afaa8c752741db58acb316634e5a1ba15b6b889baa1c01afacba02fd4"
+sha256 = "331af54b2c3967bf8229cd32d6994aea39e703c5ee48483071bcb219217c50d1"
 
 [[edit]]
 file = "Dockerfile"
@@ -239,11 +239,11 @@ RELEASE=
 file = "docker/build.sh"
 name = "release-option"
 old = '''
-        -s) shift; HOST="$1" ;;
+        -s) need_arg "$1" $#; shift; HOST="$1" ;;
 '''
 new = '''
-        -s) shift; HOST="$1" ;;
-        -R) shift; RELEASE="$1" ;;   # folder with the three files of the BC Radiance release
+        -s) need_arg "$1" $#; shift; HOST="$1" ;;
+        -R) need_arg "$1" $#; shift; RELEASE="$1" ;;   # folder with the three files of the BC Radiance release
 '''
 
 [[edit]]

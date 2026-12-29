@@ -67,9 +67,9 @@ CORE_SCHED_MEM_IFACE_H = FilePatch(path="core/sched/mem_iface.h", language="none
           "    virtual int64_t evictions() const = 0;\n    /* --prefix-cache-early-publish: entries indexed early; admissions that adopted at least one\n     * entry a still-running request published, and those entries' tokens. */\n    struct EarlyCounts { int64_t published = 0, admissions = 0, adopted_tokens = 0; };\n    virtual EarlyCounts early_counts() const { return {}; }\n",
           '    /* --prefix-cache-early-publish: entries indexed early; admissions that adopted at least one'),
     _edit('early-publish-mem-iface-h-3',
-          '    void release(const Request& r) override { m->release(r.id); }\n',
-          '    void release(const Request& r) override { m->release(r.id); }\n    void end_append(const Request& r) override { m->end_append(r.id); }\n',
-          '    void release(const Request& r) override { m->release(r.id); }\n    void end_append(const Request& r) override { m->end_append(r.id); }'),
+          '        m->release(r.id);\n    }\n',
+          '        m->release(r.id);\n    }\n    void end_append(const Request& r) override { m->end_append(r.id); }\n',
+          '        m->release(r.id);\n    }\n    void end_append(const Request& r) override { m->end_append(r.id); }'),
     _edit('early-publish-mem-iface-h-3-part2',
           '    }\n    /* Installed by the engine when the idle tiers are on: lands every pending host copy now and\n',
           '    }\n    int append_prompt(const Request& r, const std::vector<const std::vector<int32_t>*>& tables, int64_t from,\n                      int64_t upto, const BlockHash& parent, uint64_t parent_gen, Appended* out) override {\n        media_keys(r, &mm_, salt_id);\n        typename PC::Appended got;\n        const int rc = m->append_prompt(r.id, r.prompt.data(), (int64_t)r.prompt.size(), mm_, tables, from, upto,\n                                        parent, parent_gen, &got);\n        *out = { got.indexed, got.added, got.tail, got.tail_gen };\n        return rc;\n    }\n    /* Installed by the engine when the idle tiers are on: lands every pending host copy now and\n',
@@ -141,21 +141,6 @@ CORE_MEM_PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", descrip
           '        /* Early publication: entries made by append_prompt; admissions that adopted at least one'),
 ))
 
-CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", description="append_prompt: O(new entries), from a checked parent, up to a committed snapshot; early adoptions counted", edits=(
-    _edit('early-publish-prefix-cpp-2',
-          '    if (n_tokens > (int64_t)tokens.size()) return RAD_E_INVAL;\n',
-          '    if (n_tokens > (int64_t)tokens.size()) return RAD_E_INVAL;\n    if (!early_owned_.empty() || !early_live_.empty()) early_join(session);\n',
-          '    if (!early_owned_.empty() || !early_live_.empty()) early_join(session);'),
-    _edit('early-publish-prefix-cpp-3',
-          '        for (int64_t b = 0; b < n_full; ++b)\n            tiers_->note_used(hs[(size_t)b], entries[(size_t)b]->blocks, now, b);\n',
-          "        for (int64_t b = 0; b < n_full; ++b) {\n            /* Another request's, still publishing early: the tiers learn it when that one ends (early_join). */\n            if (entries[(size_t)b]->unlisted) continue;\n            tiers_->note_used(hs[(size_t)b], entries[(size_t)b]->blocks, now, b);\n        }\n",
-          '        for (int64_t b = 0; b < n_full; ++b) {'),
-    _edit('early-publish-prefix-cpp-6',
-          'void PrefixCache::release(uint64_t req) {\n',
-          'void PrefixCache::release(uint64_t req) {\n    if (!early_owned_.empty() || !early_live_.empty()) early_join(req);\n',
-          '    if (!early_owned_.empty() || !early_live_.empty()) early_join(req);'),
-))
-
 # v2.5.0 draft: early-publish-iface-h-1 (add the three counters to the server's
 # SchedMetrics) and early-publish-adapters-h-1 (bridge them in bridge_metrics)
 # are DROPPED as whole FilePatches: in 2.5.0 the server's SchedMetrics inherits
@@ -204,4 +189,4 @@ TESTS_SCHED_TEST_CPP = FilePatch(path="tests/sched_test.cpp", language="none", d
           '#include "tests/early_publish_sched_test.inc"'),
 ))
 
-PATCHES = (CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_CPP, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_METRICS_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_METRICS_H, CORE_SERVER_METRICS_CPP, TESTS_MEM_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP)
+PATCHES = (CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_CPP, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_METRICS_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_PREFIX_H, CORE_SERVER_METRICS_H, CORE_SERVER_METRICS_CPP, TESTS_MEM_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP)

@@ -28,8 +28,16 @@ context end. The second piece's store follows the first piece's attention.
 The existing `--pipelined-prefill` and `--pipelined-prefill-min-rows` options
 control selection. The floor and compute bands follow the existing Qwen35
 pipeline. Narrow pieces, speculative rows, checkpoints inside a step,
-media, calibration, missing paged bindings and nonexact wires retain the
-serial path. Encoder and drafter dispatch precede pipeline selection.
+media, calibration, active control vectors, missing paged bindings and
+nonexact wires retain the serial path. Encoder and drafter dispatch
+precede pipeline selection.
+
+On Radiance 2.14, layers that declare `gate_had_quant_i8g` write each
+piece directly to the INT8 codes and scales that the output projection
+reads. The scale stride is the local query width divided by the INT8
+group size. Other layers use `act_mul` or separate sigmoid and multiply
+operations. A control vector requires the serial projection of the block
+residual before the next block or drafter reads it.
 
 With GLM15, packed bf16_i8 supports local GQA8 on ranks 0 and 1 and
 GQA16 on rank 2. The schedule and cache checks exercise both KV formats

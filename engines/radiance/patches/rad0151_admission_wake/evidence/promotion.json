@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0151_admission_wake",
+  "default-on": true,
+  "models": [
+    "qwen27b-tp3-long-q8",
+    "qwen4-tp2-xtx-iq8r"
+  ],
+  "checks": {
+    "ab": "The free-only host guard left the waiter queued. The two-counter guard retried after the shorter request completed.",
+    "activation": "On the 27B, free blocks fell from 1139 to 1073 and reclaimable grew from 1139 to 2896. The waiter restored 28672 tokens before the longer decode ended.",
+    "identity": "A restored greedy answer beside decode matched the VRAM control beside decode. A solo restore matched the solo control. The two batch shapes differed.",
+    "mechanics": "Host scheduler checks unchanged room and growth in free or reclaimable blocks.",
+    "no-regression": "Qwen4 passed speed, cold long prompt and quality on the combined candidate. See docs/evidence/2026-12-29-rum79-radiance-2140/window.md for the other layouts and accepted losses."
+  }
+}

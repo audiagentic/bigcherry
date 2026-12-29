@@ -58,7 +58,7 @@ class TierKernelRankTests(unittest.TestCase):
     def test_both_lookups_name_the_rank_and_the_engine_passes_its_rank_index(self):
         executor = self.text("core/runtime/tierexec.cpp")
         for op in ('"gather_rows",  q', '"scatter_rows", q'):
-            self.assertIn(f"reg->resolve({op}, RAD_DOMAIN_DEVICE, nullptr, nullptr, code_rank);", executor)
+            self.assertIn(f"reg->resolve({op}, RAD_DOMAIN_DEVICE, nullptr, nullptr, true, code_rank);", executor)
         # every device lookup names the rank; upstream's other lookups are host ones, which have no per-card code
         for call in re.findall(r"reg->resolve\([^;]*;", executor):
             self.assertTrue("code_rank);" in call if "RAD_DOMAIN_DEVICE" in call else "RAD_DOMAIN_HOST" in call, call)

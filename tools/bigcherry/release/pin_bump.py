@@ -406,19 +406,19 @@ def acquire_maintenance_lock(project_root: Path, engine: str) -> tree_activity.M
     return tree_activity.MaintenanceLock(context.work_root, context.project_root)
 
 
-def _sync_campaign_mirror_best_effort(*, engine: str, target_ref: str, revision: str) -> None:
-    """Bring the new pin into the campaign build mirror (ProjectContext.
-    upstream_repo), which does not learn tags from the vendor checkout. Found
-    live on three bumps (b10687, b10692, b11126). Best-effort: never raises
-    PinBumpStop, but always warns when the mirror still lacks the tag."""
+def _sync_campaign_mirror(*, engine: str, target_ref: str, revision: str) -> None:
+    """Do not advance to drift checks with a stale campaign mirror."""
     from ..core.context import ProjectContext
     from ..source import upstream
 
+    context = ProjectContext.resolve(engine=engine)
     warning = upstream.sync_mirror_ref(
-        ProjectContext.resolve(engine=engine).upstream_repo, target_ref, revision or None
+        context.upstream_repo, target_ref, revision or None, remote=context.upstream_url
     )
     if warning:
-        print(f"pin-bump: WARNING {warning}", file=sys.stderr)
+        raise PinBumpStop("pull", "MIRROR_SYNC_FAILED", warning,
+                          recommended_actions=["Repair the campaign mirror or source access and rerun with --resume."])
+
 
 def run_phase_preflight(
     *, repo_root: Path, engine: str, vendor_root: Path, target_ref: str
@@ -2323,7 +2323,7 @@ def _run_phases(
                         "rerun with --resume",
                     ],
                 )
-            _sync_campaign_mirror_best_effort(
+            _sync_campaign_mirror(
                 engine=engine, target_ref=target_ref, revision=state.to_sha
             )
             state.advance(report_dir, "pull", "drift")
@@ -2731,15 +2731,8 @@ def _write_release_doc_best_effort(
 ) -> None:
     """Merge the applied recipe's per-patch SUMMARY.md into a release doc.
 
-    Best-effort like _sync_campaign_mirror_best_effort: a release doc is a
-    documentation convenience, not a bump-correctness requirement, so a
-    failure here must never turn a successful bump into a PinBumpStop. The
-    broad catch is deliberate (any renderer bug must not become a bump
-    correctness dependency); it prints WHAT failed to stderr rather than
-    silently swallowing it (gpt-dev-agent review, 2026-08-31 -- the
-    original bare `except Exception: pass` here and in
-    _sync_campaign_mirror_best_effort discarded the only evidence of a
-    real failure).
+    A renderer failure should leave the successful bump intact. Report
+    the failure on stderr so the release document can be repaired.
 
     Reads patch_ids from the SAME rebase-recipe.json report that
     authorized `apply`, rather than

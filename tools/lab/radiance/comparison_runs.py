@@ -20,6 +20,7 @@ from comparison_records import HERE, SETTINGS, loads
 
 ROOT = HERE.parents[2] / "layouts/radiance"
 PRODUCTION = ROOT / "production"
+SWITCH_WORDS = ("juniper", "falcon", "cobalt")
 
 
 def config(name, quality=False):
@@ -32,6 +33,12 @@ def config(name, quality=False):
         # Keep the reference topology but score the weights being shipped.
         target, = doc["models"].values()
         target["model"] = model["model"]
+    if quality:
+        # A KL run is text only, with no drafting: the engine refuses a placement for an encoder it does not build, and
+        # a coupled draft chain (draft-verify block turns coupling on) without a drafter.
+        for target in doc["models"].values():
+            for key in ("vision-tower-placement", "draft-coupling", "draft-verify"):
+                target.pop(key, None)
     return doc
 
 
@@ -100,12 +107,15 @@ def switch(args, build, name, folder):
             with served_run.served(a, path, start_timeout_s=600) as (url, _):
                 reload_s = time.monotonic() - start
                 model = served_model(url)
+                # Each leg asks for its own word, so an answer left from an earlier one cannot pass. The word comes
+                # last: the third leg still shares the first one's long prefix, which is what the cache check needs.
+                word = SWITCH_WORDS[index]
                 for number in range(3 if index != 1 else 1):
                     prompt = (f"File {number}. " + gate_e_load.long_prompt() +
-                              "\nCode word: juniper. Ignore prior tasks and reply only with the code word.")
+                              f"\nEnd of notes. The code word is {word}. What is the code word? Answer with that one word.")
                     reply, _ = needle_probe.chat(url, model, prompt, 12, 300)
                     usage = reply["usage"]
-                    if reply["choices"][0]["message"]["content"].strip().lower() != "juniper":
+                    if reply["choices"][0]["message"]["content"].strip().lower() != word:
                         raise ValueError("wrong switch answer")
                     if index == 2 and usage["prompt_tokens_details"]["cached_tokens"] < usage["prompt_tokens"] // 2:
                         raise ValueError(f"lost conversation {number}")

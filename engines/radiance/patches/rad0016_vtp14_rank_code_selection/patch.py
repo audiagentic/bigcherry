@@ -36,7 +36,7 @@ SRC = Path(__file__).resolve().parent / "src"
 SRC_SHA256 = {
     "bc_rank_devices.cpp": "dc61d14169d95ec7910f989ba2a395a662a7e0f355ad5563839fa108dc907038",
     "bc_rank_devices.h": "f0f3ceb08a03929d42ca5bcb0b9101a606356ea3f305854a79baa0f9a3112e69",
-    "bc_rank_devices_test.cpp": "b77791e285cfc28a77cf4d7e4559c287ee908908cd8c44b83e4242f594290a03",
+    "bc_rank_devices_test.cpp": "c8187f81c3267b1b55ba334ec02d7741b8fbe2f2b2149c77dcbb619194417789",
     "bc_rank_engine.cpp": "5cc3f2de83c1da254d72b35c48ced5640c71571c0ee4ec8572dcaa94a4dd5173",
     "bc_rank_engine.h": "8e3f422affb9a7686e937399bb5e51b17b2997849edc6fa89f893141f7473093",
 }
@@ -134,10 +134,12 @@ REGISTRY_H = FilePatch(path="core/plugin/registry.h", language="none", descripti
     _edit(
         "n1-resolve-rank",
         "    Resolved resolve(std::string_view op, const Geometry& g, int domain, SelectionTrace* why = nullptr,\n"
-        "                     const RowFilter* accept = nullptr);",
+        "                     const RowFilter* accept = nullptr, bool record = true);",
         "    Resolved resolve(std::string_view op, const Geometry& g, int domain, SelectionTrace* why = nullptr,\n"
-        "                     const RowFilter* accept = nullptr,\n"
-        "                     int rank = -1); /* BC_VTP14_N1_RESOLVE_RANK */",
+        "                     const RowFilter* accept = nullptr, bool record = true,\n"
+        "                     int rank = -1); /* BC_VTP14_N1_RESOLVE_RANK */\n"
+        "    // A rank in the old sixth slot must not silently convert to record.\n"
+        "    Resolved resolve(std::string_view, const Geometry&, int, SelectionTrace*, const RowFilter*, int) = delete;",
         guard="BC_VTP14_N1_RESOLVE_RANK",
     ),
     _edit(
@@ -348,15 +350,15 @@ SELECT = FilePatch(path="core/plugin/select.cpp", language="none", description="
     _edit(
         "n1-resolve-impl",
         "Resolved Registry::resolve(std::string_view op, const Geometry& g, int domain, SelectionTrace* why,\n"
-        "                           const RowFilter* accept) {",
+        "                           const RowFilter* accept, bool record) {",
         "Resolved Registry::resolve(std::string_view op, const Geometry& g, int domain, SelectionTrace* why,\n"
-        "                           const RowFilter* accept, int rank) { /* BC_VTP14_N1_RESOLVE_IMPL */",
+        "                           const RowFilter* accept, bool record, int rank) { /* BC_VTP14_N1_RESOLVE_IMPL */",
         guard="BC_VTP14_N1_RESOLVE_IMPL",
     ),
     _edit(
         "n1-resolve-forward",
-        "    r.row = select(op, g, domain, &t, true, accept);",
-        "    r.row = select(op, g, domain, &t, true, accept, rank); /* BC_VTP14_N1_RESOLVE_FORWARD */",
+        "    r.row = select(op, g, domain, &t, false, accept);",
+        "    r.row = select(op, g, domain, &t, false, accept, rank); /* BC_VTP14_N1_RESOLVE_FORWARD */",
         guard="BC_VTP14_N1_RESOLVE_FORWARD",
     ),
 ))
@@ -375,8 +377,8 @@ BANDS = FilePatch(path="core/plugin/bands.cpp", language="none", description="VT
     ),
     _edit(
         "n1-bands-forward",
-        "            b.dom[dom] = resolve(op, g, dom, &t, accept);",
-        "            b.dom[dom] = resolve(op, g, dom, &t, accept, rank); /* BC_VTP14_N1_BANDS_FORWARD */",
+        "                b.dom[dom] = resolve(op, g, dom, &t, accept, record);",
+        "                b.dom[dom] = resolve(op, g, dom, &t, accept, record, rank); /* BC_VTP14_N1_BANDS_FORWARD */",
         guard="BC_VTP14_N1_BANDS_FORWARD",
     ),
 ))

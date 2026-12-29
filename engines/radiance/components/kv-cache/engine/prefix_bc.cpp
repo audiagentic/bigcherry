@@ -1022,8 +1022,7 @@ bool PrefixCache::retain_tables(const std::vector<const std::vector<int32_t>*>& 
     return true;
 }
 
-/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
- * each of these; its own body stays in core/mem/prefix.cpp, compiled and unused, and origins.toml watches it. */
+/* The owned cache units call these policies. origins.toml tracks the upstream equivalents. */
 
 int64_t PrefixCache::bc_evict_lru(int64_t n) {
     /* Allocator pressure: what has no host copy is lost. */
@@ -1171,6 +1170,7 @@ void PrefixCache::bc_clear() {
     drop_wait_.clear();
     dead_roots_.clear();
     dead_root_pos_ = 0;
+    dead_root_.reset();
     dead_pending_ = false;
 
     for (auto& kvp : ck_by_prefix_) {
@@ -1198,5 +1198,22 @@ void PrefixCache::bc_drop_offdevice(const BlockHash& key) {
     /* Called under the tiers' lock: recorded only, removed by settle(), which calls back into the tiers. */
     orphan(key, it->second);
 }
+
+#ifdef BC_KV_RANKED_CUTS
+/* The host entry a ranking method gives up: the oldest leaf standing on no conversation's row, else the deepest
+ * block of the conversation ranked lowest. */
+bool PrefixCache::ranked_leaf(const BlockHash* arriving, BlockHash* key) {
+    if (oldest_host_leaf(key) && tiers_->unrowed(*key) && (!arriving || !(*key == *arriving))) return true;
+    return tiers_->ranked_victim(arriving, [&](const BlockHash& h) {
+        const auto it = map_.find(h);
+        if (it == map_.end()) return IdleTiers::Tail::Gone;
+        const Entry& e = it->second;
+        return e.in_lru || e.first_child.valid() || held_.count(h) || (reclaim_spare_ && reclaim_spare_->count(h)) ||
+                       handed(h) || reserved(h)
+                   ? IdleTiers::Tail::Held
+                   : IdleTiers::Tail::Removable;
+    }, key);
+}
+#endif
 
 }  // namespace rad

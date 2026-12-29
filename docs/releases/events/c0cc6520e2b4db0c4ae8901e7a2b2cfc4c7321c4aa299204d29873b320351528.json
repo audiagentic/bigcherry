@@ -1,0 +1,26 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_014808_prepare-the-mixed-card-kernels_1002",
+  "files": [
+    "engines/radiance/components/kernel-shared/iqr/bc_gemm_8a8_prefill.h",
+    "engines/radiance/components/kernel-shared/iqr/bc_iqr_gemm.hip",
+    "engines/radiance/components/libexchange/README.md",
+    "engines/radiance/components/libexchange/bc_exchange_park.h",
+    "engines/radiance/components/libexchange/exports.map",
+    "engines/radiance/components/libexchange/tests/exchange_park.cpp",
+    "engines/radiance/components/libr4d-bc/origins.toml",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/SUMMARY.md",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/patch.py",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/patch.toml",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/tests/test_exchange_park.py",
+    "engines/radiance/recipes.toml",
+    "tools/tests/release/test_collective_rows_in_libexchange.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Port the IQR prefill tile and both grid launches to Radiance 2.14, retain native gfx11 and fused weight decoding, and bind all exchange scratch providers with rollback on restore failures. Host checks passed. Live memory recovery and drafter comparisons remain part of bump qualification.",
+  "timestamp-utc": "2026-12-29T01:48:08.282524Z",
+  "user-summary-candidate": "Prepare the mixed-card kernels for Radiance 2.14 and account for scratch memory in each exchange library during a model switch."
+}

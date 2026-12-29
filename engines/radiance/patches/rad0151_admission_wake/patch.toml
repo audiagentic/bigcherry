@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0151_admission_wake"
+order = 151
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM79"]
+requires = ["rad0082_kv_cache_method"]
+conflicts = []
+tags = []
+architectures = []
+units = []
