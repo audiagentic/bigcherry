@@ -80,7 +80,9 @@ def source(books, entry):
 def prepare(books):
     samples = []
     seen = set()
-    for index, entry in enumerate(json.loads(LIST.read_text(encoding="utf-8"))):
+    for index, entry in enumerate(
+        json.loads(LIST.read_text(encoding="utf-8"))["texts"]
+    ):
         text = source(books, entry)
         digest = hashlib.sha256(text.encode()).hexdigest()
         if digest != entry["sha256"] or digest in seen:

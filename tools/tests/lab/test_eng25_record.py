@@ -6,7 +6,7 @@ from lab.radiance import eng25_record as rec
 
 
 def test_corpus_is_paired_and_disjoint():
-    items = json.loads(rec.LIST.read_text())
+    items = json.loads(rec.LIST.read_text())["texts"]
     assert len({i["id"] for i in items}) == len({i["sha256"] for i in items}) == 20
     for split in ("train", "heldout"):
         assert sorted(i["kind"] for i in items if i["split"] == split) == [
@@ -74,7 +74,7 @@ def test_record(tmp_path, fault):
 
 
 def test_transcripts_are_reproducible():
-    for item in json.loads(rec.LIST.read_text()):
+    for item in json.loads(rec.LIST.read_text())["texts"]:
         if item["kind"] == "tools":
             assert (
                 rec.hashlib.sha256(rec.transcript(item["split"]).encode()).hexdigest()
