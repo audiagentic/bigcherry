@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_110303_new-plan-for-isolating-pinned_2572",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM83.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM83"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Added plan RUM83: one read-only source copy per pin so tests and pin-bump no longer share a movable vendor checkout.",
+  "timestamp-utc": "2026-12-29T11:03:03.218251Z",
+  "user-summary-candidate": "New plan for isolating pinned engine sources."
+}
