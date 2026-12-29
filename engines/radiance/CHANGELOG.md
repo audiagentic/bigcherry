@@ -1,5 +1,26 @@
 # Changelog
 
+## [2130.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.9.0...bc-radiance-2130.10.0) (2026-12-29)
+
+
+### New and changed
+
+* **layouts:** faster drafting in the production Flash-Next and Glimmer layouts ([#4033](https://github.com/audiagentic/bigcherry/issues/4033)) ([1a4f813](https://github.com/audiagentic/bigcherry/commit/1a4f813598332e7740dea40d74f018b4d991a263))
+* **layouts:** two helper hand-off lanes for Flash-Next ([#4024](https://github.com/audiagentic/bigcherry/issues/4024)) ([9ff0678](https://github.com/audiagentic/bigcherry/commit/9ff0678adeaa1156819ba488d0f476204a2c43d1))
+* **radiance:** small-lanes auto gives a helper its second lane (RSC56) ([#4028](https://github.com/audiagentic/bigcherry/issues/4028)) ([995e29e](https://github.com/audiagentic/bigcherry/commit/995e29e66568e63e9a427bb8bb5d52584e5a1dfe))
+* **release:** publish the Radiance fork to the new host, mirrored to GitHub (RUM78) ([#4052](https://github.com/audiagentic/bigcherry/issues/4052)) ([a1a86ce](https://github.com/audiagentic/bigcherry/commit/a1a86ceefd09afae2626fd08f1dd48978859edad))
+* **serving:** --dispatch-stamps records a serving engine's dispatch times (ENG23) ([#4029](https://github.com/audiagentic/bigcherry/issues/4029)) ([81488b7](https://github.com/audiagentic/bigcherry/commit/81488b7e505eeb4d24b45b29a9c0cb46b2485a44))
+* **serving:** keep what fits of the RAM cache at stop, in one write (RSC44 step 8) ([#4045](https://github.com/audiagentic/bigcherry/issues/4045)) ([6529353](https://github.com/audiagentic/bigcherry/commit/65293535079c0788ca855811fe163fa34e33775e))
+
+
+### Fixes
+
+* **radiance:** count a helper's pre-queue tables in its memory plan (RSC56) ([#4023](https://github.com/audiagentic/bigcherry/issues/4023)) ([c9224fc](https://github.com/audiagentic/bigcherry/commit/c9224fc7d6cfe68831b18e307202f35becb4fe9d))
+* **radiance:** derive helper budgets with the stated lanes again (RSC56) ([#4030](https://github.com/audiagentic/bigcherry/issues/4030)) ([ddab31e](https://github.com/audiagentic/bigcherry/commit/ddab31e057a44301beb840e21a1222a99a2abcbc))
+* **serving:** release the hook lock before histogram writes and replay plain helper plans ([#4035](https://github.com/audiagentic/bigcherry/issues/4035)) ([c905189](https://github.com/audiagentic/bigcherry/commit/c905189e7b32704af511acea83620e07f848e395))
+* **serving:** start a power profile on a card without a voltage offset range ([#4031](https://github.com/audiagentic/bigcherry/issues/4031)) ([de5ea0f](https://github.com/audiagentic/bigcherry/commit/de5ea0f409c39eb4a1fa889b6bd81eb50a770306))
+* **serving:** verify and start lock a release root they cannot write (RUM72) ([#4017](https://github.com/audiagentic/bigcherry/issues/4017)) ([2b80d51](https://github.com/audiagentic/bigcherry/commit/2b80d5175df9768fc2756bab104f61d2c732a832))
+
 ## [2130.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.8.0...bc-radiance-2130.9.0) (2026-12-28)
 
 
