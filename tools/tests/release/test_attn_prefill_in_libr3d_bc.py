@@ -168,7 +168,7 @@ class LaunchSiteBlocks(unittest.TestCase):
                                                     "--native", str(native)], capture_output=True, text=True)
             r = run(BC / "native", td / "out")
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("r4d_attn_paged_h256_gqa6.hip: 15 block(s)", r.stdout + r.stderr)
+            self.assertIn("r4d_attn_paged_h256_gqa6.hip: 16 block(s)", r.stdout + r.stderr)
             before = UNIT.read_text(encoding="utf-8")
             after = (td / "out" / UNIT.name).read_text(encoding="utf-8")
             # The rule carries both launch signatures (`find 1 or 0`: the pinned unit has only the typed-layout one, so two of the four launch

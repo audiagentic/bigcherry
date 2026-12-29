@@ -82,3 +82,5 @@ Failing edits in the whole catalogue: 48, or 51 with #4045.
 ## Step 4
 
 [Cache port, request replay, restart and host cost](cache-port.md)
+
+[Step 6 · Admission and layout checks](card-free.md)

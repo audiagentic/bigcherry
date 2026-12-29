@@ -202,6 +202,7 @@
  "chained": [
   "gate_had_quant_i8g",
   "gated_had_quant_iq8r",
+  "gated_quant_fp8",
   "rmsnorm_had_quant_iq8r"
  ]
 }
