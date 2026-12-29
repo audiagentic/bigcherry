@@ -293,7 +293,7 @@ def execute(args, jobs, ids, rows, store):
             for side in ("old", "new"):
                 if side in row:
                     item = dict(info, layout=name, check=check, build=ids[side], values=row[side],
-                                passed=not failed, date=datetime.date.today().isoformat(), source="comparison")
+                                passed=side == "old" or not failed, date=datetime.date.today().isoformat(), source="comparison")
                     if not any((r["key"], r["build"]) == (item["key"], item["build"]) and r["passed"] for r in rows):
                         rows.append(item)
     data.save(store, data.combined(rows, []))

@@ -217,13 +217,16 @@ def test_isolated_confirmation_and_failure(tmp_path, monkeypatch):
 
     monkeypatch.setattr(gate.live, "measure", measure)
     args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, accept={})
-    jobs = [(NAME, {c: ({"key": c}, [{"values": values, "build": str(i)} for i in range(3)])
-                    for c, values in [("long-prompt", sample(2)), ("long-context", {"context_ms_step": 1})]}, None)]
+    # long-context has no record, so the old build is measured for it and that reading is stored.
+    jobs = [(NAME, {"long-prompt": ({"key": "long-prompt"}, [{"values": sample(2), "build": str(i)} for i in range(3)]),
+                    "long-context": ({"key": "long-context"}, [])}, None)]
     store = tmp_path / "rows"
     assert gate.execute(args, jobs, {"old": "a", "new": "b"}, [], store) == 1
     assert calls[0] == (NEW, ["long-prompt", "long-context"])
-    assert calls[1:] == [(build, ["long-prompt"]) for build in (OLD, NEW, NEW, OLD, OLD, NEW)]
-    assert all(not r["passed"] for r in data.records(store))
+    assert calls[1] == (OLD, ["long-context"])
+    assert calls[2:] == [(build, ["long-prompt"]) for build in (OLD, NEW, NEW, OLD, OLD, NEW)]
+    # A failed comparison stores no baseline for the new build; the old build's readings stay records.
+    assert {(r["build"], r["passed"]) for r in data.records(store)} == {("a", True), ("b", False)}
 
 
 def test_offline_plan(tmp_path, monkeypatch, capsys):
