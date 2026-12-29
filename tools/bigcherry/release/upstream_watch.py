@@ -22,6 +22,7 @@ from .engine_fork_watch import gh
 LABEL = "upstream-release"
 FAILED = "The triage did not finish."
 LIMIT = 60000  # GitHub refuses a body over 65536 characters
+TAIL = 20000  # of which from the report's end, where the errors and the verdict are
 
 
 def title(tag):
@@ -47,8 +48,18 @@ def wanted(tag, gh):
     return issue is None or (issue["state"].upper() == "OPEN" and issue["body"].startswith(FAILED))
 
 
+def cut(report):
+    """The report within the limit: its start and its end, whole lines, with the middle left out."""
+    if len(report) <= LIMIT:
+        return report
+    start, end = report[:LIMIT - TAIL], report[-TAIL:]
+    start = start[:start.rfind("\n")] if "\n" in start else start
+    end = end[end.find("\n") + 1:] or end
+    return f"{start}\n[cut: {len(report) - len(start) - len(end)} characters]\n{end}"
+
+
 def body(tag, pin, report, failed):
-    text = report if len(report) <= LIMIT else report[:LIMIT] + "\n[cut]"
+    text = cut(report)
     head = (FAILED + " The next daily run tries again.") if failed else (
         f"Upstream released {tag}; the pin is `{pin}`. Nothing was changed. This is `pin-triage --compose`, without a "
         "card: a clean report does not show that the release runs or is correct (docs/reference/build/PIN_BUMP.md).")

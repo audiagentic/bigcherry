@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_065834_upstream-triage-issues-now-alw_8826",
+  "files": [
+    "tools/bigcherry/release/upstream_watch.py",
+    "tools/tests/release/test_upstream_watch.py"
+  ],
+  "plan-item-ids": [
+    "RUM78"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A long upstream triage report keeps its start and its last 20,000 characters in the issue body, so the verdict is not cut.",
+  "timestamp-utc": "2026-12-29T06:58:34.164601Z",
+  "user-summary-candidate": "Upstream triage issues now always show the verdict."
+}
