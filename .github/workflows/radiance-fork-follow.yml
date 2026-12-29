@@ -1,8 +1,8 @@
 name: Radiance fork follows main
 
 # RUM81: the version branch of the forks, bc/vX.Y.Z, holds a buildable BigCherry of the latest main. Every merge that
-# changes what a fork shows is generated, built for the cards we test, and only then added to the branch, forward only,
-# on both hosts. A failure pushes nothing. Release tags stay with "Radiance fork publish". No pull_request trigger
+# changes what a fork shows is generated, built for the cards we test (one runner a family) unless only its pages
+# changed, and only then added to the branch, forward only, on both hosts. A failure pushes nothing. Release tags stay with "Radiance fork publish". No pull_request trigger
 # exists, and the write access is in the last job only.
 
 on:
@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       tree: ${{ steps.generate.outputs.tree }}
+      build: ${{ steps.generate.outputs.build }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,6 +84,13 @@ jobs:
           python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/follow.git" \
             --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "BigCherry main"
           echo "tree=$(git -C "$RUNNER_TEMP/follow.git" rev-parse 'bc-radiance-0.0.0^{tree}')" >> "$GITHUB_OUTPUT"
+          # pages alone were built with the code on the branch; a run started by hand always builds
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo build=true >> "$GITHUB_OUTPUT"
+          else
+            python3 -m bigcherry --engine radiance engine-fork needs-build --generated "$RUNNER_TEMP/follow.git" \
+              --against "$RUNNER_TEMP/radiance.git" | grep '^build=' >> "$GITHUB_OUTPUT"
+          fi
           git clone -q --branch bc-radiance-0.0.0 "$RUNNER_TEMP/follow.git" "$GITHUB_WORKSPACE/fork"
           tar -cf "$GITHUB_WORKSPACE/fork.tar" --exclude=.git -C "$GITHUB_WORKSPACE" fork
       - uses: actions/upload-artifact@v4
@@ -93,15 +101,22 @@ jobs:
 
   build:
     needs: [image, source]
+    if: needs.source.outputs.build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     permissions:
       contents: read
       packages: read
+    strategy:
+      matrix:
+        # the families we test, side by side; the same legs as "Radiance fork build"
+        targets:
+          - "gfx1201"
+          - "gfx11-generic;gfx1100"
+          - "gfx10-3-generic;gfx1030"
     env:
       IMAGE: ${{ needs.image.outputs.image }}
-      # the cards we test, in one build, as a machine that mixes them builds it
-      TARGETS: gfx1201;gfx1100;gfx1030
+      TARGETS: ${{ matrix.targets }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -123,7 +138,10 @@ jobs:
 
   push:
     needs: [source, build]
-    if: github.ref == 'refs/heads/main'
+    # after every build leg passed, or with no build because only pages changed
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.source.result == 'success' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped' && needs.source.outputs.build == 'false')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
