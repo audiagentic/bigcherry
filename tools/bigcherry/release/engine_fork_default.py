@@ -96,8 +96,12 @@ def run(args):
     results = {}
     for host, variable in TOKENS.items():
         address = os.environ.get("BC_FORK_" + host, "")
-        if address:
+        if not address:
+            continue
+        try:
             results[host] = set_default(host, address, os.environ.get(variable, ""), dry_run=args.dry_run)
+        except (OSError, subprocess.SubprocessError) as exc:  # one host out of reach must not skip the other
+            results[host] = {"changed": False, "warning": f"{host}: the default branch was not set ({type(exc).__name__})"}
     if not results:
         raise ValueError("no fork hosts configured")
     print(json.dumps(results, sort_keys=True))

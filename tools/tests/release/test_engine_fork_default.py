@@ -52,6 +52,21 @@ class Default(unittest.TestCase):
         self.assertTrue(default.set_default("GITHUB", mirror, "t", dry_run=False, read=read, patch=write)["changed"])
         self.assertEqual(sent, ["https://api.github.com/repos/me/fork"])
 
+    def test_one_unreachable_host_does_not_skip_the_other(self):
+        tried = []
+
+        def one(host, address, token, *, dry_run):
+            tried.append(host)
+            if host == "FORGE":
+                raise urllib.error.URLError("down")
+            return {"default": "bc/v2.13.0", "changed": False}
+
+        with mock.dict(default.os.environ, {"BC_FORK_FORGE": "a", "BC_FORK_GITHUB": "b"}), \
+                mock.object(default, "set_default", one), mock("sys.stdout", new_callable=io.StringIO) as out:
+            self.assertEqual(default.run(type("Args", (), {"dry_run": True})), 0)
+        self.assertEqual(tried, ["FORGE", "GITHUB"])
+        self.assertIn("::warning::FORGE: the default branch was not set (URLError)", out.getvalue())
+
     def test_the_watch_lists_each_host_that_is_behind(self):
         read = lambda address: ("main" if address == "a" else "bc/v2.13.0", "bc/v2.13.0")
         found = default.problems({"GITHUB": "a", "FORGE": "b"}, read=read)

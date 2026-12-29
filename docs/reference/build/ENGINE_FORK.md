@@ -179,9 +179,10 @@ The write access, the Actions secrets that only the publish job reads:
 
 The job also needs the secret `FORBIDDEN_TERMS`.
 
-Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the secret,
-so everyone with write access to BigCherry can use both. To narrow it, the owner can move the secret into an Actions
-environment limited to `main` and the job can name it with `environment:`.
+Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the
+secrets, so everyone with write access to BigCherry can use all three write secrets. `RADIANCE_GITHUB_ADMIN_TOKEN` has
+Administration write on the mirror, which also allows deleting it or changing its visibility. To narrow this, the owner
+can move the secrets into an Actions environment limited to `main` and the job can name it with `environment:`.
 
 ### Default branch
 
