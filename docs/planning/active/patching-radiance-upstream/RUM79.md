@@ -35,14 +35,14 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
    - Our tests leave upstream's test files: rad0077, 0081, 0082, 0132 and 0147 go into our own included files, as RUM74 did for the cache tests. The stored graph digests that rad0027 and rad0028 rewrite are removed for the graphs we change, and our own test states the property that matters.
    - Fields added to `RadBuildCtx` and `RadArchProbe` (rad0018, 0020, 0048) are anchored on the closing line alone. The size checks add our fields to upstream's number instead of repeating the total.
    - Shorter anchors in rad0142 and rad0143.
-2. [ ] **`pin-triage --compose` goes on after the first failing patch** (codex-nck13): it composes the patches that fit, runs the gates on them and lists the rest with a cause. Today it stops, and the 2.14.0 trial had to do this by hand. Add a gfx1030 gate.
+2. [ ] **`pin-triage --compose` goes on after the first failing patch** (bigcherry-5): it composes the patches that fit, runs the gates on them and lists the rest with a cause. Today it stops, and the 2.14.0 trial had to do this by hand. Add a gfx1030 gate.
 
 **Part B: the bump (one pull request, on ROCm 7.2.4)**
 
 3. [ ] **Decide the cache: upstream's or ours** (codex-rum64-212, reviewed by bigcherry-3; card-free, can start now). Owner, 29 December: if ours is still better, we do not use upstream's at all. See the questions below.
 4. [ ] **Port, card-free**, on a branch from main with part A.
-   - Small ones (codex-nck13): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
-   - Cache (bigcherry-5, who wrote RSC44's changes), after step 3: rad0081, 0082, 0083, 0143 and the units `prefix_policies`, `tier_plan` and `prefix_index_writers`.
+   - Small ones (bigcherry-5): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
+   - Cache (bigcherry-5 as well, after the small ones and step 3): rad0081, 0082, 0083, 0143 and the units `prefix_policies`, `tier_plan` and `prefix_index_writers`.
    - Owned kernels (codex-eng22): `r4d_gemm_iqr` and `r4d_gemm_8a8_prefill.h`, from upstream's new text. `libexchange` gets the three park functions that the engine looks up.
 5. [ ] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011.
 6. [ ] **Card-free gates**: all patched sources compose, both syntax gates and the new one pass, component tests, full suite, `explain` for every shipped layout, shadow test against the built library. Then the graph listing of the five production layouts, old against new, with a reason for each row that changes.
@@ -51,7 +51,7 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
 
 **Part C: ROCm 10.1 (after step 6, on the ported 2.14.0 source)**
 
-9. [ ] **Build the repeatable compiler** (bigcherry-2, card-free). Upstream's recipe from its Dockerfile, without Docker: rebuild only `libLLVM` from ROCm's compiler source at the commit our copy names, with upstream's pairing patch. Put it in a shadow copy of the toolchain; the original stays as it is. Prove it as upstream does: with pairing off, the same bytes as the stock compiler; with pairing on, two builds of one unit give the same bytes.
+9. [ ] **Build the repeatable compiler** (bigcherry-2, card-free). First point the host's "10.1" SDK entry at `<work-root>/toolchains/rocm-10.1.0/install`; until then it stays as it is. Upstream's recipe from its Dockerfile, without Docker: rebuild only `libLLVM` from ROCm's compiler source at the commit our copy names, with upstream's pairing patch. Put it in a shadow copy of the toolchain; the original stays as it is. Prove it as upstream does: with pairing off, the same bytes as the stock compiler; with pairing on, two builds of one unit give the same bytes.
 10. [ ] **Compare the kernels card-free** (bigcherry-2): three builds of our libraries and upstream's, 7.2.4, 10.1 stock (pairing off) and 10.1 repeatable (pairing on). For each kernel that a production layout selects: registers, spills to slower memory, waves, code size. List what got worse first.
 11. [ ] **Compare on cards** (bigcherry-4), see Validation. Then one recommendation to the owner: stay, or move. A move is its own pull request.
 
@@ -93,7 +93,7 @@ Not allowed: a mix in which our rules sit inside upstream's loops, as today. Tha
 
 ### ROCm 10.1
 
-**Toolchain.** The final 10.1.0 release is already unpacked under `<work-root>/toolchains/rocm-10.1.0`, beside the older 10.1.0rc2; both carry the same compiler commit. A small test program compiles with it for all three card types (checked 29 December, nothing run). The host's entry for "10.1" still points at the rc2 copy and must move to the release; that local file is the lead's to change. `/opt` is not touched.
+**Toolchain.** The final 10.1.0 release is already unpacked under `<work-root>/toolchains/rocm-10.1.0`, beside the older 10.1.0rc2; both carry the same compiler commit. A small test program compiles with it for all three card types (checked 29 December, nothing run). The host's entry for "10.1" still points at the rc2 copy; step 9 changes it. `/opt` is not touched.
 
 **The pairing note.** LLVM 24 does not pair instructions the same way on each compile. A source build therefore turns pairing off, which upstream puts at 1.4–3.5 % on FP8 prefill tiles. Upstream's image uses a patched compiler instead. A fair comparison needs that patched compiler too, or 10.1 would lose for a reason upstream has removed. ROCm 7.2.4 (LLVM 22) has neither problem.
 
