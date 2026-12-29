@@ -175,6 +175,8 @@ that needs stock power names `stock`, with the reason in its comment.
 - **Profiles.** `extends` names a parent; a rule overrides the parent's rule for the same (role, arch) setting by
   setting, `null` removes an inherited setting and a new rule is added. A loop or an unknown name refuses the start before
   any write. Every profile in the file is checked, selected or not. The start log shows the chain and effective settings.
+- **RX 6900 XT.** It reports a voltage offset of zero and no range for it: give it clock and cap settings only. Bundle
+  2130.9.0 and earlier refuse to start such a rule on this card.
 - **Efficient.** `engines/radiance/examples/power-profiles.efficient.yaml` is an example that nothing loads: copy its
   `efficient` profile into the file and set `default: {extends: efficient}`; `default: {extends: stock}` goes back.
 - **Applying.** A profile with `default_mode: apply` is applied at start and restored at stop; others apply only with

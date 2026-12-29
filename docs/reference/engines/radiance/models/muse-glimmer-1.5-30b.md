@@ -10,6 +10,23 @@ No completed current-release measurement for this layout was available when the 
 
 Earlier [layout comparisons](../../../../evidence/2026-12-27-glimmer-production/README.md) and [windowed decode experiments](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) remain evidence for configuration and kernel choices. Bundle 2130.8.0 includes matrix-core decode and verification for sliding-window layers on R9700 with BF16 keys and INT8 values. Those development measurements do not qualify the released bundle.
 
+## Production changes of 29 December 2026
+
+The production layout now drafts a shorter block when two or more sequences are decoding (`draft-short-from: 2`: three
+drafts in four rows instead of seven). It needs 2130.9.0 or later.
+
+| Clients | Tokens a second, against seven drafts |
+| --- | --- |
+| 1 | unchanged |
+| 4 | **+4 to +8 %** |
+| 8 | **+10 to +19 %** |
+
+Sampled medians at temperature 0.8 from two run orders, stock power, on the development build that became 2130.9.0
+([runs](../../../../planning/completed/tuning-radiance-engine/ENG22.md)). With several clients, greedy replies differ from
+those of the seven-draft block. A reference check of the output distribution passed; a sampled check stopped on one cell
+that an independent repeat did not reproduce. Equal distributions are not established
+([checks](../../../../evidence/ENG22-law/README.md)).
+
 ## Configurations
 
 | Config | Cards | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
@@ -18,8 +35,9 @@ Earlier [layout comparisons](../../../../evidence/2026-12-27-glimmer-production/
 | [glimmer15-tp2-xtx-iq8r](../../../../../layouts/radiance/test/glimmer15-tp2-xtx-iq8r.yaml) | two XTX (TP2) | 1,048,576 x 8 (1,567,472) | 16/8 (bf16 K, int8 V) | DFlash2 draft width 7, vision tower in host RAM |
 | [glimmer15-tp3-iq8r](../../../../../layouts/radiance/test/glimmer15-tp3-iq8r.yaml) | XTX, XTX, R9700 (TP3) | 1,048,576 x 8 (3,695,424) | int8 | Uneven ownership: query heads 8/8/16, one KV head copied to all ranks |
 
-All three layouts run at stock power
-([GLM12](../../../../planning/completed/run-glimmer-tp3/GLM12.md)). The earlier-release TP2 KV cache quality evidence is in
+The two test layouts run at stock power
+([GLM12](../../../../planning/completed/run-glimmer-tp3/GLM12.md)). Production uses the host's default power profile, on
+trial since 29 December 2026; `power: {profile: stock}` goes back. The earlier-release TP2 KV cache quality evidence is in
 [Glimmer KV cache KLD](../../../../evidence/2026-12-22-glimmer-kv-kld/README.md). The INT8 TP3 and two-card layouts remain available for testing. See the [three-card start and speed comparison](../../../../evidence/2026-12-27-glimmer-production/README.md) for the production choice.
 
 These configs have no separate diagram pages; the YAML files carry their settings and the reasons for them.

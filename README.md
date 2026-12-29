@@ -37,7 +37,7 @@ For all models, native and extended lengths and what was tested, see
 
 The cache sizes are what a start reported ([sources](docs/reference/engines/radiance/models/README.md)). They are limits, not a test with eight long sessions at once.
 
-### Current-release measurements
+### 2130.8.0 release measurements
 
 Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](docs/evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](docs/evidence/2026-11-24-gate-e-runs/README.md).
 
@@ -47,6 +47,24 @@ Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/ta
 | flashnext-4gpu | 170.0 | 3845 | 139.5 | 248.4 | 31.1 |
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
+
+Bundle [2130.9.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.9.0) is newer; these tables have
+no figures for it (its load checks are in the [Gate E evidence](docs/evidence/2026-11-24-gate-e-runs/README.md)).
+
+### Production layout changes of 29 December 2026
+
+Measured after the tables above and not part of them. Each figure compares one change with the layout just before it, so
+they do not add up. The drafting changes need bundle 2130.9.0 or later.
+
+- **Flash-Next drafting**, up to four tokens with adaptive depth: +6.5 to +23 % sampled throughput at 1 to 8
+  clients; little and mixed at temperature 0 with several clients.
+- **Flash-Next, two helper lanes**: 24 to 46 % less time a decode step at 2 to 8 clients, unchanged at 1.
+- **Flash-Next, learned expert ranking**: 27K-token prose prompts read 8 to 9 % faster, measured on two excerpts of one
+  novel only; code and decode level.
+- **Glimmer short drafting**: +4 to +8 % at 4 clients, +10 to +19 % at 8, unchanged at 1.
+
+Conditions, quality checks and their limits: [Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md#production-changes-of-29-december-2026),
+[Muse Glimmer](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md#production-changes-of-29-december-2026).
 
 The [earlier NemoChonk layout comparison](docs/evidence/2026-12-27-nck25/README.md) records the capacity and speed trade-off; it is not a current-release result.
 
