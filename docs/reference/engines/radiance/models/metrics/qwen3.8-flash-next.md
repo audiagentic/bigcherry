@@ -6,13 +6,15 @@ Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
 Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
+Flash-Next's figures are from a second run on 30 December 2026 at layout revision `45e4abc3d`, with the cache taking what the experts leave (656,400 tokens).
+
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
-| flashnext-4gpu | 191.6 | 3297 |
+| flashnext-4gpu | 195.9 | 3319 |
 
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
+| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
 
 Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
@@ -31,7 +33,3 @@ Older releases; these are not current-release results.
   `flashnext-4gpu`): engine kernel time, helper hand-off waits and expert units on the engine card.
 - [Live-policy calibration values](../../../../../evidence/2026-12-15-flashnext-calibration-values/README.md)
   (2090.19.3 and 2090.22.0): cold 27K time to first token.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 19.38 and 63.09 ms per decode step on easy prompts at one and eight clients. Real prompts took 18.88 and 42.77 ms per step. The cold long prompt reached its first response in 2.052 s. Gate E will replace these candidate figures after release.

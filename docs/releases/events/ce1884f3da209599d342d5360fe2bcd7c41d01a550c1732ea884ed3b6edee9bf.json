@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_172926_planned-release-figures-in-th_1035",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM88.md"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Plan RUM88: one tool renders the release figure tables in the docs and fork pages from the Gate E result line; CI reports pages that are behind.",
+  "timestamp-utc": "2026-12-29T17:29:26.579799Z",
+  "user-summary-candidate": "Planned: release figures in the docs written by a tool instead of by hand."
+}

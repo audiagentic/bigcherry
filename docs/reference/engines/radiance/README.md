@@ -24,7 +24,7 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists 74 current patch packages (56 validated, 13 untested and five diagnostic) and 12 components, excluding archived patches. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists the current patch packages and components with their status. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
@@ -36,7 +36,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
 | qwen27b-tp3-long-q8 | 192.7 | 2459 |
-| flashnext-4gpu | 191.6 | 3297 |
+| flashnext-4gpu | 195.9 | 3319 |
 | qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
 | glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
 | nemochonk-tp3-xtx | 187.7 | 3677 |
@@ -44,7 +44,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
-| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
+| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
 | qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
 | glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
 | nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |

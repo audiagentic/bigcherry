@@ -25,7 +25,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | Model | Layout | Precision | Longest session (tokens) | Shared cache (tokens) | Cards |
 | --- | --- | --- | ---: | ---: | --- |
 | [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | `qwen27b-tp3-long-q8` | IQ8R | 930,752 | 930,752 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
-| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | `flashnext-4gpu` | FP8 / IQ4R MoE | 524,288 | 524,288 | 1 engine GPU (TP1): R9700; 3 expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
+| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) | `flashnext-4gpu` | FP8 / IQ4R MoE | 524,288 | 656,400 | 1 engine GPU (TP1): R9700; 3 expert helpers: 2 × RX 7900 XTX + RX 6900 XT |
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | `qwen4-tp2-xtx-iq8r` | IQ8R | 1,048,576 | 1,048,688 | 2 engine GPUs (TP2): 2 × RX 7900 XTX |
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,426,400 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 | [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | `nemochonk-tp3-xtx` | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 2,674,912 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
@@ -46,7 +46,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
 | qwen27b-tp3-long-q8 | 192.7 | 2459 |
-| flashnext-4gpu | 191.6 | 3297 |
+| flashnext-4gpu | 195.9 | 3319 |
 | qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
 | glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
 | nemochonk-tp3-xtx | 187.7 | 3677 |
@@ -54,7 +54,7 @@ Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/ta
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
-| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
+| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
 | qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
 | glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
 | nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |

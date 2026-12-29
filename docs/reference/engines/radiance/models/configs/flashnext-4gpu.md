@@ -28,7 +28,6 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `tp` | `1` |
 | `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
-| `kv-cache-tokens` | `524288` |
 | `max-num-batched-tokens` | `2048` |
 | `checkpoint-interval` | `4096` |
 | `placement` | `expert_tiered` |
@@ -46,7 +45,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `x-bigcherry.min-release` | `2130.9.0` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx-rdna2-tail` |
 | `x-bigcherry.recommended` | `true` |
-| `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.handoff.small-lanes, x-bigcherry.helper.combine, models.flashnext.draft-depth, models.flashnext.draft-depth-load, models.flashnext.draft-verify, models.flashnext.num-speculative-tokens, server.kernels, x-bigcherry.min-release` |
+| `x-bigcherry.differs` | `models.flashnext.kv-cache-tokens, models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.handoff.small-lanes, x-bigcherry.helper.combine, models.flashnext.draft-depth, models.flashnext.draft-depth-load, models.flashnext.draft-verify, models.flashnext.num-speculative-tokens, server.kernels, x-bigcherry.min-release` |
 | `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-rum57.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 5, 32` |
 | `x-bigcherry.helper` | `combine true` |
 
@@ -90,7 +89,7 @@ RX 7900 XTX cards, 1,354 on the RX 6900 XT.
 
 ## Performance
 
-Release gate (Gate E) on bc-radiance 2130.6.0 at stock power: decode 170.8 tok/s for one 128-token completion, prefill 3,870 tok/s for a prompt of about 1,000 tokens, 140.9 and 257.5 tok/s on ordinary text with one and eight clients, 162.6 and 349.0 on repetitive text, and 2.10 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
+The figures of the current release are on the [model page](../qwen3.8-flash-next.md#performance).
 
 Earlier records (older releases or other settings; not current-release results): [tail helper share, 2090.25.0](../../../../../evidence/2026-12-16-flashnext-tail-share/README.md); [where a decode step goes, 2090.25.0](../../../../../evidence/2026-12-15-flashnext-step-split/README.md).
 

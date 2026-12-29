@@ -60,7 +60,6 @@ models:
     model: /path/to/model.rad
     tp: 1
     max-num-seqs: 8
-    kv-cache-tokens: 524288
     max-num-batched-tokens: 2048
     checkpoint-interval: 4096
     placement: expert_tiered

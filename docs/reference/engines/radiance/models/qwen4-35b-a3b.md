@@ -20,7 +20,7 @@ The production layout [qwen4-tp2-xtx-iq8r](../../../../../layouts/radiance/produ
 | Qwen4 device tables | automatic; the tables stay on the card |
 | INT8 KV cache, 1,048,576 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
 | RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
-| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint |
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
@@ -55,7 +55,3 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 10.27 and 22.37 ms per decode step on easy prompts at one and eight clients. Real prompts took 10.17 and 23.96 ms per step. The cold long prompt reached its first response in 1.053 s. Gate E will replace these candidate figures after release.

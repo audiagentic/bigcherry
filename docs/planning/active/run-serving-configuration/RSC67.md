@@ -19,29 +19,99 @@ Which cache rule is best can only be answered from real traffic (owner approved 
 
 ## Steps
 
-1. Recorder component and hooks, options kv-trace and kv-trace-max-mib (own PR).
-2. Replay binary, after node/rsc44-prefill merges; first proof on the recorded Q27B sequence.
-3. Turn on in production with the owner's word.
+1. [x] Recorder and its options `kv-trace` and `kv-trace-max-mib` ([#4005](https://github.com/audiagentic/bigcherry/pull/4005), rad0147). Off by default, not yet run on a card.
+2. [ ] Replay, without cards. One PR, can start now. Files are tests only, so it does not collide with RSC44; merge main when RSC44 lands.
+   - a. Two more facts in the trace's first lines: the snapshot retention rule and the copies planned per step.
+   - b. Move the class `Carousel` out of `carousel.cpp` into a header that both programs use. The carousel's printed results must stay the same, byte for byte.
+   - c. `bc_kv_cache_replay TRACE [options]`: reader, block table, scheduling, snapshots, output.
+   - d. The exact proof described below, as a test in CI.
+3. [ ] One card pair on the 27B with the request sequence of RSC44's run Q27C: recording off, then on. It gives the cost of recording and the first real trace. Then replay that trace with the method it was recorded with.
+4. [ ] Recording in production, with the owner's word. Two days of traffic, then the questions in the table below.
 
 ## Detailed Solution & Technical Design
 
-Design (reviewed by bigcherry-3, GO): one text file per engine start, numbers only (blocks are numbered; a chain is 'continues block P, then N new'). Lines for arrival, admission, snapshot demand, release, drops and stop. Hooks in add_locked, beside note_adopted, before reserve_checkpoint, at the first token and in release_locked; nothing hashed under the lock; a writer thread hashes and writes from a ring bounded in events and bytes; the size limit covers file and map. Replay: the carousel harness fed by a trace, including the snapshot store with its slot count as a parameter; usable only within 5 % of recorded reuse.
+### What the replay has to answer
+
+| Question | Compared |
+|---|---|
+| Is overlap the right default for real traffic, and at which size? (RSC44) | copy-all, `overlap` auto, responsive, 25 % and 50 % of the cache |
+| Are there enough snapshots? | the recorded count, half, double, no limit |
+| Is 1.5 times the card cache the right RAM size? | 0.5, 1, 1.5, 2, 3 times |
+| Does the conversation order (rad0133, not registered) save more than plain age? | the order on and off |
+
+The result of each is one table: tokens reused, tokens computed again, returns that found their whole history, requests that waited for copies, tokens copied each way.
+
+### The trace (as built)
+
+Numbers only; the format is described in `trace_record.h`. `P N` means: the chain continues block P, then N new blocks follow, numbered on from the last new one anywhere in the file.
+
+Missing today, needed before the first real trace: the retention rule (`checkpoint_policy`) and the most copies one step may plan. Add them to the `H` lines; a reader ignores keys it does not know, so the version stays 1. If the scheduler cannot see the copy limit, leave it out and give the replay an option for it.
+
+### Reading it back
+
+- **Blocks to tokens.** Keep one array `parent[block]`. The first new block's parent is P, each further one's is the block before it. The chain of a request is the walk from its last block to 0, reversed. Give block n the tokens `(n, 0, 0, ...)`: equal blocks get equal hashes and different ones do not. Tokens past the last whole block get a value unique to the request.
+- **Sizes.** Build the pool from `block_tokens`, `vram_entries` and the host size in entries (`host_mib` divided by `entry_bytes`). Stop if the pool the engine code builds differs from the recorded one by more than 1 %.
+- **Refuse** a file with an unknown version. A file with `D` lines (lost events) is replayed, but is no proof. A `Z` line ends it. Requests still open at the end are released there.
+
+### Playing it
+
+The recorded steps set the order; the replay does not predict speed.
+
+| Event | Replay |
+|---|---|
+| `A` | remember the prompt's chain |
+| `L` | look up, restore, adopt, as `Carousel::run` does. A second `L` of the same request means it was preempted: free it first |
+| between `L` and `T` | the prompt grows by at most `step_tokens` a step; publish on the way when `early_publish=1`, otherwise at `T` |
+| `S`, on models with a running state | reserve the snapshot at that position, commit it one step later |
+| `T` to `F` | the reply grows evenly up to the total in `F` |
+| `F` | publish, note the session, free the blocks |
+| the step counter moves on by k | k rounds of tier work, the same function the carousel calls |
+
+Two cases need care:
+
+- **The replayed method reuses less than the recorded one.** Then it computes a part again for which the trace has no `S` lines. Take the recorded positions plus every multiple of `interval` in that part.
+- **Models with a running state** (`state=linear` or `window`) resume only at a snapshot. Use the engine's own store and lookup, never a copy of the rule.
+
+Several requests run at once and share the pool, so `L` can find it full. Make room as the scheduler does; if nothing more can go, count the request as `delayed` and try again at the next step.
+
+**Not modelled, to be said in the output:** memory lent to experts, copies while no step runs, saving at a stop, and that a slower or faster prompt would change later arrivals.
+
+### Exact proof without a card
+
+Run the carousel's schedule through the real `Recorder` (arrival, admission, first token, release), then replay the file with the same method and sizes. Reused tokens, copies and waits must equal the carousel's own figures exactly, for copy-all and overlap, with one request at a time. A second test runs four at once and checks the invariants after every request. A third covers a preempted request, a shared system prompt and a file cut off by the size limit.
 
 ## Code Samples & Guidance
 
+```cpp
+struct Trace { Header h; std::vector<uint64_t> parent{0}; std::vector<Event> events; };
 
+uint64_t extend(Trace& t, uint64_t p, int64_t n) {          // "P N": returns the chain's last block
+    for (int64_t i = 0; i < n; ++i) { t.parent.push_back(p); p = t.parent.size() - 1; }
+    return p;
+}
+
+for (const Event& e : t.events) {
+    for (; step < e.step; ++step) { grow(running); commit_snapshots(); rig.tier_work(); }
+    apply(e);                                                // the table above
+}
+```
+
+`extend` relies on the writer numbering blocks in the order of the file. Check that P is not larger than the number of blocks read so far.
 
 ## Files
 
-engines/radiance/components/kv-cache/trace_record.{h,cpp}, a new radiance patch, docs guide.
+- Done: `engines/radiance/components/kv-cache/trace_record.{h,cpp}`, `engine/trace_hooks.cpp`, rad0147.
+- Step 2: `tests/cache_rig.h` (from `carousel.cpp`), `tests/replay.cpp`, `tests/trace_replay_test.cpp`, `trace_hooks.cpp` (two header keys), `CMakeLists.txt`, the component's README.
 
 ## Validation
 
-Card-free tests of the trace writer and hooks; timing of the copy under the lock for a 200K-token prompt; one 27B card pair with recording off and on.
+- Step 2: the exact proof above in CI; the carousel's output unchanged; the recorded behaviour traces (`tests/golden`) unchanged; a trace of 100,000 requests replays in under a minute on one core.
+- Step 3: one pair, off and on. First-token time of a 200K-token prompt and decode time inside the spread of the two starts; no `D` line. The replay's reused tokens, summed over all admissions, within 5 % of the recorded `resume_tokens`; list the ten requests that differ most and explain the largest.
+- If the 5 % is missed, fix the replay before it decides anything.
 
 ## Effort & Risk
 
-
+Step 2 is medium-sized and free of cards. The main risk is a replay that looks right and is not: the exact proof and the 5 % check stand against that. Step 3 needs about 20 minutes of the three cards the 27B uses.
 
 ## Standards
 
@@ -53,7 +123,7 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 
 ## Notes
 
-
+30 December 2026: steps 2 and 3 detailed for the implementer. The recorder has been on main since #4005; no trace of real traffic exists yet, because recording stays off until the owner agrees.
 
 ## Change Log
 

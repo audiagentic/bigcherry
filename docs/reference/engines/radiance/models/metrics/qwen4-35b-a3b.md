@@ -24,7 +24,7 @@ Realistic one-request mean first-token time: 0.05 s. The [release record](../../
 Older releases or other settings; these are not current-release results.
 
 - [IQ8R card layouts compared](../../../../../evidence/2026-12-16-qwen4-iq8r-layouts/README.md) (2090.26.0): the XTX
-  pair against an added R9700 helper, three-rank TP and one R9700; the RX 6900 XT cannot start as a Qwen4 helper.
+  pair against an added R9700 helper, three-rank TP and one R9700. The RX 6900 XT could not start as a helper then; it did on [23 December](../../../../../evidence/2026-12-23-qwen4-helper-layouts/README.md) where both helpers together made the model slower.
 - [Tiled expert weights](../../../../../evidence/2026-12-16-qwen4-tiled-expert-layout/README.md): kernel-level timing of
   the 64x128 tiled int8 expert GEMM against the row-major one.
 - [Single R9700: n-gram placement and adaptive draft window](../../../../../evidence/2026-12-16-qwen4-iq4r-single-card-adaptive/README.md)
@@ -36,7 +36,3 @@ Older releases or other settings; these are not current-release results.
   (2090.11.1 and 2090.13.1).
 
 - [Older serving and quality measurements](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md) and [IQ4R quality comparison](../../../../../evidence/2026-12-07-qwen4-iq4r-single-card/README.md).
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 10.27 and 22.37 ms per decode step on easy prompts at one and eight clients. Real prompts took 10.17 and 23.96 ms per step. The cold long prompt reached its first response in 1.053 s. Gate E will replace these candidate figures after release.
