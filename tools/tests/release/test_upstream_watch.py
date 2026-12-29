@@ -66,3 +66,9 @@ class OneIssue(unittest.TestCase):
 
     def test_a_long_report_is_cut_below_githubs_limit(self):
         self.assertLess(len(watch.body("v2.0.0", "abc", "x" * 200000, False)), 65536)
+        report = "diff: 1009 files\n" + "noise line\n" * 20000 + "verdict: composition-affected"
+        text = watch.body("v2.0.0", "abc", report, False)
+        self.assertLess(len(text), 65536)
+        self.assertIn("diff: 1009 files\n", text)
+        self.assertIn("\nverdict: composition-affected\n", text)
+        self.assertIn("\n[cut: ", text)
