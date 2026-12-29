@@ -6,6 +6,8 @@ Back to [Qwen3.8-Flash-Next](../qwen3.8-flash-next.md).
 
 Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
+These figures were measured with the earlier cache setting (a fixed 524,288 tokens). The production layout now lets the cache take what the experts leave; its figures are still to be measured.
+
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
 | flashnext-4gpu | 191.6 | 3297 |
