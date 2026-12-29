@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_062054_the-radiance-feature-guide-gro_9003",
+  "files": [
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/reference/engines/radiance/feature-proofs.json",
+    "tools/bigcherry/analysis/radiance_catalog.py",
+    "tools/bigcherry/analysis/feature_page.py",
+    "tools/lab/radiance/README.md",
+    "tools/tests/radiance/test_feature_page.py"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Group the feature catalogue, render managed KV choices and kernel registrations, and distinguish existing Gate E observations from measured comparisons.",
+  "timestamp-utc": "2026-12-29T06:20:54.927676Z",
+  "user-summary-candidate": "The Radiance feature guide groups features by task and shows release evidence, GPU libraries, kernel operations and managed KV formats."
+}

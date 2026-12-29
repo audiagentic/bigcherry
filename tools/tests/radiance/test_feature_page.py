@@ -52,10 +52,63 @@ class FeaturePageTests(unittest.TestCase):
 
         self.assertEqual(feature_page.word([], "f", "m"), "no recorded test yet")
         self.assertEqual(one(answer="acted"), "runs, effect not measured (r1)")
-        self.assertEqual(one(answer="acted", evidence="e.md"), "proven (r1, [record](e.md))")
+        self.assertEqual(one(answer="acted", evidence="e.md"), "ran, effect not measured (r1, [record](e.md))")
         self.assertEqual(one(answer="idle"), "not proven")
         self.assertEqual(one(answer="ignored"), "not supported")
         self.assertEqual(one(answer="does_not_apply", reason="a dense model"), "does not apply: a dense model")
+
+    def test_groups_sources_and_records(self):
+        self.assertEqual({f.group for f in CATALOG}, set(feature_page.GROUPS))
+        page = (paths.REPO_ROOT / feature_page.PAGE).read_text()
+        for group in feature_page.GROUPS:
+            self.assertEqual(page.count(f"\n## {group}\n"), 1)
+        for file in serving_layouts.layout_files(paths.REPO_ROOT):
+            self.assertNotIn(file.stem, page)
+        for name in ("libexchange_gfx11.so", "libr4d-bc.so", "libr3moe.so", "libr2d-bc.so",
+                     "attn_decode_h128_gqa16w_b16i8kv_bc", "| `bf16_i8` | BF16 | INT8 |"):
+            self.assertIn(name, page)
+        for proof in feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS):
+            self.assertIn(proof["feature_id"], TEXT)
+            if "evidence" in proof:
+                self.assertTrue((paths.REPO_ROOT / feature_page.PAGE.parent / proof["evidence"]).is_file())
+            if "measurement" in proof:
+                self.assertIn(proof["measurement"], page)
+
+    def test_registered_rows_include_standalone_descriptors_and_gemv(self):
+        import re
+
+        source = (feature_page.COMPONENTS / "libr4d-bc/extra_rows.cpp").read_text()
+        # Require a fourth field (description) to skip the three-string kOps list.
+        names = set(re.findall(r'\{\s*"([^"]+)"\s*,\s*"\w+"\s*,\s*"\w+"\s*,\s*"', source))
+        self.assertIn("moe_gemm_w4a8", names)
+        names.remove("moe_gemm_w4a8")  # base descriptor, renamed by the GEMV factory
+        names.add("moe_gemm_w4a8_gemv_bc")
+        rows = feature_page.libraries()
+        actual = {line.split("`")[3] for line in rows if line.startswith("| `libr4d-bc` |")}
+        self.assertEqual(actual, names)
+        self.assertTrue({"gemm_iq8r_nt_m16_bc", "qkv_norm_rope_kv_store_h128_b16i8_bc"} <= actual)
+
+    def test_unknown_operation_names_the_row(self):
+        from unittest.mock import patch
+
+        with patch.object(feature_page, "registered_rows", return_value=[("new_row", "new_op")]):
+            with self.assertRaisesRegex(ValueError, "new_op.*new_row"):
+                feature_page.libraries()
+
+    def test_disabled_fallback_and_stock_power_have_no_example(self):
+        features = {f.feature_id: f for f in CATALOG}
+        for off in (False, "off"):
+            self.assertEqual(feature_page.settings(features["draft_fallback"], {"draft-hybrid": off}), {})
+        for profile in ("stock", "efficient"):
+            config = {"x": {"power": {"profile": profile}}}
+            self.assertEqual(bool(feature_page.settings(features["power_profile"], config)), profile != "stock")
+
+    def test_public_copy_uses_release_links(self):
+        page = feature_page.render(CONFIGS, feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS),
+                                   public=True)
+        self.assertIn("](without-p2p.md)", page)
+        self.assertIn("/releases/tag/bc-radiance-2130.10.0", page)
+        self.assertNotIn("../evidence/", page)
 
     def test_every_example_parses_and_names_no_layouts_path(self):
         import re

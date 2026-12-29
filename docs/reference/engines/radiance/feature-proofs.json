@@ -12,5 +12,281 @@
   "release": "bc-radiance-2121.2.0",
   "answer": "acted",
   "reason": "a helper reported it on and the run made tokens"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.8.0",
+  "answer": "acted",
+  "reason": "Completed generation using INT8 KV.",
+  "evidence": "../../../evidence/2026-12-28-radiance-2130.8.0/README.md"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.8.0",
+  "answer": "acted",
+  "reason": "Completed generation using BF16 keys and INT8 values.",
+  "evidence": "../../../evidence/2026-12-28-radiance-2130.8.0/README.md"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.8.0",
+  "answer": "acted",
+  "reason": "Completed generation using INT8 KV.",
+  "evidence": "../../../evidence/2026-12-28-radiance-2130.8.0/README.md"
+ },
+ {
+  "feature_id": "power_profile",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.9.0",
+  "answer": "acted",
+  "reason": "Applied efficient clocks and restored stock settings after shutdown.",
+  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md",
+  "measurement": "43 rounds in 30 min, profile restored"
+ },
+ {
+  "feature_id": "power_profile",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.9.0",
+  "answer": "acted",
+  "reason": "Applied efficient clocks and restored stock settings after shutdown.",
+  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md",
+  "measurement": "65 rounds in 30 min, profile restored"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.9.0",
+  "answer": "acted",
+  "reason": "All three ranks initialized the coded setting. No dispatch counter.",
+  "evidence": "../../../evidence/2026-12-29-glm16-exchange/README.md",
+  "measurement": "Eight code reviews, +2.48% and +6.03% throughput"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.9.0",
+  "answer": "acted",
+  "reason": "Three ranks served requests with BF16 keys and INT8 values.",
+  "evidence": "../../../evidence/2026-12-29-glm16-exchange/README.md"
+ },
+ {
+  "feature_id": "capacity",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.9.0",
+  "answer": "acted",
+  "reason": "Measured with coded exchange enabled.",
+  "evidence": "../../../evidence/2026-12-29-glm16-exchange/README.md",
+  "measurement": "2,426,400 shared tokens"
+ },
+ {
+  "feature_id": "speculation",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "2.81 output tokens per decode step at one client, above one.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "mixed_prefill",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "observed",
+  "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "speculation",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "3.63 output tokens per decode step at one client, above one.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "mixed_prefill",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "observed",
+  "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "tensor_parallel",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The multi-rank engine completed the load test.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The parallel engine completed generation across ranks. This does not identify the exchange variant.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "speculation",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "2.53 output tokens per decode step at one client, above one.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "mixed_prefill",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "observed",
+  "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "tensor_parallel",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The multi-rank engine completed the load test.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The parallel engine completed generation across ranks. This does not identify the exchange variant.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "speculation",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "3.36 output tokens per decode step at one client, above one.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "mixed_prefill",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "observed",
+  "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "tensor_parallel",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The multi-rank engine completed the load test.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The parallel engine completed generation across ranks. This does not identify the exchange variant.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "speculation",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "2.20 output tokens per decode step at one client, above one.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "mixed_prefill",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "observed",
+  "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "tensor_parallel",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The multi-rank engine completed the load test.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "The parallel engine completed generation across ranks. This does not identify the exchange variant.",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "glimmer",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 8/8/16 query heads (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 10/10/4 linear key shares (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "ownership",
+  "model": "qwen27b",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 1/1/2 KV shares (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_split",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 214/214/84 routed experts (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_split",
+  "model": "qwen4",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with 128/128 routed experts (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "expert_workers",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with two RX 7900 XTX helpers and one RX 6900 XT helper (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "live_policy",
+  "model": "flashnext",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with hot-first expert placement (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "cache_format",
+  "model": "nemochonk",
+  "release": "bc-radiance-2130.10.0",
+  "answer": "acted",
+  "reason": "Gate E completed the load test with BF16 keys and INT8 values (layouts 8ef171a4f).",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
  }
 ]
