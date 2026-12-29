@@ -2,7 +2,7 @@
 id: ENG23
 order: 6
 plan: tuning-radiance-engine
-state: pending
+state: deferred
 created-at: '2026-12-27T01:31:25.428734+00:00'
 breadth: ''
 skill: advanced
@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Shrunk, 29 December 2026.** The engine-card gap trace is done: a second stream is closed, and queue-ahead except for Flash-Next at eight clients. A is parked. Left: the step-parts start (step 2) and the Flash-Next pass counts.
+**Deferred, 29 December 2026, with nothing to build now.** Queue-ahead and a second stream are closed; A is parked; B and the pause rule wait for the resume condition under the T1 result.
 
 Since 28 December 2026 this item also holds, at the end of the notes: pauses during long prompts.
 
@@ -71,10 +71,15 @@ What has to be shown before it runs on cards:
 
 [Measurements](../../../evidence/2026-12-29-eng23-t1/README.md). On Qwen4 (TP2) at 1 and 8 clients and Flash-Next (four cards) at 1, gaps where the queue may have run dry are 0 to 1.8 % of the model pass, under the 2 % stop line, and every stamped pass used one queue. **Nothing is built for them.** A second stream is closed everywhere: nothing independent can run beside the merge. **Flash-Next at eight clients is open:** only passes played from a recording are stamped, and most of its model passes were probably issued live (from the pass counts; not read directly). The idle that remains is barriers before ordered dispatches (0.6 to 9 % of the pass; chaining work), and the wait for the helpers is busy time (ENG21). Not measured: the time between passes, which belongs to the step parts run for B.
 
-**What is left in this item:** starts at log level debug, without stamps, and no further trace:
+**Step parts and pass counts, later the same day** ([measurements](../../../evidence/2026-12-29-eng23-t1/README.md)):
 
-1. Step parts (step 2). Decides B and gives D, o and c for RUM68.
-2. Flash-Next, eight clients, at least 1,500 tokens each: read `passes` from `/stats` before, after and about every 250 steps. If live passes (all but `played`) are at most 5 % of steps in the last third, close. If more, queue-ahead stays closed (it cannot help a pass the host is still issuing) and the question becomes why recordings miss; the live share times the cost of a live pass is the ceiling.
+| Part | Result | Stands |
+|---|---|---|
+| Queue-ahead, Flash-Next at eight | 44 to 46 live passes per 100 steps at full load; the host's whole enqueue is 0.5 to 1.4 ms of a 46 to 56 ms step | closed: queue-ahead cannot help a pass the host is still issuing |
+| B | at most 0.42 ms host time a step not issued ahead, about 1.4 % of such a decode step (Qwen 27B) | deferred |
+| Pause rule, RUM68 | o about 82 ms against D/4 of 8 ms on Qwen 27B | deferred; other layouts not measured |
+
+**Resume when** running replies stall noticeably during long prompts (RUM68: measure o on that layout first), or a longer Flash-Next run shows that live passes cost steps (then: why recordings miss).
 
 #### Order of work
 
@@ -186,3 +191,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-28T11:53:48.219626+00:00 (updated-by): Updated: order=12
 - 2026-12-28T19:43:17.052764+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-28T23:40:35.909151+00:00 (updated-by): Updated: order=6
+- 2026-12-29T00:39:56.327589+00:00 (state-transition): State: pending → deferred

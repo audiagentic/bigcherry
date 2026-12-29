@@ -12,7 +12,6 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
 | 5 | [ENG25](ENG25.md) | Helper speed records and rank balance, from the owner's request of 29 December (its own pull request) |
 | 5 | [RSC68](../run-serving-configuration/RSC68.md) | Keep current layouts. Qwen4 live pressure test only on owner request. |
-| 6 | [ENG23](ENG23.md) | One gap trace on Flash-Next decides whether anything is built |
 | 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
 | 8 | [GLM16](../run-glimmer-tp3/GLM16.md) | One start with the coded exchange on |
 | 9 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
@@ -33,6 +32,7 @@ Within the speed group, items that one measurement can settle come before items 
 | 17 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
 | 18 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
 | 19 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
+| 20 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
 
 [RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December.
 
@@ -54,4 +54,4 @@ NCK13 quality gates Nano promotion independently. Use the existing leased trials
 
 ENG18 absorbed ENG02 speculation work. Keep the ENG04, ENG07 and ENG10 research separate from current capacity tests. See [Flash-Next execution status](../../../archive/planning/FLASHNEXT_EXECUTION_STATUS.md) for historical evidence and tail sizes.
 
-[ENG23](../../active/tuning-radiance-engine/ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.
+[ENG23](../../completed/tuning-radiance-engine/ENG23.md) holds the gaps between steps, from the overlap survey of 27 December 2026.
