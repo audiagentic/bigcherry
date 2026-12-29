@@ -1549,6 +1549,10 @@ void save_drain() {
         Overlap y(64, 2);
         CHECK(y.pc.load(path, "id", nullptr, &st) == RAD_OK && st.entries == 8);
         CHECK(y.tiers.host_only_entries() == 8);
+        invariants(y);
+        y.restore(last);
+        CHECK(y.pc.drop_vram() == 4);
+        invariants(y);
     }
     g_case = "a shared prompt does not promote its oldest conversation";
     {

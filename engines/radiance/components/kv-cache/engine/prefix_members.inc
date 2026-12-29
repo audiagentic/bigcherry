@@ -92,6 +92,7 @@ private:
      * costs a constant. */
     void lru_push(const BlockHash& k, Entry& e) const;
     void lru_leave_front(Entry& e) const;
+    int64_t bc_park_vram();
     void lru_remove(Entry& e) const;
     /* To the back of the list. With an exclusive method an entry in use again keeps its host copy as surplus. */
     void lru_to_back(Entry& e) const;

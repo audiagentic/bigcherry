@@ -495,6 +495,10 @@ CORE_MEM_PREFIX_H = FilePatch(path="core/mem/prefix.h", language="none", descrip
 ))
 
 CORE_MEM_PREFIX_CPP = FilePatch(path="core/mem/prefix.cpp", language="none", description="leaving VRAM is the method's decision, checked and applied here; removing an entry for good removes its subtree", edits=(
+    _edit('kv-cache-park-index',
+          '    int64_t dropped = 0;\n    for (const BlockHash& h : lru_) {\n        auto it = map_.find(h);\n        if (it == map_.end()) continue;\n        Entry& e = it->second;\n        e.in_lru = false;\n        e.drop_wait = false;\n        release_blocks(e);\n        if (tiers_->droppable(h)) {\n            tiers_->drop_commit(h);\n            ++stats_.drops;\n            ++stats_.drop[kDropToHost][kDropReset];\n        } else {\n            tiers_->forget(h);\n            map_.erase(it);\n            ++stats_.evictions;\n            ++stats_.drop[kDropVram][kDropReset];\n            dead_pending_ = true;\n        }\n        ++dropped;\n    }\n    lru_.clear();\n    drop_wait_.clear();\n',
+          '    const int64_t dropped = bc_park_vram();\n',
+          'const int64_t dropped = bc_park_vram();'),
     _edit('kv-cache-prefix-cpp-1',
           '    kv_ = kv;\n    enabled_ = false;\n    has_linear_ = false;\n    block_size_ = 0;\n    interval_ = 0;\n    groups_.clear();\n    per_.clear();\n    entry_groups_.clear();\n    map_.clear(); lru_.clear();\n',
           '    cursor_ = lru_.end();\n    clean_front_ = 0;\n    kv_ = kv;\n    enabled_ = false;\n    has_linear_ = false;\n    block_size_ = 0;\n    interval_ = 0;\n    groups_.clear();\n    per_.clear();\n    entry_groups_.clear();\n    map_.clear(); lru_.clear();\n    surplus_.clear();\n',

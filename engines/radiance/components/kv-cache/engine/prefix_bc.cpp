@@ -451,6 +451,40 @@ int64_t PrefixCache::remove_subtree(const BlockHash& h, int64_t* resident, int64
     return n;
 }
 
+/* Park discards every device page. Keep the host index, subtree links and overlap cursor
+ * consistent just as in a normal capacity eviction. */
+int64_t PrefixCache::bc_park_vram() {
+    int64_t dropped = 0;
+    while (!lru_.empty()) {
+        const BlockHash h = lru_.front();
+        auto it = map_.find(h);
+        if (it == map_.end()) { lru_.pop_front(); continue; }
+        Entry& e = it->second;
+        if (tiers_->droppable(h)) {
+            if (tiers_->exclusive()) host_index(h, e);
+            lru_remove(e);
+            e.drop_wait = false;
+            release_blocks(e);
+            tiers_->drop_commit(h);
+            ++stats_.drops;
+            ++stats_.drop[kDropToHost][kDropReset];
+            ++dropped;
+        } else {
+            int64_t resident = 0, snapshots = 0;
+            stats_.evictions += remove_subtree(h, &resident, &snapshots);
+            stats_.ckpt_evictions += snapshots;
+            stats_.drop[kDropVram][kDropReset] += resident;
+            dropped += resident;
+            dead_pending_ = true;
+        }
+    }
+    drop_wait_.clear();
+    dead_roots_.clear();
+    dead_root_pos_ = 0;
+    dead_root_.reset();
+    return dropped;
+}
+
 bc::kv_cache::CacheMethod& PrefixCache::method() {
     if (tiers_) return tiers_->method();
     if (!own_method_) own_method_ = bc::kv_cache::make_cache_method({});
