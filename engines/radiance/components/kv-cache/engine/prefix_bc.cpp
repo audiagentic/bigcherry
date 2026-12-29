@@ -396,8 +396,6 @@ void PrefixCache::release_source(const BlockHash& key) {
     quarantine_.erase(q);
 }
 
-int64_t PrefixCache::landed_copies() const { return tiers_ ? tiers_->stats().to_host : 0; }
-
 void PrefixCache::configure_window(IdleTiers& tier, const bc::kv_cache::Window& window, int64_t tokens) {
     // Mirror the scheduler's initial reserve without changing its pre-trim state.
     int64_t reserve = 0;

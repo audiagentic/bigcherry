@@ -5,7 +5,7 @@
 
 ## Summary
 
-Retry a queued whole restore when a runner leaves reclaimable blocks in the cache or a host copy lands. Keep the retry guard while neither changes.
+Retry a queued whole restore when free blocks or reclaimable room increase. Keep the retry guard while neither changes.
 
 ## Host regression
 

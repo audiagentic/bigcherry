@@ -158,7 +158,7 @@ description = "The MoeQ block's end-of-step routing report can be turned off (ra
 patches = []
 
 [experiment.admission-wake]
-description = "RUM79: retry a queued restore when cached room grows or a copy lands."
+description = "RUM79: retry a queued restore when free blocks or reclaimable room grow."
 patches = ["rad0151_admission_wake"]
 
 [experiment.exchange-park]

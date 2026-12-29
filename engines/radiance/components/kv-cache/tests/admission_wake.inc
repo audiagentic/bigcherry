@@ -3,7 +3,9 @@
 #include "mem/prefix.h"
 #include "mem/kvtier.h"
 
-TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
+enum class WakeCase { Finish, Drop, Prefill };
+
+static void admission_wake_case(WakeCase scenario) {
     Pools pools;
     KVManager kv;
     PrefixCache cache;
@@ -11,8 +13,9 @@ TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
     PCBinding<PrefixCache> pc(&cache);
     struct Stream { RadStream handle{}; ~Stream() { if (handle) rad_stream_destroy(handle); } } stream;
     REQUIRE_EQ(rad_stream_create(&stream.handle, 0), RAD_OK);
-    Fixture f(32, 64, 512, 4096, false, false);
+    Fixture f(32, 64, scenario == WakeCase::Prefill ? 128 : 512, 4096, false, false);
     f.cfg.vram_weights_mib = f.cfg.vram_kv_mib = f.cfg.gpu_headroom_mib = 1;
+    if (scenario == WakeCase::Prefill) f.cfg.vram_kv_mib = 8;
     f.cfg.host_pool_mib = 0;
     f.cfg.checkpoint_slots = 0;
     f.prog.kv_groups.insert(f.prog.kv_groups.begin(), KVGroupInfo{});
@@ -25,6 +28,53 @@ TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
     REQUIRE_EQ(kv.configure(f.prog.kv_groups, f.cfg, pools.kv()), RAD_OK);
     REQUIRE_EQ(cache.configure(f.cfg, &kv, f.cfg.checkpoint_interval), RAD_OK);
     REQUIRE_EQ(f.sch.init(f.prog, f.cfg, &k, &pc, {{0, stream.handle, &f.prog}}), RAD_OK);
+    if (scenario == WakeCase::Prefill) {
+        const auto runner = f.submit(1024, 64);
+        f.step_commit();
+        int tries = 0;
+        pc.restore_fn = [&](const Request&, bool whole) {
+            CHECK(whole);
+            ++tries;
+            return RestoreResult::Declined;
+        };
+        const auto waiter = f.submit(304, 4);
+        for (int i = 0; i < 4; ++i) {
+            const auto before = f.sch.find(runner)->n_computed;
+            f.step_commit();
+            CHECK(f.sch.find(runner)->n_computed > before);
+            CHECK(f.sch.find(waiter)->state == ReqState::Waiting);
+            CHECK_EQ(tries, 1);
+        }
+        return;
+    }
+    if (scenario == WakeCase::Drop) {
+        // A finished, unrelated prompt leaves blocks that a restore can reclaim.
+        auto warm = f.request(96, 1);
+        warm->prompt.front() = 99;
+        f.add(std::move(warm));
+        f.step_commit();
+        f.submit(48, 64);
+        f.step_commit();
+        REQUIRE(kv.cache_only_blocks(1) > 0);
+        int tries = 0;
+        pc.restore_fn = [&](const Request&, bool whole) {
+            CHECK(whole);
+            if (++tries == 1) {
+                const auto free = kv.free_blocks(1);
+                const auto only = kv.cache_only_blocks(1);
+                CHECK(cache.evict_lru(1) == 1);
+                CHECK(kv.free_blocks(1) == free + 1);
+                CHECK(kv.cache_only_blocks(1) == only - 1);
+            }
+            return RestoreResult::Declined;
+        };
+        f.submit(304, 4);
+        for (int want : {1, 2, 2}) {
+            f.step_commit();
+            CHECK_EQ(tries, want);
+        }
+        return;
+    }
     const auto a = f.submit(222, 3);
     const auto b = f.submit(48, 64);
     f.step_commit();
@@ -39,7 +89,7 @@ TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
     REQUIRE_EQ(attempts, 1);
     f.commit_plain();
     REQUIRE(f.sch.step() != nullptr);
-    CHECK_EQ(attempts, 1);  // neither room nor completed copies changed
+    CHECK_EQ(attempts, 1);  // neither free blocks nor reclaimable room grew
     const auto before = kv.free_blocks(1);
     f.commit_plain();
     REQUIRE(f.sch.find(a)->state == ReqState::Finished);
@@ -50,4 +100,16 @@ TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
     CHECK(kv.cache_only_blocks(1) > 0);
     CHECK_EQ(attempts, 2);
     f.commit_plain();
+}
+
+TEST(a_returning_waiter_retries_when_a_runner_leaves_cache_blocks) {
+    admission_wake_case(WakeCase::Finish);
+}
+
+TEST(a_declined_restore_that_frees_blocks_retries_once) {
+    admission_wake_case(WakeCase::Drop);
+}
+
+TEST(a_prefilling_neighbour_does_not_retry_the_waiter) {
+    admission_wake_case(WakeCase::Prefill);
 }
