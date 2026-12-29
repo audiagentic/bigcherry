@@ -39,6 +39,7 @@ Drafted 29 December 2026 by bigcherry-3. Hand-written drafts are in `<dev-root>/
 5. [ ] Publisher: public folder, README replaced, About on both hosts, About check in the watch.
 6. [ ] `ENGINE_FORK.md` and `PIN_BUMP.md`: one command regenerates the pages.
 7. [ ] Publish with the next release and read every page on both hosts.
+8. [ ] No manual step between a measurement and the pages (owner, 29 December): the publisher builds the figure, settings, feature and table blocks from the release's own layouts and results (in step 5); the comparison gate writes the release number into each result, which replaces the hand-kept hash list; the release pull request names, as a warning, each model with no result for its current settings. The last two follow the 2.14.0 release.
 
 Steps 2 to 6 are one PR. Suggested split: a Codex session for 2 and 5, codex-rum64-212 for 4, bigcherry-2 for 6,
 bigcherry-3 for 3 and the review. Nothing needs a card.
