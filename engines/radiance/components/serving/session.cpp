@@ -5021,19 +5021,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         if (engine_first_round) {
             // The second measure must still leave room for the experts it reserved, or the plan it sealed would not fit.
             const EngineFirstDerivation again = derive_engine_first(decoded_ranks);
-            // A stated cache may use the rest of the plane, leaving no space for the mover's spare slots.
-            // The first measure still sizes the gross reservation. Only this remeasure sees its final cost.
-            uint64_t refined_units = again.units;
-            const uint64_t local_floor = std::min(engine_units, std::max<uint64_t>(1, finished.built.required_local_experts));
-            for (const auto& gpu : decoded_ranks.gpu) {
-                if (const auto slots = expert_slots_after_spare(gpu))
-                    refined_units = std::min(refined_units, std::max(local_floor, *slots));
-            }
-            if (again.reason == EngineFirstReason::derived && refined_units < engine_units && !engine_first_refined) {
+            if (again.reason == EngineFirstReason::derived && again.units < engine_units && !engine_first_refined) {
+                // Holding the reserved experts costs the engine room the first measure did not charge (the host pool they need grows).
+                // What the remeasure actually holds is a measured fact: reserve that, once; the next measure either holds it or the
+                // start falls back to the single-pass plan.
                 engine_first_refined = true;
-                std::cerr << "plan: engine-first refined engine_units=" << refined_units << " (of " << engine_units
-                          << " reserved); measuring once more with the refined count reserved\n";
-                engine_units = refined_units;
+                std::cerr << "plan: engine-first refined engine_units=" << again.units << " (the remeasure held " << again.units
+                          << " of the " << engine_units << " reserved); measuring once more with the held count reserved\n";
+                engine_units = again.units;
                 require_retired_transport();
                 round = new_reservation_budget();
                 continue;
@@ -5043,10 +5038,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                           std::to_string(engine_units) + " it reserved");
             const uint64_t owned = finished.built.routed_experts - finished.built.helper_experts;
             for (const auto& gpu : decoded_ranks.gpu) {
-                if (const auto slots = expert_slots_after_spare(gpu); slots && *slots < owned)
-                    std::cerr << "warning: engine card " << gpu.bdf << " has " << owned - *slots
-                              << " expert slots short with the KV cache full and mover spares reserved; "
-                                 "those experts may need RAM\n";
+                if (const auto slots = measured_expert_slots(gpu); slots && *slots < owned)
+                    std::cerr << "warning: engine card " << gpu.bdf << " is short by " << owned - *slots
+                              << " expert slots with the KV cache full; those experts may need RAM\n";
             }
         } else if (!carried && !engine_first_done && !handoff.empty()) {
             engine_first_done = true;

@@ -2936,7 +2936,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
     std::map<std::string, size_t> plan_files;   // what each arm's run folder holds
-    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves", "spare-fits", "spare-still-short"}) {
+    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
         // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
@@ -2949,10 +2949,6 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                                                   {"TEST_FAKE_ARENA_BYTES_LATER", "9437184"},
                                                   {"TEST_FAKE_ARENA_BYTES_LATER_FROM", std::to_string(single_pass_measures + 3)}},
                                             4, 1}
-                : n == "spare-fits" || n == "spare-still-short"
-                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"},
-                                 {"TEST_FAKE_EXPERT_SPARE", "4"}, {"TEST_FAKE_EXPERT_ROOM_LATER", n == "spare-fits" ? "9" : "5"},
-                                 {"TEST_FAKE_EXPERT_ROOM_LATER_FROM", std::to_string(single_pass_measures + 3)}}, 3, 2}
                 : n == "holds-all"  ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "1"}, {"TEST_FAKE_EXPERT_ROOM", "500"},
                                                   {"TEST_FAKE_CARD_BYTES", "1000"}}, 0, 0}
                 // 63 of the model's 64 routed experts reserved: one of the two helpers would have none (RSC51)
@@ -3051,11 +3047,6 @@ void engine_first_remeasure_is_derived_and_falls_back() {
         {
             std::ifstream seen(log);
             for (std::string line; std::getline(seen, line);) ++measures;
-        }
-        if (n == "spare-fits" || n == "spare-still-short") {
-            assert(said.str().find("refined engine_units=2") != std::string::npos);
-            const bool warned = said.str().find("has 2 expert slots short with the KV cache full") != std::string::npos;
-            assert(warned == (n == "spare-still-short"));
         }
         if (n == "no-facts") single_pass_measures = measures;
         const auto& spec = start.admitted->spec;

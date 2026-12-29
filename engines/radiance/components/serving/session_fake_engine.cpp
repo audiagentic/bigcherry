@@ -621,8 +621,6 @@ int main(int argc, char** argv) {
                     room = fake_env("TEST_FAKE_EXPERT_ROOM_LATER", 0);
                 rank["expert_plane_bytes"] = room;
                 rank["expert_unit_bytes"] = fake_env("TEST_FAKE_EXPERT_UNIT", 0);
-                if (std::getenv("TEST_FAKE_EXPERT_SPARE"))
-                    rank["expert_spare_bytes"] = fake_env("TEST_FAKE_EXPERT_SPARE", 0);
             }
             // Each rank's own final pool holds all of its experts (NCK27).
             if (std::getenv("TEST_FAKE_HELD_EXPERTS"))

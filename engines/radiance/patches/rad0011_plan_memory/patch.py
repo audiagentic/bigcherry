@@ -40,6 +40,8 @@ void bc_plan_memory_note(rad::Config& cfg, const std::vector<rad::VramFacts>& fa
                          const std::vector<int64_t>& emb_bytes, const std::vector<rad::WeightFootprint>& wfs,
                          int64_t ngram_bytes, int64_t ck_slot, int64_t host_arenas, int64_t kv_one, int64_t ctx,
                          const rad::Program& prog, const std::vector<std::unique_ptr<rad::KVManager>>& kv_probes);
+/* The selected helper map removes experts from the engine's runtime weights. */
+bool bc_plan_memory_exact_helper_ownership();
 /* Optional cap on single-rank helper reservations, in expert payload bytes. */
 void bc_plan_memory_helper_cap(int64_t bytes);
 /* Publish rank demand only after the rank split, before configuring pools. */
@@ -285,11 +287,13 @@ void bc_plan_memory_propose(const std::string& split, const std::string& reason)
 void bc_plan_memory_note_cache(int64_t tokens) { g_rank_cache_tokens = tokens; }
 
 extern "C" int bc_serving_remote_settings(int64_t*, uint32_t*, uint32_t*, uint32_t*);
-void bc_plan_memory_helper_cap(int64_t bytes) {
-    if (bc_plan::rank_measure_out().empty()) return;
+bool bc_plan_memory_exact_helper_ownership() {
     int64_t rows = 0;
     uint32_t skip = 0, shadow = 0, mask = 0;
-    if (bc_serving_remote_settings(&rows, &skip, &shadow, &mask) && rows > 0 && skip && !shadow && !mask)
+    return bc_serving_remote_settings(&rows, &skip, &shadow, &mask) && rows > 0 && skip && !shadow && !mask;
+}
+void bc_plan_memory_helper_cap(int64_t bytes) {
+    if (!bc_plan::rank_measure_out().empty() && bc_plan_memory_exact_helper_ownership())
         g_rank_helper_cap = std::max<int64_t>(0, bytes);
 }
 
@@ -360,7 +364,6 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             row["expert_plane_bytes"] = payload;
             // Zero for a dense model: the rank has no routed unit to reserve.
             row["expert_unit_bytes"] = g_rank_expert_unit_bytes[i];
-            row["expert_spare_bytes"] = f.expert_spare;
             // NCK27: what this rank's final weights pool is sure to hold of its own experts, all or nothing: an
             // estimate of a part would size the host pool too small.
             row["engine_expert_bytes"] = g_rank_expert_bytes[i];

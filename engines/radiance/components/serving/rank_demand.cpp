@@ -52,28 +52,23 @@ bool every_rank_holds_its_experts(const EngineRankDemand& measured) {
     return true;
 }
 
+std::optional<uint64_t> measured_expert_slots(const EngineRankGpuDemand& gpu) {
+    if (!gpu.expert_plane_bytes || !gpu.expert_unit_bytes) return std::nullopt;
+    // Dense ranks publish a zero unit because there are no routed experts.
+    return *gpu.expert_unit_bytes == 0 ? 0 : static_cast<uint64_t>(*gpu.expert_plane_bytes / *gpu.expert_unit_bytes);
+}
+
 uint64_t engine_resident_units(const EngineRankDemand& measured) {
     if (measured.gpu.empty()) throw std::runtime_error("engine expert reservation: no rank facts; remeasure");
     uint64_t units = UINT64_MAX;
     for (const EngineRankGpuDemand& gpu : measured.gpu) {
-        if (!gpu.expert_plane_bytes || !gpu.expert_unit_bytes)
+        const auto slots = measured_expert_slots(gpu);
+        if (!slots)
             throw std::runtime_error("engine expert reservation: rank " + gpu.bdf +
                                      " has no expert-plane facts; remeasure");
-        // A rank with no routed unit (a dense model reports 0) can hold none, so nothing is reserved.
-        const uint64_t rank_units =
-            *gpu.expert_unit_bytes == 0 ? 0 : static_cast<uint64_t>(*gpu.expert_plane_bytes / *gpu.expert_unit_bytes);
-        units = std::min(units, rank_units);
+        units = std::min(units, *slots);
     }
     return units;
-}
-
-std::optional<uint64_t> expert_slots_after_spare(const EngineRankGpuDemand& gpu) {
-    if (!gpu.expert_spare_bytes || !gpu.expert_plane_bytes || !gpu.expert_unit_bytes)
-        return std::nullopt;
-    const int64_t unit = *gpu.expert_unit_bytes;
-    if (unit == 0) return 0;
-    const int64_t payload = std::max<int64_t>(0, *gpu.expert_plane_bytes - *gpu.expert_spare_bytes);
-    return static_cast<uint64_t>(payload / unit);
 }
 
 EngineFirstDerivation derive_engine_first(const EngineRankDemand& measured) {
@@ -165,15 +160,9 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
         const bool has_held = row.is_object() &&
                               (row.contains("engine_expert_bytes") || row.contains("engine_expert_resident_bytes"));
         std::vector<const char*> fields{"bdf", "required_bytes", "fixed_bytes", "claimable_bytes", "evidence"};
-        const bool has_spare = row.is_object() && row.contains("expert_spare_bytes");
         if (has_plane) fields.insert(fields.end(), {"expert_plane_bytes", "expert_unit_bytes"});
-        if (has_spare) fields.push_back("expert_spare_bytes");
         if (has_held) fields.insert(fields.end(), {"engine_expert_bytes", "engine_expert_resident_bytes"});
         exact_fields(row, fields, row_where);
-        if (has_spare && !has_plane)
-            throw std::runtime_error(row_where + ": expert spare needs expert-plane facts");
-        if (i && has_spare != out.gpu.front().expert_spare_bytes.has_value())
-            throw std::runtime_error(row_where + ": expert spare facts on some ranks only");
         if (i && has_held != out.gpu.front().engine_expert_bytes.has_value())
             throw std::runtime_error(row_where + ": engine expert facts on some ranks only");
         if (!row.at("bdf").is_string() || row.at("bdf").get<std::string>().empty() ||
@@ -193,8 +182,6 @@ EngineRankDemand decode_engine_rank_demand(const nlohmann::json& record,
             if (*gpu.expert_plane_bytes > gpu.claimable_bytes)
                 throw std::runtime_error(row_where + ": expert plane exceeds measured claimable room");
         }
-        if (has_spare)
-            gpu.expert_spare_bytes = measured_integer(row.at("expert_spare_bytes"), row_where + ".expert_spare_bytes", false);
         if (has_held) {
             gpu.engine_expert_bytes = measured_integer(row.at("engine_expert_bytes"), row_where + ".engine_expert_bytes", false);
             gpu.engine_expert_resident_bytes = measured_integer(row.at("engine_expert_resident_bytes"),
