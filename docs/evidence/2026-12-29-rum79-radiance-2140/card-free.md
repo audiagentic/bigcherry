@@ -150,3 +150,109 @@ output or performance.
 | libr4d.so | gfx1201 | 18246 | 2776 | 1640 | 1148 |
 | spechub.so | gfx1201 | 8 | 13 | 0 | 0 |
 | spechub_gfx11.so | gfx1100 | 9 | 12 | 0 | 0 |
+
+## Declaration check after the first staged build
+
+The first suite above skipped the tests that need a source checkout. Those tests
+and the card check both caught the same problem. Explain accepted NemoChonk,
+but the new `moe_order` path tried to divide 512 experts evenly across three
+ranks. The loader already used the layout's split. With rad0126 passing it to
+both calls, the declaration fixture and the three real ranks accepted
+214, 214 and 84 experts at offsets 0, 214 and 428.
+
+The rebuilt admission candidate, plan `3283b3c6b9c3631630bf6cf497683292`,
+passed all 34 explains with the same differences. The device comparison above
+was repeated on that build. All counts were unchanged. The packaging preview
+also passed against the pinned checkout.
+
+On the production Nano container, `rad-info -v` lists 512 gate/up and down
+pairs on each of 28 routed layers and another 512 on the draft head. Every
+pair has the same MXFP4 encoding with a scale per 32 values and the same
+4096 × 768 and 768 × 4096 shapes. Each layer therefore has one rate.
+`moe_order` skips the permutation and the original labels still apply.
+At 1,671,168 bytes per tensor the encoded expert payload including the
+draft head is 20,742,537,216 bytes per XTX and 8,141,930,496 on the R9700.
+This matches the baseline's 19.32, 19.32 and 7.58 GiB after rounding.
+
+### Live graph comparison
+
+Compared device bands, priorities, geometry and multiplicities from
+`debug-graph` on 2130.9.0 and the rebuilt candidate on all eleven engine
+ranks of the four production layouts without helpers.
+
+- NemoChonk matched throughout (146, 146 and 169 distinct bands).
+- 27B and Qwen4 kept their kernels. The GDN solve now declares the ratio
+  of value heads to key heads, 3 and 2 respectively.
+- Glimmer replaces 52 pairs of sigmoid multiplication and Hadamard
+  quantisation per rank with 52 `gate_had_quant_i8g` operations. The
+  architecture selects the combined kernel when available. Group size
+  is 256, width 1,024 on each XTX and 2,048 on the R9700. Check the
+  resulting codes and scales directly before drawing timing conclusions.
+
+| Addition | Second check on live XTX ranks |
+| --- | --- |
+| MXFP4 run | Sorted K=4096 and token-order K=768. Neither meets K=2048. |
+| Gated quantisation | The selected gated pack in libr3d-bc uses int8. No plain FP8 gated pack is selected on these engine ranks. |
+| ReLU2 group 256 | Nano still uses group 128 for the rotated ReLU2 pack. |
+| Attention prefill | Qwen4 does use head width 256 and GQA8. Its block-size-4 i8 prefill selects `attn_prefill_h256_gqa8_bs4_i8` from libr3d, outside the added libr3d-bc forms. |
+
+### All shipped layouts
+
+Both releases declared 32 of 34 layouts in the first sweep (58 engine
+ranks, including all five production layouts). The listing for a helper
+layout covers only its engine. Two test layouts need separate explanation.
+
+- `flashnext-tp2xtx-bf16i8` lacks XTX device attention at head width 256,
+  GQA12, page size 4 and bf16_i8 on both releases. This is the existing
+  RSC56 gap.
+- `qwen27b-2xtx` uses wht6. The sweep forced explicit rank devices, which
+  rad0016 refuses with that wire. With normal uniform placement both
+  releases declared both ranks. Only the GDN ratio (3) changed. The
+  guard stayed on.
+
+The Flash-Next production engine adds GDN ratio 3 with the same winner.
+Across the other 27 test layouts the only differences beyond the GDN
+ratios and Glimmer gate fusion were two R9700 selections in libr4d.
+
+| Layout | Reason |
+| --- | --- |
+| `glimmer15-tp3-iq8r` | The new GQA16 window decode row for i8 has priority 70 over the old window row's 50. Its limit of 256 query-head pairs covers query lengths through 16. |
+| `nemochonk-r9700-bf16head` | The rotated int8 branch in `rad_linear.h` now accepts group 256 at width 12,288. Four clamped ReLU2 and quantisation pairs become four fused operations. |
+
+Recomposing the PR's production list plus `admission-wake` and the same
+list with the patch promoted produced identical trees. Compared with
+the staged source the only change is the generated test
+`tests/bc_kv_layout_contract_test.c`, whose ABI assertion now expects 54.
+No engine, plugin or kernel source changed after the rebuild.
+
+## Admission experiment on the rebuilt candidate
+
+The three-card 27B test used a 65,536-token pool. After warming a 30,720-token
+prefix and forcing it into RAM, two other requests ran together. A used
+28,672 input and 512 output tokens, B used 18,432 and 4,096. The returning
+request W appended 64 tokens to the prefix and requested 32 greedy tokens.
+
+At the last decline the scheduler logged 1,139 free blocks and 1,139
+reclaimable. At the successful retry free blocks had fallen to 1,078
+but reclaimable blocks had risen to 2,902. Free blocks alone would not
+have caused this retry. A ended at 90.05 s, W returned text at 91.42 s
+and finished at 91.92 s, and B ended at 129.36 s.
+
+W reused 28,672 tokens versus 16,384 in the 2130.9.0 control, a further
+12,288 tokens on this request. Its reply differed from the solo reply.
+It matched the control with 28,672 tokens already in VRAM beside another
+decode. The same-shape comparison was chosen after seeing the solo
+difference. On 2130.9.0 the VRAM reply beside another decode also differed
+from solo, while the shorter restored hit matched solo. The two versions
+also differed on the solo reply. These checks establish activation and
+agreement at matched load and cache length. Overall quality still requires
+the separate KL check.
+
+## Source-backed suite
+
+With the clean v2.14.0 checkout in `RADIANCE_SRC` and the composed
+source in `BC_RADIANCE_SRC`, 7,384 tests and 1,058 subtests passed,
+89 tests skipped and eight warnings were reported. The earlier missing
+source hid the packaging and declaration failures. The suite now calls
+out source-dependent skips. Tests requiring built libraries have their
+own component gates.
