@@ -33,3 +33,13 @@ class Rad0082ReplacedPoliciesTests(unittest.TestCase):
                 self.assertEqual(body.count(f"return bc_{member}("), 1, name)
                 self.assertEqual(len(function_text(policies, f"{cls}::bc_{member}")), 1)
                 self.assertFalse(function_text(policies, name))
+
+    def test_no_patch_changes_sources_the_component_replaces(self):
+        from bigcherry.patch import patchset, registry
+
+        root = COMPONENT.parents[1] / "patches"
+        replaced = {u["upstream-path"] for u in tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]}
+        catalog = registry.load_registry("radiance", root)
+        for module in patchset.catalog("radiance", directory=root):
+            edits = registry.load_implementation("radiance", catalog.get(module.patch_id), root=root)
+            self.assertFalse(replaced.intersection(edit.path for edit in edits), module.patch_id)

@@ -79,6 +79,9 @@ void IdleTiers::close() {
 void IdleTiers::reset() {
     recs_.clear();
     sessions_.clear();
+#ifdef BC_KV_RANKED_CUTS
+    order_ = {};
+#endif
     roots_.clear();
     host_lru_.clear();
     wb_q_.clear();
@@ -591,6 +594,11 @@ void IdleTiers::note_session(uint64_t id, const std::vector<BlockHash>& chain, i
     /* A label persists across later turns that send none. */
     std::string kept_label = label;
     bool absorbed = false;
+#ifdef BC_KV_RANKED_CUTS
+    const bool ranks = method_->ranks_conversations();
+    bool returned = false;
+    std::vector<std::vector<BlockHash>> before;      /* the absorbed rows' chains, for a ranking method */
+#endif
     std::vector<uint64_t>& at_root = roots_[chain[0]];
     for (size_t i = 0; i < at_root.size();) {
         auto it = sessions_.find(at_root[i]);
@@ -599,6 +607,13 @@ void IdleTiers::note_session(uint64_t id, const std::vector<BlockHash>& chain, i
         if (first_seen == 0 || it->second.first_seen_ns < first_seen)
             first_seen = it->second.first_seen_ns;
         if (kept_label.empty()) kept_label = it->second.label;
+#ifdef BC_KV_RANKED_CUTS
+        if (ranks) {
+            returned = returned || it->second.returned;
+            before.push_back(std::move(it->second.chain));
+            order_.erase(it->first);
+        }
+#endif
         sessions_.erase(it);
         at_root.erase(at_root.begin() + (long)i);
         absorbed = true;
@@ -615,6 +630,13 @@ void IdleTiers::note_session(uint64_t id, const std::vector<BlockHash>& chain, i
             newest->last_used_ns = now_ns;
             newest->last_lora_slot = lora_slot;
             if (!label.empty()) newest->label = label;
+#ifdef BC_KV_RANKED_CUTS
+            if (ranks) {
+                newest->admitted_at_use = admissions_;
+                for (uint64_t sid : at_root)
+                    if (&sessions_[sid] == newest) rank(sid, *newest);
+            }
+#endif
             return;
         }
     }
@@ -626,6 +648,33 @@ void IdleTiers::note_session(uint64_t id, const std::vector<BlockHash>& chain, i
     s.first_seen_ns = first_seen ? first_seen : now_ns;
     s.chain = chain;
     s.label = std::move(kept_label);
+#ifdef BC_KV_RANKED_CUTS
+    if (ranks) {
+        /* A return: the chain carries on from a row that reached past what the other conversations share with it. */
+        for (const std::vector<BlockHash>& old : before) {
+            size_t shared = 0;
+            for (uint64_t sid : at_root) {
+                if (sid == id) continue;
+                const std::vector<BlockHash>& o = sessions_[sid].chain;
+                size_t n = 0;
+                while (n < old.size() && n < o.size() && old[n] == o[n]) ++n;
+                shared = std::max(shared, n);
+            }
+            returned = returned || (chain.size() > old.size() && old.size() > shared);
+        }
+        s.returned = returned;
+        s.admitted_at_use = admissions_;
+        rank(id, s);
+        /* The absorbed rows were prefixes of this chain, so with one of them only the new tail changes. */
+        for (size_t i = before.size() == 1 ? before[0].size() : 0; i < s.chain.size(); ++i) {
+            const auto r = recs_.find(s.chain[i]);
+            if (r == recs_.end()) continue;
+            uint32_t had = 0;
+            for (const std::vector<BlockHash>& old : before) had += i < old.size();
+            r->second.owners = r->second.owners + 1 > had ? r->second.owners + 1 - had : 0;
+        }
+    }
+#endif
     at_root.push_back(id);
     /* Rows under one root are pruned only when the root block goes, and a prompt every request
      * shares never goes, so the list grows by a row per request and each insert walks it under
@@ -647,6 +696,12 @@ void IdleTiers::note_session(uint64_t id, const std::vector<BlockHash>& chain, i
 void IdleTiers::drop_session(uint64_t id) {
     auto it = sessions_.find(id);
     if (it == sessions_.end()) return;
+#ifdef BC_KV_RANKED_CUTS
+    if (method_->ranks_conversations()) {
+        order_.erase(id);
+        disown(it->second.chain, 0);
+    }
+#endif
     if (!it->second.chain.empty()) {
         auto ri = roots_.find(it->second.chain[0]);
         if (ri != roots_.end()) {
@@ -735,6 +790,9 @@ void IdleTiers::cut_session(uint64_t id, int64_t keep_blocks, int64_t keep_token
     if (it == sessions_.end()) return;
     Session& s = it->second;
     if ((int64_t)s.chain.size() <= keep_blocks) return;
+#ifdef BC_KV_RANKED_CUTS
+    if (method_->ranks_conversations()) disown(s.chain, (size_t)keep_blocks);
+#endif
     s.chain.resize((size_t)keep_blocks);
     s.n_tokens = keep_tokens;
 }

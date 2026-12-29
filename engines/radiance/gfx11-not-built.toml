@@ -113,3 +113,33 @@ units = [
     "r4d_gemm_bf16_nt_m16", "r4d_gemm_bf16_nt_m64", "r4d_hc_bf16",
     "r4d_attn_paged_h128_gqa8w", "r4d_attn_paged_h128_gqa16",
 ]
+
+[[group]]
+reason = "2.14 Glimmer GQA16 window row requires i8 or BF16 KV. The shipped split uses packed bf16_i8 and the XTX ranks have GQA8."
+units = ["r4d_attn_paged_h128_gqa16w"]
+
+[[group]]
+reason = "2.14 split the DeepSeek GGML translation unit. Its parent is already outside the production gfx11 build (KSR11)."
+units = [
+    "r4d_ds41_ggml_gemv",
+    "r4d_ds41_ggml_gemv_iq",
+    "r4d_ds41_ggml_md",
+    "r4d_ds41_ggml_md_iq1s",
+    "r4d_ds41_ggml_md_iq1s_xm",
+    "r4d_ds41_ggml_md_iq1s_xm2",
+    "r4d_ds41_ggml_md_iq2",
+    "r4d_ds41_ggml_mdd",
+    "r4d_ds41_ggml_mdd_iq2",
+    "r4d_ds41_ggml_tiled",
+    "r4d_ds41_ggml_wm_iq",
+    "r4d_ds41_ggml_wm_q",
+    "r4d_ds41_ggml_wm_q2",
+]
+
+[[group]]
+reason = "libgeneric_gfx11 builds gen_had_rotate for the had_rotate operation."
+units = ["r4d_had_rotate"]
+
+[[group]]
+reason = "2.14 split the hyper-connection prefill kernels out of r4d_hc_bf16. The gfx11 build uses libr3d's HC rows."
+units = ["r4d_hc_bf16_tiled"]

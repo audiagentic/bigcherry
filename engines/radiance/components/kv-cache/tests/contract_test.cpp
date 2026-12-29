@@ -1490,10 +1490,10 @@ std::vector<std::array<int, 4>> held_of_conversations(std::unique_ptr<kvc::Cache
 }
 
 void conversation_method() {
-    g_case = "the latest return is kept whole over an older one; overlap, the control, keeps the older";
+    g_case = "both methods retain the latest return and the start of the older one";
     const auto ranked = held_of_conversations(kvc::make_conversation()), plain = held_of_conversations(kvc::make_overlap());
-    CHECK(ranked[0][1] == 8);
-    CHECK(plain[0][1] < 8);
+    CHECK(ranked[0][0] == 2 && ranked[0][1] == 8);
+    CHECK(plain[0][0] == 2 && plain[0][1] == 8);
     g_case = "a short one-off takes the older return's entries, not the latest one's";
     CHECK(ranked[1][1] == 8 && ranked[1][2] == 2 && ranked[1][0] < ranked[0][0]);
     g_case = "past one turnover of the host the latest return gives up its end first, and keeps a prefix";

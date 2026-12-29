@@ -396,6 +396,8 @@ void PrefixCache::release_source(const BlockHash& key) {
     quarantine_.erase(q);
 }
 
+int64_t PrefixCache::landed_copies() const { return tiers_ ? tiers_->stats().to_host : 0; }
+
 void PrefixCache::configure_window(IdleTiers& tier, const bc::kv_cache::Window& window, int64_t tokens) {
     // Mirror the scheduler's initial reserve without changing its pre-trim state.
     int64_t reserve = 0;
@@ -1198,5 +1200,22 @@ void PrefixCache::bc_drop_offdevice(const BlockHash& key) {
     /* Called under the tiers' lock: recorded only, removed by settle(), which calls back into the tiers. */
     orphan(key, it->second);
 }
+
+#ifdef BC_KV_RANKED_CUTS
+/* The host entry a ranking method gives up: the oldest leaf standing on no conversation's row, else the deepest
+ * block of the conversation ranked lowest. */
+bool PrefixCache::ranked_leaf(const BlockHash* arriving, BlockHash* key) {
+    if (oldest_host_leaf(key) && tiers_->unrowed(*key) && (!arriving || !(*key == *arriving))) return true;
+    return tiers_->ranked_victim(arriving, [&](const BlockHash& h) {
+        const auto it = map_.find(h);
+        if (it == map_.end()) return IdleTiers::Tail::Gone;
+        const Entry& e = it->second;
+        return e.in_lru || e.first_child.valid() || held_.count(h) || (reclaim_spare_ && reclaim_spare_->count(h)) ||
+                       handed(h) || reserved(h)
+                   ? IdleTiers::Tail::Held
+                   : IdleTiers::Tail::Removable;
+    }, key);
+}
+#endif
 
 }  // namespace rad
