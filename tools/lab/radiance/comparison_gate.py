@@ -219,7 +219,7 @@ def plan(args, rows, builds):
                              step=spec.get("other_step"))
             if check == "soak":
                 profiles = args.work_root / "power-profiles.yaml"
-                extra.update(duration=600, default_profile=fingerprint(profiles) if profiles.exists() else "default")
+                extra.update(full_context=True, stall_seconds=60, default_profile=fingerprint(profiles) if profiles.exists() else "default")
             if check == "quick":
                 # The probe's filler text (the docs tree) is not part of the key: every docs change would end the series.
                 extra.update(tokens=S["context_tokens"], reply=spec.get("reply_tokens", 40))
@@ -391,7 +391,7 @@ def main(argv):
     override.add_argument("--layouts", help="comma-separated names")
     override.add_argument("--all", action="store_true")
     p.add_argument("--carry-from", type=Path, help="earlier build of this bump with stored passing results")
-    p.add_argument("--soak-27b", action="store_true", help="ten minutes at maximum context under the default power profile")
+    p.add_argument("--soak-27b", action="store_true", help="one full 27B context and reply under the default power profile")
     p.add_argument("--save-graphs", action="store_true", help="save candidate graph exports during quick checks")
     p.add_argument("--graphs", type=Path, help="directory of LAYOUT.json graph listings for the candidate")
     p.add_argument("--launcher", action="append", default=[], metavar="LIBRARY:KERNEL=REASON")
@@ -428,7 +428,7 @@ def main(argv):
     for _, checks, ref in jobs:
         chosen = [c for c in checks if not only or c in only]
         shared = [c for c in chosen if c in SHARED]
-        mins += (10 * ("soak" in chosen) + 3 * ("quick" in chosen) + 8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
+        mins += (20 * ("soak" in chosen) + 3 * ("quick" in chosen) + 8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
                  + 5 * any(data.needs_old(checks[c][1], names) for c in shared))
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:

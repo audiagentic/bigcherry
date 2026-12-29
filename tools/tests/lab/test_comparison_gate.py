@@ -497,7 +497,7 @@ def test_same_code_needs_no_cards_or_models(monkeypatch, host, device, expected)
     assert gate.main(["--same-code", "tested", "rebuilt"]) == expected
 
 
-def test_soak_uses_served_limit_and_ten_minutes(monkeypatch):
+def test_soak_uses_served_limit_and_one_reply(monkeypatch, capsys):
     import recall
 
     live = gate.live
@@ -505,14 +505,35 @@ def test_soak_uses_served_limit_and_ten_minutes(monkeypatch):
     monkeypatch.setattr(live, "served_model", lambda url: "qwen27b")
     monkeypatch.setattr(live, "token_count", lambda *args: 8)
     monkeypatch.setattr(live, "hidden_fact", lambda url, model, target: (target, "code"))
-    ticks = iter([0, 0, 599, 601, 601])
-    steps = iter([1, 2, 2, 3])
-    monkeypatch.setattr(live, "time", SimpleNamespace(monotonic=lambda: next(ticks)))
-    monkeypatch.setattr(live, "counters", lambda url: (1, next(steps)))
+    values = iter([(10, 1), (10, 1), (450442, 129)])
+    monkeypatch.setattr(live, "counters", lambda *args: next(values))
 
-    def chat(url, model, prompt, *args):
-        length = 9 if isinstance(prompt, str) else prompt + 1
-        return {"usage": {"prompt_tokens": length, "completion_tokens": 20}}, 0
+    def chat(url, model, prompt, reply, timeout):
+        if isinstance(prompt, str):
+            return {"usage": {"prompt_tokens": 9}}, 0
+        assert timeout == 3600 and reply == 128
+        return {"usage": {"prompt_tokens": prompt + 1, "completion_tokens": 128},
+                "timings": {"ttft_ms": 1200000},
+                "choices": [{"finish_reason": "length", "message": {"content": "unrelated"}}]}, 1205
 
     monkeypatch.setattr(live.needle_probe, "chat", chat)
-    assert live.soak("url", 600) == {"context": 450560, "seconds": 601, "requests": 2}
+    assert live.soak("url") == {"context": 450560, "seconds": 1205, "prompt_s": 1200, "reply_s": 5,
+                                 "prompt_tokens": 450432, "reply_tokens": 128}
+    assert "hidden word found=False" in capsys.readouterr().out
+
+
+def test_slow_prefill_passes_but_a_minute_without_progress_stops(monkeypatch):
+    live = gate.live
+    ticks = [0]
+    monkeypatch.setattr(live, "time", SimpleNamespace(monotonic=lambda: ticks[0]))
+
+    def finished():
+        ticks[0] += 5
+        return ticks[0] > 1200
+
+    live.watch_progress(finished, lambda: (ticks[0] // 30, 0))
+    assert ticks[0] == 1205
+    ticks[0] = 0
+    with pytest.raises(RuntimeError, match="decode stalled"):
+        live.watch_progress(finished, lambda: (0, 0))
+    assert ticks[0] == 60
