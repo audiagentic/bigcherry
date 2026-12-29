@@ -1,5 +1,4 @@
 {
- "flashnext-4gpu": [],
  "flashnext-tp2xtx": [
   {
    "geometry": "world_size=2 numel=1408 dtype=f32 row=44",
