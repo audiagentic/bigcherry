@@ -1,6 +1,6 @@
 ---
 id: RUM88
-order: 0
+order: 4
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T17:29:09.445166+00:00'
@@ -21,18 +21,24 @@ The question this answers: after a release passes Gate E, can one command bring 
 
 ## Steps
 
-1. [ ] Read the Gate E result line (evidence table of `docs/evidence/2026-11-24-gate-e-runs/README.md`): release, date, layout revision, quick decode and prefill, and each layout's load figures. Reuse the parser of `comparison_records.py`.
-2. [ ] Mark the figure blocks on the home, engine, model and metrics pages and write them from that line. Move the fork pages' figures to the same source and remove the `[builds]` hash list.
-3. [ ] CI: a page block that differs from the newest result line fails the pull request. A released version (`.release-please-manifest.json`) without a result line or with older pages fails a check on main, after the release.
-4. [ ] `gate-e.sh --result` runs the tool after it appends the line, so the line and the pages go into one pull request. The one-command bump (RUM84) calls the same tool.
+1. [ ] One function in `comparison_records.py` returns everything a Gate E result line holds: release, quick decode and prefill (both forms the line uses) and each layout's load figures. Tested on the 2130.10.0 and 2140.0.0 rows. No second parser.
+2. [ ] `feature-report --release-figures --from RESULT`, run in the worktree of the docs pull request: inserts the table row in the Gate E record, writes a small committed data file (release, date, and for each layout its settings digest from `layout_key` and its figures) and writes every page from that file.
+3. [ ] Mark the figure blocks on the pages and move the fork pages' figures to the same file; remove the `[builds]` hash list.
+4. [ ] CI. Pull request check, failing: the pages' blocks match the newest PASS row in the same tree. On main, a notice only: `--release-figures --check` says when `engines/radiance` in the release manifest has no Gate E row yet. `bump-run` phase 8 runs the command and stops with `GATE_E` when the row is missing.
 
 ## Detailed Solution & Technical Design
 
-One module beside `public_pages.py`, with `write` and `--check`, the same block markers (`<!-- generated:NAME -->`). Which layout stands behind which model stays in one table. No build digest is tied to a version: the result line names its release.
+**Pages:** the home page, the engine page, the five model pages, the three metrics pages, the models overview, the fork pages under `docs/public/radiance/`, and the entries of `feature-proofs.json` that rest on a Gate E row. Entries with evidence of their own stay.
 
-The release pull request raises the version before Gate E can run, so a pull request check that demands figures for that version would block the release itself and every change until the gate has run. That is why step 3 splits the check: the check on main is red but blocks nothing (lead agreed, 30 December 2026).
+**Rows** are PASS, FAIL or SKIP. The newest PASS row gives the figures. SKIP (same runtime and layouts as the last pass, not started) means the pages rightly name the older release and raises no notice.
 
-Text around the tables that states something measured (for example a quiet repeat) stays hand-written outside the blocks. A figure the line does not hold is shown as not measured, never carried over.
+**Missing figures.** A PASS row without a production layout or one of its figures is refused by name. A layout whose settings digest differs from the data file's shows "Not measured yet with today's settings". An old figure is never shown under a new release's name. CI needs no git history for this.
+
+**A disturbed figure** is not replaced by hand: the repeat is recorded as a second row of the same release, which is then the newest.
+
+**Why the check on main only notifies.** The release pull request raises the version before Gate E can run. A red main after every release would be normal, and would soon be ignored.
+
+`gate-e.sh` stays as it is: it runs from a main checkout, which nobody edits. Text around a block stays hand-written and names no "current" release. Blocks are written with `public_pages.py`; no new CLI entry and no build digest tied to a version.
 
 ## Code Samples & Guidance
 
@@ -40,11 +46,16 @@ Text around the tables that states something measured (for example a quiet repea
 
 ## Files
 
-A module under `tools/bigcherry/analysis/`, its tests, `tools/lab/radiance/gate-e.sh`, the pages #4084 touched, `docs/public/radiance/`, one CI step.
+`tools/lab/radiance/comparison_records.py`, `tools/bigcherry/analysis/public_pages.py` and `.toml`, `feature_page.py`, `tools/bigcherry/cli/feature_report.py`, the pages above, their tests.
 
 ## Validation
 
-Run the tool on the 2140.0.0 line: the tables equal the ones #4084 wrote by hand, or each difference is explained. Tests: a stale block fails the check; a line with a missing figure writes not measured. No card run.
+Card-free:
+
+- The command, run on the recorded 2140.0.0 row, gives the figures that #4084 corrected by hand, and a second run changes nothing.
+- With a made-up newer PASS row the check fails and names all pages; after the command it passes. A FAIL row changes nothing.
+- A row without one production layout, or without one of the figures, is refused by name.
+- One digit changed by hand inside a block fails the check.
 
 ## Effort & Risk
 
@@ -56,9 +67,8 @@ Run the tool on the 2140.0.0 line: the tables equal the ones #4084 wrote by hand
 
 ## Acceptance Criteria
 
-- One command writes every release table and the fork pages' figures from the Gate E result line
-- CI reports pages that are behind
-- Gate E with `--result` leaves line and pages changed together
+- One command writes every release table and the fork pages' figures from the Gate E result
+- A Gate E row cannot merge without its pages; a released version without a row is reported, not failed
 - No file maps build hashes to versions
 
 ## Notes
