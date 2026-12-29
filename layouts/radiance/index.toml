@@ -101,6 +101,14 @@ state = "new"
 checked = ""
 evidence = ""
 
+[test.hy41-r9700]
+question = "Can one R9700 serve Hy4.1-Flash INT4 at 32K with disk-backed Engram tables and drafting off?"
+plan = "HY01"
+state = "new"
+checked = ""
+evidence = ""
+packed = false
+
 [test.nemochonk-r9700-1m]
 question = "NemoChonk Nano 95B-A7B IQ8R TP1 R9700 BF16 cache single 1M slot"
 plan = "RSC50"
