@@ -543,7 +543,11 @@ def make_build_worker(
                 == compile_inputs_hash
             )
 
-        if not reused:
+        if reused:
+            marker = build_dir / "last-used"
+            if not marker.is_symlink():
+                marker.touch()
+        else:
             inventory_ref = lane_inputs.get("inventory")
             # RD100: generated_root is a run_id-scoped staging path (see this
             # module's own docstring -- deliberate for the generate/build

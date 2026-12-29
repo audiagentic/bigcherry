@@ -95,6 +95,36 @@ class ResourceLock:
         owner = self.path / "owner.json"
         return json.loads(owner.read_text(encoding="utf-8")) if owner.is_file() else {}
 
+    def dead_local_owner(self) -> bool:
+        """Only a proven absent local PID permits reclamation."""
+        try:
+            if self.path.is_symlink() or (self.path / "owner.json").is_symlink():
+                return False
+            info = self.inspect()
+            if not isinstance(info, dict) or info.get("hostname") != socket.gethostname():
+                return False
+            pid = info.get("pid")
+            if type(pid) is not int or pid <= 0:
+                return False
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return True
+        except (OSError, ValueError, OverflowError):
+            pass
+        return False
+
+    def reclaim_dead(self) -> None:
+        """Serialize competing cleaners on the original owner file, then recheck it."""
+        if not self.dead_local_owner():
+            return
+        import fcntl
+        owner = self.path / "owner.json"
+        with owner.open("rb") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if os.path.samestat(os.fstat(handle.fileno()), owner.lstat()) and self.dead_local_owner():
+                self.break_explicit()
+
     def break_explicit(self) -> None:
         """Explicit operator action; never called automatically by acquire."""
         info = self.inspect()

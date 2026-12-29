@@ -1,5 +1,19 @@
 # Changelog
 
+## [2140.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.0.0...bc-radiance-2140.1.0) (2026-12-29)
+
+
+### New and changed
+
+* **patch:** promote rad0150_rum79_exchange_park ([#4083](https://github.com/audiagentic/bigcherry/issues/4083)) ([8e0ae4c](https://github.com/audiagentic/bigcherry/commit/8e0ae4cb4dc3a4fc02ec1ddba6da11627d8b9903))
+* **release:** the public forks show each release's own pages and About text (RUM81) ([#4073](https://github.com/audiagentic/bigcherry/issues/4073)) ([66bdd17](https://github.com/audiagentic/bigcherry/commit/66bdd17b43f7d3c729ec16bd73e548aab7b7bca1))
+
+
+### Fixes
+
+* **radiance:** rescore drafts on unequal vocabulary shards ([#4103](https://github.com/audiagentic/bigcherry/issues/4103)) ([5337fa9](https://github.com/audiagentic/bigcherry/commit/5337fa9d9ee71aba934b735ffb7db07f3c6b3561))
+* **serving:** reserve experts the engine must keep ([#4104](https://github.com/audiagentic/bigcherry/issues/4104)) ([260ec23](https://github.com/audiagentic/bigcherry/commit/260ec238435eef1a456e3bb9ec1ddda067774438))
+
 ## [2140.0.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2130.10.0...bc-radiance-2140.0.0) (2026-12-29)
 
 
