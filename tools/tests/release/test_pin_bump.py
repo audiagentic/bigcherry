@@ -115,7 +115,7 @@ class PinBumpStopResumeE2ETests(unittest.TestCase):
                 ),
                 patch.object(pin_bump, "run_phase_declare", return_value="c" * 40),
                 patch.object(pin_bump, "_selector_patch_ids", return_value=("0100_x",)),
-                patch.object(pin_bump, "_sync_campaign_mirror_best_effort"),
+                patch.object(pin_bump, "_sync_campaign_mirror"),
                 patch("bigcherry.cli.source.cmd_pull", return_value=0),
                 patch("bigcherry.source.audit.audit", return_value=clean_report),
                 patch("bigcherry.source.audit.passed", return_value=True),
@@ -758,12 +758,8 @@ class OverlaySelfHealTests(unittest.TestCase):
             )
 
 
-class SyncCampaignMirrorBestEffortTests(unittest.TestCase):
-    """Found live TWICE (b10680->b10687 and b10687->b10692): the separate
-    campaign-build mirror repo doesn't learn about a new tag just because
-    vendor/llama.cpp did, breaking the very next `bigcherry build`. This
-    helper must be best-effort -- never raise -- since it's a build
-    convenience, not a bump-correctness requirement."""
+class SyncCampaignMirrorTests(unittest.TestCase):
+    """An existing mirror must be usable before the bump can leave pull."""
 
     def test_never_raises_when_no_mirror_exists(self):
         from unittest import mock
@@ -787,12 +783,12 @@ class SyncCampaignMirrorBestEffortTests(unittest.TestCase):
             with mock.patch.object(
                 ProjectContext, "resolve", return_value=fake_context
             ):
-                pin_bump._sync_campaign_mirror_best_effort(
+                pin_bump._sync_campaign_mirror(
                     engine="llamacpp", target_ref="b99999", revision="a" * 40
                 )
                 # must not raise -- that is the entire test
 
-    def test_never_raises_on_a_broken_mirror(self):
+    def test_stops_at_pull_on_a_broken_mirror(self):
         from unittest import mock
         from bigcherry.core.context import ProjectContext
 
@@ -815,9 +811,12 @@ class SyncCampaignMirrorBestEffortTests(unittest.TestCase):
             with mock.patch.object(
                 ProjectContext, "resolve", return_value=fake_context
             ):
-                pin_bump._sync_campaign_mirror_best_effort(
-                    engine="llamacpp", target_ref="b99999", revision="a" * 40
-                )
+                with self.assertRaises(pin_bump.PinBumpStop) as caught:
+                    pin_bump._sync_campaign_mirror(
+                        engine="llamacpp", target_ref="b99999", revision="a" * 40
+                    )
+                self.assertEqual(caught.exception.phase, "pull")
+                self.assertEqual(caught.exception.code, "MIRROR_SYNC_FAILED")
 
 
 class WriteReleaseDocBestEffortTests(unittest.TestCase):
@@ -1989,7 +1988,7 @@ class LaneBuildPhaseTests(unittest.TestCase):
                 patch.object(pin_bump, "run_phase_preflight", return_value=("b10502", "b" * 40)),
                 patch.object(pin_bump, "run_phase_declare", return_value="c" * 40),
                 patch.object(pin_bump, "_selector_patch_ids", return_value=("0100_x",)),
-                patch.object(pin_bump, "_sync_campaign_mirror_best_effort"),
+                patch.object(pin_bump, "_sync_campaign_mirror"),
                 patch.object(pin_bump, "run_phase_drift"),
                 patch("bigcherry.cli.source.cmd_pull", return_value=0),
                 patch("bigcherry.source.audit.audit", return_value=clean_report),

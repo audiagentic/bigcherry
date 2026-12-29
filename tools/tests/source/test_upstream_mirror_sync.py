@@ -47,6 +47,12 @@ class SyncMirrorRefTests(unittest.TestCase):
         self.assertIsNone(upstream.sync_mirror_ref(self.mirror, "b101", self.b101))
         self.assertTrue(self._resolves("b101"))
 
+    def test_declared_source_replaces_unreachable_origin_and_keeps_ancestry(self):
+        _git(self.mirror, "remote", "set-url", "origin", str(self.mirror.parent / "missing"))
+        self.assertIsNone(upstream.sync_mirror_ref(self.mirror, "b101", self.b101, remote=self.origin.as_uri()))
+        self.assertEqual(_git(self.mirror, "rev-parse", "b101^"), _git(self.mirror, "rev-parse", "b100"))
+        self.assertIn("expected", upstream.sync_mirror_ref(self.mirror, "b100", self.b101))
+
     def test_already_present_ref_is_a_no_op(self):
         self.assertIsNone(upstream.sync_mirror_ref(self.mirror, "b100", None))
 

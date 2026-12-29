@@ -53,7 +53,7 @@ class PullStageTests(unittest.TestCase):
         # need a remote, which this checkout has none of. Both are git plumbing, not the stage rule under test.
         with mock.patch.object(cli_source, "_run"), \
              mock.patch.object(cli_source.upstream, "clear_stale_locks", return_value=[]), \
-             mock.patch.object(cli_source.upstream, "ensure_ref", side_effect=lambda root, ref, deepen=True: ref), \
+             mock.patch.object(cli_source.upstream, "ensure_ref", side_effect=lambda root, ref, **kwargs: ref), \
              mock.patch.object(cli_source.upstream, "sync_mirror_ref", return_value=None), \
              mock.patch.object(cli_source.releases, "record_for_checkout", return_value=record), \
              mock.patch.object(record, "save"):

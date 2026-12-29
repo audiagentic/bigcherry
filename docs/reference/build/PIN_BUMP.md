@@ -54,6 +54,13 @@ that is updated by hand. A new release there reaches both forks by itself ([ENGI
 daily fork watch opens one issue for it (label `upstream-release`) with the report of `pin-triage --compose`, run in
 the build image without a card. It moves no pin. Record what you find further on that issue.
 
+The pull phase reuses a local release tag that resolves to the recipe pin.
+Missing tags come from the engine declaration's `fetch-url` (or `upstream`
+when unset). The same source supplies the campaign mirror with the tag
+and its ancestry. If an existing mirror cannot resolve the expected
+commit, the bump stops at pull with `MIRROR_SYNC_FAILED`. Repair access or
+the conflicting ref and resume the same run.
+
 Before moving a pin, run `python3 -m bigcherry --engine <engine> pin-triage <target-ref>`.
 Add `--json` for a machine-readable report. This only reads the
 controller and vendor tree; it may fetch missing refs into the shared bare

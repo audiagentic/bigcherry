@@ -51,7 +51,7 @@ def resolve_ref(ref: str, url: str, root: Path | None = None) -> str:
     return latest_release(url, root) if ref == LATEST else ref
 
 
-def ensure_ref(root: Path, ref: str, *, deepen: bool = True) -> str:
+def ensure_ref(root: Path, ref: str, *, deepen: bool = True, remote: str = "origin") -> str:
     """Make `ref` fetchable. Returns what to check out (usually `ref` itself,
     or "FETCH_HEAD" when a local ref cannot be named for it).
 
@@ -65,18 +65,29 @@ def ensure_ref(root: Path, ref: str, *, deepen: bool = True) -> str:
     if _has_ref(root, ref):
         return ref
     depth = ["--depth", "1"] if deepen else []
-    if _remote_has_tag(root, ref):
-        _git(root, "fetch", "--no-tags", *depth, "origin", f"refs/tags/{ref}:refs/tags/{ref}")
+    if _remote_has_tag(root, ref, remote):
+        _git(root, "fetch", "--no-tags", *depth, remote, f"refs/tags/{ref}:refs/tags/{ref}")
         return ref
-    _git(root, "fetch", "--no-tags", *depth, "origin", ref)
+    _git(root, "fetch", "--no-tags", *depth, remote, ref)
     return "FETCH_HEAD"
 
 
-def _remote_has_tag(root: Path, ref: str) -> bool:
-    """True when ``origin`` carries ``refs/tags/<ref>``. Engine-agnostic: llama.cpp pins ``b<n>`` tags, other
+def _remote_has_tag(root: Path, ref: str, remote: str) -> bool:
+    """True when the source carries ``refs/tags/<ref>``. Engine-agnostic: llama.cpp pins ``b<n>`` tags, other
     engines pin ``v<x.y.z>`` tags, and any pinned tag must land as a local tag so it resolves (pin-status,
     release-record key) -- not merely in FETCH_HEAD."""
-    return bool(_git(root, "ls-remote", "--tags", "origin", f"refs/tags/{ref}").strip())
+    return bool(_git(root, "ls-remote", "--tags", remote, f"refs/tags/{ref}").strip())
+
+
+def pinned_locally(root: Path, ref: str, pin: str) -> bool:
+    """An immutable commit or a local release tag that resolves to the recipe pin."""
+    try:
+        if ref == pin and re.fullmatch(r"[0-9a-f]{40}", pin):
+            return _has_ref(root, pin)
+        commit = _git(root, "rev-parse", "--verify", f"refs/tags/{ref}^{{commit}}").strip()
+        return pin == commit or pin == ref
+    except UpstreamError:
+        return False
 
 
 def _has_ref(root: Path, ref: str) -> bool:
@@ -105,7 +116,7 @@ def is_shallow(root: Path) -> bool:
         return False
 
 
-def sync_mirror_ref(mirror: Path, ref: str, revision: str | None = None) -> str | None:
+def sync_mirror_ref(mirror: Path, ref: str, revision: str | None = None, *, remote: str = "origin") -> str | None:
     """Make ``ref`` resolvable in the campaign build mirror.
 
     Builds resolve the pin only against refs already present (RE13), so the
@@ -116,21 +127,13 @@ def sync_mirror_ref(mirror: Path, ref: str, revision: str | None = None) -> str 
     """
     if not (mirror / "HEAD").is_file() and not (mirror / ".git").exists():
         return None
-    if _has_ref(mirror, ref):
-        return None
-    errors: list[str] = []
     try:
-        ensure_ref(mirror, ref)
+        # Owned component checks walk from the target tag to its earlier bases.
+        # A depth-one fetch would hide that ancestry even with the tag present.
+        ensure_ref(mirror, ref, deepen=False, remote=remote)
+        resolved = _git(mirror, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
     except UpstreamError as exc:
-        errors.append(str(exc))
-    if not _has_ref(mirror, ref) and revision:
-        try:
-            if _remote_has_tag(mirror, ref):
-                _git(mirror, "fetch", "--no-tags", "--depth", "1", "origin", revision)
-                _git(mirror, "tag", ref, "FETCH_HEAD")
-        except UpstreamError as exc:
-            errors.append(str(exc))
-    if _has_ref(mirror, ref):
-        return None
-    detail = "; ".join(errors) or "ref still unresolvable after fetch"
-    return f"campaign mirror {mirror} still lacks {ref!r}: {detail}"
+        return f"campaign mirror {mirror} still lacks {ref!r}: {exc}"
+    if revision and resolved != revision:
+        return f"campaign mirror {mirror} resolves {ref!r} to {resolved}, expected {revision}"
+    return None
