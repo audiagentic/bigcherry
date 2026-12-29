@@ -4,6 +4,7 @@ import datetime
 import json
 import sys
 import tomllib
+import zoneinfo
 from pathlib import Path
 
 from .. import serving_layouts
@@ -159,7 +160,8 @@ def release_figures_command(args):
 
     if args.source is None:
         raise ValueError("--release-figures needs --from RESULT")
-    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    # the project dates its records in Australian eastern time
+    today = datetime.datetime.now(zoneinfo.ZoneInfo("Australia/Sydney")).date().isoformat()
     for name in release_figures.record(paths.REPO_ROOT, args.source, today):
         print(name)
     return 0
