@@ -2,7 +2,7 @@
 id: RSC69
 order: 3
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-29T17:26:12.471349+00:00'
 breadth: ''
 skill: ''
@@ -24,10 +24,11 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 ## Steps
 
 1. [x] Speed first, one window (bigcherry-4): A, B1, B2. The stop rule on accepted tokens applied; see "Result of step 1".
-1b. [ ] **Next: repair the drafter at three ranks** (engine patch, card-free, then one start). See "The fault".
-1c. [ ] A, B1, B2, A again on the repaired build. Then go on with step 2.
-2. [ ] Size, starts only: C1, C2, C3. Take the largest that keeps every expert on a card.
-3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
+1b. [x] Repair the drafter at three ranks (experimental rad0153, card-free and one smoke start). See "The fault".
+1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
+2. [x] Measure B1 without `kv-cache-tokens` (C1 on 86/86/84). The engine sized 1,395,116 cache tokens while holding every expert on the cards.
+2b. [ ] Repair the per-card refit without cards, then start C2 and C3 only if C1 is well below their target cache. Keep every expert on a card.
+3. [ ] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
 5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
 5b. [ ] Seven drafts alone and three from two clients on (D2): the one-line patch card-free, then one card run. After step 5 or together with it.
@@ -104,6 +105,45 @@ The exception for `--tp-ownership` is ours (rad0019), written for the 27B for th
 
 **Check.** Card-free: the declared graph at three ranks has `logit_rerank`, the gather and the merge, each rank's span is its own, and the graphs of all production layouts are unchanged. On cards: the first guess is accepted as often as on two cards, within 2 points.
 
+### Result on the repaired build, 30 December
+
+2140.0.0 with rad0153, stock power, order A, B1, B2, A.
+
+| | A, first | A, last | B1, 86/86/84 | B2, 64/64/128 |
+|---|---:|---:|---:|---:|
+| First guess of the drafter accepted | 75.4 % | 76.3 % | 76.7 % | 75.0 % |
+| 8 clients, easy text: ms a step | 23.29 | 22.07 | 20.40 | 22.33 |
+| tokens a step | 26.60 | 23.01 | 24.67 | 22.26 |
+| tokens/s | 1,097 | 999 | 1,153 | 957 |
+| 8 clients, real text: ms a step | 23.14 | 24.48 | 21.15 | 21.85 |
+| tokens a step | 17.21 | 18.96 | 18.12 | 16.79 |
+| tokens/s | 701 | 725 | 791 | 705 |
+| 1 client, tokens/s, easy and real | 334, 238 | 334, 237 | 365, 242 | 376, 249 |
+| Cold prompt of 28,520 tokens | 4.42 s | 4.45 s | 5.98 s | 6.12 s |
+| First token beside 4 running sessions | 1.38 s | 1.33 s | 1.76 s | 1.85 s |
+| Cache, tokens | 1,048,688 | 1,048,688 | 1,048,728 | 470,932 |
+| Experts in RAM | 3.83 GiB per XTX | 3.83 GiB per XTX | none | none |
+
+The drafter guesses as well as on two cards. B1 is faster than both A runs in every decode row. On easy text at eight clients the A runs differ by 10 % and each B arm has one timed start, so the size of that gain needs more repeats. Cold prompts took about 35 % longer on B1 and 38 % longer on B2. B2 is faster at one client and roughly even or slower at eight.
+
+B1 goes on to the size check. It already holds production's cache with every expert on a card. The mean-A comparison passed the step 1 rules. See the [repaired screen evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md).
+
+### B1 automatic cache size
+
+On the repaired build, C1 removed `kv-cache-tokens` from B1. On stock power it held 1,395,116 cache tokens across the three cards, 33% above A's 1,048,688. The model still served a maximum of 1,048,576 tokens per session. All three ranks reported zero expert weights in RAM. The known answer and clean stop passed.
+
+### Why B2 holds only 470,932 tokens
+
+`per-card-budget` worked and was then undone by our own code. Radiance gave each XTX 6.01 GiB for the cache. After that `bc_plan_memory_note` (rad0011) calls `refit_serving_pools` with the common split, charging the R9700's 128 experts (15.34 GiB) against an XTX's budget. It writes the result, 2,953 MiB, to `cfg.vram_kv_mib`. The later step that finds the common number of tokens reads that value. Each XTX ended with 3.59 GiB free and the R9700 with 10.58 GiB.
+
+For step 2b, when `VramBudget::per_card` is filled, fit every rank with its
+own claimable bytes, statics and experts. Take the smallest resulting cache as
+the common one and preserve Radiance's choice wherever all cards can hold it.
+The recorded plan and its startup check must describe the same per-rank
+split. Without per-card budgets the result stays byte-identical. Check B2's
+20.64/20.64/28.59 GiB claimable, 2.42/2.42/2.38 GiB static and
+7.62/7.62/15.23 GiB expert budgets against the expected 6.01 GiB cache.
+
 ### Arms
 
 Each arm is the production file on the installed release with only these changes. All nine files passed `bc-serve explain` on 2140.0.0 without cards; that proves the settings are accepted, not that they start.
@@ -114,7 +154,7 @@ Each arm is the production file on the installed release with only these changes
 | B1 | `cards: [0, 1, 2]`, `tp: 3`, a gfx1201 rank, split 86,86,84 | cost of the third rank today |
 | B2 | as B1, split 64,64,128 | whether more experts on the R9700 slow a step |
 | B3 | the better of B1 and B2, with NemoChonk's `tune-pin` for the three-card exchange | whether the exchange setting helps prompts |
-| C1 | B2 without `kv-cache-tokens` | what the engine chooses by itself. The rule of RSC53 was written for even ranks |
+| C1 | B1 without `kv-cache-tokens` | what the engine chooses by itself. The rule of RSC53 was written for even ranks |
 | C2 | B2 with 1,703,936 tokens | the estimate, a little below |
 | C3 | split 48,48,160 with 2,097,152 tokens | the upper end |
 | D1 | the better of B1 and B2, 7 drafts with `draft-window: adaptive` | whether longer drafts pay when three cards share the rows. The drafter offers 3 or 7 only |
@@ -200,7 +240,7 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 
 ## Acceptance Criteria
 
-- [ ] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
+- [x] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
 - [ ] The largest cache with every expert on a card is measured for at least one split, with the engine's own choice (C1) beside it.
 - [ ] Winner against production at 1 and 8 clients, long prompts, and running sessions above 1,048,576 tokens.
 - [ ] Quality is no worse than production's within the spread of the reference runs, and five of five keys are found.
@@ -214,3 +254,5 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 ## Change Log
 
 - 2026-12-29T17:26:12.471349+00:00 (created-by): Created by bigcherry-3
+- 2026-12-29T18:35:27.580777+00:00 (state-transition): State: pending → in_progress
+- 2026-12-29T20:01:56.566677+00:00 (updated-by): Updated: section:steps, section:detailed_solution

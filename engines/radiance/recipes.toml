@@ -292,3 +292,7 @@ patches = ["rad0133_kv_ranked_cuts"]
 [experiment.stall-ranks]
 description = "RSC65: step stall reports name the rank threads and card busy figures."
 patches = ["rad0148_rsc65_stall_names_ranks"]
+
+[experiment.rsc69-draft-vocab]
+description = "RSC69: exercise candidate rescoring on unequal draft vocabulary shards."
+patches = ["rad0153_rsc69_draft_vocab_spans"]

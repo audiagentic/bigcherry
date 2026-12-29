@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_183524_the-experimental-radiance-draf_9927",
+  "files": [
+    "engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/patch.py",
+    "engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/patch.toml",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Select the vocabulary-parallel draft path for canonical unequal spans whose boundaries align to packed tiles, and bind the draft codes and scales to those spans. Add the isolated RSC69 recipe and a three-rank reference merge test.",
+  "timestamp-utc": "2026-12-29T18:35:24.188123Z",
+  "user-summary-candidate": "The experimental Radiance draft path can rescore candidates with the exact head when ranks own unequal vocabulary spans."
+}
