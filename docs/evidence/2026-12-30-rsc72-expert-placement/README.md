@@ -22,13 +22,15 @@ Raw timed output is in `artifacts/RSC72/production-abba.log`.
 
 ## Full-cache expert reservation
 
-The repaired arm E reached 1,048,588 cache tokens. It held 3,488 of 3,520 engine experts, with 81,100,800 bytes of expert weights in RAM and spare capacity on the tail card. The remeasure's gross plane included the mover's spare. During startup, the mover can also borrow unused KV and activation arena memory, so live occupancy alone cannot verify that the experts fit when those pools are in use.
+The repaired arm E reached 1,048,588 cache tokens. It held 3,488 of 3,520 engine experts, with 81,100,800 bytes of expert weights in RAM and spare capacity on the tail card. The engine's gross expert plane already deducts the full KV and activation pools. It includes the mover's reserve.
 
-The remeasure's expert plane already deducts both full pools. The follow-up deducts the mover's spare before dividing by the expert unit. It retries at most once and warns for each rank with a shortfall after the final remeasure.
+The first candidate reduced the reservation to 3,486. Its sealed-plan restart answered 42, but only 3,454 experts stayed on the engine card. The weights pool shrank with the payload, leaving the same 81,100,800 bytes in RAM and 83.40 MiB of uncommitted VRAM.
 
-| Replayed layout | Expert plane (bytes) | Gross slots | Slots after spare | Normal engine experts | Helper experts |
-| --- | ---: | ---: | ---: | ---: | --- |
-| Production automatic cache | 10,447,418,872 | 4,120 | 4,086 | 4,086 | 9,722 / 9,722 / 1,548 |
-| Arm E stated cache | 8,925,935,096 | 3,520 | 3,486 | 3,486 | 9,722 / 9,722 / 2,148 |
+The revised candidate uses the existing spare-space rule for exact helper ownership on one discrete engine rank with stated KV. It caps the reported payload capacity beside the mover's reserve on the first measure and funds the full weights pool when it fits in the available room. The KV pool stays fixed. The existing Nano rule and automatic-cache helper path keep their behavior.
 
-Both replays use the recorded planes, a 2,535,424-byte expert unit and the mover's per-stride spare formula. Replaying ownership with the real model file, heat file and room on each helper assigns all 25,078 normal experts exactly once in each layout. The result above is a card-free replay. The fresh-start gate separately checks the live counts, cache totals and known answer.
+| Replayed layout | Expert plane (bytes) | Gross slots | Normal engine experts | Helper experts |
+| --- | ---: | ---: | ---: | --- |
+| Production automatic cache | 10,447,418,872 on remeasure | 4,120 | 4,086 | 9,722 / 9,722 / 1,548 |
+| Arm E stated cache | 8,925,935,096 on first measure | 3,520 | 3,486 | 9,722 / 9,722 / 2,148 |
+
+Both replays use recorded rank measurements, a 2,535,424-byte expert unit and the actual mover spare of 86,208,512 bytes. The real model and heat file assign all 25,078 normal experts exactly once in each layout. Full-cache start receipts are stored in `artifacts/RSC72/full-cache-spare`.

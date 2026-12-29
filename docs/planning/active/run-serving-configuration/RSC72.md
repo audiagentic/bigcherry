@@ -59,7 +59,7 @@ So the control is good for helpers and missing for the engine card. The most use
     by the heads' free places plus one, with the protected-layer count as
     its floor. Check the reduced plan before measuring. Keep it if every
     helper can start, otherwise use the first measured plan as before.
-0c. [ ] **Reserve expert mover space at full cache.** Use the optional per-rank spare bytes during the engine-first remeasure. Subtract spare bytes before counting whole expert slots, refine at most once and keep protected experts local. If a rank still falls short, report how many of its experts may need RAM when the KV pool is full.
+0c. [ ] **Reserve expert mover space at full cache.** Apply the engine's existing spare-space rule to a single discrete engine rank with stated KV and exact helper ownership. Cap its reported payload capacity after reserving mover slots, and fund the full weights pool from unused room when it fits beside the stated cache. Keep the automatic-cache path and warn when a rank falls short.
 1. [ ] **Print the map.** `bc-serve explain` prints one row per card, before any start:
 
    ```
@@ -112,7 +112,7 @@ helper reports whether it holds its planned experts. Repeat arm E next.
 
 Without cards: the table for all five production layouts equals the counts in a recorded start of each; a stated engine share gives owners without overlap or gap; too large, too small, zero and not fitting are refused with numbers; `auto` leaves plan keys and owner maps byte-identical. On cards: one start of Flash-Next with a stated share, counts equal to the table, no expert in RAM, known answers; speed only through RSC70.
 
-Step 0c: replay the measured rank facts and the real owner map for stated-cache E and unstated production. E should reserve 3,486 normal experts on the engine and assign 2,148 to the tail, with both heads at 9,722. Production should retain 4,086 on the engine. Test old receipts, uneven per-rank capacity and a shortfall after the single refinement. On stock power, run a size start for both layouts. Verify the stated and automatic KV totals, helper planned and held counts, zero expert RAM and a known answer.
+Step 0c: replay the measured rank facts and the real owner map for stated-cache E and unstated production. E should reserve 3,486 normal experts on the engine and assign 2,148 to the tail, with both heads at 9,722. Production should retain 4,086 on the engine. Test the existing Nano rules, the exact stated-cache helper fit and the refusal to spend spare VRAM when the full weights pool does not fit. On stock power, run a size start for both layouts. Verify the stated and automatic KV totals, helper planned and held counts, zero expert RAM and a known answer.
 
 ## Effort & Risk
 
@@ -153,3 +153,4 @@ Production A/B/B/A for #4104 is recorded in [the evidence table](../../../eviden
 - 2026-12-29T21:32:52.940162+00:00 (updated-by): Updated: section:steps
 - 2026-12-29T21:34:56.869218+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T21:49:37.798399+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T22:33:15.285593+00:00 (updated-by): Updated: section:steps, section:validation
