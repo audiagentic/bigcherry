@@ -101,6 +101,8 @@ One tracked file holds one row per build, layout and check: the key, the build i
 
 The run takes one `gpu` lease and writes one table, one JSON file and one last line: `PASS`, `PASS with accepted losses` or `FAIL: <checks>`. The exit code follows. Finished layouts are kept, so an interrupted run goes on where it stopped, as long as the build and the settings are unchanged. `--dry-run` prints the layouts, the checks, the records found, the reasons and the expected time without a card.
 
+`--checks` runs only the named checks, so that those which need no quiet host can run first. Such a run ends `INCOMPLETE` and stores nothing; a later run with the same output folder does the rest.
+
 The run says at the start what it compares: the build, the records it compares with, power profile, layouts and the runtime settings the engine reports.
 
 ### Card time of a bump

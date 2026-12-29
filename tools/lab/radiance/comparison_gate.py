@@ -206,7 +206,8 @@ def plan(args, rows, builds):
                 extra.update(reference={p.name: fingerprint(p) for p in ref.iterdir() if p.is_file()},
                              step=spec.get("other_step"))
             if check == "long-context":
-                extra.update(tokens=S["context_tokens"], corpus=data.digest(live.needle_probe.corpus()))
+                # The probe's filler text (the docs tree) is not part of the key: every docs change would end the series.
+                extra.update(tokens=S["context_tokens"])
             if check == "switch":
                 extra.update(away=settings(S["switch_to"]), weights=model(S["switch_to"]))
             if check != "speed":
@@ -236,8 +237,16 @@ def old_names(args, ids):
     return {ids.get("old"), args.old.name.removeprefix("bc-radiance-")}
 
 
+def verdict(args, label, row):
+    if not row["confirmed"]:
+        return "PASS"
+    return ("accepted " + args.accept[label]) if label in args.accept else "FAIL"
+
+
 def execute(args, jobs, ids, rows, store):
-    stamp = data.digest([ids, S, args.accept, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
+    # --accept is not part of the stamp: a loss can be accepted on a later run without measuring again.
+    only = getattr(args, "checks", None)
+    stamp = data.digest([ids, S, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
     path = args.out / "comparison.json"
     state = json.loads(path.read_text()) if path.exists() else {}
     if state.get("stamp") != stamp:
@@ -263,7 +272,7 @@ def execute(args, jobs, ids, rows, store):
                         raise ValueError(f"{name}/{check}: invalid {key}")
             return result
 
-        pending = [c for c in checks if f"{name}/{c}" not in done]
+        pending = [c for c in checks if f"{name}/{c}" not in done and (not only or c in only)]
         batch = [c for c in pending if c in SHARED]
         initial = run(args.new, batch) if batch else {}
         sparse = [c for c in batch if data.needs_old(checks[c][1], names)]
@@ -278,15 +287,20 @@ def execute(args, jobs, ids, rows, store):
                 row = judge(check, S["layout"][name].get("drafting"), checks[check][1], initial[check],
                             lambda root, check=check: run(root, [check])[check], args.old, args.new, oldest, previous.get(check),
                             names)
-            row["result"] = "PASS"
-            if row["confirmed"]:
-                row["result"] = ("accepted " + args.accept[label]) if label in args.accept else "FAIL"
+            row["result"] = verdict(args, label, row)
             done[label] = row
             print(label, row, flush=True)
             report(args, state)
+    for label, row in done.items():
+        row["result"] = verdict(args, label, row)
     report(args, state)
     failed = [k for k, r in done.items() if r["result"] == "FAIL"]
     accepted = [k for k, r in done.items() if r["result"].startswith("accepted")]
+    missing = [f"{n}/{c}" for n, checks, _ in jobs for c in checks if f"{n}/{c}" not in done]
+    if missing:
+        # Nothing is stored until every check has run.
+        print("FAIL: " + ", ".join(failed) if failed else f"INCOMPLETE: not run yet: {', '.join(missing)}")
+        return 1 if failed else 2
     for name, checks, _ in jobs:
         for check, (info, _) in checks.items():
             row = done[f"{name}/{check}"]
@@ -315,12 +329,16 @@ def main(argv):
     override.add_argument("--all", action="store_true")
     p.add_argument("--format-changed", action="store_true", help="weight or cache arithmetic changed in the engine")
     p.add_argument("--accept", action="append", default=[], metavar="LAYOUT/CHECK=PLAN-ID")
+    p.add_argument("--checks", help="comma-separated: run only these now; a later run with the same --out does the rest")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args(argv)
     for value in args.accept:
         if not re.fullmatch(r"[\w-]+/[\w-]+=[A-Z]+[0-9]+", value):
             p.error(f"invalid acceptance {value}")
     args.accept = dict(value.split("=") for value in args.accept)
+    args.checks = set(args.checks.split(",")) if args.checks else None
+    if args.checks and args.checks - {*SHARED, "quality", "switch"}:
+        p.error("unknown check in --checks")
     for build in (args.old, args.new):
         failures, _ = layout_check.check(build, live.ROOT, None, True)
         if failures:
@@ -331,9 +349,12 @@ def main(argv):
     print("Power stock", args.old, args.new, ids)
     jobs = list(plan(args, rows, builds))
     names = old_names(args, ids)
-    mins = sum(8 + 6 * ("quality" in checks and ref is not None) + 10 * ("switch" in checks)
-               + 5 * any(data.needs_old(history, names) for check, (_, history) in checks.items() if check in SHARED)
-               for _, checks, ref in jobs)
+    mins = 0
+    for _, checks, ref in jobs:
+        chosen = [c for c in checks if not args.checks or c in args.checks]
+        shared = [c for c in chosen if c in SHARED]
+        mins += (8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
+                 + 5 * any(data.needs_old(checks[c][1], names) for c in shared))
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:
         return 0

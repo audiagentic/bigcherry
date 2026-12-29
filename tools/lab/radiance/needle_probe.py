@@ -72,14 +72,14 @@ def build(text: str, cpt: float, tokens: int, depth: float, rng: random.Random, 
 
 
 def case(url: str, model: str, text: str, cpt: float, tokens: int, depth: float, rep: int, seed: int,
-         timeout: float, tolerance: float = 0.08) -> dict:
+         timeout: float, tolerance: float = 0.08, reply_tokens: int = 40) -> dict:
     rng = random.Random(seed * 7919 + rep * 104729 + int(depth * 1000) + tokens)
     code = "-".join([rng.choice(WORDS), str(rng.randrange(1000, 9999)), rng.choice(WORDS)])
     attempts = 0
     while True:
         attempts += 1
         prompt = build(text, cpt, tokens, depth, random.Random(rng.random()), code)
-        reply, seconds = chat(url, model, prompt, 40, timeout)
+        reply, seconds = chat(url, model, prompt, reply_tokens, timeout)
         actual = int((reply.get("usage") or {}).get("prompt_tokens") or 0)
         # a prompt off target by more than the tolerance is rebuilt once with this region's own ratio
         if actual and abs(actual - tokens) / tokens > tolerance and attempts < 3:
