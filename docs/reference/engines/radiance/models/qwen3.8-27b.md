@@ -6,6 +6,33 @@ Radeon AI PRO R9700 with an uneven split. See the [GPU layout guide](../LAYOUTS.
 [release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
+## Features enabled
+
+The production layout [qwen27b-tp3-long-q8](../../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+
+| Feature | What it does here |
+| --- | --- |
+| Three cards, mixed generations (`tp: 3`, exact) | two RX 7900 XTX and one R9700 share the model |
+| Uneven split (`tp-ownership`) | KV heads 1/1/2, feed-forward rows 6,656/6,656/4,096, delta-net heads `lk` 6/6/4 and `lv` 18/18/12: the R9700 takes half the KV heads (and their query heads) and fewer rows and delta-net heads |
+| All-reduce through host memory, tuned in pieces | less waiting on the slow PCIe link (`p2p: off`, `tune-pin`) |
+| Same draft on every rank | automatic; stops a mixed-card fault while drafting |
+| DFlash drafting, 7 tokens | a shorter block once 2 sequences are decoding (`draft-short-from: 2`); the head is kept on repeated text (`draft-hybrid: off`) |
+| Drafter window in checkpoints | a prefix hit restores it instead of reading the prompt again for it |
+| Overlapped (pipelined) prefill, from 256 rows | faster first token on long prompts |
+| Prefill governor (budget, shortest remaining first) | long prompts do not crowd out short ones |
+| `prefill-interleave: 2` | two decode steps between prompt chunks |
+| `bf16_i8` KV cache | BF16 keys and INT8 values |
+| Static YaRN (`yarn:4`) | one session may use the whole cache, about 930,000 tokens |
+| RAM cache with the `overlap` method, size `auto` | entries still in VRAM stay reusable from host copies |
+| Early prefix publication | a second request can reuse a prefix that is still being read |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| Nearest prefix resume | a prefix hit resumes at the nearest checkpoint (every 4,096 tokens) |
+| `expert_tiered` placement, no host weight pool | dense model: the weights stay on the cards |
+| Reasoning effort map | `high` and `max` requests run as `xhigh` |
+| Power: host default profile | no `power` key, so the host's `default` power profile applies |
+
+Available and off: the n-gram table (`ngram-placement: disk`; this model has none), the RAM cache integrity check (`kv-tier-verify`). No helper card is used.
+
 ## Performance
 
 Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).

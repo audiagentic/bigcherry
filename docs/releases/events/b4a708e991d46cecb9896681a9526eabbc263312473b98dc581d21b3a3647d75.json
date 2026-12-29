@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_031435_the-public-radiance-forks-def_7540",
+  "files": [
+    "tools/bigcherry/release/engine_fork_default.py",
+    "tools/bigcherry/release/upstream_watch.py",
+    ".github/workflows/radiance-fork-watch.yml",
+    ".github/workflows/radiance-fork-publish.yml"
+  ],
+  "plan-item-ids": [
+    "RUM78"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The publish job sets the new fork host's default branch to the newest bc/<tag>; the fork watch reports hosts behind and opens one pin-triage issue per new upstream release.",
+  "timestamp-utc": "2026-12-29T03:14:35.312635Z",
+  "user-summary-candidate": "The public Radiance fork's default branch follows the newest release branch, and a new upstream version gets a triage issue by itself."
+}

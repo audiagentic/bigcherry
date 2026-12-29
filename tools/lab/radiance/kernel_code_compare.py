@@ -93,6 +93,18 @@ def same_code(a, b):
     return all(p == q or any(getpc[max(0, i - 8):i]) for i, (p, q) in enumerate(zip(x, y)))
 
 
+def changed_symbols(a, b):
+    def equal(name, p, q):
+        return p == q if name.endswith(".kd") else same_code(p, q)
+
+    # A template instantiated in several units is there several times. Every form must exist on both sides; how many
+    # copies there are is reported and is not a difference.
+    both = a.keys() & b.keys()
+    changed = [n for n in both if not (all(any(equal(n, p, q) for q in b[n]) for p in a[n]) and
+                                       all(any(equal(n, p, q) for p in a[n]) for q in b[n]))]
+    return changed
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("old")
@@ -111,15 +123,8 @@ def main(argv=None):
         if card in args.drop_card and not b:
             print(f"{card}: dropped as named ({len(a)} symbols)")
             continue
-        def equal(name, p, q):
-            return p == q if name.endswith(".kd") else same_code(p, q)
-
-        # A template instantiated in several units is there several times. Every form must exist on both sides; how many
-        # copies there are is reported and is not a difference.
-        both = a.keys() & b.keys()
-        changed = [n for n in both if not (all(any(equal(n, p, q) for q in b[n]) for p in a[n]) and
-                                           all(any(equal(n, p, q) for p in a[n]) for q in b[n]))]
-        copies = sum(len(a[n]) != len(b[n]) for n in both)
+        changed = changed_symbols(a, b)
+        copies = sum(len(a[n]) != len(b[n]) for n in a.keys() & b.keys())
         gone, added = sorted(a.keys() - b.keys()), sorted(b.keys() - a.keys())
         print(f"{card}: {len(a.keys() & b.keys())} in both, {len(changed)} changed, {len(gone)} removed, {len(added)} added"
               + (f"; {copies} with another number of copies" if copies else ""))

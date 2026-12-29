@@ -1,0 +1,23 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_021250_radiance-release-testing-now-c_3386",
+  "files": [
+    "docs/reference/benchmarks/WORKLOADS.md",
+    "tools/lab/radiance/README.md",
+    "tools/lab/radiance/comparison_gate.py",
+    "tools/lab/radiance/comparison_gate.toml",
+    "tools/lab/radiance/comparison_gate.jsonl",
+    "tools/lab/radiance/comparison_records.py",
+    "tools/lab/radiance/comparison_runs.py",
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/kernel_code_compare.py",
+    "tools/tests/lab/test_comparison_gate.py"
+  ],
+  "plan-item-ids": [
+    "RUM80"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Replace bump_sweep with a resumable pre-release comparison gate. Reuse Gate E loads, layout checks and device code comparison. Record comparable series and confirm suspected losses in alternating pairs.",
+  "timestamp-utc": "2026-12-29T02:12:50.665232Z",
+  "user-summary-candidate": "Radiance release testing now checks speed and quality against earlier builds and flags large speed drops in Gate E."
+}

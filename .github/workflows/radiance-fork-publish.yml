@@ -4,7 +4,9 @@ name: Radiance fork publish
 # only: BC_FORK_FILES is never set). The fork is on two hosts: the new host is written first, with the token in
 # RADIANCE_HOST_TOKEN, then its GitHub mirror, with the deploy key. The write access is in this job only. No
 # pull_request trigger exists, so code of a pull request never runs with it: the job checks out the default branch, also
-# when another workflow's run starts it. Neither can change a default branch: ENGINE_FORK.md has that step.
+# when another workflow's run starts it. The job sets each
+# host's default branch: the new host's with the same token, the mirror's with RADIANCE_GITHUB_ADMIN_TOKEN, which is
+# limited to that repository's settings.
 
 on:
   # A release is taken up once its runtime bundle is attached, which "Radiance release bundle" does after it is published.
@@ -56,6 +58,8 @@ jobs:
           FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
           FORK_KEY: ${{ secrets.RADIANCE_FORK_SSH_KEY }}
           RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}
+          # limited to the mirror's settings; only the default-branch call below is given it
+          MIRROR_ADMIN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_GITHUB_ADMIN_TOKEN || '' }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
         run: |
           set -euo pipefail
@@ -89,6 +93,8 @@ jobs:
             fi
           fi
           unset FORK_KEY
+          mirror_admin="$MIRROR_ADMIN"
+          unset MIRROR_ADMIN
           # the owner's branch and tag rules on the new host, read only (with the token, so not on another branch)
           checked=0
           if [ -n "$RADIANCE_HOST_TOKEN" ]; then
@@ -105,5 +111,8 @@ jobs:
             sleep $((attempt * 30))
           done
           python3 -m bigcherry --engine radiance engine-fork reconcile --upstream "$RUNNER_TEMP/radiance.git" "${dry[@]}"
+          # after the publish: the newest bc/<tag> it wrote is each host's default branch
+          RADIANCE_GITHUB_ADMIN_TOKEN="$mirror_admin" \
+            python3 -m bigcherry --engine radiance engine-fork default-branch "${dry[@]}" || echo "::warning::the default branch was not checked"
           [ "$synced" = 0 ] || { echo "::error::the upstream sync failed; see above" >&2; exit 1; }
           [ "$checked" = 0 ] || { echo "::error::the new host's branch and tag rules are not as wanted; see above" >&2; exit 1; }
