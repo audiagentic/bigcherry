@@ -108,7 +108,6 @@ struct Tier {
     std::vector<TierJob> out;      /* planned, not reported */
     explicit Tier(int slots) {
         IdleTiers::Config c;
-        c.method = "copy-all";    /* the baseline exercised here; Overlap installs its own policy */
         c.host_cap_bytes = slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
@@ -438,7 +437,6 @@ struct Cache {
         CHECK(pc.configure(cfg, &kv, cfg.checkpoint_interval) >= 0);
         if (!tiered) return;
         IdleTiers::Config c;
-        c.method = "copy-all";    /* the baseline exercised here; Overlap installs its own policy */
         c.host_cap_bytes = (int64_t)slots * 1024;
         c.entry_bytes = 1024;
         c.block_tokens = kBlock;
@@ -2218,6 +2216,14 @@ static void sweep_long_tail() {
 
 int main() {
     kvc::Window window;
+    {
+        g_case = "direct tier callers keep eager writeback, serving selects overlap";
+        IdleTiers::Config c;
+        CHECK(c.method == "copy-all");
+        c.method = window.method("");
+        const auto serving = kvc::make_cache_method(c.method);
+        CHECK(serving && serving->name() == "overlap");
+    }
     for (const char* bad : {"", "-1", "0", "1.5", "1.x reserve", "NaN", "1e3", "1% ram", "10MiB junk",
                             "99999999999999999999", "1.00000000000000000000x reserve"})
         CHECK(!window.parse(bad));
