@@ -328,3 +328,11 @@ upstream = "libr3d"
 slice = 3
 status = "kept-faster"
 evidence = "docs/evidence/2026-12-23-glm11-m0: ours faster at every size, 1.08 to 1.29 times; 1.27 at one row on 2.13 (docs/evidence/2026-12-28-ksr05-closing)"
+
+[[shadow]]
+library = "libr4d-bc"
+row = "gemm_iq8r_tiled_bc"
+upstream = "libr4d"
+slice = 1
+status = "kept-accuracy"
+evidence = "docs/evidence/2026-12-29-rum79-radiance-2140"

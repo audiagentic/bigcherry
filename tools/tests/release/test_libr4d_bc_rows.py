@@ -120,10 +120,12 @@ class BuiltLibraryTests(unittest.TestCase):
         lib.rad_kernel_schema_count.restype = ctypes.c_int
         lib.rad_kernel_at.restype = ctypes.POINTER(Row)
         lib.rad_kernel_at.argtypes = [ctypes.c_int]
-        self.assertEqual(lib.rad_kernel_count(), 10)
+        self.assertEqual(lib.rad_kernel_count(), 11)
         self.assertEqual(lib.rad_kernel_schema_count(), 4)
         self.assertFalse(lib.rad_kernel_at(-1))
-        self.assertFalse(lib.rad_kernel_at(10))
+        self.assertFalse(lib.rad_kernel_at(11))
+        self.assertEqual(lib.rad_kernel_at(10).contents.name, b"gemm_iq8r_tiled_bc")
+        self.assertEqual((lib.rad_kernel_concurrent(10), lib.rad_kernel_chain(10)), (1, 0))
         self.assertEqual([lib.rad_kernel_at(i).contents.name for i in range(6, 10)], [
             b"attn_prefill_h128_gqa16_b16i8_bc", b"attn_decode_h128_gqa16_b16i8_bc",
             b"attn_window_h128_gqa16_b16i8kv_bc", b"attn_decode_h128_gqa16w_b16i8kv_bc"])

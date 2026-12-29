@@ -50,3 +50,15 @@ strategy = "extracted-family"
 base-rows = []
 overlay-rows = []
 architectures = ["gfx1100", "gfx1201"]
+
+[[unit]]
+# Drop with the row when upstream passes the RUM79 27B quality window and score checks on gfx1201.
+name = "r4d_iq8r_tiled_prefill"
+upstream-path = "libr4d/r4d_gemm_8a8_prefill.h"
+owned-source = "native/r4d_gemm_8a8_prefill.h.rw"
+base-commit = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+last-integrated = "9de96b5faed138c869a36611e8f269d229454c4c"
+strategy = "extracted-family"
+base-rows = ["gemm_iq8r_tiled"]
+overlay-rows = ["gemm_iq8r_tiled_bc"]
+architectures = ["gfx1201"]

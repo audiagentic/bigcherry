@@ -256,3 +256,83 @@ source in `BC_RADIANCE_SRC`, 7,384 tests and 1,058 subtests passed,
 source hid the packaging and declaration failures. The suite now calls
 out source-dependent skips. Tests requiring built libraries have their
 own component gates.
+
+## Device checks on the admission candidate
+
+### Glimmer gate fusion
+
+With sigmoid, group 256 and seed 79, the fused gate and the separate
+BF16 multiply and Hadamard quantisation produced identical codes and
+FP32 scale bytes, including zero groups. Both tests used 1, 4, 8, 16,
+32, 128, 512 and 2,048 rows. The XTX used width 1,024 and the R9700
+used width 2,048. The output buffers started with different contents.
+
+The original two-device probe passed on the XTX but crashed on the
+host on device 1. It reproduced after a clean 2130.9.0 health check.
+The debugger stopped in HIP at the null-stream launch of the first
+plain multiply in libgeneric, before either quantiser ran. The R9700
+result above comes from the explicit-stream probe with only that
+device visible. This isolates the crash to the probe's launch path.
+It does not distinguish device numbering from stream selection.
+
+### 27B quality run stopped on the R9700
+
+The four-document KL run on the candidate faulted during prefill.
+2130.9.0 completed it. The first two repeats also faulted. The second
+repeat requested chaining off but logged it on, so it cannot test the
+effect of chaining. The two queues reported a two-shot all-reduce and
+`gemm_8a8_prefill_kernel<0,256>`. These are the oldest unfinished
+packets, which need not include the instruction that faulted.
+
+The all-reduce input address is 287 × 5,120 × 2 bytes beyond the
+GEMM output base. This fits a cut between sequences. A single sequence
+would cut at a multiple of 64. The h256 GQA6 page-16 BF16/i8 attention
+forms on the R9700 have identical instruction bytes in both builds.
+
+For the GEMM, K = 4,096 and N = 5,120. The candidate uses 304 private
+bytes per lane against 232 before. Direct AQL launches used both
+libr4d and libr4d-bc code objects from each build, 200 repetitions
+per size and scale family. Each output had a 1 MiB guard on each side.
+
+| Dispatch | GEMM launches | Result |
+| --- | ---: | --- |
+| Wait for a nonzero private-memory fill (320 bytes per lane) | 4,800 | Stable |
+| Immediately after a 144-byte fill, barrier clear and set | 9,600 | Stable |
+| Two queues with separate outputs, after the larger fill | 9,600 | Stable |
+
+No guard changed. With signed inputs and power-of-two scales all
+outputs matched across builds. With positive inputs and ordinary
+scales, 6, 42 and 48 elements differed by one BF16 rounding step at
+287, 1,761 and 2,048 rows respectively. Each build repeated exactly.
+These tests omit the engine's recorded dispatches and the cross-card
+exchange. They do not clear the failed quality run.
+
+### R9700 IQ8R prefill workaround
+
+The private gfx1201 build of `libr4d-bc` restores the complete 2.13.0
+prefill header. Both copies of `gemm_8a8_prefill_kernel<0,256>` match
+2130.9.0's `libr4d` byte for byte (11,992 bytes each, SHA-256
+`d58df10c9717c0a83c722591f47ed3e2a15825dddaa2f325e57d262bd5880e06`).
+The kernel descriptors also match after normalising the entry offset.
+The staged candidate retains the previous 2.14.0 `libr4d.so` unchanged.
+
+The component tests and the loaded registry comparison pass. The ten
+existing rows keep their order and contracts. The added
+`gemm_iq8r_tiled_bc` matches `gemm_iq8r_tiled` in priority (40),
+constraints, hooks, concurrency (1) and chaining (0). The earlier plugin
+wins for the same eligible shapes. The M16 row keeps priority 60.
+
+Expected changes from the previous candidate's saved graphs follow.
+Counts refer to selected bands, excluding summary lines. These are
+predictions for the next graph run.
+
+| Layout | Rank | Tiled bands |
+| --- | ---: | ---: |
+| Production Glimmer TP3 and test Glimmer TP3 IQ8R | 2 | 750 each |
+| Production 27B TP3 long Q8 and tests long Q8 BF16 and Q8 capacity | 2 | 576 each |
+| Test NemoChonk R9700 BF16 head | 0 | 304 |
+
+The other listings show no such selection. The failed 2-XTX 27B
+declaration gave no graph. A fresh graph comparison and the four-document
+27B quality run are still required. Restoring the released kernel does
+not establish the cause of the device fault.

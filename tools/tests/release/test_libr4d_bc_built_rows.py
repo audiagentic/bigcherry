@@ -49,6 +49,9 @@ EXPECTED = [
     ("attn_window_h128_gqa16_b16i8kv_bc", "attn_paged", 50, GLIMMER + [("window", 2, 1, "")], hooks("launch", "opd_shape", "scratch"), 1),
     ("attn_decode_h128_gqa16w_b16i8kv_bc", "attn_paged", 70,
      GLIMMER + [("q_len", 1, 16, ""), ("window", 2, 1, "")], hooks("launch", "opd_shape", "scratch", "tunables"), 1),
+    ("gemm_iq8r_tiled_bc", "gemm_nt_q", 40,
+     [("K", 3, 256, ""), ("N", 3, 128, ""), ("dtype", 4, 0, "i8a8h"), ("group", 0, 256, "")],
+     hooks("launch", "layout", "relayout", "unrelayout"), 1),
 ]
 
 

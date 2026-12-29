@@ -51,7 +51,7 @@ if(NOT rewrite_rc EQUAL 0)
   message(FATAL_ERROR "libr4d-bc: r3_rewrite.py failed: ${rewrite_err}")
 endif()
 file(GLOB bc_native_rules CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/native/*.rw)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d}/r4d_gemm_i8a8.hip)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${bc_native_rules} ${r4d}/r4d_gemm_i8a8.hip ${r4d}/r4d_gemm_8a8_prefill.h)
 # GLM15: the fused q/k norm, rotary and packed 16/8 store at head size 128, from libgeneric's unit with the rules in kernel-shared/packed.
 set(packed_dir ${CMAKE_CURRENT_SOURCE_DIR}/../kernel-shared/packed)
 file(GLOB packed_rules CONFIGURE_DEPENDS ${packed_dir}/*.rw ${packed_dir}/*.inc)

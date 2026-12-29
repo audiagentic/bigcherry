@@ -71,9 +71,11 @@ class DeclarationTests(unittest.TestCase):
         origins = tomllib.loads((COMPONENT / "origins.toml").read_text())["unit"]
         source = (COMPONENT.parent / "kernel-shared" / "iqr" / "iqr_rows.cpp").read_text()
         declared = re.findall(r'\{\s*"(bc_[a-z0-9_]+)",\s*"([a-z0-9_]+)"', source)
+        extra = (COMPONENT / "extra_rows.cpp").read_text()
+        declared += re.findall(r'\{\s*"(gemm_iq8r_tiled_bc)",\s*"([a-z0-9_]+)"', extra)
         self.assertEqual(sorted(n for n, _ in declared), sorted(r for u in origins for r in u["overlay-rows"]))
         for unit in origins:
-            self.assertTrue(all(name.startswith("bc_") for name in unit["overlay-rows"]))
+            self.assertTrue(all(name.startswith("bc_") or name.endswith("_bc") for name in unit["overlay-rows"]))
             self.assertTrue(all(not name.startswith("bc_") for name in unit["base-rows"]))
 
 
@@ -96,6 +98,13 @@ class LoadedRowTests(unittest.TestCase):
         for unit in self.origins:
             for base_name, overlay_name in zip(unit["base-rows"], unit["overlay-rows"]):
                 base_row = next(r for r in self.base if r["name"] == base_name)
+                if overlay_name == "gemm_iq8r_tiled_bc":
+                    tile = next(r for r in self.overlay if r["name"] == overlay_name)
+                    # Equal priority and matching constraints. Plugin order decides.
+                    fields = set(base_row) - {"order", "name"}
+                    self.assertEqual({k: tile[k] for k in fields}, {k: base_row[k] for k in fields})
+                    self.assertIs(choose([[tile], [base_row]], tile["op"]), tile)
+                    continue
                 with_overlay = choose([self.overlay, self.base], base_row["op"])
                 self.assertTrue(with_overlay["name"].startswith("bc_"), f"{base_name}: the overlay's rows win the op {base_row['op']}")
                 self.assertTrue(any(r["name"] == overlay_name for r in self.overlay))
@@ -106,7 +115,7 @@ class LoadedRowTests(unittest.TestCase):
                 self.assertTrue(any(r["name"] == base_name and r["op"] == base_row["op"] for r in self.base))
 
     def test_the_overlay_shadows_nothing_it_does_not_declare(self):
-        declared_ops = {next(b for b in self.base if b["name"] == name)["op"] for u in self.origins for name in u["base-rows"]}
+        declared_ops = {next(b for b in self.base if b["name"] == name)["op"] for u in self.origins if u["name"] == "r4d_gemm_iqr" for name in u["base-rows"]}
         iqr = [r for r in self.overlay if r["name"].startswith("bc_")]   # the library's other row (the FP8 quantiser) is not an IQR row
         self.assertEqual({r["op"] for r in iqr}, declared_ops)
         for r in iqr:
