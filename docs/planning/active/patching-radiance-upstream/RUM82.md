@@ -31,9 +31,12 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 1. [x] Compare Glimmer prompt operation times and waits on all ranks with built-in profiling.
 2. [x] Compare NemoChonk single-client decode operations and waits on all ranks, including the fused router and R9700 experts.
 3. [ ] Replay the NemoChonk MXFP4 multiply at K=4096, N=768 on both XTXs at one-client widths with identical routes and inputs. Check clocks and power limits. Confirm any difference with paired unprofiled easy prompts before changing dispatch.
-4. [ ] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged.
+4. [x] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged. Done 30 December: the fused gate does not explain the 45 ms ([record](../../../evidence/2026-12-30-rum82.md#glimmer-cold-prompt-without-profiling)).
 5. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
 6. [ ] Fix what repeats, or record why it stays.
+   - The loss (about 43 ms, 1.3 to 1.7 %) is the same with pipelined prefill off, so it is most likely in work that both forms share. Next: per-operation profile of both releases with pipelining off, A B B A.
+   - Open small candidate: the two-operation gate may read a cold prompt about 0.6 % faster (7 of 8 pairs; not proven). Any repeatable gain counts. No run of its own for now.
+   - Open question: one Glimmer start read all three cold prompts about 9 % faster (2.27 s against 2.43 to 2.57 s in the other 15 starts) on the same build and settings; its log and set-up order show no reason. Finding what sets such a start is worth more than the gate. Every coming Glimmer start reads one cold prompt of this kind; a start near 2.27 s is kept running and read (clocks and power of all cards, link speed under load, per-operation profile if it needs no restart), beside the same readings of a normal start.
 
 ## Detailed Solution & Technical Design
 

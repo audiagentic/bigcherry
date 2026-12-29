@@ -14,11 +14,14 @@ Plan items carry this in their `order` field, with their `priority` beside it; t
 | 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
 | 3 | [RSC70](../run-serving-configuration/RSC70.md) | Flash-Next with a cache of 1,048,576 tokens and its cost in speed (owner), then the 16/8 cache |
 | 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: repair the drafter, which skips its exact scoring at three ranks, then measure again |
+| 3 | [RSC72](../run-serving-configuration/RSC72.md) | Which card holds how many experts: a table before the start, and a stated share for the engine card (owner) |
+| 3 | [RUM91](../patching-radiance-upstream/RUM91.md) | Upstream features we do not use yet, images on 2.14 first (owner) |
+| 4 | [RSC71](../run-serving-configuration/RSC71.md) | Shorter start of Flash-Next; the model drive is the limit (owner) |
 | 4 | [RUM82](../patching-radiance-upstream/RUM82.md) | Glimmer prompt and NemoChonk decode losses after the 2.14.0 release |
 | 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
 | 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
 | 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 7 | [HY01](../run-hy41/HY01.md) | Card-free preparation (hash constants, rounding, missing kernels); the download waits for the owner |
+| 7 | [HY01](../run-hy41/HY01.md) | The card-free checks are done; the download waits for the owner |
 | 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, card-free, can start now; then one 27B pair |
 | 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
 | 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |

@@ -125,7 +125,8 @@ def watch(engine, upstream):
     from . import engine_fork_default
 
     behind = engine_fork_default.problems(
-        {host: os.environ["BC_FORK_" + host] for host in ("FORGE", "GITHUB") if "BC_FORK_" + host in os.environ})
+        {host: os.environ["BC_FORK_" + host] for host in ("FORGE", "GITHUB") if "BC_FORK_" + host in os.environ},
+        about=engine_fork_default.about_text())
     if behind:
         state = "late"
     done = update_issue(state, body(pending, errors, behind), gh)

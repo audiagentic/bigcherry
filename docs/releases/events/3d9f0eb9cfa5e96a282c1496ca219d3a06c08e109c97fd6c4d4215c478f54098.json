@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_205957_planning-records-one-duplicat_9317",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM84.md",
+    "docs/planning/active/patching-radiance-upstream/reviews/RUM84/RV9901.md"
+  ],
+  "plan-item-ids": [
+    "RUM84"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM84's review shared the id RV9900 with GLM16's completed review; renumbered to RV9901 by the planning tool and closed, its findings are in #4095.",
+  "timestamp-utc": "2026-12-29T20:59:57.840966Z",
+  "user-summary-candidate": "Planning records: one duplicate review id repaired."
+}

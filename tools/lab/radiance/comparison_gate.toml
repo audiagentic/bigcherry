@@ -22,7 +22,7 @@ top1 = 0.3
 
 [metrics]
 long-prompt = ["cold_first_s"]
-long-context = ["context_ms_step"]
+quick = ["context_ms_step"]
 switch = ["stop_s", "reload_s"]
 quality = ["mean", "p99", "top1"]
 
@@ -37,13 +37,18 @@ switch = true
 
 [layout.qwen4-tp2-xtx-iq8r]
 reference = "qwen4-iq8r-corpus4-2130.9.0"
+recorded_by = "2130.9.0"
+other_step = 1024
 [layout.glimmer15-tp3-iq8r-bf16i8]
 reference = "glimmer15-iq8r-corpus4-2130.9.0"
+recorded_by = "2130.9.0"
+other_step = 1024
 [layout.nemochonk-tp3-xtx]
 reference = "nemochonk-iq8r-corpus4-2130.9.0"
-# It reasons although thinking is off: the long-context answer needs more than the usual 40 tokens.
-reply_tokens = 256
+recorded_by = "2130.9.0"
 other_step = 1024
+# It reasons although thinking is off: the hidden-fact answer needs more than the usual 40 tokens.
+reply_tokens = 256
 
 [[equivalent]]
 old = "91bb2c7532f614635b7727f2dd96d7e8e7b08b902504927641ba9a9993817998"

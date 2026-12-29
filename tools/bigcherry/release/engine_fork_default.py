@@ -9,9 +9,11 @@ import json
 import os
 import re
 import subprocess
+import tomllib
 import urllib.error
 import urllib.request
 
+from ..core import paths
 from .engine_fork_protect import TOKEN, address_parts
 
 BRANCH = re.compile(r"refs/heads/(bc/v(\d+)\.(\d+)\.(\d+))")
@@ -49,8 +51,19 @@ def read(address):
     return default, found[max(found)] if found else None
 
 
-def problems(hosts, read=read):
-    """One line for each host whose default branch is not its newest bc branch."""
+def about_text():
+    declaration = paths.REPO_ROOT / "engines/radiance/engine.toml"
+    return tomllib.loads(declaration.read_text(encoding="utf-8"))["fork"]["about"]
+
+
+def description(url):
+    """The repository's About text, from a public read."""
+    with urllib.request.urlopen(url, timeout=60) as answer:
+        return json.load(answer).get("description") or ""
+
+
+def problems(hosts, read=read, about=None, described=description):
+    """One line for each host whose default branch is not its newest bc branch, or whose About text differs."""
     found = []
     for host, address in hosts.items():
         try:
@@ -59,6 +72,14 @@ def problems(hosts, read=read):
             continue  # an unreachable host is already reported by the status pass
         if newest and default != newest:
             found.append(f"{host}: the default branch is {default}, not {newest}. {RIGHTS[host]}")
+        if about is None:
+            continue
+        try:
+            differs = described(endpoint(host, address)) != about
+        except (OSError, ValueError):
+            continue
+        if differs:
+            found.append(f"{host}: the About text differs from engine.toml. {RIGHTS[host]}")
     return found
 
 
@@ -92,6 +113,22 @@ def set_default(host, address, token, *, dry_run, read=read, patch=patch):
     return {"default": after, "changed": True}
 
 
+def set_about(host, address, token, about, *, dry_run, described=description, patch=patch):
+    """Write the About text when it differs; a refusal is a warning, as for the default branch."""
+    url = endpoint(host, address)
+    if described(url) == about:
+        return {"changed": False}
+    if dry_run:
+        return {"changed": False, "would set": about}
+    if not token:
+        return {"changed": False, "warning": f"{host}: the About text stays: {RIGHTS[host]}"}
+    try:
+        patch(url, token, {"description": about})
+    except urllib.error.HTTPError as exc:
+        return {"changed": False, "warning": f"{host}: the About text stays: it answered {exc.code}. {RIGHTS[host]}"}
+    return {"changed": True}
+
+
 def run(args):
     results = {}
     for host, variable in TOKENS.items():
@@ -105,7 +142,17 @@ def run(args):
     if not results:
         raise ValueError("no fork hosts configured")
     print(json.dumps(results, sort_keys=True))
-    for result in results.values():
+    about, texts = about_text(), {}
+    for host, variable in TOKENS.items():
+        address = os.environ.get("BC_FORK_" + host, "")
+        if not address:
+            continue
+        try:
+            texts[host] = set_about(host, address, os.environ.get(variable, ""), about, dry_run=args.dry_run)
+        except (OSError, ValueError) as exc:
+            texts[host] = {"changed": False, "warning": f"{host}: the About text was not set ({type(exc).__name__})"}
+    print(json.dumps({"about": texts}, sort_keys=True))
+    for result in [*results.values(), *texts.values()]:
         if "warning" in result:
             print("::warning::" + " ".join(result["warning"].split()))
     return 0

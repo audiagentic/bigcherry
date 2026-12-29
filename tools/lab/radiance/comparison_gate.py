@@ -10,9 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import comparison_builds as binaries
 import comparison_records as data
 import comparison_runs as live
-import kernel_code_compare as code
 import yaml
 from bigcherry.engine_adapters.radiance_kernel_reach import read_layout
 from bigcherry.hardware import lease
@@ -36,28 +36,6 @@ def members(root):
             for p in root.glob(pattern) if p.is_file() and not p.name.endswith(".json")}
 
 
-def differences(old, new, a, b):
-    host, kernels = set(), {}
-    for path in a.keys() | b.keys():
-        if a.get(path) == b.get(path):
-            continue
-        if "/kernels/" not in path or "exchange" in path:
-            host.add(path)
-            continue
-        name = Path(path).name.split(".so")[0]
-        try:
-            left, right = (code.load(str(root / path), Path(S["sdk"]) / "llvm/bin") for root in (old, new))
-            if not left or not right:
-                raise ValueError("missing device code")
-            for arch in {k[0] for k in left.keys() | right.keys()}:
-                x, y = ({n: blobs for (card, n), blobs in side.items() if card == arch} for side in (left, right))
-                if x.keys() != y.keys() or code.changed_symbols(x, y):
-                    kernels.setdefault(name, set()).add(arch)
-        except (OSError, ValueError, subprocess.SubprocessError, SystemExit):
-            kernels.setdefault(name, set()).add("*")
-    return host, kernels
-
-
 def choose(name, host, kernels, force):
     reasons = []
     if force:
@@ -71,11 +49,11 @@ def choose(name, host, kernels, force):
         # Helper workers can load their own libraries outside the engine list.
         helpers = {h["arch"] for h in layout.topology.get("helpers", [])}
         hit = [lib for lib, cards in kernels.items()
-               if (lib in selected and arches & cards) or helpers & cards or "*" in cards]
+               if (lib in selected and arches & cards) or helpers & cards or ("*" in cards and helpers) or "unknown" in cards]
     except ValueError:
         hit = ["unknown reach"]
     if hit:
-        reasons.append("device " + ", ".join(hit))
+        reasons.append("kernel " + ", ".join(hit))
     if not reasons:
         return [], "same host and selected device code"
     checks = SHARED.copy()
@@ -90,10 +68,12 @@ def series(rows, name, key, build):
     return [r for r in rows if r["passed"] and r["layout"] == name and r["key"] == key and r["build"] != build]
 
 
-def quality_losses(now, old):
+def quality_losses(now, old, own_reference):
     """The scores that are worse than the old build's by more than their limit."""
     limits, lost = S["quality-limits"], set()
-    for prefix in ("", "other_"):
+    if own_reference and not all("other_mean" in values for values in (now, old)):
+        raise ValueError("recorded reference needs scores at the other step size")
+    for prefix in (("other_",) if own_reference else ("", "other_")):
         if prefix + "mean" not in now:
             continue
         for name in ("mean", "p99"):
@@ -104,9 +84,9 @@ def quality_losses(now, old):
     return lost
 
 
-def judge(check, drafting, history, now, run, old, new, oldest, previous=None, names=()):
+def judge(check, drafting, history, now, run, old, new, oldest, previous=None, names=(), recorded_by=None):
     log = {"new": now, "records": [r["build"] for r in history[-5:]], "pairs": []}
-    if check == "switch":
+    if check in ("quick", "switch"):
         # Correctness only, and the run itself fails on a lost conversation or a wrong answer; the times are recorded.
         return dict(log, drift=[], confirmed=[])
     names = {old.name, *names}
@@ -116,7 +96,9 @@ def judge(check, drafting, history, now, run, old, new, oldest, previous=None, n
         if not own:
             log["old"] = previous if previous is not None else run(old)
             own = [log["old"]]
-        return dict(log, drift=[], confirmed=sorted(quality_losses(now, own[-1])))
+        log["baseline"] = {"ppl": "-", "sure_changed": "-", **own[-1]}
+        log["other_step_only"] = bool(recorded_by and recorded_by in names)
+        return dict(log, drift=[], confirmed=sorted(quality_losses(now, own[-1], log["other_step_only"])))
     tests = list(data.groups(check, drafting))
     values = [r["values"] for r in history]
     if data.needs_old(history, names):
@@ -136,30 +118,47 @@ def judge(check, drafting, history, now, run, old, new, oldest, previous=None, n
         if baseline == old and "old" in log:
             olds.append(log["old"])
 
-        def apart():
+        def apart(suspect, news, olds):
             # A loss stands only if every reading of the new build is worse than every reading of the old one.
             lost = set(suspect)
             for reading in news:
                 lost &= data.outside(reading, olds, tests)
             return lost
 
-        losses = apart()
+        losses = apart(suspect, news, olds)
         if losses:
             e, f = run(baseline), run(new)
             olds.append(e)
             news.append(f)
             readings += [e, f]
-            losses = apart()
+            losses = apart(suspect, news, olds)
         failures.update(losses)
         log["pairs"].append({"baseline": baseline.name, "suspect": sorted(suspect), "readings": readings})
     log.update(drift=sorted(drift), confirmed=sorted(failures))
     return log
 
 
+def reusable(rows, name, check, key, source):
+    for row in rows:
+        if (row["passed"] and row["layout"] == name and row["check"] == check
+                and row["key"] == key and row["build"] == source):
+            return {"measured_build": source, "key": key, "values": row["values"],
+                    "accepted": row.get("accepted")}
+    return None
+
+
 def plan(args, rows, builds):
-    host, kernels = differences(args.old, args.new, *builds)
+    before = args.carry_from or args.old
+    earlier = members(before) if args.carry_from else builds[0]
+    host, changes = binaries.differences(before, args.new, earlier, builds[1])
+    launchers = binaries.launchers(args.launcher, changes)
+    carried_id = data.digest(earlier) if args.carry_from else None
+    if carried_id and not any(r["passed"] and r["build"] == carried_id for r in rows):
+        raise ValueError(f"no passing measurements for {before} ({carried_id})")
     if args.format_changed:
         host.add("cache/quantizers/format")
+    args.provenance = {"source": carried_id, "launchers": launchers, "changes": changes,
+                       "host": sorted(host), "carried": {}}
     selected = args.layouts and args.layouts.split(",")
     if selected and set(selected) - S["layout"].keys():
         raise ValueError("unknown layout in --layouts")
@@ -191,11 +190,20 @@ def plan(args, rows, builds):
     if {p.stem for p in live.PRODUCTION.glob("*.yaml")} != set(S["layout"]):
         raise ValueError("comparison_gate.toml must cover every production layout")
     for name, spec in S["layout"].items():
+        kernels = binaries.reach(changes, launchers, args.graphs, name)
+        force = "--all" if args.all else "--layouts" if selected else ""
+        checks, reason = choose(name, host, kernels, force)
+        required = set(checks)
+        if carried_id:
+            checks = [*SHARED, "quality"]
+            if spec.get("switch"):
+                checks.append("switch")
         if selected and name not in selected:
-            print(name, "skip (--layouts)")
-            continue
-        checks, reason = choose(name, host, kernels, "--all" if args.all else "--layouts" if selected else "")
-        print(name, checks or "skip", reason, flush=True)
+            checks, reason = [], "quick only (--layouts)"
+        checks = ["quick", *checks]
+        if host or changes or force:
+            required.add("quick")
+        print(name, reason, flush=True)
         jobs = {}
         ref = args.work_root / "references/kld" / spec["reference"] / "reference" if "reference" in spec else None
         if ref and not (ref / "kld.json").is_file():
@@ -205,20 +213,31 @@ def plan(args, rows, builds):
             if check == "quality" and ref:
                 extra.update(reference={p.name: fingerprint(p) for p in ref.iterdir() if p.is_file()},
                              step=spec.get("other_step"))
-            if check == "long-context":
+            if check == "quick":
                 # The probe's filler text (the docs tree) is not part of the key: every docs change would end the series.
-                extra.update(tokens=S["context_tokens"])
+                extra.update(tokens=S["context_tokens"], reply=spec.get("reply_tokens", 40))
             if check == "switch":
                 extra.update(away=settings(S["switch_to"]), weights=model(S["switch_to"]))
             if check != "speed":
                 extra.update(version=S["measurement_version"])
             info = data.identity(settings(name, check == "quality"), model(name), env, check, **extra)
+            if carried_id and check not in required:
+                source = reusable(rows, name, check, info["key"], carried_id)
+                if source:
+                    args.provenance["carried"][f"{name}/{check}"] = source
+                    print(" ", check, "carried from", carried_id, carried_status(source))
+                    continue
+                print(" ", check, "rerun: no matching passing measurement")
             history = series(rows, name, info["key"], data.digest(builds[1]))
-            print(" ", check, "NOT CHECKED: no reference" if check == "quality" and not ref
+            print("  run", check, "NOT CHECKED: no reference" if check == "quality" and not ref
                   else [r["build"] for r in history[-5:]] or "no records")
             jobs[check] = info, history
         if jobs:
             yield name, jobs, ref
+
+
+def carried_status(item):
+    return f"accepted {item['accepted']}" if item.get("accepted") else "PASS"
 
 
 def report(args, state):
@@ -226,9 +245,13 @@ def report(args, state):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(state, indent=2, allow_nan=False) + "\n")
     tmp.replace(path)
-    table = ["| Layout/check | New | Confirmation | Result |", "|---|---|---|---|"]
+    table = ["| Layout/check | New | Baseline or confirmation | Result |", "|---|---|---|---|"]
+    for label, item in state["provenance"].get("carried", {}).items():
+        table.append(f"| {label} | {item['values']} | measured on {item['measured_build']} | carried {carried_status(item)} |")
     for label, row in state["done"].items():
-        table.append(f"| {label} | {row.get('new', '-')} | {row.get('pairs', [])} | {row['result']} |")
+        baseline = row.get("baseline", row.get("pairs", []))
+        note = " (other step only)" if row.get("other_step_only") else ""
+        table.append(f"| {label} | {row.get('new', '-')} | {baseline} | {row['result']}{note} |")
     (args.out / "comparison.md").write_text("\n".join(table) + "\n")
 
 
@@ -243,14 +266,30 @@ def verdict(args, label, row):
     return ("accepted " + args.accept[label]) if label in args.accept else "FAIL"
 
 
+def requested_checks(only):
+    if not only:
+        return None
+    return only | {"quick"} | ({"quality"} if only.intersection(SHARED) else set())
+
+
+def phases(jobs):
+    # Finish a layer on every layout before opening the next one.
+    for phase in ({"quick"}, {"quality"}, {*SHARED, "switch"}):
+        for name, checks, ref in jobs:
+            subset = {k: v for k, v in checks.items() if k in phase}
+            if subset:
+                yield name, subset, ref
+
+
 def execute(args, jobs, ids, rows, store):
     # --accept is not part of the stamp: a loss can be accepted on a later run without measuring again.
-    only = getattr(args, "checks", None)
-    stamp = data.digest([ids, S, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
+    only = requested_checks(getattr(args, "checks", None))
+    provenance = getattr(args, "provenance", {})
+    stamp = data.digest([ids, S, provenance, [(n, {c: v[0] for c, v in j.items()}) for n, j, _ in jobs]])
     path = args.out / "comparison.json"
     state = json.loads(path.read_text()) if path.exists() else {}
     if state.get("stamp") != stamp:
-        state = {"stamp": stamp, "builds": ids, "done": {}}
+        state = {"stamp": stamp, "builds": ids, "provenance": provenance, "done": {}}
     done = state["done"]
 
     def oldest(history):
@@ -263,7 +302,13 @@ def execute(args, jobs, ids, rows, store):
 
     names = old_names(args, ids)
 
-    for name, checks, ref in jobs:
+    for name, checks, ref in phases(jobs):
+        if set(checks) & set(SHARED) and (not only or only.intersection(SHARED)):
+            blocked = [f"{n}/quality" for n, group, _ in jobs if "quality" in group
+                       and (f"{n}/quality" not in done or verdict(args, f"{n}/quality", done[f"{n}/quality"]) == "FAIL")]
+            if blocked:
+                break
+
         def run(build, subset, name=name, ref=ref):
             result = live.measure(args, build, name, subset, ref)
             for check in subset:
@@ -286,7 +331,7 @@ def execute(args, jobs, ids, rows, store):
                     initial.update(run(args.new, [check]))
                 row = judge(check, S["layout"][name].get("drafting"), checks[check][1], initial[check],
                             lambda root, check=check: run(root, [check])[check], args.old, args.new, oldest, previous.get(check),
-                            names)
+                            names, S["layout"][name].get("recorded_by"))
             row["result"] = verdict(args, label, row)
             done[label] = row
             print(label, row, flush=True)
@@ -308,11 +353,16 @@ def execute(args, jobs, ids, rows, store):
                 if side in row:
                     item = dict(info, layout=name, check=check, build=ids[side], values=row[side],
                                 passed=side == "old" or not failed, date=datetime.date.today().isoformat(), source="comparison")
+                    if side == "new" and row["result"].startswith("accepted "):
+                        item["accepted"] = row["result"].removeprefix("accepted ")
                     if not any((r["key"], r["build"]) == (item["key"], item["build"]) and r["passed"] for r in rows):
                         rows.append(item)
-    data.save(store, data.combined(rows, []))
+    if jobs:
+        data.save(store, data.combined(rows, []))
+    accepted = {k: args.accept[k] for k in accepted}
+    accepted.update({k: v["accepted"] for k, v in provenance.get("carried", {}).items() if v.get("accepted")})
     if accepted:
-        print("Accepted", {k: args.accept[k] for k in accepted})
+        print("Accepted", accepted)
     print("FAIL: " + ", ".join(failed) if failed else "PASS with accepted losses" if accepted else "PASS")
     return int(bool(failed))
 
@@ -327,6 +377,9 @@ def main(argv):
     override = p.add_mutually_exclusive_group()
     override.add_argument("--layouts", help="comma-separated names")
     override.add_argument("--all", action="store_true")
+    p.add_argument("--carry-from", type=Path, help="earlier build of this bump with stored passing results")
+    p.add_argument("--graphs", type=Path, help="directory of LAYOUT.json graph listings for the candidate")
+    p.add_argument("--launcher", action="append", default=[], metavar="LIBRARY:KERNEL=REASON")
     p.add_argument("--format-changed", action="store_true", help="weight or cache arithmetic changed in the engine")
     p.add_argument("--accept", action="append", default=[], metavar="LAYOUT/CHECK=PLAN-ID")
     p.add_argument("--checks", help="comma-separated: run only these now; a later run with the same --out does the rest")
@@ -337,9 +390,15 @@ def main(argv):
             p.error(f"invalid acceptance {value}")
     args.accept = dict(value.split("=") for value in args.accept)
     args.checks = set(args.checks.split(",")) if args.checks else None
-    if args.checks and args.checks - {*SHARED, "quality", "switch"}:
+    if args.checks and args.checks - {*SHARED, "quick", "quality", "switch"}:
         p.error("unknown check in --checks")
-    for build in (args.old, args.new):
+    if args.launcher and not args.graphs:
+        p.error("--launcher requires --graphs")
+    if args.carry_from and args.layouts:
+        p.error("--carry-from requires the full roster")
+    for build in (args.old, args.new, args.carry_from):
+        if build is None:
+            continue
         failures, _ = layout_check.check(build, live.ROOT, None, True)
         if failures:
             raise ValueError(f"{build.name} settings: " + ", ".join(failures))
@@ -350,14 +409,18 @@ def main(argv):
     jobs = list(plan(args, rows, builds))
     names = old_names(args, ids)
     mins = 0
+    only = requested_checks(args.checks)
     for _, checks, ref in jobs:
-        chosen = [c for c in checks if not args.checks or c in args.checks]
+        chosen = [c for c in checks if not only or c in only]
         shared = [c for c in chosen if c in SHARED]
-        mins += (8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
+        mins += (3 * ("quick" in chosen) + 8 * bool(shared) + 6 * ("quality" in chosen and ref is not None) + 10 * ("switch" in chosen)
                  + 5 * any(data.needs_old(checks[c][1], names) for c in shared))
     print(f"Estimated {mins} minutes plus 15 per confirmation")
     if args.dry_run:
         return 0
+    if not jobs:
+        args.out.mkdir(parents=True, exist_ok=True)
+        return execute(args, jobs, ids, rows, data.STORE)
     # Planned first, without a card: the weights are hashed here and the leased run reads the stored hashes.
     if not lease.held_by_this_process("gpu"):
         if os.environ.get("COMPARISON_LEASE"):
