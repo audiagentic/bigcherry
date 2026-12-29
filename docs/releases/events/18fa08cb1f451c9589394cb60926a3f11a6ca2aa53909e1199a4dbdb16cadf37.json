@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_120256_the-public-forks-now-receive-t_1897",
+  "files": [
+    ".github/workflows/radiance-fork-follow.yml",
+    "tools/bigcherry/release/engine_fork_follow.py",
+    "tools/bigcherry/release/engine_fork_sync.py",
+    "tools/bigcherry/cli/main.py",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM81"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The forks' version branch bc/vX.Y.Z follows main: a workflow generates the tree of each relevant merge, builds it for the tested cards and adds it forward only; the publisher accepts that branch and adds release tags without moving it.",
+  "timestamp-utc": "2026-12-29T12:02:56.263208Z",
+  "user-summary-candidate": "The public forks now receive the latest BigCherry Radiance when main changes."
+}

@@ -1,0 +1,196 @@
+name: Radiance fork follows main
+
+# RUM81: the version branch of the forks, bc/vX.Y.Z, holds a buildable BigCherry of the latest main. Every merge that
+# changes what a fork shows is generated, built for the cards we test, and only then added to the branch, forward only,
+# on both hosts. A failure pushes nothing. Release tags stay with "Radiance fork publish". No pull_request trigger
+# exists, and the write access is in the last job only.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - engines/radiance/engine.toml
+      - engines/radiance/recipes.toml
+      - engines/radiance/patches/**
+      - engines/radiance/components/**
+      - engines/radiance/shim/**
+      - engines/radiance/rewrite/**
+      - engines/radiance/archs.yaml
+      - engines/radiance/calibration.yaml
+      - engines/radiance/helper_profile.yaml
+      - docs/design/serving-manifest-v2/**
+      - docs/public/**
+      - docs/reference/engines/radiance/BIGCHERRY_FEATURES.md
+      - layouts/radiance/**
+      - tools/lab/radiance/comparison_gate.jsonl
+      - tools/bigcherry/release/engine_fork*.py
+      - tools/bigcherry/analysis/public_pages.*
+      - tools/bigcherry/analysis/feature_page.py
+      - .github/workflows/radiance-fork-follow.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radiance-fork-follow
+  cancel-in-progress: false
+
+env:
+  BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+  PYTHONPATH: tools
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  image:
+    if: github.repository == 'audiagentic/bigcherry' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/radiance-build-image.yml
+    permissions:
+      contents: read
+      packages: write
+
+  source:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.generate.outputs.tree }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the page generator's library
+        run: python -m pip install --quiet pyyaml==6.0.3
+      - name: Generate the fork tree of this commit
+        id: generate
+        env:
+          BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          set -euo pipefail
+          export BC_WORK_ROOT="$RUNNER_TEMP/work"
+          mkdir -p "$BC_WORK_ROOT"
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://git.stilldeadco.de/audiagentic/bigcherry-radiance "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
+          git tag bc-radiance-0.0.0 HEAD    # local, never pushed
+          python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/follow.git" \
+            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "BigCherry main"
+          echo "tree=$(git -C "$RUNNER_TEMP/follow.git" rev-parse 'bc-radiance-0.0.0^{tree}')" >> "$GITHUB_OUTPUT"
+          git clone -q --branch bc-radiance-0.0.0 "$RUNNER_TEMP/follow.git" "$GITHUB_WORKSPACE/fork"
+          tar -cf "$GITHUB_WORKSPACE/fork.tar" --exclude=.git -C "$GITHUB_WORKSPACE" fork
+      - uses: actions/upload-artifact@v4
+        with:
+          name: follow-tree
+          path: fork.tar
+          retention-days: 1
+
+  build:
+    needs: [image, source]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.image.outputs.image }}
+      # the cards we test, in one build, as a machine that mixes them builds it
+      TARGETS: gfx1201;gfx1100;gfx1030
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: follow-tree
+      - run: tar -xf fork.tar
+      - name: Pull the build image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+      - name: Build with only the fork mounted
+        run: |
+          mkdir dist
+          docker run --rm --network none -v "$PWD/fork:/src:ro" -v "$PWD/dist:/out" \
+            -e CC=gcc-14 -e CXX=g++-14 -e CMAKE_BUILD_PARALLEL_LEVEL=4 -e TARGETS \
+            "$IMAGE" bash -ec '/src/bigcherry/build.sh --rocm "$ROCM_PATH" --out /out --targets "$TARGETS"
+              ls -l /out/radiance_home/kernels'
+
+  push:
+    needs: [source, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the page generator's library
+        run: python -m pip install --quiet pyyaml==6.0.3
+      - name: Generate the fork tree of this commit
+        env:
+          BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+        run: |
+          set -euo pipefail
+          export BC_WORK_ROOT="$RUNNER_TEMP/work"
+          mkdir -p "$BC_WORK_ROOT"
+          for attempt in 1 2 3 4; do
+            git clone -q --mirror https://git.stilldeadco.de/audiagentic/bigcherry-radiance "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            git clone -q --mirror https://github.com/audiagentic/bigcherry-radiance.git "$RUNNER_TEMP/radiance.git" && break
+            rm -rf "$RUNNER_TEMP/radiance.git"
+            sleep $((attempt * 30))
+          done
+          git tag bc-radiance-0.0.0 HEAD    # local, never pushed
+          python3 -m bigcherry --engine radiance engine-fork generate bc-radiance-0.0.0 --output "$RUNNER_TEMP/follow.git" \
+            --upstream "$RUNNER_TEMP/radiance.git" --github audiagentic/bigcherry-radiance --title "BigCherry main"
+      - name: Check it is the tree that was built
+        env:
+          BUILT: ${{ needs.source.outputs.tree }}
+        run: |
+          set -euo pipefail
+          now=$(git -C "$RUNNER_TEMP/follow.git" rev-parse 'bc-radiance-0.0.0^{tree}')
+          [ -n "$BUILT" ] && [ "$now" = "$BUILT" ] || { echo "::error::generated $now, built $BUILT" >&2; exit 1; }
+      - name: Add it to the version branch of both forks
+        env:
+          BIGCHERRY_FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+          FORK_KEY: ${{ secrets.RADIANCE_FORK_SSH_KEY }}
+          RADIANCE_HOST_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_HOST_TOKEN || '' }}
+          # limited to the mirror's settings; only the default-branch call below is given it
+          MIRROR_ADMIN: ${{ github.ref == 'refs/heads/main' && secrets.RADIANCE_GITHUB_ADMIN_TOKEN || '' }}
+        run: |
+          set -euo pipefail
+          [ -n "$FORK_KEY" ] || { echo "::error::repository secret RADIANCE_FORK_SSH_KEY is not set" >&2; exit 1; }
+          export BC_FORK_GITHUB=https://github.com/audiagentic/bigcherry-radiance.git
+          export GIT_TERMINAL_PROMPT=0
+          keys="$(mktemp -d "$RUNNER_TEMP/key.XXXXXX")"
+          trap 'rm -rf "$keys"' EXIT
+          (umask 077 && printf '%s\n' "$FORK_KEY" > "$keys/id")
+          unset FORK_KEY
+          # GitHub's published host key (https://api.github.com/meta)
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$keys/known_hosts"
+          export GIT_SSH_COMMAND="ssh -F none -l git -i $keys/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
+          # reads stay anonymous over https; only GitHub's pushes go over ssh with the key
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.ssh://github.com/.pushInsteadOf GIT_CONFIG_VALUE_0=https://github.com/
+          if [ -n "$RADIANCE_HOST_TOKEN" ]; then
+            export BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance
+            # the helper reads the token from the environment: it is never in an address, a config file or a log
+            export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_1=credential.https://git.stilldeadco.de.helper
+            export GIT_CONFIG_VALUE_1='!f() { test "$1" = get && printf "username=token\npassword=%s\n" "$RADIANCE_HOST_TOKEN"; }; f'
+          else
+            echo "::warning::RADIANCE_HOST_TOKEN is not set: the new host is left out of this pass"
+          fi
+          mirror_admin="$MIRROR_ADMIN"
+          unset MIRROR_ADMIN
+          python3 -m bigcherry --engine radiance engine-fork follow --generated "$RUNNER_TEMP/follow.git" --commit "$GITHUB_SHA"
+          RADIANCE_GITHUB_ADMIN_TOKEN="$mirror_admin" \
+            python3 -m bigcherry --engine radiance engine-fork default-branch || echo "::warning::the default branch was not checked"
