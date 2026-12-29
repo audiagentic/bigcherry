@@ -67,9 +67,11 @@ Experts now: 9,722 on each RX 7900 XTX (22.95 GiB, full), 5,690 on the R9700, 1,
 
 **E** needs 16,018 MiB of cache and has 10,689. The encoder gives 857 of the missing 5,329 MiB, so 4,472 MiB or about 1,850 experts remain. The RX 6900 XT then holds between 1,800 and 3,450 experts, depending on whether the planner sets the engine's experts aside first (RSC72, "Room that stays empty today"); it held 4,941 in December.
 
+**Second start, 30 December, with 1,048,576 stated: the size is met, the experts are not.** 1,048,588 tokens, but 4.15 GiB of experts in RAM while the RX 6900 XT had 3.25 GiB of its budget unused. The cause is a planner fault, described in [RSC72](RSC72.md). At the lead's order the speed runs A, E, E, A take place in this state, labelled as such. They show an upper limit of the cost. **Arms B, D and F wait for RSC72 step 0; E is then repeated.**
+
 First start, 30 December, without `kv-cache-tokens`: 703,576 tokens, all 5,779 experts still on the R9700, and only 3.73 GiB of the RX 6900 XT's 8.14 GiB used. Without a stated size the cache gets only what the experts leave, so a larger helper budget changes nothing. E therefore states `kv-cache-tokens: 1048576`. The start must show: more than 1,000,000 tokens, no lowered setting, no expert in host memory, and the four cards' counts add up to 25,078.
 
-**F** asks whether the slowest card is needed. The R9700 (5,690) and the XTX pair (2 x 9,722) have room for 25,134 experts, and the model has 25,078. In December a layout without this card was slower (8.0 against 7.1 s for a prompt of 27,000 tokens), but then the missing experts were in host memory. With a tenth or a quarter of its old share the time hardly differed, so expect little for prompts. A result as good as A would free the card and its power. It cannot be combined with E.
+**F** asks whether the slowest card is needed. After the repair of RSC72 step 0, the R9700 (5,690) and the XTX pair (2 x 9,722) have room for 25,134 experts, and the model has 25,078. In December a layout without this card was slower (8.0 against 7.1 s for a prompt of 27,000 tokens), but then the missing experts were in host memory. With a tenth or a quarter of its old share the time hardly differed, so expect little for prompts. A result as good as A would free the card and its power. It cannot be combined with E.
 
 16/8 at 1,048,576 tokens is not an arm. It lacks 12,295 MiB, more than the encoder and the RX 6900 XT can take, so about 1,400 experts would be read from host memory.
 

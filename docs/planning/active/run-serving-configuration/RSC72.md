@@ -31,13 +31,29 @@ The owner, 30 December: "Do we have fine grained control of expert location? Can
 
 ### Room that stays empty today
 
-Release 2140.0.0, `flashnext-4gpu`: each RX 7900 XTX has budget for 9,722 experts, but they hold 8,986 and 9,049. The R9700 holds 5,690 and the RX 6900 XT 1,353; together 25,078, all of the model's. The helpers are planned over the whole ranking, then the engine keeps experts that were also planned for them, and those places stay empty: 1,409 experts or 3.3 GiB. The planner has a second round for this, which sets the engine's experts aside first. It gives up here, because the RX 6900 XT would be left without any ("helper_would_be_empty"), and goes back to the first plan. The slowest card then holds 1,353 experts that the XTX pair has room for.
+**The planner gives experts to the helpers that the engine never lets go.** Four of Flash-Next's layers (34, 44, 46 and 47) hold a few experts in another number format. The engine keeps such a layer whole ("has protected experts; kept local"). The planner does not know this. It hands these layers' experts to the helpers, the engine keeps them, and their places on the helpers stay empty. The same experts then need room on the engine card, and what does not fit there goes to RAM.
+
+| Release 2140.0.0 | Production | One million tokens (RSC70, arm E) |
+|---|---:|---:|
+| Planned on the helpers | 21,026 | 21,515 |
+| Held by the helpers | 19,388 | 19,756 |
+| Places left empty | 1,638 (3.9 GiB) | 1,759 (4.2 GiB) |
+| Experts in RAM | 0 | 1,757 (4.15 GiB) |
+| Unused on the RX 6900 XT | - | 3.25 GiB of its budget |
+
+The heat file puts 1,767 of the experts planned for the helpers in arm E into these four layers, which explains the loss. Read from the model file: 10 of the 25,088 experts have the other format, 2 each in layers 34, 44 and 46 and 4 in layer 47. All other layers are complete, as are all layers of the Qwen4 and NemoChonk files, so only Flash-Next is affected. An earlier version of this page blamed the engine keeping experts that were also planned for the helpers; that was wrong.
+
+With the repair, by arithmetic: arm E fits without RAM, with about 2,070 experts on the RX 6900 XT. Production without the RX 6900 XT (arm F) fits with 56 places to spare. Without the repair F would put about 1,400 experts into RAM.
 
 So the control is good for helpers and missing for the engine card. The most useful piece is seeing the result before a start.
 
 ## Steps
 
-0. [ ] **No empty places.** When the second round would leave a helper without experts, keep the reservation and give that helper the smallest share it can start with (a few of the least used experts), instead of dropping the reservation. If a layout runs without that helper at all, say so: "the other cards hold every expert; this helper is not needed". Wait for RSC70 arm F, which tells whether fewer experts on the RX 6900 XT are faster.
+0. [ ] **First: plan only what the engine lets go** (codex-eng22). Two parts, one pull request:
+   - a. `select_owned` in `experts.cpp` leaves out every expert of a layer that the engine will keep, before it ranks. The rule comes from the model file: a routed layer in which some experts lack the standard form. It must be the same rule as the engine's (`helper_map`), and layers switched off for the helpers count too. No layer numbers and no model names. The engine's reserved places (`engine_units`) are filled with these layers first, then with the hottest of the rest. If they do not fit on the engine card, the start says how many GiB go to RAM and why.
+   - b. A check after the start: if a helper holds fewer experts than planned, one warning with both numbers and the layers. Today only the logs show it.
+   - Later, only if a measurement asks for it: let the helpers compute the normal experts of these four layers and keep just the 10 special ones on the engine. Today the engine card must hold all 2,038 normal ones, busy or not. In these layers the file numbers the normal experts from 0 without gaps, so its numbers are not the model's.
+0b. [ ] **A helper that is not needed.** After 0, the other cards can hold every expert of Flash-Next, so the RX 6900 XT may be left with none. The planner then drops the engine's reservation ("helper_would_be_empty"). Keep the reservation and give that helper the smallest share it can start with, and say that the layout does not need it. Whether it should stay in the layout is what arm F tells.
 1. [ ] **Print the map.** `bc-serve explain` prints one row per card, before any start:
 
    ```
@@ -56,7 +72,7 @@ So the control is good for helpers and missing for the engine card. The most use
 5. [ ] The same table for split models (`expert-split`): count and GiB per card, memory budget per card, and a hint when `per-card-budget` would free room. Qwen4 on three cards is the test.
 6. [ ] Docs: one page, "Where the experts go", with the table above and an example for each lever.
 
-Order: 1, then 0 (after arm F), then 2 and 3 together, then 5 and 6. Steps 1 to 3 need no cards until one start proves the counts.
+Order: 0, 0b, 1, then 2 and 3 together, then 5 and 6. Steps 1 to 3 need no cards until one start proves the counts.
 
 ## Detailed Solution & Technical Design
 
@@ -72,10 +88,13 @@ Order: 1, then 0 (after arm F), then 2 and 3 together, then 5 and 6. Steps 1 to 
 
 ## Validation
 
+Step 0, without cards: with the real model file and heat file, the planned helpers hold no expert of the four layers, no expert is planned twice or lost, and arm E's budgets leave none over; a model without such layers gives byte-identical plans (Qwen4 and NemoChonk checked). On a card, one start of arm E and one of production: planned equals held on every helper, 0 bytes of experts in RAM.
+
 Without cards: the table for all five production layouts equals the counts in a recorded start of each; a stated engine share gives owners without overlap or gap; too large, too small, zero and not fitting are refused with numbers; `auto` leaves plan keys and owner maps byte-identical. On cards: one start of Flash-Next with a stated share, counts equal to the table, no expert in RAM, known answers; speed only through RSC70.
 
 ## Acceptance Criteria
 
+- [ ] Planned and held experts are equal on every helper, and no expert is in RAM while a helper has room.
 - [ ] `explain` shows for every production layout which card holds how many experts, and a start agrees with it.
 - [ ] The engine card's share can be stated in one line, and the cache takes the rest.
 - [ ] No budget stays unused and no expert goes to RAM without a message.
@@ -83,7 +102,7 @@ Without cards: the table for all five production layouts equals the counts in a 
 
 ## Effort & Risk
 
-Medium. Steps 0 and 2 change the plan of layouts with helpers; the unchanged plan keys of all others are the guard.
+Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan keys of all others are the guard.
 
 ## Change Log
 
