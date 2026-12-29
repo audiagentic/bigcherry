@@ -23,7 +23,7 @@ The production layout [flashnext-4gpu](../../../../../layouts/radiance/productio
 | MTP drafting, up to 4 tokens | adaptive depth that also counts load (`draft-depth: adaptive`, `draft-depth-load: on`), verified by traversal |
 | INT8 KV cache, 656,400 tokens | shared by 8 sessions, each at most 524,288; the cache takes what the experts leave |
 | Static YaRN (`yarn:2`) | context up to 524,288 tokens |
-| RAM cache, `copy-all`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
+| RAM cache, `overlap`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint (every 4,096 tokens) and may re-read less |
 | `prefill-interleave: 0` | a waiting prompt is read without decode steps between its chunks |
@@ -31,7 +31,7 @@ The production layout [flashnext-4gpu](../../../../../layouts/radiance/productio
 | Our kernels | `libr4d-bc`, `libr4d`, `libr3moe`, `spechub`, `libref` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
-Available and off: live expert moves (`live-moves`), learned placement, the RAM cache integrity check (`kv-tier-verify`), the `overlap` cache method and early prefix publication.
+Available and off: live expert moves (`live-moves`), learned placement, the RAM cache integrity check (`kv-tier-verify`), the `copy-all` cache method and early prefix publication.
 
 ## Performance
 

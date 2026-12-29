@@ -551,6 +551,24 @@ The host contract exercised a shared prompt across the oldest and newest rows an
 
 29 December 2026: RSC44 waits for the Radiance 2.14.0 release (RUM79). The branch `node/rsc44-default` (73f4dc96a, local, on 2.13.0) passes the card-free suite; no card jobs until the lead clears them after the bump. Then: move it onto 2.14.0, keep the upstream port's park and reload code in place of the branch's own, recheck the capped layouts, run the full model switch, and open one pull request.
 
+### Overlap default and standing restore check, 30 December 2026
+
+The Radiance 2.14.0 stock lane at `521b3a8a4` (build `2c1262b81e64ecd4cd9f8bd4a5b5c38c`) used overlap on every production layout. Copy-all stays selectable. The 2.14.0 port already repairs the prefix links and indexes on park and reload. This check preceded the promotion of rad0150 for in-engine exchange parking.
+
+After the timed start, Gate E starts a separate arm with 16,384 KV tokens on the cards and 4,096 MiB of host KV. It asks for a word, runs other prompts past the pool capacity, and asks the identical question again. All five returned the right answer and showed a positive change in the fresh restored-token counter. No move failed and no reclaim waited.
+
+| Layout | Reused tokens | Restored tokens |
+| --- | ---: | ---: |
+| 27B | 4,096 | 4,096 |
+| Flash-Next | 4,096 | 4,096 |
+| Qwen4 | 4,928 | 4,912 |
+| Glimmer | 4,096 | 3,952 |
+| NemoChonk | 4,096 | 4,080 |
+
+The comparison gate's `--full-switch` first learned the Flash-Next mailbox size. The production 27B then held 654,384 tokens across 26 conversations. With no disk overflow, shutdown kept 442,368 tokens and wrote 34,208,791,597 bytes of a 34,242,879,488-byte budget, limited by the mailbox reserve. Copy took 68 ms, writing took 12,004 ms, and the stop took 13.18 s. After Flash-Next answered, 27B restarted in 45.32 s. Conversations 23, 24 and 25 each restored and reused 24,576 tokens, computed 600 fresh tokens and answered the changed question correctly. These times describe this run only.
+
+The four cache tests and the component suite passed. The card-free tools suite passed 7,213 tests with 178 skips.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -601,3 +619,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-29T00:19:21.767259+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T00:39:24.693750+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T10:24:20.593707+00:00 (updated-by): Updated: order=3, section:notes
+- 2026-12-29T18:10:59.062751+00:00 (updated-by): Updated: section:notes

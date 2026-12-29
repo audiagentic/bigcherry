@@ -23,9 +23,8 @@ RAM    [ window: copies of the next to be evicted ][ history: only copy of evict
 | History | The only copy of entries that left VRAM | Everything else |
 | Surplus | A copy left behind when an entry was used again in VRAM | Whatever is free; given up first |
 
-Each entry is held once, apart from the window and surplus. This is the `overlap` method. `copy-all`, the default on
-every model but Qwen3.8-27B, copies everything published and so holds duplicates of VRAM; it goes once `overlap` with the
-rules below is qualified everywhere.
+The default on every model is `overlap`. It keeps one copy of each entry apart from the window and surplus.
+You can still select `copy-all` to copy every published entry to RAM, including entries held in VRAM.
 
 [Window sizing](../reference/engines/radiance/SETTINGS.md#overlap-window) uses the greatest scheduler reserve
 across cached groups, converting each quarter-pool block count to whole entries before comparing. Percentage requests

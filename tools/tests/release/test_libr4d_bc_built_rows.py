@@ -8,6 +8,7 @@ import os
 import unittest
 from pathlib import Path
 
+from tools.lab.radiance import wave_scan
 from tools.tests.release.built_rows import FUSED_B16_SHAPE_PARAMS, helper_w4_selection, operand_shape
 from tools.tests.release.test_libr4d_bc_iqr_rows import Info, rows
 
@@ -102,6 +103,15 @@ class BuiltRowTests(unittest.TestCase):
             self.assertTrue(hasattr(lib, required), required)
         for hidden in ("r4d_quant_act_fp8_bc", "r4d_shape_quant_act_fp8", "r4d_dispatch_log"):
             self.assertFalse(hasattr(lib, hidden), f"{hidden} must not be exported")
+
+class RegisterTests(unittest.TestCase):
+    def test_the_windowed_row_keeps_eight_waves(self):
+        """RUM82: at 193 vector registers Glimmer's prompts are slower by a wave slot; 192 is the most that keeps 8."""
+        kernels = wave_scan.library_kernels(need_so())
+        found = [value for (mach, symbol), value in kernels.items() if "attn_wmma_kernelILi128ELi16ELi3E" in symbol]
+        self.assertEqual(len(found), 1)
+        self.assertLessEqual(found[0][0], 192)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -156,7 +156,7 @@ class NemoRanks(unittest.TestCase):
             cpp = root / "resident.cpp"
             plan = (root / "core/bc_plan_memory.cpp").read_text()
             cap = plan.split('extern "C" int bc_serving_remote_settings', 1)[1]
-            cap = cap[cap.index("void bc_plan_memory_helper_cap"):].split("void bc_plan_memory_note_ranks", 1)[0]
+            cap = cap[cap.index("bool bc_plan_memory_exact_helper_ownership"):].split("void bc_plan_memory_note_ranks", 1)[0]
             cpp.write_text(
                 fixture.read_text().replace("// NCK08_BODY", block).replace("// NCK22_CAP", cap)
                 .replace("// NCK23_RULE", rule).replace("// NCK23_GUARDS", guards)

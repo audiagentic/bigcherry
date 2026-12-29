@@ -85,7 +85,7 @@ int main() {
     policy=0;
     bc_plan_memory_helper_cap(-1);
     assert(g_rank_helper_cap==0);
-    for (int mode=0;mode<=37;++mode) {
+    for (int mode=0;mode<=44;++mode) {
         struct { const char *arch_id = "mistrallarge5"; int n_expert = 6; } meta_;
         Config cfg_;
         bool broker_ = false;
@@ -148,6 +148,31 @@ int main() {
         }
         if (mode==35) vb.unusable=0;
         if (mode==36) --vb.unusable;
+        if (mode >= 38) {
+            constexpr int64_t unit = 2535424;
+            constexpr int64_t spare = 34 * unit + 4096;
+            constexpr int64_t claimable = 31522108920;
+            meta_.arch_id = "another";
+            cfg_.kv_cache_tokens = mode == 41 ? 0 : 1048576;
+            policy = mode == 40 ? 2 : 0;
+            const size_t count = mode == 42 ? 2 : 1;
+            ranks_.resize(count);
+            facts.resize(count);
+            rank_cfg_.resize(count);
+            const int64_t payload = (mode == 38 ? 2184 : 3486) * unit;
+            wfs.assign(count, Footprint(payload, spare));
+            for (size_t i = 0; i < count; ++i) {
+                auto& f = facts[i];
+                f.statics = 5800083456;
+                f.experts = payload;
+                f.unified = mode == 43;
+                rank_cfg_[i].vram_weights_mib = (f.statics + payload + kMiB - 1) / kMiB;
+                rank_cfg_[i].vram_kv_mib = 16018;
+            }
+            vb.weights = facts.front().statics + payload;
+            vb.kv = 16018 * kMiB;
+            vb.unusable = claimable - vb.weights - vb.kv - (mode == 44 ? kMiB : 0);
+        }
         g_rank_helper_cap = -1;
         // The general rule takes each card's actual room. Unlike the old TP3
         // special case it needs neither an architecture name nor tp-ownership.
@@ -181,6 +206,25 @@ int main() {
             continue;
         }
         // NCK08_BODY
+        if (mode >= 38) {
+            constexpr int64_t unit = 2535424;
+            const int64_t weights = rank_cfg_.front().vram_weights_mib;
+            assert(rank_cfg_.front().vram_kv_mib == 16018);
+            if (mode == 38) {
+                assert(g_rank_helper_cap / unit == 3486);
+                assert(weights == (facts.front().statics + wfs.front().experts + wfs.front().spare + kMiB - 1) / kMiB);
+            } else if (mode == 39) {
+                assert(g_rank_helper_cap / unit == 3486);
+                assert(weights == 14043); // payload, shadow slots and staging, beside the stated cache
+            } else if (mode == 44) {
+                assert(g_rank_helper_cap / unit == 3485);
+                assert(weights == 13961); // fitting the entire weights pool is required
+            } else {
+                assert(g_rank_helper_cap == -1);
+                assert(weights == 13961);
+            }
+            continue;
+        }
         if (mode==18) assert(g_rank_helper_cap==13*kMiB);
         else if (mode==35 || mode==36) assert(g_rank_helper_cap==12*kMiB);
         else assert(g_rank_helper_cap==-1);

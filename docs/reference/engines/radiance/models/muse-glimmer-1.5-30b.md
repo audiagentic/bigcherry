@@ -16,11 +16,11 @@ The production layout [glimmer15-tp3-iq8r-bf16i8](../../../../../layouts/radianc
 | `prefill-interleave: auto:1` | automatic number of decode steps between prompt chunks |
 | `bf16_i8` KV cache | BF16 keys and INT8 values |
 | Vision tower in host RAM | leaves VRAM to the KV cache |
-| RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
+| RAM cache, `overlap`, size `auto` | conversations that leave VRAM return without being read again |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
-Available and off: the `overlap` cache method, early prefix publication, the prefill governor, YaRN (not needed for 1,048,576 tokens) and the RAM cache integrity check. No helper card is used.
+Available and off: the `copy-all` cache method, early prefix publication, the prefill governor, YaRN (not needed for 1,048,576 tokens) and the RAM cache integrity check. No helper card is used.
 
 ## Performance
 

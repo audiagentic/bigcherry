@@ -197,7 +197,8 @@ version (2.4.1 releases as 2041.x). A CI stage that fails only on fetching the u
 ## 4. Qualify on leased hardware before publishing
 
 `bump-run` runs the card-free suite and reports any wave capacity or spill regressions from the
-kernel scanner. It takes leases by phase, checks every production layout, resumes `pin-bump` for
+kernel scanner (by hand: `python3 tools/lab/radiance/wave_scan.py "$installed" "$candidate"`; follow up each listed row
+that a production layout selects, as in [RUM82](../../../docs/evidence/2026-12-30-rum82.md#cause-a-lost-wave-slot)). It takes leases by phase, checks every production layout, resumes `pin-bump` for
 the kernel replay and numeric checks, and runs quality before quiet timings and the model switch.
 Review a loss using the logged figure and comparison table. A decision needs both
 `--accept LAYOUT/CHECK=PLAN-ID` and `--accepted-by LAYOUT/CHECK=NAME`. Only the owner can accept
