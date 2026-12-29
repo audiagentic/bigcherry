@@ -30,7 +30,7 @@ The question this answers: after a release passes Gate E, can one command bring 
 
 One module beside `public_pages.py`, with `write` and `--check`, the same block markers (`<!-- generated:NAME -->`). Which layout stands behind which model stays in one table. No build digest is tied to a version: the result line names its release.
 
-The release pull request raises the version before Gate E can run, so a pull request check that demands figures for that version would block the release itself and every change until the gate has run. That is why step 3 splits the check. To confirm with the lead in review.
+The release pull request raises the version before Gate E can run, so a pull request check that demands figures for that version would block the release itself and every change until the gate has run. That is why step 3 splits the check: the check on main is red but blocks nothing (lead agreed, 30 December 2026).
 
 Text around the tables that states something measured (for example a quiet repeat) stays hand-written outside the blocks. A figure the line does not hold is shown as not measured, never carried over.
 
