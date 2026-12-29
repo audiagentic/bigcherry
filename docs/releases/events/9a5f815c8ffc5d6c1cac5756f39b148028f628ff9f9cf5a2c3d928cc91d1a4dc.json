@@ -1,0 +1,23 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_070507_r9700-iq8r-prompt-processing-u_6081",
+  "files": [
+    "docs/evidence/2026-12-29-rum79-radiance-2140/card-free.md",
+    "engines/radiance/components/libr4d-bc/CMakeLists.txt",
+    "engines/radiance/components/libr4d-bc/README.md",
+    "engines/radiance/components/libr4d-bc/extra_rows.cpp",
+    "engines/radiance/components/libr4d-bc/native/r4d_gemm_8a8_prefill.h.rw",
+    "engines/radiance/components/libr4d-bc/origins.toml",
+    "engines/radiance/reference/shadows.toml",
+    "tools/tests/release/test_libr4d_bc_built_rows.py",
+    "tools/tests/release/test_libr4d_bc_iqr_rows.py",
+    "tools/tests/release/test_libr4d_bc_rows.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Use the released gfx1201 IQ8R prefill tile in libr4d-bc ahead of the Radiance 2.14 tiled row. Keep upstream libr4d intact and check the loaded dispatch contract.",
+  "timestamp-utc": "2026-12-29T07:05:07.302485Z",
+  "user-summary-candidate": "R9700 IQ8R prompt processing uses the previous release\u2019s tile to address a device fault seen during 27B qualification."
+}

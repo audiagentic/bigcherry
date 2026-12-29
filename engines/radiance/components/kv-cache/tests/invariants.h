@@ -51,7 +51,28 @@ using ParentOf = std::function<bool(const BlockHash& key, BlockHash* parent)>;
 
 struct CacheMethodTestAccess {
     static int64_t sweep(PrefixCache& c, const BlockHash& root) {
-        return c.sweep_root(root, nullptr, nullptr);
+        c.dead_root_.reset();
+        c.dead_roots_.assign(1, root);
+        c.dead_root_pos_ = 0;
+        // Exercise the recurrent sweep with the fixture's ordinary attention blocks.
+        const bool linear = c.has_linear_;
+        c.has_linear_ = true;
+        const auto removed = c.sweep_dead_budget(0);
+        c.has_linear_ = linear;
+        return removed;
+    }
+    static bool interrupt(PrefixCache& c, const BlockHash& root) {
+        c.has_linear_ = true;
+        c.dead_root_.reset();
+        c.dead_roots_.assign(1, root);
+        c.dead_root_pos_ = 0;
+        c.sweep_dead_budget(1);
+        return c.dead_root_.yielded;
+    }
+    static int64_t finish(PrefixCache& c) {
+        const auto removed = c.sweep_dead_budget(0);
+        c.has_linear_ = false;
+        return removed;
     }
     static void pin(PrefixCache& c, const BlockHash& key) { ++c.held_[key]; }
     static void unpin(PrefixCache& c, const BlockHash& key) { c.held_.erase(key); }

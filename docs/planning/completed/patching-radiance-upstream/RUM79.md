@@ -1,8 +1,8 @@
 ---
 id: RUM79
-order: 2
+order: 1
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-29T01:16:00.065720+00:00'
 breadth: ''
 skill: advanced
@@ -40,25 +40,23 @@ Owners are proposals; the lead assigns. The pin does not move before step 7. Ups
 **Part B: the bump (one pull request, on ROCm 7.2.4)**
 
 3. [x] **Decide the cache: upstream's or ours** (codex-rum64-212, reviewed by bigcherry-3; card-free, can start now). Owner, 29 December: if ours is still better, we do not use upstream's at all. Decided on 29 December: ours. See below.
-4. [ ] **Port, card-free**, on a branch from main with part A.
-   - Small ones (bigcherry-5): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
-   - Cache (bigcherry-5 as well, after the small ones), as decided below: rad0076, 0078 to 0083, 0132, 0142, 0143 and the `kv-cache` component.
+4. [x] **Port, card-free**, on a branch from main with part A.
+   - Small ones (codex-eng22): rad0016 (new `record` parameter), 0002, 0027, 0056, 0098, 0121; then the 15 that waited for them. Drop rad0114, and the edit of rad0102 that upstream has. rad0044 and rad0055 only as far as the diagnostic sources need them.
+   - Cache (codex-eng22), as decided below: rad0076, 0078 to 0083, 0132, 0142, 0143 and the `kv-cache` component.
    - Owned kernels (codex-eng22): `r4d_gemm_iqr` and `r4d_gemm_8a8_prefill.h`, from upstream's new text. `libexchange` gets the three park functions that the engine looks up. The engine asks only the first library that has them, so a layout with XTX and R9700 ranks would keep part of the memory; rad0150 asks every library.
-5. [ ] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011.
-6. [ ] **Card-free gates**: all patched sources compose, both syntax gates and the new one pass, component tests, full suite, `explain` for every shipped layout, shadow test against the built library. Then the graph listing of the five production layouts, old against new, with a reason for each row that changes.
-7. [ ] **One `pin-bump v2.14.0` run**, after the only merge of main into the branch.
-8. [ ] **One card window** (bigcherry-4): the comparison gate of [RUM80](RUM80.md) and four checks for this version, see Validation. Then merge and `pin-release`.
+5. [x] **Review of what applies but may mean something else** (bigcherry-3): admission against rad0036 and rad0133; the prefill staging choice against rad0136; the launch layer against rad0137 and rad0138; the new Glimmer attention rows against rad0056; memory locking against the host pool sums of rad0011. Approved the two-counter retry rule in rad0151 after three host scheduler cases. The ranking experiment now links against the owned cache.
+6. [x] **Card-free gates**. [Results](../../../evidence/2026-12-29-rum79-radiance-2140/card-free.md). Compose every source and run all three syntax gates, component tests and `explain` for each shipped layout. Check the recorded bands in `layouts/radiance/graphs.json` and `fixtures/shipped_helper_selections.json` against the new libraries with the layout, own-row, HC and shadow tests. Try one host-only graph listing.
+7. [x] **One `pin-bump v2.14.0` run**, after the only merge of main into the branch. Passed after resuming the same run. The old checkout remote failed, so the verified local fork supplied the tag to the checkout and the campaign mirror. The mandatory XTX checks ran under a card lease. Run the full suite after the bump. Stage the candidate in the release lane, repeat all 34 explains and compare its device code with both the compile gate and 2130.9.0.
+8. [x] **One card window**. [Results and controls](../../../evidence/2026-12-29-rum79-radiance-2140/window.md). The 27B waiter reused 28,672 tokens before the longer decode finished. Matched batching gave identical text. All five quick checks passed including the Qwen4 clarification repeat. Promote rad0151 and rad0152. The gate accepts Glimmer long-prompt time and NemoChonk decode under RUM82 and NemoChonk quality under RUM80. RUM84 covers the automated follow-up. Keep rad0150 experimental.
 
-**Part C: ROCm 10.1 (after step 6, on the ported 2.14.0 source)**
+**Part C: ROCm 10.1**
 
-9. [ ] **Build the repeatable compiler** (bigcherry-2, card-free). First point the host's "10.1" SDK entry at `<work-root>/toolchains/rocm-10.1.0/install`; until then it stays as it is. Upstream's recipe from its Dockerfile, without Docker: rebuild only `libLLVM` from ROCm's compiler source at the commit our copy names, with upstream's pairing patch. Put it in a shadow copy of the toolchain; the original stays as it is. Prove it as upstream does: with pairing off, the same bytes as the stock compiler; with pairing on, two builds of one unit give the same bytes.
-10. [ ] **Compare the kernels card-free** (bigcherry-2): three builds of our libraries and upstream's, 7.2.4, 10.1 stock (pairing off) and 10.1 repeatable (pairing on). For each kernel that a production layout selects: registers, spills to slower memory, waves, code size. List what got worse first.
-11. [ ] **Compare on cards** (bigcherry-4), see Validation. Then one recommendation to the owner: stay, or move. A move is its own pull request.
+Steps 9 to 11 moved unchanged to [RUM85](../../active/patching-radiance-upstream/RUM85.md) on 30 December 2026. None had started.
 
 **Close**
 
-12. [ ] Release and Gate E. The release needs the owner's word, since releases are held.
-13. [ ] Record the figures of the table below and close.
+12. [x] Release and Gate E. bc-radiance 2140.0.0 is released and installed, [Gate E passed](../../../evidence/2026-11-24-gate-e-runs/README.md), and both public forks have `bc/v2.14.0` as their default branch.
+13. [x] Record the figures of the table below and close. See "What this bump cost".
 
 ## Detailed Solution & Technical Design
 
@@ -102,13 +100,7 @@ Before: 281 edits in ten patches, 48 of them in tests. The number left after the
 
 ### ROCm 10.1
 
-**Toolchain.** The final 10.1.0 release is already unpacked under `<work-root>/toolchains/rocm-10.1.0`, beside the older 10.1.0rc2; both carry the same compiler commit. A small test program compiles with it for all three card types (checked 29 December, nothing run). The host's entry for "10.1" still points at the rc2 copy; step 9 changes it. `/opt` is not touched.
-
-**The pairing note.** LLVM 24 does not pair instructions the same way on each compile. A source build therefore turns pairing off, which upstream puts at 1.4–3.5 % on FP8 prefill tiles. Upstream's image uses a patched compiler instead. A fair comparison needs that patched compiler too, or 10.1 would lose for a reason upstream has removed. ROCm 7.2.4 (LLVM 22) has neither problem.
-
-**Two changes at once.** 10.1 brings another compiler and another runtime. Kernel replay separates them: 7.2.4 kernels and 10.1 kernels under one runtime first, if it loads both, then the whole 10.1 build.
-
-**Why after the bump.** The bump is measured on the compiler of the present release, so that a loss has one possible cause.
+See [RUM85](../../active/patching-radiance-upstream/RUM85.md).
 
 ### Making the next bump cheaper
 
@@ -134,6 +126,18 @@ Item 5 is an addition to RUM78 and is agreed with its owner, bigcherry-2, before
 
 The last step records for this bump: patches repaired, `pin-bump` runs, stops found after the first push, and hours from first port commit to merge. Target for the next bump of ordinary size: no repair in a test file or for an added field, and one `pin-bump` run.
 
+### What this bump cost
+
+| Figure | 2.14.0 |
+|---|---|
+| Patch folders changed by the port | 22, and rad0114 dropped |
+| New patches for faults in or around the new version | rad0151 and rad0152 in the release, rad0150 as an experiment |
+| `pin-bump` | one run, resumed, and its record step again after each late change |
+| Stops after the first push | 6: four on the cards (R9700 fault, Glimmer stop, NemoChonk stop, 27B decode) and two in CI |
+| First port commit to merge | about 12 hours (29 December 2026) |
+
+Earlier bumps recorded only the patches repaired, 13, 3 and 3. The stops were found one after another; [RUM84](../../active/patching-radiance-upstream/RUM84.md) puts a quick pass on all layouts first and joins the hand-overs into one command.
+
 ## Code Samples & Guidance
 
 
@@ -150,22 +154,17 @@ Part B: `engines/radiance/recipes.toml`, every `component.toml`, the patches nam
 
 **Part B, card-free.** Step 6. For the cache: the five points of the decision, and tests for shared roots when expiry pauses, changed media and history, cancelled restores, an empty first rank, a smaller host arena at reload and a copy that fails half way.
 
-**Part B, cards.** About two and a half hours in all, with Gate E. The [comparison gate](RUM80.md) judges the new build against recorded results and starts 2.13.0 only where a result is outside the recorded spread or has no record. It covers speed at 1 and 8 clients, long prompts, long context, the 27B with drafting on, quality where arithmetic changed (`r3d_gemm_inta8_wmma`), and a switch to another model and back with a full cache. Beside it:
+**Part B, cards.** The [comparison gate](RUM80.md) keeps one result folder across the checks. Estimates are for scheduling. Allow about 25 quiet minutes for missing old records, then 45–60 minutes of interruptible checks and about 40 quiet minutes for the five new timings.
 
-1. Kernel replay of the units whose compiled code differs, on the card types that use them.
-2. Flash-Next: the same long prompt with `--prefill-staging` on and off.
-3. Glimmer: one image request.
+1. Save old graphs and startup logs, then compare graph selections as in step 8. The stored XTX bands alone cannot show R9700 changes. Compare the Qwen4 and Flash-Next `prefill ring:` lines. Replay only selected kernels with changed device code on the XTX and R9700. Served comparisons cover multi-rank collectives.
+2. Run the 27B admission case. Use `--checks quality,switch` for 27B and Flash-Next quality and a full-cache 27B → Flash-Next → 27B switch. For each layout without a reference, accept quality by name (`--accept LAYOUT/quality=RUM79`) only with matching replay bytes. A difference requires a reference. For NemoChonk, check a fixed greedy prompt against the old release and report any numerical change to the reviewer. Include a Glimmer image request.
+3. Resume for speed at one and eight clients, long prompts and long context in one quiet start per layout. Run Flash-Next staging on and off only if its ring changed. Allow about 15 minutes per suspected loss for confirmation.
 4. The R9700 prefill row for BF16 weights rounds differently in 2.14.0. In the five production models only the drafter of `qwen27b-tp3-long-q8` has weights of that form (31, all `dflash`), and KL with drafting off cannot see it. The gate's check of the 27B with drafting on covers it. If accepted tokens per step fall and the graph listing shows the row, run the same prompts with the old form against the new. A lower acceptance beyond the repeat spread brings the old form back.
+5. The check of two models in one engine, for promotion of rad0150, moved to [RUM86](../../active/patching-radiance-upstream/RUM86.md). It was not run.
 
-In the switch, the folder has room for one and a half images and the last three conversations must come back. The switch uses the three-card 27B layout: exchange memory is freed on all three cards while it is parked, and the answers are equal afterwards. This is the promotion record of rad0150. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
+In the switch, the folder has room for one and a half images and the last three conversations must come back. A layout that is confirmed slower gets a per-launch profile (start, end, barrier bit).
 
-**Part C, cards.** The same 2.14.0 source built with 7.2.4 and with repeatable 10.1:
-
-1. Kernel replay of the rows the production layouts select, on the XTX, the R9700 and the 6900 XT: output bytes and time. Kernels with other bytes are listed.
-2. If the replay shows no clear loss: the comparison gate on the 10.1 build, against the results that part B stored, and KL where output bytes differ.
-3. One hour of mixed requests on the four-card layout with no reset or stall, since the runtime changes as well.
-
-The release of 2.14.0 does not wait for this part. If the replay already shows a loss that no compiler option removes, stop there and record it.
+**Part C** is validated in [RUM85](../../active/patching-radiance-upstream/RUM85.md).
 
 Gate E runs on the installed release.
 
@@ -186,7 +185,7 @@ Large. The cache carries the risk: upstream rewrote the loops that our reuse rul
 - rad0114 is gone; every other patch is ported, or dropped with a reason.
 - Part A is merged, and the trial shows its 16 edits no longer fail.
 - Triage reports all failing patches in one run, and a new upstream version starts it without a person, or RUM78 carries that step with an owner.
-- ROCm 10.1 is compared with 7.2.4 using the repeatable compiler, and one recommendation with figures for each card type went to the owner. Moving to it is not needed to close.
+- Moved to RUM85, not met here: ROCm 10.1 is compared with 7.2.4 and one recommendation went to the owner.
 - The cost of this bump is recorded beside the earlier ones.
 - README, reference pages and performance tables state what changed.
 
@@ -194,12 +193,23 @@ Large. The cache carries the risk: upstream rewrote the loops that our reuse rul
 
 2026-12-29: assessment and trial done (bigcherry-3, bigcherry-4). No pin moved, nothing built, no card used.
 
-2026-12-29: assessment and trial done (bigcherry-3, bigcherry-4). No pin moved, nothing built, no card used.
-
 2026-12-29: the owner added ROCm 10.1 testing and the cache decision (relayed by the lead).
+
+2026-12-30: closed. The owner accepted NemoChonk's one-client decode loss (+0.7 % and +1.5 %) and the lead Glimmer's long-prompt loss (under 2 %); [RUM82](../../active/patching-radiance-upstream/RUM82.md) looks for both causes. The ROCm 10.1 comparison (RUM85) and the check of rad0150 (RUM86) were split off and are still to do.
 
 ## Change Log
 
 - 2026-12-29T01:16:00.065720+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T01:17:09.320601+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
 - 2026-12-29T01:18:18.825448+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:effort_risk, section:acceptance_criteria, section:notes
+- 2026-12-29T02:45:08.751458+00:00 (updated-by): Updated: section:validation
+- 2026-12-29T03:09:09.449170+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T03:13:00.419546+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T03:21:56.068154+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T03:45:59.909825+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T03:57:18.375009+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T05:00:44.951563+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T10:43:58.801769+00:00 (updated-by): Updated: order=1
+- 2026-12-29T11:10:41.812896+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T11:11:33.275481+00:00 (updated-by): Updated: section:steps
+- 2026-12-29T15:37:57.763805+00:00 (state-transition): State: pending → completed

@@ -65,3 +65,7 @@ Floating-point rounding can then change a token choice. For repeat checks,
 set `draft-window: fixed` in a local copy and keep the three-token ceiling.
 [Gate E evidence](../../../../evidence/2026-12-23-nck22-helper/README.md)
 reports the shipped timing run separately from the fixed repeat.
+
+## Radiance 2.14.0 candidate
+
+The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 12.14 and 25.12 ms per decode step on easy prompts at one and eight clients. Real prompts took 11.74 and 23.90 ms per step. The cold long prompt reached its first response in 1.613 s. Gate E will replace these candidate figures after release.

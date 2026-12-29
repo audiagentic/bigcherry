@@ -451,39 +451,6 @@ int64_t PrefixCache::remove_subtree(const BlockHash& h, int64_t* resident, int64
     return n;
 }
 
-/* Park discards every device page. Keep the host index, subtree links and overlap cursor
- * consistent just as in a normal capacity eviction. */
-int64_t PrefixCache::bc_park_vram() {
-    int64_t dropped = 0;
-    while (!lru_.empty()) {
-        const BlockHash h = lru_.front();
-        auto it = map_.find(h);
-        if (it == map_.end()) { lru_.pop_front(); continue; }
-        Entry& e = it->second;
-        if (tiers_->droppable(h)) {
-            if (tiers_->exclusive()) host_index(h, e);
-            lru_remove(e);
-            e.drop_wait = false;
-            release_blocks(e);
-            tiers_->drop_commit(h);
-            ++stats_.drops;
-            ++stats_.drop[kDropToHost][kDropReset];
-            ++dropped;
-        } else {
-            int64_t resident = 0, snapshots = 0;
-            stats_.evictions += remove_subtree(h, &resident, &snapshots);
-            stats_.ckpt_evictions += snapshots;
-            stats_.drop[kDropVram][kDropReset] += resident;
-            dropped += resident;
-            dead_pending_ = true;
-        }
-    }
-    drop_wait_.clear();
-    dead_roots_.clear();
-    dead_root_pos_ = 0;
-    return dropped;
-}
-
 bc::kv_cache::CacheMethod& PrefixCache::method() {
     if (tiers_) return tiers_->method();
     if (!own_method_) own_method_ = bc::kv_cache::make_cache_method({});
@@ -1055,8 +1022,7 @@ bool PrefixCache::retain_tables(const std::vector<const std::vector<int32_t>*>& 
     return true;
 }
 
-/* ---- The policies rad0082 decides (RUM74 step 3). Upstream's function of the same name, without bc_, returns to
- * each of these; its own body stays in core/mem/prefix.cpp, compiled and unused, and origins.toml watches it. */
+/* The owned cache units call these policies. origins.toml tracks the upstream equivalents. */
 
 int64_t PrefixCache::bc_evict_lru(int64_t n) {
     /* Allocator pressure: what has no host copy is lost. */
@@ -1204,6 +1170,7 @@ void PrefixCache::bc_clear() {
     drop_wait_.clear();
     dead_roots_.clear();
     dead_root_pos_ = 0;
+    dead_root_.reset();
     dead_pending_ = false;
 
     for (auto& kvp : ck_by_prefix_) {
@@ -1231,5 +1198,22 @@ void PrefixCache::bc_drop_offdevice(const BlockHash& key) {
     /* Called under the tiers' lock: recorded only, removed by settle(), which calls back into the tiers. */
     orphan(key, it->second);
 }
+
+#ifdef BC_KV_RANKED_CUTS
+/* The host entry a ranking method gives up: the oldest leaf standing on no conversation's row, else the deepest
+ * block of the conversation ranked lowest. */
+bool PrefixCache::ranked_leaf(const BlockHash* arriving, BlockHash* key) {
+    if (oldest_host_leaf(key) && tiers_->unrowed(*key) && (!arriving || !(*key == *arriving))) return true;
+    return tiers_->ranked_victim(arriving, [&](const BlockHash& h) {
+        const auto it = map_.find(h);
+        if (it == map_.end()) return IdleTiers::Tail::Gone;
+        const Entry& e = it->second;
+        return e.in_lru || e.first_child.valid() || held_.count(h) || (reclaim_spare_ && reclaim_spare_->count(h)) ||
+                       handed(h) || reserved(h)
+                   ? IdleTiers::Tail::Held
+                   : IdleTiers::Tail::Removable;
+    }, key);
+}
+#endif
 
 }  // namespace rad

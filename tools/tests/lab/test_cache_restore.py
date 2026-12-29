@@ -82,7 +82,7 @@ def test_switch_uses_fresh_model_at_the_same_url(tmp_path, monkeypatch):
 
     monkeypatch.setattr(comparison_runs.served_run, "served", serve)
     monkeypatch.setattr(comparison_runs, "arm", lambda *_: None)
-    monkeypatch.setattr(restore, "read", lambda *_: {"data": [{"id": next(names)}]})
+    monkeypatch.setattr(comparison_runs, "served_model", lambda *_: next(names))
     monkeypatch.setattr(restore, "snapshot", lambda *_: {})
     monkeypatch.setattr(restore, "conversation", lambda url, name, *a, **kw: calls.append(name))
     comparison_runs.switch(SimpleNamespace(), None, "source", tmp_path)

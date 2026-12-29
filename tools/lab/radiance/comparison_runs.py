@@ -21,6 +21,7 @@ from comparison_records import HERE, SETTINGS, loads
 
 ROOT = HERE.parents[2] / "layouts/radiance"
 PRODUCTION = ROOT / "production"
+SWITCH_WORDS = ("juniper", "falcon", "cobalt")
 
 
 def config(name, quality=False):
@@ -33,6 +34,12 @@ def config(name, quality=False):
         # Keep the reference topology but score the weights being shipped.
         target, = doc["models"].values()
         target["model"] = model["model"]
+    if quality:
+        # A KL run is text only, with no drafting: the engine refuses a placement for an encoder it does not build, and
+        # a coupled draft chain (draft-verify block turns coupling on) without a drafter.
+        for target in doc["models"].values():
+            for key in ("vision-tower-placement", "draft-coupling", "draft-verify"):
+                target.pop(key, None)
     return doc
 
 
@@ -124,9 +131,9 @@ def switch(args, build, name, folder):
             with served_run.served(a, path, start_timeout_s=600) as (url, _):
                 reload_s = time.monotonic() - start
                 # A new server reused this port. Its model ID can differ from the previous leg.
-                model = cache_restore.read(url, "/v1/models")["data"][0]["id"]
+                model = served_model(url)
                 # Change the requested answer after the common prefix to catch stale replies.
-                word = ("juniper", "falcon", "cobalt")[index]
+                word = SWITCH_WORDS[index]
                 numbers = (range(count), range(1), range(count - 3, count))[index]
                 for number in numbers:
                     body = (notes * 20)[:105000] if full and index != 1 else notes

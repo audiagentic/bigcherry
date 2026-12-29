@@ -37,8 +37,11 @@ reference = "qwen27b-bf16-corpus4-2020.8.5"
 switch = true
 
 [layout.qwen4-tp2-xtx-iq8r]
+reference = "qwen4-iq8r-corpus4-2130.9.0"
 [layout.glimmer15-tp3-iq8r-bf16i8]
+reference = "glimmer15-iq8r-corpus4-2130.9.0"
 [layout.nemochonk-tp3-xtx]
+reference = "nemochonk-iq8r-corpus4-2130.9.0"
 # It reasons although thinking is off: the long-context answer needs more than the usual 40 tokens.
 reply_tokens = 256
 other_step = 1024

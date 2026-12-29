@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0152_rum79_queue_pick"
+order = 152
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "hip"
+plan-ids = ["RUM79"]
+requires = []
+conflicts = []
+tags = []
+architectures = []
+units = []

@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0150_rum79_exchange_park"
+order = 150
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RUM79"]
+requires = []
+conflicts = []
+tags = ["tensor-parallel", "allreduce"]
+architectures = []
+units = []

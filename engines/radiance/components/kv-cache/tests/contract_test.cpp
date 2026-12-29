@@ -303,6 +303,28 @@ void writeback_decisions() {
 }
 
 void victims() {
+    g_case = "a pinned cold slot defers the copy instead of dropping a warmer victim";
+    {
+        Tier x(2);
+        copy_all(x.t);
+        x.publish(0, 10);
+        auto cold = x.copy(1);
+        CHECK(cold.size() == 1);
+        x.land();
+        x.t.drop_commit(key_of(0));
+        x.host_only(1, 30);
+        CHECK(x.t.arena().pin(cold.at(0).host_slot));
+        x.publish(2, 20);
+        CHECK(x.copy(1).empty());
+        CHECK(x.room(1).empty());
+        CHECK(x.t.stats().held_back == 0);
+        (void)x.t.arena().unpin(cold.at(0).host_slot);
+        CHECK(x.copy(1).empty());
+        CHECK(is(x.room(1), {0}));
+        x.land();
+        CHECK(is(x.copy(1), {2}));
+        x.land();
+    }
     g_case = "victims nobody needs";
     {
         Tier x(2);
@@ -1470,10 +1492,10 @@ std::vector<std::array<int, 4>> held_of_conversations(std::unique_ptr<kvc::Cache
 }
 
 void conversation_method() {
-    g_case = "the latest return is kept whole over an older one; overlap, the control, keeps the older";
+    g_case = "both methods retain the latest return and the start of the older one";
     const auto ranked = held_of_conversations(kvc::make_conversation()), plain = held_of_conversations(kvc::make_overlap());
-    CHECK(ranked[0][1] == 8);
-    CHECK(plain[0][1] < 8);
+    CHECK(ranked[0][0] == 2 && ranked[0][1] == 8);
+    CHECK(plain[0][0] == 2 && plain[0][1] == 8);
     g_case = "a short one-off takes the older return's entries, not the latest one's";
     CHECK(ranked[1][1] == 8 && ranked[1][2] == 2 && ranked[1][0] < ranked[0][0]);
     g_case = "past one turnover of the host the latest return gives up its end first, and keeps a prefix";
@@ -1578,6 +1600,41 @@ void save_drain() {
         CHECK(y.pc.expire(rad_mono_ns(), ttl, false, nullptr) == 4);
         CHECK(kept(y, first) == 0 && kept(y, last) == 4);
         invariants(y);
+    }
+    g_case = "park a full pool, restore the newest conversations and evict parked entries";
+    {
+        Overlap x(12, 2);
+        const int count = int(x.kv.free_blocks(1) / 4);
+        CHECK(count >= 4);
+        for (int i = 0; i < count; ++i) converse(x, i);
+        CHECK(x.kv.free_blocks(1) < 4);
+        invariants(x);
+        bool saving = false;
+        bc::kv_cache::park_exclusive(x.pc, nullptr, x.tiers.host_capacity(), saving, [&] {
+            CHECK(saving);
+            std::vector<TierJob> jobs;
+            x.pc.plan_save_copies(2, &jobs);
+            for (const auto& job : jobs) x.tiers.report(job, true);
+            return !jobs.empty();
+        });
+        CHECK(!saving);
+        CHECK(x.pc.drop_vram() == count * 4);
+        invariants(x);
+        CHECK(x.tiers.host_only_entries() == 12);
+        for (int i : {count - 1, count - 2}) {
+            const auto keys = Cache::keys(i, 4);
+            CHECK(kept(x, keys) == 4);
+            x.restore(keys);
+            CHECK(x.pc.lookup(Cache::prompt(i, 4), {}).n_attn_tokens == 3 * kBlock);
+            invariants(x);
+        }
+        leave_vram(x);
+        for (int i = count; i < count + 5; ++i) {
+            converse(x, i);
+            leave_vram(x);
+            invariants(x);
+        }
+        for (int i = count - 3; i < count; ++i) CHECK(kept(x, Cache::keys(i, 4)) == 0);
     }
     g_case = "a shared prompt does not promote its oldest conversation";
     {
@@ -2111,6 +2168,23 @@ void early_publish() {
 // A missing last checkpoint makes the whole row unreachable. A single held
 // entry must keep exactly its path to the root, even on a sibling branch.
 static void sweep_long_tail() {
+    {
+        g_case = "a sibling pinned after the scan keeps its path when the sweep resumes";
+        Cache x(true);
+        const auto a = Cache::prompt(0, 4);
+        auto b = a;
+        ++b.back();
+        x.publish_tokens(a);
+        x.publish_tokens(b);
+        const auto left = Cache::chain(a), right = Cache::chain(b);
+        CHECK(CacheMethodTestAccess::interrupt(x.pc, left.front()));
+        CacheMethodTestAccess::pin(x.pc, right.back());
+        CacheMethodTestAccess::finish(x.pc);
+        for (const auto& key : right) CHECK(x.pc.indexed(key));
+        CHECK(!x.pc.indexed(left.back()));
+        CacheMethodTestAccess::unpin(x.pc, right.back());
+        invariants(x);
+    }
     using Access = CacheMethodTestAccess;
     for (int held : {0, 20000, 40000, -1}) {
         g_case = "sweep a long tail with no checkpoint";

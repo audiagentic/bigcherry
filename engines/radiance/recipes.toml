@@ -4,8 +4,8 @@
 version = 2
 engine = "radiance"
 # Radiance 2.4.1: upstream ABI46; composed plugin ABI47.
-pinned = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
-pinned-version = "2.13.0"
+pinned = "9de96b5faed138c869a36611e8f269d229454c4c"
+pinned-version = "2.14.0"
 
 # Validated serving patches, including the production remote-MoE hand-off.
 [patch-set.serving-core]
@@ -43,7 +43,6 @@ patches = [
   "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
   "rad0112_int8_kpar_launch",
-  "rad0114_chain_beyond_upstream",
   "rad0115_moe_down_tiles",
   "rad0116_kpar2_unchained_only",
   "rad0119_qsa_score_row_libr3d",
@@ -65,6 +64,8 @@ patches = [
   "rad0146_rsc63_table_direct",
   "rad0142_draft_window_default",
   "rad0149_eng22_rank_choices",
+  "rad0151_admission_wake",
+  "rad0152_rum79_queue_pick",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -157,6 +158,10 @@ patches = ["rad0091_f1_native_routed_test"]
 [experiment.route-report-opt-out]
 description = "The MoeQ block's end-of-step routing report can be turned off (rad0111); the helper's native lane clears it."
 patches = []
+
+[experiment.exchange-park]
+description = "RUM79: release exchange memory on every card when parking a model inside a running engine."
+patches = ["rad0150_rum79_exchange_park"]
 
 [experiment.kv-trace]
 description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."

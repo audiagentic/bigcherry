@@ -9,7 +9,7 @@ different statuses. See [the engine overview](README.md) first.
 
 _Generated from package documentation and metadata by `tools/docs/generate_engine_enhancement_summaries.py`. Do not edit this section by hand._
 
-## Engine patches (74)
+## Engine patches (76)
 
 | Package | State | Summary |
 | --- | --- | --- |
@@ -61,7 +61,6 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0109_qkv_multi_group_256](../../../../engines/radiance/patches/rad0109_qkv_multi_group_256/SUMMARY.md) | `untested` | Lets the fused q/k/v projection of the attention blocks and the DFlash2 drafter take the activation pair's scale group (128 or 256). |
 | [rad0111_moe_route_report_opt_out](../../../../engines/radiance/patches/rad0111_moe_route_report_opt_out/SUMMARY.md) | `validated` | Adds `MoeQ::Config::report_routes` (default 1, behaviour unchanged). |
 | [rad0112_int8_kpar_launch](../../../../engines/radiance/patches/rad0112_int8_kpar_launch/SUMMARY.md) | `validated` | Uses fewer waves a SIMD and cached activation loads on gfx1201 int8 K-parallel rows. |
-| [rad0114_chain_beyond_upstream](../../../../engines/radiance/patches/rad0114_chain_beyond_upstream/SUMMARY.md) | `validated` | Keep the barrier behind a peer collective when multiple engines share a card. On an exclusive card allow chained work to launch behind the collective, as in the 2.11 production build. |
 | [rad0115_moe_down_tiles](../../../../engines/radiance/patches/rad0115_moe_down_tiles/SUMMARY.md) | `validated` | Split the MoE down projection into column tiles from 200 and 480 routed rows, as 2.9.0 did (2.11.0: 24 and 120). |
 | [rad0116_kpar2_unchained_only](../../../../engines/radiance/patches/rad0116_kpar2_unchained_only/SUMMARY.md) | `validated` | Use the paired-tile int8 kernel, which has no chained form, only when no chain is asked. |
 | [rad0119_qsa_score_row_libr3d](../../../../engines/radiance/patches/rad0119_qsa_score_row_libr3d/SUMMARY.md) | `validated` | The sparse-attention scoring op resolves to the tuned library row again, as in 2.9.0, instead of the generic fallback row added in 2.11.0. |
@@ -87,6 +86,9 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0147_rsc67_kv_trace](../../../../engines/radiance/patches/rad0147_rsc67_kv_trace/SUMMARY.md) | `untested` | Records the shape of real KV cache traffic for offline replay: one numbers-only text file per engine start under `--kv-trace DIR`, stopped at `--kv-trace-max-mib`. Off by default. |
 | [rad0148_rsc65_stall_names_ranks](../../../../engines/radiance/patches/rad0148_rsc65_stall_names_ranks/SUMMARY.md) | `untested` | When a step goes quiet, the report now describes each rank thread with its stack, and each card's busy figure. |
 | [rad0149_eng22_rank_choices](../../../../engines/radiance/patches/rad0149_eng22_rank_choices/SUMMARY.md) | `validated` | Before advancing a sequence on multiple cards, use rank zero's integer picks, proposals and tree parents on every rank. Check each rank's accepted count, token and position after its own stream completes. |
+| [rad0150_rum79_exchange_park](../../../../engines/radiance/patches/rad0150_rum79_exchange_park/SUMMARY.md) | `untested` | Park and restore exchange scratch across every provider used by an engine. On a failed restore, return earlier providers to the parked state before retrying. |
+| [rad0151_admission_wake](../../../../engines/radiance/patches/rad0151_admission_wake/SUMMARY.md) | `validated` | Retry a queued whole restore when free blocks or reclaimable room increase. Keep the retry guard while neither changes. |
+| [rad0152_rum79_queue_pick](../../../../engines/radiance/patches/rad0152_rum79_queue_pick/SUMMARY.md) | `validated` | Reuse a spare queue on the least busy compute pipe, with the oldest spare first on a tie. |
 
 ## Components (12)
 

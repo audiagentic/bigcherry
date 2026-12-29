@@ -54,6 +54,16 @@ inventory snapshot or a semantic acceptance certificate. Read
    and generated names can be missed. Confirm with the built shadow test.
    `pin-bump` updates declared plugin ABI numbers from the target commit
    alongside `built-against`. Built plugin checks remain required.
+
+   Before building a changed pin, set `RADIANCE_SRC` to a checkout with
+   both revisions and run
+   `python3 -m pytest -q tools/tests/release/test_radiance_launcher_refusals.py`.
+   Check that the pin comparison ran without a skip. Review each new
+   `RAD_E_*` return against the arguments our rows pass, including optional
+   hints such as `no_zero_tail`. Add a host regression test for affected
+   calls before advancing `REVIEWED` to the candidate commit. This scan
+   covers direct, literally named launchers. Inspect refusals inside
+   helpers and generated code separately.
 2. **Exact attachment proof:** apply `patch-rebase-check --source NAME`
    separately for each current `[source.*]` (especially the production
    `radiance` composition and diagnostic variants), then

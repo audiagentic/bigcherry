@@ -1,6 +1,6 @@
 ---
 id: RUM57
-order: 14
+order: 16
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-19T15:16:19.428526+00:00'
@@ -400,3 +400,4 @@ Owner: consolidate the plans. These four items waited for this one. They start o
 - 2026-12-28T22:45:09.757674+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution
 - 2026-12-28T23:12:45.386641+00:00 (updated-by): Updated: section:description, section:steps, section:validation
 - 2026-12-28T23:40:36.781169+00:00 (updated-by): Updated: priority='P3'
+- 2026-12-29T10:24:22.173870+00:00 (updated-by): Updated: order=16

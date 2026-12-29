@@ -24,7 +24,6 @@ class _Models(BaseHTTPRequestHandler):
 
 class ServedModel(unittest.TestCase):
     def setUp(self):
-        served_model.cache_clear()
         self.server = HTTPServer(("127.0.0.1", 0), _Models)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -36,6 +35,12 @@ class ServedModel(unittest.TestCase):
     def test_first_listed_model_is_the_served_one(self):
         _Models.listing = {"data": [{"id": "tiny"}, {"id": "other"}]}
         self.assertEqual(served_model(self.url), "tiny")
+
+    def test_the_next_server_on_the_same_port_is_asked_again(self):
+        _Models.listing = {"data": [{"id": "first"}]}
+        self.assertEqual(served_model(self.url), "first")
+        _Models.listing = {"data": [{"id": "second"}]}
+        self.assertEqual(served_model(self.url), "second")
 
     def test_a_server_that_lists_no_model_is_an_error(self):
         _Models.listing = {"data": []}

@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_053537_nemochonk-can-declare-its-unev_3416",
+  "files": [
+    "docs/reference/build/PIN_BUMP.md",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py",
+    "engines/radiance/patches/rad0127_nck04_sparse_i8/tests/test_nck06_tp3.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pass the configured expert split into NemoChonk rate ordering and exercise all ranks at 214,214,84 during declaration. Require graph checks after a bump.",
+  "timestamp-utc": "2026-12-29T05:35:37.056457Z",
+  "user-summary-candidate": "NemoChonk can declare its uneven three-card layout on Radiance 2.14."
+}

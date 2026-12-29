@@ -79,34 +79,47 @@ CORE_RUNTIME_TIEREXEC_CPP = FilePatch(path='core/runtime/tierexec.cpp', language
           '    entry_bytes_ = 0;\n    rep_bytes_ = own_bytes_ = 0;\n    verify_ = verify_rep_ = false;\n    out_sum_.clear();\n    rep_sum_.clear();\n    enabled_ = false;\n    leader_ = false;\n',
           '    entry_bytes_ = 0;\n    rep_bytes_ = own_bytes_ = 0;\n    verify_ = verify_rep_ = false;\n    slot_sum_.clear();   /* BC_RSC26_TIER_VERIFY_CLOSE */\n    verify_every_ = 0;\n    verify_seen_ = 0;\n    rep_sum_.clear();\n    enabled_ = false;\n    leader_ = false;\n',
           'BC_RSC26_TIER_VERIFY_CLOSE'),
-    _edit('tier-verify-tierexec-3',
-          "/* One sum over the entry as the slot holds it: the replicated window, then this rank's own. */\nuint64_t TierExec::entry_sum(const char* slot) const {\n    const uint64_t h = tier_fnv(slot, rep_bytes_);\n    return tier_fnv_from(h, slot + slot_off_, own_bytes_);\n",
-          '/* BC_RSC26_TIER_VERIFY_SUM: eight bytes a step (the byte-wise FNV above runs at about a byte a cycle,\n * too slow for a long conversation on the restore path), the tail byte-wise. */\nstatic uint64_t tier_sum_from(uint64_t h, const char* p, int64_t n) {\n    int64_t i = 0;\n    for (; i + 8 <= n; i += 8) {\n        uint64_t w;\n        std::memcpy(&w, p + i, 8);\n        h = (h ^ w) * 0x9E3779B97F4A7C15ull;\n        h ^= h >> 29;\n    }\n    return tier_fnv_from(h, p + i, n - i);\n',
-          '/* BC_RSC26_TIER_VERIFY_SUM: eight bytes a step (the byte-wise FNV above runs at about a byte a cycle,\n * too slow for a long conversation on the restore path), the tail byte-wise. */\nstatic uint64_t tier_sum_from(uint64_t h, const char* p, int64_t n) {\n    int64_t i = 0;\n    for (; i + 8 <= n; i += 8) {\n        uint64_t w;\n        std::memcpy(&w, p + i, 8);\n        h = (h ^ w) * 0x9E3779B97F4A7C15ull;\n        h ^= h >> 29;\n    }\n    return tier_fnv_from(h, p + i, n - i);'),
-    _edit('tier-verify-tierexec-3-part2',
-          'void TierExec::verify_note(const BlockHash& key, const char* slot) {\n    if (!verify_ || !leader_ || !slot) return;\n    out_sum_[key] = entry_sum(slot);\n',
-          "/* The part of the slot this rank wrote: the leader's is the replicated window and its own, a\n * follower's its own. */\nuint64_t TierExec::entry_sum(const char* slot) const {\n    const uint64_t h = leader_ ? tier_sum_from(1469598103934665603ull, slot, rep_bytes_)\n                               : 1469598103934665603ull;\n    return tier_sum_from(h, slot + slot_off_, own_bytes_);\n",
-          "/* The part of the slot this rank wrote: the leader's is the replicated window and its own, a\n * follower's its own. */\nuint64_t TierExec::entry_sum(const char* slot) const {\n    const uint64_t h = leader_ ? tier_sum_from(1469598103934665603ull, slot, rep_bytes_)\n                               : 1469598103934665603ull;\n    return tier_sum_from(h, slot + slot_off_, own_bytes_);"),
-    _edit('tier-verify-tierexec-3-part3',
-          'void TierExec::verify_check(const BlockHash& key, const char* slot) {\n    if (!verify_ || !leader_ || !slot) return;\n    auto it = out_sum_.find(key);\n    if (it == out_sum_.end()) return;               /* never went out through this process */\n',
-          'void TierExec::set_verify(int every) {\n    verify_every_ = every > 0 ? every : 0;\n    verify_ = verify_every_ > 0;\n    verify_rep_ = verify_ && !leader_ && rep_bytes_ > 0;\n    /* configure() has already allocated the buffers: a follower\'s scratch for the replicated\n     * groups is made here, or those groups are never compared. */\n    if (verify_rep_ && stage_ && !vrep_) {\n        (void)rad_dev_set(device_);\n        vrep_ = (char*)rad_dev_alloc(copy_idx_ * rep_bytes_, RAD_MEM_HOST_PINNED);\n        if (!vrep_) {\n            RAD_WARN("kv tiers: --kv-tier-verify: no pinned host memory (%s) for this rank\'s copy of "\n                     "the replicated groups, so they are not compared",\n                     humanb(copy_idx_ * rep_bytes_).c_str());\n            verify_rep_ = false;\n        }\n    }\n    slot_sum_.assign(verify_ && tiers_ ? (size_t)tiers_->arena().capacity() : 0, SlotSum{});\n}\n\nbool TierExec::verify_wants(int32_t host_slot) const {\n    return verify_ && host_slot >= 0 && (size_t)host_slot < slot_sum_.size() &&\n           host_slot % verify_every_ == 0;\n}\n\nvoid TierExec::verify_note(const BlockHash& key, int32_t host_slot) {\n    if (!verify_wants(host_slot)) return;\n    const char* slot = (const char*)tiers_->arena().at(host_slot);\n    SlotSum& s = slot_sum_[(size_t)host_slot];\n    s.set = slot != nullptr;\n    if (!slot) return;\n    s.key = key;\n    s.sum = entry_sum(slot);\n}\n\n/* False only when the slot holds a sum for this entry and the bytes no longer match it. */\nbool TierExec::verify_check(const BlockHash& key, int32_t host_slot) {\n    if (!verify_wants(host_slot)) return true;\n    const SlotSum& s = slot_sum_[(size_t)host_slot];\n    if (!s.set || !(s.key == key)) return true;     /* not copied out through this process */\n    const char* slot = (const char*)tiers_->arena().at(host_slot);\n    if (!slot) return true;\n    ++st_.verify_checked;\n',
-          'void TierExec::set_verify(int every) {\n    verify_every_ = every > 0 ? every : 0;\n    verify_ = verify_every_ > 0;\n    verify_rep_ = verify_ && !leader_ && rep_bytes_ > 0;\n    /* configure() has already allocated the buffers: a follower\'s scratch for the replicated\n     * groups is made here, or those groups are never compared. */\n    if (verify_rep_ && stage_ && !vrep_) {\n        (void)rad_dev_set(device_);\n        vrep_ = (char*)rad_dev_alloc(copy_idx_ * rep_bytes_, RAD_MEM_HOST_PINNED);\n        if (!vrep_) {\n            RAD_WARN("kv tiers: --kv-tier-verify: no pinned host memory (%s) for this rank\'s copy of "\n                     "the replicated groups, so they are not compared",\n                     humanb(copy_idx_ * rep_bytes_).c_str());\n            verify_rep_ = false;\n        }\n    }\n    slot_sum_.assign(verify_ && tiers_ ? (size_t)tiers_->arena().capacity() : 0, SlotSum{});\n}\n\nbool TierExec::verify_wants(int32_t host_slot) const {\n    return verify_ && host_slot >= 0 && (size_t)host_slot < slot_sum_.size() &&\n           host_slot % verify_every_ == 0;\n}\n\nvoid TierExec::verify_note(const BlockHash& key, int32_t host_slot) {\n    if (!verify_wants(host_slot)) return;\n    const char* slot = (const char*)tiers_->arena().at(host_slot);\n    SlotSum& s = slot_sum_[(size_t)host_slot];\n    s.set = slot != nullptr;\n    if (!slot) return;\n    s.key = key;\n    s.sum = entry_sum(slot);\n}\n\n/* False only when the slot holds a sum for this entry and the bytes no longer match it. */\nbool TierExec::verify_check(const BlockHash& key, int32_t host_slot) {\n    if (!verify_wants(host_slot)) return true;\n    const SlotSum& s = slot_sum_[(size_t)host_slot];\n    if (!s.set || !(s.key == key)) return true;     /* not copied out through this process */\n    const char* slot = (const char*)tiers_->arena().at(host_slot);\n    if (!slot) return true;\n    ++st_.verify_checked;'),
-    _edit('tier-verify-tierexec-3-part4',
-          '    if (back == it->second) return;\n    RAD_ERR("kv tiers: the attention blocks for %s came back different (%016llx out, %016llx in); "\n            "the tier moved the wrong bytes",\n            key.str().c_str(), (unsigned long long)it->second, (unsigned long long)back);\n',
-          '    if (back == s.sum) return true;\n    ++st_.verify_failed;\n    RAD_ERR("kv tiers: the part of host slot %d (%s) written from device %d changed after its copy "\n            "out landed (%016llx, now %016llx). The entry is dropped and the request recomputes it.",\n            (int)host_slot, key.str().c_str(), device_, (unsigned long long)s.sum,\n            (unsigned long long)back);\n    return false;\n',
-          '    if (back == s.sum) return true;\n    ++st_.verify_failed;\n    RAD_ERR("kv tiers: the part of host slot %d (%s) written from device %d changed after its copy "\n            "out landed (%016llx, now %016llx). The entry is dropped and the request recomputes it.",\n            (int)host_slot, key.str().c_str(), device_, (unsigned long long)s.sum,\n            (unsigned long long)back);\n    return false;'),
-    _edit('tier-verify-tierexec-4',
-          '    if (q > 0 && verify_) {\n        for (const VerifyNote& v : verify_pending_) {\n            if (v.host_slot < 0) continue;\n            if (leader_)\n                verify_note(v.key, (const char*)tiers_->arena().at(v.host_slot));\n            else if (verify_rep_ && vrep_ && v.ord >= 0)\n                rep_sum_[v.key] = tier_fnv(vrep_ + v.ord * rep_bytes_, rep_bytes_);\n        }\n    }\n',
-          '    if (q > 0 && verify_) {\n        for (const VerifyNote& v : verify_pending_) {\n            if (v.host_slot < 0) continue;\n            verify_note(v.key, v.host_slot);   /* BC_RSC26_TIER_VERIFY_NOTE: every rank, its own part */\n            if (!leader_ && verify_rep_ && vrep_ && v.ord >= 0)\n                rep_sum_[v.key] = tier_fnv(vrep_ + v.ord * rep_bytes_, rep_bytes_);\n        }\n    }\n',
-          'BC_RSC26_TIER_VERIFY_NOTE'),
-    _edit('tier-verify-tierexec-5',
-          '    if (!from && !p2p_in && arena)\n        for (size_t i = 0; i < m; ++i)\n            verify_check(jobs[i].key, (const char*)arena->at(jobs[i].host_slot));\n',
-          '    /* BC_RSC26_TIER_VERIFY_CHECK: before anything reads the slots. A failed entry still moves with\n     * its chain (the blocks are reserved and the followers go by them) and is failed below. */\n    std::vector<char> bad(m, 0);\n    if (!from && !p2p_in && arena)\n        for (size_t i = 0; i < m; ++i) bad[i] = !verify_check(jobs[i].key, jobs[i].host_slot);\n',
-          'BC_RSC26_TIER_VERIFY_CHECK'),
-    _edit('tier-verify-tierexec-6',
-          '        if (st == RAD_OK) done = s + (size_t)c;\n    }\n    if (st != RAD_OK) warn_once("the restore into the pool", st);\n    for (size_t i = 0; i < done; ++i) (*ok)[i] = 1;\n    st_.bytes_in += (int64_t)done * entry_bytes_;\n\n    /* The reading step waits on the device; if the event cannot be enqueued, fall back to a host\n     * wait. */\n',
-          '        if (st == RAD_OK) done = s + (size_t)c;\n    }\n    if (st != RAD_OK) warn_once("the restore into the pool", st);\n    for (size_t i = 0; i < done; ++i) (*ok)[i] = bad[i] ? 0 : 1;   /* BC_RSC26_TIER_VERIFY_FAIL */\n    st_.bytes_in += (int64_t)done * entry_bytes_;\n    /* BC_RSC26_TIER_VERIFY_COUNT: every rank\'s checks, into the shared policy\'s counters (/sessions). */\n    if (verify_) {\n        int64_t failed = 0;\n        for (size_t i = 0; i < m; ++i) failed += bad[i];\n        tiers_->note_verify(st_.verify_checked - verify_seen_, failed);\n        verify_seen_ = st_.verify_checked;\n    }\n\n    /* The reading step waits on the device; if the event cannot be enqueued, fall back to a host\n     * wait. */\n',
-          'BC_RSC26_TIER_VERIFY_FAIL'),
+    _edit("tier-verify-methods",
+          """/* One sum over the entry as the slot holds it: the replicated window, then this rank's own. */
+uint64_t TierExec::entry_sum(const char* slot) const {
+    const uint64_t h = fnv1a64(slot, (size_t)rep_bytes_);
+    return fnv1a64(slot + slot_off_, (size_t)own_bytes_, h);
+}
+
+void TierExec::verify_note(const BlockHash& key, const char* slot) {
+    if (!verify_ || !leader_ || !slot) return;
+    out_sum_[key] = entry_sum(slot);
+}
+
+void TierExec::verify_check(const BlockHash& key, const char* slot) {
+    if (!verify_ || !leader_ || !slot) return;
+    auto it = out_sum_.find(key);
+    if (it == out_sum_.end()) return;               /* never went out through this process */
+    const uint64_t back = entry_sum(slot);
+    if (back == it->second) return;
+    RAD_ERR("kv tiers: the attention blocks for %s came back different (%016llx out, %016llx in); "
+            "the tier moved the wrong bytes",
+            key.str().c_str(), (unsigned long long)it->second, (unsigned long long)back);
+}""",
+          '#include "engine/tier_verify.inc"',
+          '#include "engine/tier_verify.inc"'),
+    _edit("tier-verify-write",
+          "            if (leader_)\n"
+          "                verify_note(v.key, (const char*)tiers_->arena().at(v.host_slot));\n"
+          "            else if (verify_rep_ && vrep_ && v.ord >= 0)",
+          "            verify_note(v.key, v.host_slot);\n"
+          "            if (!leader_ && verify_rep_ && vrep_ && v.ord >= 0)",
+          "verify_note(v.key, v.host_slot);"),
+    _edit("tier-verify-read",
+          "    if (!from && !p2p_in && arena)\n"
+          "        for (size_t i = 0; i < m; ++i)\n"
+          "            verify_check(jobs[i].key, (const char*)arena->at(jobs[i].host_slot));",
+          "    const auto bad = check_restore(jobs, m, !from && !p2p_in && arena);",
+          "const auto bad = check_restore("),
+    _edit("tier-verify-report",
+          "    for (size_t i = 0; i < done; ++i) (*ok)[i] = 1;",
+          "    finish_restore(bad, done, *ok);",
+          "finish_restore(bad, done, *ok);"),
 ))
 
 CORE_RUNTIME_TIEREXEC_H = FilePatch(path='core/runtime/tierexec.h', language="none", description="--kv-tier-verify", edits=(
@@ -128,6 +141,8 @@ CORE_RUNTIME_TIEREXEC_H = FilePatch(path='core/runtime/tierexec.h', language="no
           "    /* BC_RSC26_TIER_VERIFY_SLOTS: one sum per host slot (the arena's capacity), with the entry it was taken\n     * for, so the record is bounded and a slot reused by another entry is not compared. */\n    int       verify_every_ = 0;\n    int64_t   verify_seen_ = 0;       /* st_.verify_checked already passed to the policy */\n    struct SlotSum { BlockHash key; uint64_t sum = 0; bool set = false; };\n    std::vector<SlotSum> slot_sum_;"),
     _edit('tier-verify-tierexec-3-part2',
           '    void      verify_note(const BlockHash& key, const char* slot);\n    void      verify_check(const BlockHash& key, const char* slot);\n',
+          '    std::vector<char> check_restore(const std::vector<TierJob>& jobs, size_t m, bool local);\n'
+          '    void finish_restore(const std::vector<char>& bad, size_t done, std::vector<char>& ok);\n'
           '    bool      verify_wants(int32_t host_slot) const;   /* BC_RSC26_TIER_VERIFY_DECL */\n    void      verify_note(const BlockHash& key, int32_t host_slot);\n    bool      verify_check(const BlockHash& key, int32_t host_slot);\n',
           '    bool      verify_wants(int32_t host_slot) const;   /* BC_RSC26_TIER_VERIFY_DECL */\n    void      verify_note(const BlockHash& key, int32_t host_slot);\n    bool      verify_check(const BlockHash& key, int32_t host_slot);'),
 ))

@@ -1,6 +1,6 @@
 ---
 id: RSC48
-order: 9
+order: 10
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-23T09:55:30+00:00'
@@ -232,3 +232,4 @@ Same attention code, same aim: more room on the cards. It does not hold up the s
 - 2026-12-28T05:58:32.800632+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.756587+00:00 (updated-by): Updated: order=17
 - 2026-12-28T23:40:36.175356+00:00 (updated-by): Updated: order=9
+- 2026-12-29T10:24:21.452045+00:00 (updated-by): Updated: order=10

@@ -50,7 +50,13 @@ endforeach()
 # The native-block GEMM units of the same table (RUM22 family 1): r4d_ds41_ggml, its multi-row decode form r4d_ds41_ggml_mr and the WMMA form r4d_ggml_wmma, again unchanged.
 # The one accepted exception: ds41_ggml issues s_prefetch_data (a gfx12 instruction, gfx11 has none), so the builtin is defined away before the include, in the wrapper; nothing
 # of the unit's text is edited. The layout (planes -> llama.cpp's blocks) is libr4d's r4d_ds41_ggml_layout.cpp over libquant's blocks, compiled as they are.
-foreach(u r4d_ds41_ggml r4d_ds41_ggml_mr r4d_ggml_wmma)
+# Since 2.14 the dispatcher calls launchers in separate translation units.
+foreach(u r4d_ds41_ggml r4d_ds41_ggml_mr r4d_ggml_wmma
+          r4d_ds41_ggml_gemv r4d_ds41_ggml_gemv_iq r4d_ds41_ggml_md
+          r4d_ds41_ggml_md_iq1s r4d_ds41_ggml_md_iq1s_xm r4d_ds41_ggml_md_iq1s_xm2
+          r4d_ds41_ggml_md_iq2 r4d_ds41_ggml_mdd r4d_ds41_ggml_mdd_iq2
+          r4d_ds41_ggml_tiled r4d_ds41_ggml_wm_iq r4d_ds41_ggml_wm_q
+          r4d_ds41_ggml_wm_q2)
   set(w ${CMAKE_CURRENT_BINARY_DIR}/units/${u}.hip)
   file(GENERATE OUTPUT ${w} CONTENT "#include \"bc_gfx11_compat.h\"\n#define __builtin_amdgcn_s_prefetch_data(p, n) ((void)(p), (void)(n))\n#include \"../r4d-src/${u}.hip\"\n")
   list(APPEND ds41_wrappers ${w})

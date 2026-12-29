@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tier": "profile-evidence",
+  "patch-id": "rad0152_rum79_queue_pick",
+  "default-on": true,
+  "models": [
+    "qwen27b-tp3-long-q8",
+    "qwen4-tp2-xtx-iq8r"
+  ],
+  "checks": {
+    "ab": "Alternating the priority policy and the first-spare diagnostic measured 27.20/21.20 and 27.21/21.23 ms per step. The final least-busy policy measured 21.17 ms.",
+    "activation": "The 27B printed zero other active queues on the compute parity for all three ranks across five starts.",
+    "identity": "The 27B comparison reported identical mean KL 0.007875 and top-1 94.60 percent. Its quick recall and second turn passed.",
+    "mechanics": "Host tests exercise mixed and equal parities, queue priorities and exhaustion.",
+    "no-regression": "Qwen4 passed speed, cold long prompt and quality on the combined candidate. See docs/evidence/2026-12-29-rum79-radiance-2140/window.md for the other layouts and accepted losses."
+  }
+}

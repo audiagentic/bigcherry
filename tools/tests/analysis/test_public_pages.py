@@ -1,0 +1,62 @@
+"""The public fork pages (RUM81): the committed pages match the layouts, and a private name cannot slip in."""
+from __future__ import annotations
+
+import shutil
+
+import pytest
+
+from bigcherry.analysis import public_pages
+from bigcherry.core.paths import REPO_ROOT
+
+
+def test_the_committed_pages_match_and_name_nothing_private():
+    errors, _ = public_pages.check()
+    assert errors == []
+
+
+@pytest.fixture
+def tree(tmp_path):
+    for folder in (public_pages.PAGES, public_pages.LAYOUTS):
+        shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
+    for name in ("comparison_records.py", "comparison_gate.toml", "comparison_gate.jsonl"):
+        target = tmp_path / public_pages.RECORDS.with_name(name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / public_pages.RECORDS.with_name(name), target)
+    (tmp_path / "docs/planning").mkdir()
+    (tmp_path / "docs/planning/ABC12.md").write_text("", encoding="utf-8")
+    return tmp_path
+
+
+def _edit(tree, name, old, new):
+    path = tree / public_pages.PAGES / name
+    text = path.read_text(encoding="utf-8")
+    assert old in text
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+def test_a_changed_layout_makes_its_page_out_of_date(tree):
+    layout = public_pages.layout_path(tree, "qwen4-tp2-xtx-iq8r")
+    layout.write_text(layout.read_text(encoding="utf-8").replace("max-num-seqs: 8", "max-num-seqs: 6"), encoding="utf-8")
+    errors, notes = public_pages.check(tree)
+    assert any("qwen4-35b-a3b.md: the settings block" in line for line in errors)
+    assert any("qwen4-35b-a3b.md: no record" in line for line in notes)
+    public_pages.write(tree)
+    assert public_pages.check(tree)[0] == []
+
+
+def test_stale_figures_are_reported_and_do_not_fail(tree):
+    _edit(tree, "models/qwen4-35b-a3b.md", "| Everyday prompts, tokens a second |", "| Old figures |")
+    errors, notes = public_pages.check(tree)
+    assert errors == []
+    assert any("qwen4-35b-a3b.md: the figures block" in line for line in notes)
+
+
+@pytest.mark.parametrize("planted", ["qwen4-tp2-xtx-iq8r", "ABC12", "rad0114", "see /work/bigcherry"])
+def test_a_private_name_fails(tree, planted):
+    _edit(tree, "without-p2p.md", "## Our cards", f"{planted}\n\n## Our cards")
+    assert any("private name" in line for line in public_pages.check(tree)[0])
+
+
+def test_a_link_that_would_break_in_the_fork_fails(tree):
+    _edit(tree, "models/qwen4-35b-a3b.md", "(../BIGCHERRY_FEATURES.md)", "(../features.md)")
+    assert any("broken link ../features.md" in line for line in public_pages.check(tree)[0])

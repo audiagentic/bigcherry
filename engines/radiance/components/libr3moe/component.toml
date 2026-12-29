@@ -4,7 +4,7 @@ schema = 1
 name = "libr3moe"
 engine = "radiance"
 targets = ["gfx1100", "gfx1201"]
-built-against = "fdf733d9307ee462d1ac270973b7b7c18fde8609"
+built-against = "9de96b5faed138c869a36611e8f269d229454c4c"
 outputs = ["kernels/libr3moe.so", "kernels/libr3moe_gfx11.so"]
 
 # Built in the engine graph, included by moe-remote/CMakeLists.txt.
@@ -22,4 +22,4 @@ patch-provided-files = []
 protocol-flags = []
 owned-flags = []
 runtime-env = []
-abi-version = 53
+abi-version = 54

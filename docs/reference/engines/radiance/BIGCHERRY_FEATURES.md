@@ -531,6 +531,7 @@ Selected kernel rows from the registration tables
 | `libr2d-bc` | `moe_gather_bf16_bc` | Combine routed expert outputs |
 | `libr2d-bc` | `gated_had_quant_fp8_bc` | Gate, rotate and quantise activations to FP8 |
 | `libr4d-bc` | `moe_gemm_w4a8_gemv_bc` | Multiply quantised expert weights by activations |
+| `libr4d-bc` | `gemm_iq8r_tiled_bc` | Multiply activations by transposed quantised weights |
 | `libr4d-bc` | `gemm_iq8r_nt_m16_bc` | Multiply activations by transposed quantised weights |
 | `libr4d-bc` | `qkv_norm_rope_kv_store_h128_b16i8_bc` | Normalise queries and keys, apply rotary positions and store packed keys and values |
 | `libr4d-bc` | `attn_prefill_h128_gqa16_b16i8_bc` | Read paged keys and values for attention |
