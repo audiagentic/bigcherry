@@ -1,0 +1,156 @@
+---
+id: RSC69
+order: 3
+plan: run-serving-configuration
+state: pending
+created-at: '2026-12-29T17:26:12.471349+00:00'
+breadth: ''
+skill: ''
+created-by: bigcherry-3
+priority: P1
+work: M
+---
+
+# Qwen4 on three cards: more cache with all experts on the cards, and speed
+
+## Description
+
+Owner, 30 December 2026: "We need a 3 card qwen4 layout - we should try variations to maximize kv and increase performance."
+
+Standing rules: all experts on the cards first, the cache takes the rest; sessions are not shortened; nothing goes to production without the owner. Everything here is a test layout. This reopens the Qwen4 part of [RSC68](../../completed/run-serving-configuration/RSC68.md), which had closed it on measurements from 16 to 24 December.
+
+**In short.** The best candidate runs the model across all three cards, with the cache on the two RX 7900 XTX and most experts on the R9700. By arithmetic it holds about 1.75 million tokens with every expert on a card, against 1.05 million today with 3.8 GiB of experts a card in host memory. The open question is speed: in mid-December three cards were 5 to 18 % slower a step than two.
+
+## Steps
+
+1. [ ] Speed first, one window (bigcherry-4): A, B1, B2, A. Stop rule below.
+2. [ ] Size, starts only: C1, C2, C3. Take the largest that keeps every expert on a card.
+3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
+4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
+5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
+6. [ ] Only if step 1 stops: the R9700 as an expert helper (E1), one start.
+
+## Detailed Solution & Technical Design
+
+### How the model divides over three ranks
+
+Read in the pinned 2.14.0 source and in rad0101.
+
+- **The cache sits on the first two ranks.** Attention runs on two ranks when three do not divide the heads, and the third rank keeps no cache. With the card order XTX, XTX, R9700 the R9700 has no cache, so its 32 GB are free for experts. Another card order gives the same total and is not tried.
+- **`expert-split` is allowed at three ranks** and gives each card whole experts, in even numbers. The R9700 can take more than its third.
+- **Helpers with whole experts work at two ranks only** (rad0101 refuses the rest). So three ranks plus the RX 6900 XT as a helper is not possible today and is left out.
+- **The drafter is copied whole to every rank** when the hidden size is at most 2048, which it is here. This removed the refusal of 7 December.
+
+### Room for the cache
+
+Per XTX, from the stored production plan (release 2130.x): 17.70 GiB for experts and cache together, 3,194,880 bytes an expert, 40 layers, 32 spare places, 5,800 bytes a token.
+
+| Experts a layer: XTX, XTX, R9700 | Experts on an XTX | Experts on the R9700 | Cache, tokens (estimate) |
+|---|---:|---:|---:|
+| 128, 128, none (two cards, all experts on the cards) | 15.2 GiB | - | 340,000 (measured: 371,992) |
+| 86, 86, 84 | 10.2 GiB | 10.0 GiB | 1,270,000 |
+| 64, 64, 128 | 7.6 GiB | 15.2 GiB | 1,750,000 |
+| 48, 48, 160 | 5.7 GiB | 19.0 GiB | 2,100,000 |
+
+The two-card row shows the size of the error, about 9 % on the low side. A rank's work memory at three ranks is not known, so the first start of each arm decides. One session stays limited to 1,048,576 tokens by the model; more cache serves several long sessions at once.
+
+### What is known about speed
+
+| | Two XTX | With the R9700 | Source |
+|---|---:|---:|---|
+| Three ranks, IQ4R, 1 client | 10.8 ms | 12.7 ms | 15 December, 2090.25.0 |
+| Three ranks 86/86/84, IQ8R, 1 client | 13.65 ms | 14.35 ms | 16 December, 2090.26.0 |
+| The same, 4 clients | 287 tok/s | 242 tok/s | the same |
+| Helper without and with prequeue, 1 client | about 11 ms | 20.05 and 15.5 ms | 24 December, 2.12.1 |
+
+Reasons to measure three ranks again: production now takes 10.2 ms where it took 13.65; the three-card exchange was reworked for the 27B, Glimmer and NemoChonk since; and 2.14.0 changed kernels on both card types.
+
+**One thing to look at in step 1.** At three ranks 2.0 to 2.2 tokens were accepted a step against 2.5 to 2.8 at two. Splitting the model should not change what the drafter gets right. If this is still so, it is a fault to find and not a cost of the third card, and it accounts for more than the slower step.
+
+### Arms
+
+Each arm is the production file on the installed release with only these changes. All nine files passed `bc-serve explain` on 2140.0.0 without cards; that proves the settings are accepted, not that they start.
+
+| Arm | Change against production | Answers |
+|---|---|---|
+| A | none | control, same day |
+| B1 | `cards: [0, 1, 2]`, `tp: 3`, a gfx1201 rank, split 86,86,84 | cost of the third rank today |
+| B2 | as B1, split 64,64,128 | whether more experts on the R9700 slow a step |
+| B3 | the better of B1 and B2, with NemoChonk's `tune-pin` for the three-card exchange | whether the exchange setting helps prompts |
+| C1 | B2 without `kv-cache-tokens` | what the engine chooses by itself. The rule of RSC53 was written for even ranks |
+| C2 | B2 with 1,703,936 tokens | the estimate, a little below |
+| C3 | split 48,48,160 with 2,097,152 tokens | the upper end |
+| D1 | the better of B1 and B2, 7 drafts with `draft-window: adaptive` | whether longer drafts pay when three cards share the rows. The drafter offers 3 or 7 only |
+| E1 | two ranks, R9700 as head helper, `prequeue: auto`, `small-lanes: [4, 32]` | the fallback |
+
+A start must show every expert on a card and nothing read from host memory. A stated cache size is only used where C1 shows that the engine does not find the size itself; then making the rule work for uneven ranks is a follow-up, so that the layout needs no fixed number.
+
+### Not tried, and why
+
+- **R9700 as the only engine card with both XTX as helpers:** every routed expert crosses a card link in every layer. 25.2 against 16.8 ms a step on 15 December with IQ4R.
+- **RX 6900 XT:** not possible beside three ranks, and slower as a helper on every measurement.
+- **16-bit keys with 8-bit values:** no layout of this model has it, and it costs half as much cache again. The larger cache could later pay for it.
+- **Two engines, one on the XTX pair and one on the R9700:** doubled the total on 15 December, but it is two servers and needs a front end that shares sessions out.
+
+[RSC48](RSC48.md) (a smaller score table) comes after this and adds to it: it frees up to about 1.7 GiB on each card that holds cache, for the two-card layout as well.
+
+### Order and card time
+
+| Step | Cards | Starts | Card time, about |
+|---|---|---:|---:|
+| 1 | all, timed | 4 | 30 min |
+| 2 | gpu0 to gpu2, not timed | 3 | 10 min |
+| 3 | all, timed | 4 | 30 min |
+| 4 | all, timed | 2 | 30 min |
+| 5 | all, timed; quality not timed | 7 | 75 min |
+
+About three hours if all goes well, and 30 minutes if step 1 stops it. These are estimates from the length of earlier runs.
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+- `layouts/radiance/test/`: one new test layout, only for the winner, with its entry in `index.toml` and its pages
+- `docs/evidence/<date>-qwen4-three-cards/README.md`
+- `layouts/radiance/test/README.md` and the Qwen4 model page: the result, also when it is negative
+
+## Validation
+
+**Speed run** (steps 1, 3, 5): `gate_e_load.py` at 1 and 8 clients, easy and real text, plus a cold 2K and 32K prompt. Report ms a step, accepted tokens a step, tok/s and first token, each against the same-day A. RAM cache on in every arm, as in production; confirm it in the start log.
+
+**Stop rule after step 1.** One start each, A before and after.
+
+- Both B arms slower than A by more than 15 % in tok/s at 8 clients, with equal accepted tokens: stop, go to step 6.
+- Fewer accepted tokens a step than A by more than the two A runs differ: compare the greedy reply of one fixed prompt and the drafter's proposals between A and B before any other arm.
+- Otherwise go on. A smaller loss is reported and not hidden: it is the price the owner weighs against the cache.
+
+**Running sessions** (step 4): seven replying sessions of about 65,000 tokens, then a cold 32K prompt (production: 25.8 ms a step, 10.7 s). Then eight sessions of about 180,000 tokens, together above production's cache and below the winner's. Record step time, first tokens, preemptions and the time until all are done.
+
+**Quality** (step 5): the R9700 computes with other kernels than the XTX, so KL against the same reference as production in the 4 x 262,144 shape, and five planted keys at 96 % of the longest session.
+
+## Effort & Risk
+
+Configuration only, no engine code, unless the lower acceptance turns out to be a fault. Main risk: the third rank costs more in the exchange than it saves, as in December. After a GPU fault: no repeat, health run first.
+
+## Standards
+
+
+
+## Acceptance Criteria
+
+- [ ] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
+- [ ] The largest cache with every expert on a card is measured for at least one split, with the engine's own choice (C1) beside it.
+- [ ] Winner against production at 1 and 8 clients, long prompts, and running sessions above 1,048,576 tokens.
+- [ ] Quality is no worse than production's within the spread of the reference runs, and five of five keys are found.
+- [ ] No session limit below 1,048,576.
+- [ ] The owner has one recommendation with the gain in cache and the change in speed. A layout that loses decode speed is not proposed for production without saying so.
+
+## Notes
+
+2026-12-30. Whether production's fixed 1,048,576 tokens should stay is measured separately today (fixed against the engine's own size on 2140.0.0, bigcherry-4). Its result is the two-card baseline for step 2.
+
+## Change Log
+
+- 2026-12-29T17:26:12.471349+00:00 (created-by): Created by bigcherry-3
