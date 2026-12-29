@@ -36,7 +36,7 @@ BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second in
 
 ## Why this layout
 
-The three cards share 2,428,464 cached tokens, against 1,567,472 on two XTX. The coded exchange, on for large prompt steps, added 2.5 and 6.0 % in two runs.
+The three cards share 2,426,400 cached tokens, against 1,567,472 on two XTX. The coded exchange, on for large prompt steps, gave eight clients reviewing code 2.5 and 6.0 % more output in two runs. A single long prompt was not faster.
 
 ## Settings
 

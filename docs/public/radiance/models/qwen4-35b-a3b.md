@@ -34,7 +34,7 @@ BC Radiance 2130.9.0, 29 December 2026, stock power. One run. Tokens a second in
 
 ## Why this layout
 
-More cards made it slower: a third card in the split took 14.35 ms a step against 13.65 ms, and an R9700 helper 20.5 ms against about 11 ms (December 2026).
+More cards made it slower: a third card in the split took 14.35 ms a step against 13.65 ms, and with an R9700 helper one client took 15.5 ms a step against about 11 ms, in separate runs (December 2026).
 
 ## Settings
 
