@@ -22,6 +22,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 
 ## Primary model performance
 
+<!-- generated:peaks -->
 | Model | Layout | Precision | Longest session (tokens) | Shared cache (tokens) | Cards |
 | --- | --- | --- | ---: | ---: | --- |
 | [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md) | `qwen27b-tp3-long-q8` | IQ8R | 930,752 | 930,752 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
@@ -29,6 +30,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md) | `qwen4-tp2-xtx-iq8r` | IQ8R | 1,048,576 | 1,048,688 | 2 engine GPUs (TP2): 2 × RX 7900 XTX |
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) | `glimmer15-tp3-iq8r-bf16i8` | IQ8R | 1,048,576 | 2,426,400 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
 | [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md) | `nemochonk-tp3-xtx` | IQ8R trunk / INT8 head / MXFP4 experts | 1,048,576 | 2,674,912 | 3 engine GPUs (TP3): 2 × RX 7900 XTX + R9700 |
+<!-- /generated -->
 
 These are the repository's production layouts, one for each model. Layouts are separate from the runtime release. Every one allows 8 sessions, and they share the cache. Qwen4 also
 has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/reference/engines/radiance/models/configs/qwen4-tp2-xtx-iq4r.md) and on
@@ -39,27 +41,7 @@ For all models, native and extended lengths and what was tested, see
 
 The cache sizes are what a start reported ([sources](docs/reference/engines/radiance/models/README.md)). They are limits, not a test with eight long sessions at once.
 
-### 2140.0.0 release measurements
-
-Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](docs/evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
-
-| Preset | Quick decode (t/s) | Quick prefill (t/s) |
-| --- | ---: | ---: |
-| qwen27b-tp3-long-q8 | 192.7 | 2459 |
-| flashnext-4gpu | 195.9 | 3319 |
-| qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
-| glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
-| nemochonk-tp3-xtx | 187.7 | 3677 |
-
-| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
-| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
-| qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
-| glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
-| nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |
-
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+All figures of each release test are in the [release measurements](docs/evidence/2026-11-24-gate-e-runs/README.md).
 
 ### Production layout changes of 29 December 2026
 

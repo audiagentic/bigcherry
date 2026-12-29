@@ -1,5 +1,6 @@
 """Offline catalogue, profile review and cross-config comparison."""
 
+import datetime
 import json
 import sys
 import tomllib
@@ -24,6 +25,9 @@ def register(sub):
     parser.add_argument("--page", action="store_true", help="write the generated feature page")
     parser.add_argument("--public-pages", action="store_true", help="write the generated blocks of the public fork pages")
     parser.add_argument("--check", action="store_true", help="with --public-pages: check them and write nothing")
+    parser.add_argument("--release-figures", action="store_true",
+                        help="write the front-page tables from the release test's result")
+    parser.add_argument("--from", dest="source", type=Path, help="with --release-figures: the gate-e.sh result file")
     parser.add_argument("--run", type=Path, help="say what one run folder's logs and metrics.prom show acted")
     parser.add_argument("--record", metavar="RELEASE", help="with --run and one config: add its proof records")
     parser.set_defaults(func=run)
@@ -150,6 +154,17 @@ def public_pages_command(args):
     return 1 if errors else 0
 
 
+def release_figures_command(args):
+    from ..analysis import release_figures
+
+    if args.source is None:
+        raise ValueError("--release-figures needs --from RESULT")
+    today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    for name in release_figures.record(paths.REPO_ROOT, args.source, today):
+        print(name)
+    return 0
+
+
 def write_page(args):
     from ..analysis import feature_page
 
@@ -190,6 +205,8 @@ def run(args):
     try:
         if args.run:
             return report_run(args)
+        if args.release_figures:
+            return release_figures_command(args)
         if args.public_pages:
             return public_pages_command(args)
         if args.page:

@@ -21,7 +21,7 @@ The question this answers: after a release passes Gate E, can one command bring 
 
 ## Steps
 
-1. [ ] One function in `comparison_records.py` returns everything a Gate E result line holds: release, quick decode and prefill (both forms the line uses) and each layout's load figures. Tested on the 2130.10.0 and 2140.0.0 rows. No second parser.
+1. [x] One function in `comparison_records.py` returns everything a Gate E result line holds: release, quick decode and prefill (both forms the line uses) and each layout's load figures. Tested on the 2130.10.0 and 2140.0.0 rows. No second parser.
 2. [ ] `feature-report --release-figures --from RESULT`, run in the worktree of the docs pull request: inserts the table row in the Gate E record, writes a small committed data file (release, date, and for each layout its settings digest from `layout_key` and its figures) and writes every page from that file.
 3. [ ] Mark the figure blocks on the pages and move the fork pages' figures to the same file; remove the `[builds]` hash list.
 4. [ ] CI. Pull request check, failing: the pages' blocks match the newest PASS row in the same tree. On main, a notice only: `--release-figures --check` says when `engines/radiance` in the release manifest has no Gate E row yet. `bump-run` phase 8 runs the command and stops with `GATE_E` when the row is missing.
@@ -90,6 +90,8 @@ Card-free:
 - Flash-Next's figures on all pages were measured with its current settings
 
 ## Notes
+
+30 December 2026: the command and the two front pages are done first (step 1, step 2 for those pages, the newest-row check of step 4); the other pages follow.
 
 30 December 2026: owner bigcherry-2 for steps 1 to 4, bigcherry-4 for step 5. Runs directly after the fork pages (RUM81) and together with steps 2 and 3 of [RUM89](RUM89.md).
 

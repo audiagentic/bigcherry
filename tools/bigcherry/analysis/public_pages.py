@@ -154,7 +154,9 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
         def write(match):
             block = match[2]
             if block == "models":
-                body = front_table(root, match[3])
+                from . import release_figures
+                kept = release_figures.data(root)
+                body = release_figures.fork_table(root, kept) if kept else front_table(root, match[3])
             else:
                 made = {"figures": figures, "settings": settings, "features": features,
                         "file": lambda _root, model: model_file(model)}
@@ -208,12 +210,15 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
             errors.append(f"models/{model['slug']}.md: page missing")
         if record(root, model["layout"]) is None:
             notes.append(f"models/{model['slug']}.md: no record with today's settings; the figures need a run")
+    from . import release_figures
+    errors += release_figures.check(root)
+    released = release_figures.data(root) is not None
     private = private_names(root)
     for name, (_, changed) in rendered.items():
         text = (root / PAGES / name).read_text(encoding="utf-8")
         for block in changed:
             line = f"{name}: the {block} block is out of date; run feature-report --public-pages"
-            (notes if block in FROM_RECORDS else errors).append(line)
+            (notes if block in FROM_RECORDS and not (block == "models" and released) else errors).append(line)
         errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
     errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8") for name in rendered})
     return errors, notes

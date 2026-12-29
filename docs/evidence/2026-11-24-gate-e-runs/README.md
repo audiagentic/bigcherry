@@ -10,6 +10,10 @@ canaries answered, and both stopped cleanly (stop and serve exit codes 0).
 Later rows' 27B figures come from `qwen27b-tp3-long-q8` (the short `qwen27b-tp3-q8` layout was retired on 2026-12-23): its start time,
 decode rate and prefill rate are not comparable with the 27B figures of earlier rows.
 
+After a PASS, `python3 -m bigcherry feature-report --release-figures --from RESULT`, run in the docs worktree with
+the file `gate-e.sh --result` wrote, adds the row below and writes the figure tables of the repository README and the
+fork's front page from it.
+
 | Release | Archive id | flashnext-4gpu to running | qwen27b-tp3 to running | Contents (kernel and engine changes) |
 |---|---|---:|---:|---|
 | 2020.8.1 | 98d7b6cf | 207 s | 24 s | IQ8R K-parallel spill fix |
