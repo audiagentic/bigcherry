@@ -131,6 +131,8 @@ class SharedRendezvousTests(unittest.TestCase):
             (root / "rad_internal.h").write_text("namespace rad { int engine_owner(); }\n")
             bridge = root / "core/plugin/bc_shared_slot.cpp"
             exports = [
+                "fake_hip_device",  # 2.14 exchange plugins consult the shared runtime device.
+                "r4d_ar_ipc_alloc", "r4d_ar_ipc_free", "r4d_ar_host_alloc", "r4d_ar_host_free",
                 "rad_bc_shared_slot", "rad_bc_rendezvous_owner",
                 "rad_bc_defer_rank_cleanup", "rad_bc_forget_rank_cleanup",
             ]

@@ -412,7 +412,7 @@ int main() {
             self.assertTrue(all(result.ok for result in apply_all(list(_load(RAD0002)), root)))
             moe = (root / "arch/common/rad_block_moe_q.h").read_text(encoding="utf-8")
             # Remote hand-off must not globally change the normal router/top-k arithmetic.
-            self.assertIn("const bool rfused = op_router_fused && rows <= router_fused_rows;", moe)
+            self.assertIn("f.rfused = op_router_fused && rows <= router_fused_rows;", moe)
             self.assertIn("} else if (op_topk_scatter && rows <= topk_scatter_rows) {", moe)
             self.assertNotIn("rfused = !", moe)
             # the call sites, in pass order: route -> (grouped GEMMs) -> merge replaces gather -> all-reduce
