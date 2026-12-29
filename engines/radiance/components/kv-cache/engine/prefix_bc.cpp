@@ -481,7 +481,6 @@ int64_t PrefixCache::bc_park_vram() {
     drop_wait_.clear();
     dead_roots_.clear();
     dead_root_pos_ = 0;
-    dead_root_.reset();
     return dropped;
 }
 
