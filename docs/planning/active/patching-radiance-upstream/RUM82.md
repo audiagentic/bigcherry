@@ -37,7 +37,7 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 
 ## Detailed Solution & Technical Design
 
-The [four profiles](../../../evidence/2026-12-30-rum82.md) did not reproduce the overall losses. The combined Glimmer gate took less measured time on each rank. The 64-row chaining limit does not govern the three-rank two-shot exchange used by large prompts. The XTX expert multiply is the strongest lead on NemoChonk, though two chat responses differed and the profiler changes synchronisation.
+The [four profiles](../../../evidence/2026-12-30-rum82.md) did not reproduce the overall losses, but profiling slows a NemoChonk step from about 12 to 20 ms and can hide them; Gate E still shows the decode loss without profiling. The combined Glimmer gate took less measured time on each rank. The 64-row chaining limit does not govern the three-rank two-shot exchange used by large prompts. The XTX expert multiply is the strongest lead on NemoChonk, though two chat responses differed, the profiler changes synchronisation, and the row replay below found the same multiply no slower at one-client widths.
 
 **What the row replay says about NemoChonk** (RX 7900 XTX, 2130.9.0 against 2.14.0, 84 matched rows):
 
