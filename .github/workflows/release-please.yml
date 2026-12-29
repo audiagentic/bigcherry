@@ -189,3 +189,12 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           PYTHONPATH=tools python3 -m bigcherry.release.manifest_reconcile . "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+      # Publish by itself (owner): the bc-radiance release PR is queued to merge once its checks pass, unless it is
+      # labelled release:hold or a pin bump is not yet recorded on main. Runs last, on the reconciled branch.
+      - name: queue the radiance release PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PYTHONPATH: rewrite-src/tools
+        run: python3 -m bigcherry.release.release_auto_merge rewrite-src

@@ -36,8 +36,12 @@ older tag family, and extra repository paths owned by the engine). The package p
    Output: `docs/releases/notes/<tag-prefix><version>.md`. Never edit generated notes by hand.
 3. **release-please PR.** The notes commit sets the engine package's `release-as` in `release-please-config.json`;
    after it reaches `main`, release-please opens that package's release PR (changelog, manifest version).
-4. **Merge and tag.** Nothing merges a release PR automatically: it stays open and collects changes until someone decides
-   the batch is complete and merges it. Merging the release PR makes the tag of record `<tag-prefix><version>` and the GitHub release.
+4. **Merge and tag.** The `bc-radiance` release PR merges itself once its checks pass (empty squash body), and the
+   release, bundle and public fork follow. It stays open while it carries the label `release:hold` (takes effect at
+   once), or while `main` carries the engine's pin-transition marker (the bump is not yet recorded by `pin-release`).
+   Gate a change that affects speed before it reaches `main`: nothing checks it afterwards. To stop a release already
+   queued, add the label. The other lines' release PRs stay open until someone merges them.
+   Merging the release PR makes the tag of record `<tag-prefix><version>` and the GitHub release.
    The release workflow (`.github/workflows/release-please.yml`) then titles the release and attaches the generated
    notes file.
 5. **Pin-release record.**
