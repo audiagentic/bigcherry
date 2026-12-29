@@ -17,7 +17,7 @@ The production layout [glimmer15-tp3-iq8r-bf16i8](../../../../../layouts/radianc
 | `bf16_i8` KV cache | BF16 keys and INT8 values |
 | Vision tower in host RAM | leaves VRAM to the KV cache |
 | RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
-| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
 Available and off: the `overlap` cache method, early prefix publication, the prefill governor, YaRN (not needed for 1,048,576 tokens) and the RAM cache integrity check. No helper card is used.
@@ -38,7 +38,7 @@ Quick decode is a 128-token completion timed at the client; prefill uses a rough
 
 ## Production changes of 29 December 2026
 
-The benchmark layout uses short drafting from two decoding sequences. The subsequent production change enables coded exchange for large prompt steps; it is not included in the measured layout revision. Earlier [exchange evidence](../../../../evidence/2026-12-29-glm16-exchange/README.md), [drafting evidence](../../../../evidence/ENG22-law/README.md) and [windowed decode evidence](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) describe the configuration choices and their limits.
+The measured layout shortens drafts from two decoding sequences and uses the coded exchange for large prompt steps. Earlier [exchange evidence](../../../../evidence/2026-12-29-glm16-exchange/README.md), [drafting evidence](../../../../evidence/ENG22-law/README.md) and [windowed decode evidence](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) describe the configuration choices and their limits.
 
 ## Configurations
 
@@ -55,7 +55,3 @@ trial since 29 December 2026; `power: {profile: stock}` goes back. The earlier-r
 
 These configs have no separate diagram pages; the YAML files carry their settings and the reasons for them.
 Configured limits do not establish simultaneous full-context capacity.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 22.39 and 33.26 ms per decode step on easy prompts at one and eight clients. Real prompts took 22.64 and 33.79 ms per step. The cold long prompt reached its first response in 2.577 s. Gate E will replace these candidate figures after release.

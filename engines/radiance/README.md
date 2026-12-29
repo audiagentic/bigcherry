@@ -12,20 +12,12 @@ Current documentation:
 - [Components](components/README.md), [patches](patches/README.md), [conversion recipes](model-recipes/README.md) and [candidate profiles](../../layouts/radiance/test/README.md)
 
 - [Radiance overview and best results](../../docs/reference/engines/radiance/README.md)
-- [Flash-Next](../../docs/reference/engines/radiance/models/qwen3.8-flash-next.md),
-  [27B](../../docs/reference/engines/radiance/models/qwen3.8-27b.md) and
-  [35B-A3B](../../docs/reference/engines/radiance/models/qwen3.6-35b-a3b.md)
+- [Models, their layouts and context lengths](../../docs/reference/engines/radiance/models/README.md)
 - [Patch and component catalogue](../../docs/reference/engines/radiance/ENHANCEMENTS.md)
 
 The [dated lab history](../../docs/archive/radiance/LAB_HISTORY.md) preserves
 previous measurements and investigations. It is not the current performance
 or build reference.
-
-## Upgrading from a 2.4.1 build
-
-The first start on Radiance 2.5.0 reseals stored plans once. Against 2.4.1,
-Flash-Next long-prompt prefill is about 1% slower and time to first token about
-1% longer; decode speed is level.
 
 ## CI documentation changes
 
