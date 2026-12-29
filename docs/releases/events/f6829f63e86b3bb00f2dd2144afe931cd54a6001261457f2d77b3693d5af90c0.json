@@ -1,0 +1,11 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261229_172327_fixed-a-test-that-crashed-the_1843",
+  "files": [
+    "engines/radiance/components/kv-cache/tests/admission_wake.inc"
+  ],
+  "status": "unreleased",
+  "technical-summary": "admission_wake tests drain the host stream before the fixture tears the scheduler down (heap-use-after-free in stream_run memcpy, CI segfault in test 290). Test teardown only; Engine::~Engine already drains before sched_.fini().",
+  "timestamp-utc": "2026-12-29T17:23:27.070937Z",
+  "user-summary-candidate": "Fixed a test that crashed the Radiance build now and then."
+}
