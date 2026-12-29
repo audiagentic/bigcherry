@@ -88,7 +88,7 @@ x-bigcherry:
 
 ## Features set in these settings
 
-Other features are on by default.
+Some other features are on by default; the features page says which.
 
 <!-- generated:features -->
 ### Splitting across cards
