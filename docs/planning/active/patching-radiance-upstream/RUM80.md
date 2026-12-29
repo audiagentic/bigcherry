@@ -31,7 +31,8 @@ Why ms per step: in Gate E the quick decode sample of the 27B fell from 207 to 1
 4. [x] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
 5. [x] **Card-free tests**, then review by bigcherry-3 and merge.
 6. [ ] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
-7. [ ] Section 4 of the bump-radiance skill and the release page name this one command. Checks the script now covers are removed from the text.
+7. [ ] **Layers in the script**: a `quick` check that covers layer 1 below, and a comparison of two builds that names which stored results of the earlier one stay valid for the later one, by the table below.
+8. [ ] Section 4 of the bump-radiance skill and the release page name this one command. Checks the script now covers are removed from the text.
 
 ## Detailed Solution & Technical Design
 
@@ -56,6 +57,34 @@ Only the production layouts that the change can affect:
 - `--layouts` and `--all` override the choice. The report says that they were used. An unknown reach counts as affected.
 
 For 2.14.0 nearly everything differs, so expect all five.
+
+### Layers
+
+The owner asked on 29 December 2026 for a bump to be tested in layers. Each layer starts only when the one before it has passed, so a broken build is found in minutes and not after an hour of timing.
+
+| Layer | What runs | Finds |
+|---|---|---|
+| 0. Card-free | full test suite, kernel choice and device code against the old build, new early refusals in upstream launchers that our rows call | wrong ports, lost rows, refused arguments |
+| 1. Quick pass | all five production layouts, one start each: start report read, one short answer, one prompt longer than two prompt steps, eight clients at once, a second turn that reuses the first. ms per step is looked at, not judged | stops, faults, wrong answers, large slowdowns |
+| 2. Quality | layouts whose arithmetic changed | wrong numbers |
+| 3. Timings | full speed, long prompt and long context, once, only where kernels, scheduling or exchange code changed | small losses |
+
+Layers 0 to 2 may share the host with other work. Layer 3 needs it quiet. A fix found in layer 1 or 2 gives a new build, so timings wait until both have passed on all layouts.
+
+In the 2.14.0 bump the four card failures were a fault on the R9700, a stop of Glimmer on a long prompt, a stop of NemoChonk on a large prompt step and 6 ms a step lost on the 27B. Layer 1 aims at all four. They were found one after another, between long runs.
+
+**Results that stay valid for a later build of the same bump.** Compare the later build with the one that was measured:
+
+| What differs | Runs again |
+|---|---|
+| Tests, documents or gate settings that leave the build equal | nothing |
+| Host code of one kernel library, device code equal | layer 1 on all layouts; layers 2 and 3 where a layout selects a row of the changed launcher |
+| Device code of some kernels | layer 1; layers 2 and 3 on the layouts that select them |
+| Engine scheduling, queues, launch order or exchange | layer 1; layer 3 on all layouts; the model switch; quality only if arithmetic changed |
+| Cache, session or memory code | layer 1; the model switch and long context |
+| Weight or cache format, or unknown reach | everything it can reach |
+
+Results stay under the build that produced them. The evidence names that build and the comparison that carries them over.
 
 ### The checks
 
@@ -183,6 +212,8 @@ docs/standards/ARCHITECTURE_STANDARDS.md. Settings live in the file, not in the 
 - Only affected layouts and checks run and each choice has a printed reason
 - The old build is started only for a result outside the recorded spread or without a comparable record
 - Each passing run is stored and serves as the next baseline
+- A build passes the quick pass on all five production layouts before any quality run or timing
+- For a later build of the same bump, the script names what must run again and why
 - Quality, ms per step, long prompt, long context, drafting on the 27B, model switch and slow drift are covered
 - A confirmed loss fails the gate whatever its size, unless the lead or owner accepted it by name
 - Gate E only gains the flag
@@ -193,6 +224,8 @@ docs/standards/ARCHITECTURE_STANDARDS.md. Settings live in the file, not in the 
 29 December 2026: the owner approved the gate and its scope, relayed by bigcherry-1. It is not a second Gate E, and Gate E takes over none of its checks.
 
 Same day: the owner asked for fast bumps. Stored results replace the alternating runs, and the old build is started only when needed.
+
+Same day: the owner asked for layered testing, relayed by bigcherry-1. Layers and the rules for results that stay valid were added.
 
 ## Change Log
 
