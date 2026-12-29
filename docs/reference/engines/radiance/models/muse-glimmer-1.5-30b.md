@@ -2,6 +2,26 @@
 
 Muse Glimmer is served from the IQ8R community conversion with its DFlash2 drafter. Production splits the model across two RX 7900 XTX cards and a Radeon AI PRO R9700 with BF16 keys and INT8 values. Release 2130.5.0 used the two-card preset, now available for testing. Neither uses a helper card. See [GPU layouts](../LAYOUTS.md) and [context length](README.md).
 
+## Features enabled
+
+The production layout [glimmer15-tp3-iq8r-bf16i8](../../../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+
+| Feature | What it does here |
+| --- | --- |
+| Three cards, mixed generations (`tp: 3`, exact) | two RX 7900 XTX and one R9700 share the model |
+| Uneven split (`tp-ownership`) | both XTX hold a copy of the first of the two KV heads and the R9700 holds the second; query heads 8/8/16 and feed-forward rows 7,424/7,424/5,120, so the R9700 takes half the query heads and fewer rows |
+| All-reduce through host memory, tuned in pieces | less waiting on the slow PCIe link (`p2p: off`, `tune-pin`) |
+| Overlapped prefill | automatic for Glimmer; faster first token on long prompts |
+| DFlash2 drafting, 7 tokens, block verify | a shorter block once 2 sequences are decoding (`draft-short-from: 2`); the head is kept on repeated text (`draft-hybrid: off`) |
+| `prefill-interleave: auto:1` | automatic number of decode steps between prompt chunks |
+| `bf16_i8` KV cache | BF16 keys and INT8 values |
+| Vision tower in host RAM | leaves VRAM to the KV cache |
+| RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| Power: host default profile | no `power` key, so the host's `default` power profile applies |
+
+Available and off: the `overlap` cache method, early prefix publication, the prefill governor, YaRN (not needed for 1,048,576 tokens) and the RAM cache integrity check. No helper card is used.
+
 ## Performance
 
 Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.8.0), 28 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [partial release measurements](../../../../evidence/2026-12-28-radiance-2130.8.0/README.md) are from the published archive. Full Gate E qualification is not yet recorded. Earlier releases are retained in the [Gate E evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).

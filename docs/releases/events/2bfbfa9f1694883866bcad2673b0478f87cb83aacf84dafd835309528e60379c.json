@@ -1,0 +1,11 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_031313_model-pages-list-the-features_5823",
+  "files": [
+    "docs/reference/engines/radiance/models"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Each Radiance model page lists the features its production layout enables and what is available but off, read from the layout files.",
+  "timestamp-utc": "2026-12-29T03:13:13.033660Z",
+  "user-summary-candidate": "Model pages list the features enabled for each model."
+}
