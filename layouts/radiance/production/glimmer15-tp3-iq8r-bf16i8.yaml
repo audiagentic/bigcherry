@@ -14,6 +14,8 @@ models:
     # DFlash2 draft width 7 (GLM02, two XTX): 193 tok/s one stream and about 310 on four. Width 15 is faster on one stream (235) and about half as
     # fast on four (161); with no drafting 47 and 172.
     num-speculative-tokens: 7
+    # ENG22 (owner 2026-12-29): short drafting from two decoding sequences; docs/evidence/ENG22-law.
+    draft-short-from: 2
     # Use the same DFlash2 proposal policy as the two-card Glimmer profile.
     draft-hybrid: "off"
     # Block verification samples from the same distribution as token verification; measured on two cards
@@ -32,7 +34,7 @@ x-bigcherry:
     # GLM15 6a cut decode steps by 4.8 ms at four clients and 3.9 ms at eight. Needs 2130.5.0.
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=8,ts_fuse=1,ts_once=1,ts_duplex=1,ts_pieces_low=2,ts_pieces_min=524288"
   schema: 1
-  min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
+  min-release: "2130.9.0"   # earlier releases can disagree on accepted draft tokens across cards; bc-serve composes the kernels
   description: "Muse Glimmer 1.5 30B IQ8R + DFlash2 over XTX, XTX, R9700 (native TP3, uneven ownership), BF16 keys and int8 values, vision tower in host RAM; 8 sessions, one of up to 1,048,576 tokens"
   ranks:
     - {arch: "gfx1100", count: 2}

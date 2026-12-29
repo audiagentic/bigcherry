@@ -1,6 +1,6 @@
 ---
 id: GLM11
-order: 4
+order: 12
 plan: run-glimmer-tp3
 state: pending
 created-at: '2026-12-21T06:59:33.502703+00:00'
@@ -762,3 +762,4 @@ This adds no step and no condition to the work above. Use it when the 4-bit expe
 - RV9877
 - 2026-12-28T11:58:00.587302+00:00 (updated-by): Updated: section:description, section:steps
 - 2026-12-28T11:58:35.677261+00:00 (updated-by): Updated: section:steps
+- 2026-12-28T23:40:36.582239+00:00 (updated-by): Updated: order=12

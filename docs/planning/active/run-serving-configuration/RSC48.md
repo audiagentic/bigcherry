@@ -1,6 +1,6 @@
 ---
 id: RSC48
-order: 17
+order: 9
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-23T09:55:30+00:00'
@@ -15,7 +15,7 @@ priority: P2
 
 ## Description
 
-**Later.** Set aside on 27 December 2026 as speed work, by the owner's order. Resume when the owner puts speed work back in the queue. The notes say how to pick up the parked branch. Open, but nobody works on it now.
+**Queued, 29 December 2026.** Next: build the patch of the score table and run its card check. The notes say how to pick up the parked branch.
 
 Since 28 December 2026 this item also holds, at the end of the notes: 8-bit block keys.
 
@@ -231,3 +231,4 @@ Same attention code, same aim: more room on the cards. It does not hold up the s
 - 2026-12-28T03:19:25.244421+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:58:32.800632+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.756587+00:00 (updated-by): Updated: order=17
+- 2026-12-28T23:40:36.175356+00:00 (updated-by): Updated: order=9

@@ -1,6 +1,6 @@
 ---
 id: MRC10
-order: 6
+order: 2
 plan: run-measurement-records
 state: pending
 created-at: '2026-12-05T05:12:11.238145+00:00'
@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Later.** Set aside on 19 December 2026. Resume when two builds of the same source are reported as a regression. Open, but nobody works on it now.
+**Active, 29 December 2026.** The origin labels are merged (#4003). Left: one paired measurement of a release build against a local build of the same tag, and the tolerance of the cold first-token check that follows from it.
 
 Parity compares a candidate against the installed release. The release is built elsewhere; a candidate is a local build. On 2026-12-05 a local build of the tag bc-radiance-2041.20.0, with the same source slice id as the installed release, read 0.53% slower on cold time to first token in an alternating A C A C session (10.022/10.026 s release, 10.071/10.082 s local) and compare flagged it as a regression although no code differed. The harness gate is therefore not able to separate a code change from the build environment at this size. The cause of the offset is not known.
 
@@ -76,3 +76,4 @@ Card-free tests cover verified origins, unknown legacy inputs, equal and mixed o
 
 - RV9878
 - 2026-12-28T12:03:27.236503+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:files, section:validation
+- 2026-12-28T23:40:35.059143+00:00 (updated-by): Updated: order=2

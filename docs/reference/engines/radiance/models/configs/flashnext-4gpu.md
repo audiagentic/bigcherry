@@ -23,7 +23,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Key | Value |
 | --- | --- |
 | `cards` | `[0]` |
-| `server.kernels` | `libr4d-bc,libr4d,libr3moe,libref` |
+| `server.kernels` | `libr4d-bc,libr4d,libr3moe,spechub,libref` |
 | `model` | `qwen3.8-next-flash-fp8-iq4r-moe.rad` |
 | `tp` | `1` |
 | `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
@@ -34,16 +34,20 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
-| `num-speculative-tokens` | `3` |
+| `num-speculative-tokens` | `4` |
+| `draft-verify` | `traversal` |
+| `draft-depth` | `adaptive` |
+| `draft-depth-load` | `on` |
 | `prefix-resume` | `nearest` |
 | `rope-scaling` | `yarn:2` |
 | `prefill-interleave` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
+| `x-bigcherry.min-release` | `2130.9.0` |
 | `x-bigcherry.variant-of` | `flashnext-2xtx-rdna2-tail` |
 | `x-bigcherry.recommended` | `true` |
-| `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.handoff.small-lanes, x-bigcherry.helper.combine` |
-| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-mixed.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 4, 32` |
+| `x-bigcherry.differs` | `models.flashnext.prefill-interleave, x-bigcherry.handoff.heat, x-bigcherry.handoff.small-lanes, x-bigcherry.helper.combine, models.flashnext.draft-depth, models.flashnext.draft-depth-load, models.flashnext.draft-verify, models.flashnext.num-speculative-tokens, server.kernels, x-bigcherry.min-release` |
+| `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-rum57.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 5, 32` |
 | `x-bigcherry.helper` | `combine true` |
 
 ## Stock and BigCherry parts

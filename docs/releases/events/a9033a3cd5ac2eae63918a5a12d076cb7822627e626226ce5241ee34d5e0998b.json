@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261228_220809_faster-drafting-in-the-product_7484",
+  "files": [
+    "layouts/radiance/production/flashnext-4gpu.yaml",
+    "layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml"
+  ],
+  "plan-item-ids": [
+    "ENG22"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Production Flash-Next: adaptive draft depth up to four with traversal verification, spechub, small helper lane of five rows. Production Glimmer: draft-short-from 2, min-release 2130.9.0. The two now-identical test layouts are removed.",
+  "timestamp-utc": "2026-12-28T22:08:09.948690Z",
+  "user-summary-candidate": "Faster drafting in the production Flash-Next and Muse Glimmer layouts."
+}

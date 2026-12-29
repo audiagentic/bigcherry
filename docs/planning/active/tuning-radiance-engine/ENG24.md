@@ -1,6 +1,6 @@
 ---
 id: ENG24
-order: 21
+order: 16
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-28T02:36:44.710368+00:00'
@@ -318,3 +318,4 @@ The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table
 - 2026-12-28T02:36:44.710368+00:00 (created-by): Created by bigcherry-3
 - 2026-12-28T02:37:38.506451+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:code_samples, section:files, section:validation, section:effort_risk, section:standards, section:acceptance_criteria, section:notes
 - 2026-12-28T11:53:49.100534+00:00 (updated-by): Updated: order=21, priority='P3'
+- 2026-12-28T23:40:36.962648+00:00 (updated-by): Updated: order=16

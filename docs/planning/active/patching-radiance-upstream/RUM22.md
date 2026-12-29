@@ -1,6 +1,6 @@
 ---
 id: RUM22
-order: 20
+order: 19
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-02T17:27:50.137740+00:00'
@@ -137,3 +137,4 @@ Re-entry:
 - 2026-12-22T04:24:31.720144+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:13.595419+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T11:53:48.997767+00:00 (updated-by): Updated: order=20, priority='P3'
+- 2026-12-28T23:40:37.363477+00:00 (updated-by): Updated: order=19

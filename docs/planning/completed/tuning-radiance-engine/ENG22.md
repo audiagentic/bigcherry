@@ -2,7 +2,7 @@
 id: ENG22
 order: 9
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-12-22T14:37:54.132438+00:00'
 breadth: ''
 skill: ''
@@ -255,6 +255,18 @@ Steps 1-2 done card-free (2026-12-23, source reading; nothing launched, so runti
 
 The 25 December deferral ended on 28 December. The scripts from #3721 now include the Glimmer short block and the Flash-Next four-draft ceiling. No live measurement is implied by the source review.
 
+**Closed 29 December 2026.** The choice for each production model:
+
+| Layout | Drafting now | Basis |
+|---|---|---|
+| flashnext-4gpu | Serial MTP, adaptive depth up to four, load rule on, traversal verification | 6.5 to 22.7 % more sampled tok/s at 1, 2, 4 and 8 clients in both orders; output check passed. In production by the owner's approval (#4033) |
+| glimmer15-tp3-iq8r-bf16i8 | DFlash2, seven drafts alone and three from two clients | Level with one client, 4 to 19 % more at four and eight in both orders; output checks in the evidence. In production by the owner's approval (#4033) |
+| nemochonk-tp3-xtx | Serial MTP, three, adaptive window | Decided 22 December |
+| qwen27b-tp3-long-q8 | DFlash2, seven alone and three from two | Measurements of December (ENG18); no new run, no signal for one |
+| qwen4-tp2-xtx-iq8r | DFlash2, three | Four did not fit; no alternative was measured at 1, 4 and 8 clients, no signal for one |
+
+The last two rows are recorded choices without a comparison on the current release. Drafting the next step during verification (GLM13) closes with its bound of about 13 %: the drafter needs states that exist only after verification. Look at it again if upstream hands them over early. The slow first rounds of the load rule after a start go to [ENG23](../../active/tuning-radiance-engine/ENG23.md).
+
 ## Taken over on 28 December 2026: drafting the next step during verification (GLM13)
 
 - **Idea:** on two-card Glimmer the idle R9700 drafts the next block while the XTX cards still verify this one.
@@ -298,3 +310,5 @@ The 25 December deferral ended on 28 December. The scripts from #3721 now includ
 - 2026-12-28T20:13:21.116649+00:00 (updated-by): Updated: section:detailed_solution
 - RV9886
 - 2026-12-28T21:23:50.642544+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T23:39:59.996480+00:00 (updated-by): Updated: section:notes
+- 2026-12-28T23:40:34.797586+00:00 (state-transition): State: pending → completed

@@ -22,6 +22,10 @@ Published bundle [2130.8.0](https://github.com/audiagentic/bigcherry/releases/ta
 
 * Aggregate divided by eight submitted requests, not individually measured stream rates. Decode is a 128-token client wall-time sample; prefill is a roughly 1,000-token prompt with one generated token. Exact-release KLD, reference top-1 agreement, draft acceptance, individual stream rates and maximum-context multi-session qualification remain outstanding.
 
+Since 29 December 2026 the production `flashnext-4gpu` places experts by a learned ranking and drafts up to four tokens.
+On a 27K-token prose prompt the ranking read the prompt 8 to 9 % faster (8.65 and 8.71 s down to 7.93 s); eight clients
+and code were level ([measurements](../../../../evidence/RUM57/README.md)). The table above predates both changes.
+
 ## Configurations
 
 Each config page has a layout diagram, the exact settings and what is stock or added.

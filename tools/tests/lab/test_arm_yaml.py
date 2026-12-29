@@ -55,7 +55,7 @@ def test_a_flow_table_entry_changes_alone_and_a_new_leaf_is_added(tmp_path):
                       "x-bigcherry.helper.combine=false")
     assert result.returncode == 0, result.stderr
     text = out.read_text()
-    assert 'handoff: {heat: "/run/heat", heat-form: hot-first, histogram-period-s: 1, small-lanes: [4, 32], histogram: "/run/heat.live"}' in text
+    assert 'handoff: {heat: "/run/heat", heat-form: hot-first, histogram-period-s: 1, small-lanes: [5, 32], histogram: "/run/heat.live"}' in text
     assert "helper: {combine: false}" in text
     assert len(changed_lines(BASE, out)) == 4   # two lines replaced
 
@@ -127,10 +127,10 @@ def test_a_release_configs_bundle_seed_is_spelled_out_for_a_copy_elsewhere(tmp_p
     (release / "heat").mkdir()
     base = release / "configs" / BASE.name
     base.write_bytes(BASE.read_bytes())
-    seed = release / "heat" / "flashnext-mixed.hot-first"
+    seed = release / "heat" / "flashnext-rum57.hot-first"
     seed.write_text("seed\n")
     result, out = run(tmp_path, base=base)
     assert result.returncode == 0, result.stderr
     assert f'heat: "{seed}"' in out.read_text() or f"heat: {seed}" in out.read_text()
-    assert "@layouts/heat/flashnext-mixed.hot-first" not in "\n".join(
+    assert "@layouts/heat/flashnext-rum57.hot-first" not in "\n".join(
         line for line in out.read_text().split("\n") if "handoff:" in line)

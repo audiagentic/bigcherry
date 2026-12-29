@@ -1,6 +1,6 @@
 ---
 id: ENG23
-order: 12
+order: 6
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-27T01:31:25.428734+00:00'
@@ -30,6 +30,11 @@ The owner asked for more work that can run side by side. Two code surveys on 27 
 2. [ ] Measure the gap: one start of qwen27b-tp3-long-q8 at log level debug, no new build. The engine already prints the parts of a step every 128 steps. Owner bigcherry-4.
 3. [ ] A: one patch, then an A B B A. Owner codex-rum64-212, cards bigcherry-4.
 4. [ ] B: only if step 2 shows a gap in the steps that B would change. Design to bigcherry-3 first. Owner codex-rum64-212.
+
+Later step, from the RUM57 combined check:
+
+Later, derive the initial cost of crossing 32 verification rows from the stored helper lane measurement and pass it through `--draft-depth-load-jump-ms`. Keep the value out of layout YAML.
+Compare the first and settled rounds at five to eight clients with online calibration enabled. Check depth, lane changes, step time and throughput against the [RUM57 observation](../../../evidence/RUM57/README.md#combined-check-with-adaptive-drafting).
 
 ## Detailed Solution & Technical Design
 
@@ -175,3 +180,4 @@ Same scheduler file and the same step times from the log. The rule, the pseudoco
 - 2026-12-28T05:58:32.896758+00:00 (updated-by): Updated: section:title, section:notes
 - 2026-12-28T11:53:48.219626+00:00 (updated-by): Updated: order=12
 - 2026-12-28T19:43:17.052764+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-28T23:40:35.909151+00:00 (updated-by): Updated: order=6

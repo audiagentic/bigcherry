@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-**Merged into [ENG22](../../active/tuning-radiance-engine/ENG22.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
+**Merged into [ENG22](../tuning-radiance-engine/ENG22.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Evaluate overlap for Glimmer TP2 with the R9700 idle. Four clients are primary. Retain ordinary synchronous DFlash2 by default. This item authorizes only an offline bound. Further work requires review. FMTP01–04 showed that promoted guesses can lose acceptance even when a guessed length matches.
 
