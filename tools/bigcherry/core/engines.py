@@ -151,6 +151,7 @@ class EngineLayout:
     external_sources: str = ""
     #: where the source is fetched from when the upstream itself cannot be (it needs a login)
     fetch_url: str = ""
+    declared_upstream_name: str = ""
     #: where the major of a release version comes from: "build-tag" (the pin is a numbered upstream build, b<N>, and N
     #: is the major) or "pinned-version" (the recipes' pinned-version, 1.3.0, with its dots removed: 130)
     version_source: str = field(default="", kw_only=True)
@@ -175,8 +176,9 @@ class EngineLayout:
 
     @property
     def upstream_name(self) -> str:
-        """What the upstream project is called: the last segment of its URL (llama.cpp, radiance)."""
-        return self.upstream.rstrip("/").rsplit("/", 1)[-1]
+        """What the upstream project is called: ``upstream-name`` when the declaration has one, else the last segment of
+        its URL (llama.cpp, radiance)."""
+        return self.declared_upstream_name or self.upstream.rstrip("/").rsplit("/", 1)[-1]
 
     def external_sources_path(self, project_root: Path) -> Path | None:
         return project_root / self.external_sources if self.external_sources else None
@@ -453,6 +455,7 @@ def load(repo_root: Path, name: str) -> EngineLayout:
         name=name,
         upstream=upstream,
         fetch_url=str(data.get("fetch-url", "")),
+        declared_upstream_name=str(data.get("upstream-name", "")),
         patches=_relative(layout.get("patches"), "patches", name),
         patch_id_prefix=_patch_id_prefix(layout.get("patch-id-prefix"), name),
         overlay=_relative(layout.get("overlay"), "overlay", name),

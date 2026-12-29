@@ -4,6 +4,7 @@
 schema = 1
 name = "radiance"
 upstream = "https://git.stilldeadco.de/radiance/radiance-ro"
+upstream-name = "radiance"
 # That is a read-only copy of the old Codeberg repository. The source is fetched from our public fork, which holds
 # upstream's commits and version tags unchanged and gets new ones from it by itself (docs/reference/build/ENGINE_FORK.md).
 fetch-url = "https://git.stilldeadco.de/audiagentic/bigcherry-radiance"
