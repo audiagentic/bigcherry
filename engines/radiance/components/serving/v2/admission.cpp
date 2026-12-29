@@ -132,6 +132,41 @@ Result<ServingPools> refit_serving_pools(int64_t claimable, int64_t statics,
                       " after exact MiB pool rounding");
 }
 
+Result<std::vector<ServingPools>> refit_rank_pools(
+    const std::vector<RankPoolInput>& ranks, int64_t stage, int64_t kv,
+    int64_t one_session, int64_t ceiling, int64_t ppm) {
+    if (ranks.empty())
+        return make_error(ConfigErrorCode::invalid_value, kAt + ".vram.cards", "missing rank budgets");
+    std::vector<ServingPools> pools;
+    if (kv < 0 || kv > kMaxBytes || one_session <= 0 || one_session > kMaxBytes ||
+        ceiling < 0 || ceiling > kMaxBytes)
+        return make_error(ConfigErrorCode::invalid_value, kAt + ".vram", "invalid common cache target");
+    if (auto e = check_kv_backing_floor_ppm(ppm)) return *e;
+    int64_t common = std::max(kv, kv_preferred(ceiling, one_session, ppm));
+    for (const auto& rank : ranks) {
+        if (rank.cache_ceiling < 0 || rank.cache_ceiling > kMaxBytes)
+            return make_error(ConfigErrorCode::invalid_value, kAt + ".vram.cards", "invalid rank cache ceiling");
+        if (rank.spare < 0 || rank.spare > kMaxBytes || rank.resident < 0 || rank.resident > kMaxBytes - rank.spare)
+            return make_error(ConfigErrorCode::invalid_value, kAt + ".vram.cards", "invalid rank residency");
+        const int64_t keep = rank.resident + rank.spare;
+        auto fit = refit_serving_pools(rank.claimable, rank.statics, keep, stage,
+                                       keep, kv, one_session, ceiling, ppm);
+        if (!fit) return fit.error();
+        pools.push_back(fit.value());
+        // Radiance will size cheaper caches from the final common token count.
+        // A rank without a cache needs only weights and staging.
+        if (rank.cache_ceiling > 0)
+            common = std::min(common, fit.value().kv_bytes);
+    }
+    constexpr int64_t mib = int64_t{1} << 20;
+    for (size_t i = 0; i < ranks.size(); ++i) {
+        auto& pool = pools[i];
+        pool.kv_bytes = ranks[i].cache_ceiling ? common : 0;
+        pool.kv_mib = (pool.kv_bytes + mib - 1) / mib;
+    }
+    return pools;
+}
+
 Status check_host_room(std::string_view resource, int64_t available_bytes, int64_t headroom_bytes,
                        const std::vector<std::pair<std::string, int64_t>>& components) {
     const bool pin = resource == "host_pool";

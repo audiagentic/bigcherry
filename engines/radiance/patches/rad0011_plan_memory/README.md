@@ -27,3 +27,9 @@ The composed fixture checks an exact fit, a one-byte rounding boundary, a fully 
 The rank receipt reports, from the final split, whether each card holds all of its own experts. When every rank does and there
 are no helpers, the measured host pool is 0. At serving, a zero pool on several ranks is proved again on the final split
 before any weight is read; a failure is a plan mismatch. Card record: see the NCK27 plan.
+
+### RSC69 per-card cache budget
+
+When Radiance assigns separate card budgets, measurement and startup keep each rank's resident experts and spare slots with that rank's static weights. The common cache must fit beside those weights and staging on each rank that holds cache. A rank without cache still has to fit its weights and staging. If whole-MiB rounding leaves too little room for the original cache, the start log names the rank and its shortfall. Radiance can then shrink a cheaper cache to the same token count. The final per-rank receipt records that split.
+
+The card-free B2 regression uses 20.64, 20.64 and 28.59 GiB claimable and retains 6,156 MiB of common cache. It also checks an experts-only rank and a card one byte short of a MiB boundary. Empty per-card budgets follow the existing scalar calculation.
