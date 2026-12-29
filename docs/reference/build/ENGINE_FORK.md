@@ -71,7 +71,9 @@ A generation check failure reports its reason and exits 1 on that pass. Once a l
 records the skipped tag, subsequent runs list it under `skipped` without changing the exit code.
 
 If a host joins later it copies existing release objects, including annotated tags.
-Codeberg has no key selection and no pinned host key yet. Leave that host disabled until a new plan item adds them.
+The hosts are `BC_FORK_FORGE` (the new host) and `BC_FORK_GITHUB` (its mirror), written in that order. Each takes an HTTPS
+address on its own host or a local path. `main` of a host may be ahead of every released pin only when it is exactly a
+plain upstream release `vX.Y.Z` that descends from them; any other `main` leaves that host alone.
 
 ## Feature page
 
@@ -125,11 +127,12 @@ Two checks say that publication would fail or has not happened. Neither holds a 
 
 | Name | Role | Remote in a working copy |
 |---|---|---|
-| upstream Radiance (Codeberg, `StillDeadcode/radiance`) | origin of the code, Apache 2.0; unreachable since 24 December 2026 | none |
-| `bigcherry-radiance` on GitHub | published copy, code and tags; the source every build fetches | `origin` |
-| `bigcherry-radiance` on Codeberg | deferred (owner, 27 December): not written. Meant as a published copy that links to the binaries | `codeberg` |
+| upstream Radiance, `git.stilldeadco.de/radiance/radiance-ro` | a read-only copy of the old Codeberg repository, updated by hand by its owner; Apache 2.0 | none |
+| `bigcherry-radiance` on `git.stilldeadco.de/audiagentic` | the public fork: code and tags; builds fetch it first | `origin` |
+| `bigcherry-radiance` on GitHub | its mirror; builds fall back to it | `github` |
 
-The publisher writes GitHub only.
+Either fork can be refilled from the other: the publisher keeps no state, rebuilds the release chain from the tags any
+host holds, refuses hosts that disagree on a release and pushes what a host lacks.
 
 | Branch, tag or page | Content |
 |---|---|
@@ -153,22 +156,36 @@ default branch of BigCherry:
 | a daily schedule | catches a release without a bundle (published as code after 24 hours) and a failed pass |
 | hand (`workflow_dispatch`) | `dry-run`, on by default, reports what a pass would push and pushes nothing |
 
-Each pass compares the public fork with BigCherry's releases and publishes what is missing, oldest first. It publishes
-code and tags only: `BC_FORK_FILES` is not set and no Codeberg host is configured. A failed pass needs no repeat by
-hand; the next one completes it. The publisher never forces a push and never overwrites a commit or tag it did not
-expect. **Radiance fork watch** reports when the fork is behind.
+Each run first copies new upstream releases to both forks (`engine-fork sync-upstream`): the plain `v*` tags a fork
+lacks, and `main` forward to the newest release that descends from it. Pre-release tags are ignored, nothing is forced,
+and no pin moves. Then the publish pass compares both forks with BigCherry's releases and publishes what is missing,
+oldest first: code and tags only (`BC_FORK_FILES` is not set). A failed run needs no repeat by hand; the next one
+completes it. The publisher never forces a push and never overwrites a commit or tag.
 
-The push key is a deploy key with write access to `audiagentic/bigcherry-radiance`, stored as the Actions secret
-`RADIANCE_FORK_SSH_KEY`. Only the publish job reads it, no pull request can start that job, and the key is written to a
-temporary file only for a pass that pushes. The job also needs the secret `FORBIDDEN_TERMS`.
+Both commands take `--dry-run`, which pushes nothing and lists what would be pushed. It needs no key or token:
+
+```
+BC_FORK_ROOT=DIR BC_FORK_FORGE=https://git.stilldeadco.de/audiagentic/bigcherry-radiance \
+BC_FORK_GITHUB=https://github.com/audiagentic/bigcherry-radiance.git PYTHONPATH=tools \
+  python3 -m bigcherry --engine radiance engine-fork sync-upstream --dry-run
+```
+
+The write access, both Actions secrets that only the publish job reads:
+
+| Secret | Writes | How it is used |
+|---|---|---|
+| `RADIANCE_HOST_TOKEN` | the new host | a git credential helper that reads it from the environment; only on `main`. Without it the new host is left out and the pass says so |
+| `RADIANCE_FORK_SSH_KEY` | GitHub | a deploy key, written to a temporary file only for a pass that pushes |
+
+The job also needs the secret `FORBIDDEN_TERMS`.
 
 Limit: `workflow_dispatch` can start the job from any branch, and that branch's workflow file then runs with the secret,
-so everyone with write access to BigCherry can use the key. To narrow it, the owner can move the secret into an Actions
+so everyone with write access to BigCherry can use both. To narrow it, the owner can move the secret into an Actions
 environment limited to `main` and the job can name it with `environment:`.
 
 ### Default branch: by hand, once per upstream version
 
-The deploy key cannot change repository settings. After the first release on a new upstream version has published
+On both hosts. The deploy key cannot change repository settings. After the first release on a new upstream version has published
 `bc/<new tag>`, the owner sets it as the default branch of the GitHub fork (Settings → General → Default branch, or
 `gh repo edit audiagentic/bigcherry-radiance --default-branch bc/<new tag>`).
 
@@ -190,12 +207,9 @@ exist today.
 
 ## Setup by the owner
 
-GitHub needs the two Actions secrets above, which are set. In the fork: Actions off, and force-push and deletion blocked
-for `main`, `bc/*`, `v*` and `bc-radiance-*`; the fork only receives.
-
-Codeberg is deferred (owner, 27 December): upstream moves its hosting soon. Publishing there needs a key, its pinned
-host key and release pages, which become a plan item of their own. Agents do not move, copy or create keys. Keys are
-never printed or written to a remote address, a Git config or a log.
+The three Actions secrets above are set. On both forks: Actions off, and force-push and deletion blocked for `main`,
+`bc/*`, `v*` and `bc-radiance-*`; a fork only receives. Keys and tokens are never printed or written to a remote
+address, a Git config or a log, and agents do not make, move or read them.
 
 ## Changes
 
