@@ -31,7 +31,3 @@ Older releases; these are not current-release results.
   `flashnext-4gpu`): engine kernel time, helper hand-off waits and expert units on the engine card.
 - [Live-policy calibration values](../../../../../evidence/2026-12-15-flashnext-calibration-values/README.md)
   (2090.19.3 and 2090.22.0): cold 27K time to first token.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 19.38 and 63.09 ms per decode step on easy prompts at one and eight clients. Real prompts took 18.88 and 42.77 ms per step. The cold long prompt reached its first response in 2.052 s. Gate E will replace these candidate figures after release.

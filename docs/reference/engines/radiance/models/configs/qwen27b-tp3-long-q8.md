@@ -83,7 +83,7 @@ The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Performance
 
-Release gate (Gate E) on bc-radiance 2130.6.0 at stock power: decode 206.9 tok/s for one 128-token completion, prefill 2,726 tok/s for a prompt of about 1,000 tokens, 153.8 and 564.1 tok/s on ordinary text with one and eight clients, 257.4 and 803.2 on repetitive text, and 2.78 s to the first token under a mixed load ([Gate E log](../../../../../evidence/2026-11-24-gate-e-runs/README.md)). These check a release; they are not capacity measurements.
+The figures of the current release are on the [model page](../qwen3.8-27b.md#performance).
 
 Earlier records (older releases or other settings; not current-release results): [draft depth 7 against 3, 2060.8.2](../../../../../evidence/2026-12-09-eng18-switch/README.md); [prefill governor](../../../../../evidence/2026-11-16-vtp42-prefill-governor/README.md); [drafter window in checkpoints, 2030.12.0](../../../../../evidence/2026-11-29-rsc21-draft-window-long/README.md).
 

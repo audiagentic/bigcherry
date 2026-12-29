@@ -40,7 +40,7 @@ using `--native-config` before starting the server.
 The changes below are present in the verified `bc-radiance-2090.7.6` bundle.
 If you copied an older YAML, start with a shipped config in the new bundle
 that matches your cards and model weights, then reapply your local overrides.
-Check your revised file offline with `bc-serve explain` and `--native-config`
+Check your revised file offline with `bc-serve explain NAME --native-config FILE --model-root DIR`
 before starting the server.
 
 - The five retired [27B presets](models/qwen3.8-27b.md#retired-presets) have
@@ -62,7 +62,7 @@ use the shipped file or regenerate it rather than guessing.
 Remove `queue-warm`, `cpu`, `cpu-set-auto` and `index` if they appear
 under `x-bigcherry.helper`. These keys were previously ignored in native
 YAML and now fail validation. Before starting the server, check the revised
-file offline with `bc-serve explain --native-config /path/to/config.yaml`.
+file offline with `bc-serve explain NAME --native-config /path/to/config.yaml --model-root /path/to/models`.
 
 ## Start, inspect and stop
 
