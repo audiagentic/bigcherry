@@ -65,11 +65,12 @@ def counters(url):
                  for key in ("engine_step_seconds_decode_total", "engine_steps_decode_total"))
 
 
-def context(url):
+def context(url, reply_tokens=40):
     model, text = served_model(url), needle_probe.corpus()
     ratio = needle_probe.chars_per_token(url, model, text, 300)
     seconds, steps = counters(url)
-    result = needle_probe.case(url, model, text, ratio, SETTINGS["context_tokens"], .5, 0, 42, 300)
+    result = needle_probe.case(url, model, text, ratio, SETTINGS["context_tokens"], .5, 0, 42, 300,
+                              reply_tokens=reply_tokens)
     end, count = counters(url)
     if not result["hit"] or count <= steps or end <= seconds:
         raise ValueError("long-context retrieval or step counters failed")
@@ -138,7 +139,7 @@ def measure(args, build, name, checks, ref):
                         raise ValueError("Gate E load failed")
                 result["speed"] = next(loads("load sample: " + out.getvalue()))[1]
             if "long-context" in shared:
-                result["long-context"] = context(url)
+                result["long-context"] = context(url, SETTINGS["layout"][name].get("reply_tokens", 40))
     if "quality" in checks:
         result["quality"] = quality(args, build, name, folder / "quality", ref, None)
         step = SETTINGS["layout"][name].get("other_step")
