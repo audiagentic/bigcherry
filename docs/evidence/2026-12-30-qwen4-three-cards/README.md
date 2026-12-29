@@ -90,3 +90,11 @@ B2 measured 470,932 KV tokens with the per-card budget, up from the earlier
 453,208. The common-budget refit still capped B2's pool after native planning
 gave each XTX room for 6.01 GiB of cache. B1 took about 35% longer than A
 for the cold 28,520-token request, and B2 took about 38% longer. Later RSC69 steps cover cache sizing, long sessions and quality.
+
+## Automatic B1 sizing
+
+C1 ran B1 without `kv-cache-tokens` on the same bundle at stock power. The
+engine sized a pool of 1,395,116 tokens, 33% more than the two-card control.
+The session limit stayed at 1,048,576 tokens. All three ranks reported zero
+expert weights in RAM. The canary and clean stop passed. The C1 receipt is
+in the raw evidence directory alongside the four timed starts.

@@ -26,7 +26,7 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 1. [x] Speed first, one window (bigcherry-4): A, B1, B2. The stop rule on accepted tokens applied; see "Result of step 1".
 1b. [x] Repair the drafter at three ranks (experimental rad0153, card-free and one smoke start). See "The fault".
 1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
-2. [ ] Size of B1, one start without `kv-cache-tokens` (C1 on 86/86/84). The experts-first rule sizes each rank by itself in this case.
+2. [x] Measure B1 without `kv-cache-tokens` (C1 on 86/86/84). The engine sized 1,395,116 cache tokens while holding every expert on the cards.
 2b. [ ] Repair the per-card refit without cards, then start C2 and C3 only if C1 is well below their target cache. Keep every expert on a card.
 3. [ ] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
@@ -126,6 +126,10 @@ The exception for `--tp-ownership` is ours (rad0019), written for the 27B for th
 The drafter guesses as well as on two cards. B1 is faster than both A runs in every decode row. On easy text at eight clients the A runs differ by 10 % and each B arm has one timed start, so the size of that gain needs more repeats. Cold prompts took about 35 % longer on B1 and 38 % longer on B2. B2 is faster at one client and roughly even or slower at eight.
 
 B1 goes on to the size check. It already holds production's cache with every expert on a card. The mean-A comparison passed the step 1 rules. See the [repaired screen evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md).
+
+### B1 automatic cache size
+
+On the repaired build, C1 removed `kv-cache-tokens` from B1. On stock power it held 1,395,116 cache tokens across the three cards, 33% above A's 1,048,688. The model still served a maximum of 1,048,576 tokens per session. All three ranks reported zero expert weights in RAM. The known answer and clean stop passed.
 
 ### Why B2 holds only 470,932 tokens
 
@@ -227,3 +231,4 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 
 - 2026-12-29T17:26:12.471349+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T18:35:27.580777+00:00 (state-transition): State: pending → in_progress
+- 2026-12-29T20:01:56.566677+00:00 (updated-by): Updated: section:steps, section:detailed_solution
