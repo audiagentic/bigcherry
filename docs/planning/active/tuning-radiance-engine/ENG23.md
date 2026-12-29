@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Shrunk, 29 December 2026.** The engine-card gap trace is done and closes queue-ahead and a second stream. A is parked. Left: the step-parts start (step 2), for B and RUM68.
+**Shrunk, 29 December 2026.** The engine-card gap trace is done: a second stream is closed, and queue-ahead except for Flash-Next at eight clients. A is parked. Left: the step-parts start (step 2) and the Flash-Next pass counts.
 
 Since 28 December 2026 this item also holds, at the end of the notes: pauses during long prompts.
 
@@ -67,17 +67,20 @@ What has to be shown before it runs on cards:
 - **Pauses (RUM68):** not built.
 - **Engine experts:** the helpers' rows are published before the engine's own grouped GEMM, so the two already run side by side; the merge then waits.
 
-#### T1 result, 29 December 2026: queue-ahead and a second stream are closed
+#### T1 result, 29 December 2026: closed, except Flash-Next at eight clients
 
-[Measurements](../../../evidence/2026-12-29-eng23-t1/README.md). On Qwen4 (TP2) and Flash-Next (four cards), at 1 and 8 clients, gaps where the queue may have run dry are 0 to 1.8 % of the model pass, under the 2 % stop line, and every pass used one queue. **Nothing is built for them.** The idle that remains is barriers before ordered dispatches (0.6 to 9 % of the pass; chaining work), and the wait for the helpers is busy time (ENG21). Not measured: the time between passes, which belongs to the step parts run for B.
+[Measurements](../../../evidence/2026-12-29-eng23-t1/README.md). On Qwen4 (TP2) at 1 and 8 clients and Flash-Next (four cards) at 1, gaps where the queue may have run dry are 0 to 1.8 % of the model pass, under the 2 % stop line, and every stamped pass used one queue. **Nothing is built for them.** A second stream is closed everywhere: nothing independent can run beside the merge. **Flash-Next at eight clients is open:** only passes played from a recording are stamped, and most of its model passes were probably issued live (from the pass counts; not read directly). The idle that remains is barriers before ordered dispatches (0.6 to 9 % of the pass; chaining work), and the wait for the helpers is busy time (ENG21). Not measured: the time between passes, which belongs to the step parts run for B.
 
-**What is left in this item:** one serving start at log level debug for the step parts (step 2). It decides B and gives D, o and c for RUM68. No trace or build for queue-ahead follows.
+**What is left in this item:** starts at log level debug, without stamps, and no further trace:
+
+1. Step parts (step 2). Decides B and gives D, o and c for RUM68.
+2. Flash-Next, eight clients, at least 1,500 tokens each: read `passes` from `/stats` before, after and about every 250 steps. If live passes (all but `played`) are at most 5 % of steps in the last third, close. If more, queue-ahead stays closed (it cannot help a pass the host is still issuing) and the question becomes why recordings miss; the live share times the cost of a live pass is the ceiling.
 
 #### Order of work
 
 1. **T1, the engine-card gap trace (done).** No build: `RADIANCE_AQL_STAMP=N` writes every dispatch of one recorded pass in N on card 0. The engine's `scripts/stampgaps.py` gives wall, busy and idle; `tools/lab/radiance/stamp_gap_kinds.py` splits the gaps. Profile stock, fixed prompts, decode only, 1 and 8 clients, on `flashnext-4gpu` and `qwen4-tp2-xtx-iq8r`. The 15 December raw file was not found.
 2. A separate start at log level debug for the step parts (plan, begin, build, pre, commit; D, o, c): stamping costs up to 4 % at eight streams. Load as in "Step 2 in detail".
-3. Queue-ahead or a second stream: closed by T1.
+3. Queue-ahead or a second stream: closed by T1, except the Flash-Next pass counts above.
 4. RUM68, only if o is below a quarter of D on a shipped layout.
 5. B, only if 2 shows the gap in the steps it changes.
 

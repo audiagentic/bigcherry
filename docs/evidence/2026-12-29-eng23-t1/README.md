@@ -2,8 +2,12 @@
 
 Question (owner): would multiple queues, or queuing the next expert kernels ahead, win anything on the engine card?
 
-**Answer: no.** Gaps where the queue may have run dry (a host operation lies between two dispatches) are 0 % on Qwen4
-and at most 1.8 % of a model pass on Flash-Next, under the design's 2 % stop line.
+**Answer: no, for the passes the trace sees; Flash-Next at eight clients is still open.** Gaps where the queue may have
+run dry (a host operation lies between two dispatches) are 0 % on Qwen4 and 1.8 % of a model pass on Flash-Next at one
+client, under the design's 2 % stop line.
+
+**Only passes played from a recording are stamped.** A pass the host issues live (a new shape, or the check before its
+first play) is neither stamped nor counted.
 
 ## Setup
 
@@ -31,6 +35,8 @@ Every stamped pass used one queue.
 
 ## Limits
 
-- Flash-Next at eight clients rests on one stamped model pass.
+- **Flash-Next at eight clients is open.** One model pass was stamped where one in four of the stamped passes was
+  expected. From the pass counts (inference, not a direct reading), about 150 of its 181 model passes were not played
+  from a recording, so its row says nothing about most steps.
 - Time between passes is not in the trace. At eight clients the stamped run's mean step was 52 ms against a 29 ms model
   pass; this trace does not say what fills the rest (other passes of the step, or host work).
