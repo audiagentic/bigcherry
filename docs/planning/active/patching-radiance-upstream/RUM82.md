@@ -31,7 +31,7 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 1. [x] Compare Glimmer prompt operation times and waits on all ranks with built-in profiling.
 2. [x] Compare NemoChonk single-client decode operations and waits on all ranks, including the fused router and R9700 experts.
 3. [ ] Replay the NemoChonk MXFP4 multiply at K=4096, N=768 on both XTXs at one-client widths with identical routes and inputs. Check clocks and power limits. Confirm any difference with paired unprofiled easy prompts before changing dispatch.
-4. [ ] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged.
+4. [x] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged. Done 30 December: the fused gate is not the cause ([record](../../../evidence/2026-12-30-rum82.md#glimmer-cold-prompt-without-profiling)).
 5. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
 6. [ ] Fix what repeats, or record why it stays.
 
