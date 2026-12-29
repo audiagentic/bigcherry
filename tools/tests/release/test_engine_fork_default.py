@@ -67,6 +67,22 @@ class Default(unittest.TestCase):
         self.assertEqual(tried, ["FORGE", "GITHUB"])
         self.assertIn("::warning::FORGE: the default branch was not set (URLError)", out.getvalue())
 
+    def test_the_about_text_is_written_only_when_it_differs(self):
+        sent = []
+        write = lambda url, token, body: sent.append((url, body))
+        mirror = "https://github.com/me/fork.git"
+        same = default.set_about("GITHUB", mirror, "t", "words", dry_run=False, described=lambda _: "words", patch=write)
+        self.assertEqual((same, sent), ({"changed": False}, []))
+        old = lambda _: "old"
+        self.assertEqual(default.set_about("GITHUB", mirror, "t", "words", dry_run=True, described=old, patch=write)
+                         ["would set"], "words")
+        self.assertIn("warning", default.set_about("GITHUB", mirror, "", "words", dry_run=False, described=old, patch=write))
+        self.assertEqual(sent, [])
+        self.assertTrue(default.set_about("GITHUB", mirror, "t", "words", dry_run=False, described=old, patch=write)["changed"])
+        self.assertEqual(sent, [("https://api.github.com/repos/me/fork", {"description": "words"})])
+        found = default.problems({"GITHUB": mirror}, read=lambda _: ("bc/v1.0.0", "bc/v1.0.0"), about="words", described=old)
+        self.assertIn("the About text differs", found[0])
+
     def test_the_watch_lists_each_host_that_is_behind(self):
         read = lambda address: ("main" if address == "a" else "bc/v2.13.0", "bc/v2.13.0")
         found = default.problems({"GITHUB": "a", "FORGE": "b"}, read=read)
