@@ -7,7 +7,6 @@ Plan items carry this in their `order` and `priority` fields; this list gives th
 | Order | Item | What is next |
 |---:|---|---|
 | 1 | [RSC44](../run-serving-configuration/RSC44.md) | Save what fits at stop, one card sequence, then overlap by default |
-| 2 | [MRC10](../run-measurement-records/MRC10.md) | One paired measurement of a release build against a local one |
 | 3 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
 | 4 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, after RSC44 |
 | 7 | [VTP36](../run-dense-27b-virtual-tp/VTP36.md) | One run of the other split decides |
@@ -22,6 +21,8 @@ Within the speed group, items that one measurement can settle come before items 
 
 | Order | Item | Waits for |
 |---:|---|---|
+| 5 | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
+| 5 | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
 | 12 | [GLM11](../run-glimmer-tp3/GLM11.md) | A faster RDNA3 kernel from upstream or a fork |
 | 13 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
 | 14 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
