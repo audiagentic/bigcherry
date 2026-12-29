@@ -203,6 +203,29 @@ the source's `RAD_ABI_VERSION`, component offline tests) and its own audit. Deta
    the release record. Run it on the lab host with `bigcherry remote run`.
 3. GPU smoke and the hardware evidence recorded by `pin-release` come after it and only when it passes.
 
+### Radiance comparison gate
+
+After the card-free suite and kernel replay, run this from the bump checkout on a quiet host.
+
+```sh
+python3 tools/lab/radiance/comparison_gate.py --old "$installed" --new "$candidate" --out "$results" \
+  --model-root "$BC_MODEL_ROOT" --work-root "$BC_WORK_ROOT"
+```
+
+Use a separate results directory per candidate. The gate leases the GPUs and runs the quick check on every
+production layout before measuring quality or timing. Inspect `comparison.md` and keep `comparison.json`
+for resume. Exit 1 means failure and exit 2 means an incomplete run. Repeat the command with the same
+inputs to finish a partial run. Use `--dry-run` for a card-free plan and `--checks quick` for the first layer.
+
+For a later build of this bump add `--carry-from "$earlier"` and keep the installed baseline unchanged.
+Results stay under the measured build. Supply `--graphs DIR` with candidate graph listings named
+`LAYOUT.json`. For a host-only launcher change, repeat `--launcher LIBRARY:KERNEL=REASON` for each
+changed launcher, using the graph's plugin and kernel names. Without that evidence the gate widens
+the set of layouts it retests. Changed device code requires checks on every layout using that library on
+the affected card, because several graph rows may share a function. Carried losses retain their acceptance
+plan ID. An unavailable historical perplexity appears as `-`. Use `--format-changed` for changed weight or cache arithmetic in the engine.
+Keep the decision and plan item with any loss accepted using `--accept LAYOUT/CHECK=PLAN-ID`.
+
 ## Versions
 
 A release version is `<major>.<minor>.<patch>`. The major comes from the pin, by the engine's `[release]

@@ -34,17 +34,22 @@ BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second in
 
 ## Why this layout
 
-More cards made it slower: a third card in the split took 14.35 ms a step against 13.65 ms, and with an R9700 helper one client took 15.5 ms a step against about 11 ms, in separate runs (December 2026).
+More cards made it slower: in December 2026 a third card in the split made a step about 5 % slower, and an R9700 helper about 40 % slower, in separate runs.
 
 ## Settings
 
-Replace the model path, and adjust `cards` to your own numbering.
+Replace the model path, and adjust `cards` to your own numbering (`bc-serve --detect` lists
+the cards). The model file is a `.rad` container with IQ8R weights with a DFlash2 drafter; the home page links upstream's documentation, which
+explains converting.
 
 <!-- generated:settings -->
 ```yaml
 cards:
 - 0
 - 1
+server:
+  host: 127.0.0.1
+  port: 8000
 models:
   mymodel:
     model: /path/to/model.rad
@@ -64,6 +69,7 @@ models:
     p2p: 'off'
     expert-split: 128,128
 x-bigcherry:
+  description: Qwen4-35B-A3B on 2 x RX 7900 XTX
   schema: 1
   ranks:
   - arch: gfx1100
@@ -73,40 +79,42 @@ x-bigcherry:
 ```
 <!-- /generated -->
 
-## Features switched on
+## Features set in these settings
+
+Some other features are on by default; the features page says which.
 
 <!-- generated:features -->
 ### Splitting across cards
 
-- [Several cards as one engine](../BIGCHERRY_FEATURES.md#several-cards-as-one-engine): Splits a model's work across two or more cards.
-- [Expert shares by card](../BIGCHERRY_FEATURES.md#expert-shares-by-card): Sets how many experts each card computes.
+- **Several cards as one engine**: Splits a model's work across two or more cards.
+- **Expert shares by card**: Sets how many experts each card computes.
 
 ### Without P2P
 
-- [Card-to-card exchange](../BIGCHERRY_FEATURES.md#card-to-card-exchange): Chooses how cards pass results to each other over PCIe.
+- **Card-to-card exchange**: Chooses how cards pass results to each other over PCIe.
 
 ### Cache and sessions
 
-- [Conversation cache format](../BIGCHERRY_FEATURES.md#conversation-cache-format): Stores the key-value cache in fewer bytes, so longer conversations fit.
-- [Sessions and context length](../BIGCHERRY_FEATURES.md#sessions-and-context-length): Sets how many conversations run at once and how long each may be.
-- [Conversations saved in host memory](../BIGCHERRY_FEATURES.md#conversations-saved-in-host-memory): Moves a conversation that leaves the card into RAM and brings it back without reading it again.
-- [Reuse of repeated text](../BIGCHERRY_FEATURES.md#reuse-of-repeated-text): Skips reading the part of a prompt that an earlier request already read.
+- **Conversation cache format**: Stores the key-value cache in fewer bytes, so longer conversations fit.
+- **Sessions and context length**: Sets how many conversations run at once and how long each may be.
+- **Conversations saved in host memory**: Moves a conversation that leaves the card into RAM and brings it back without reading it again.
+- **Reuse of repeated text**: Skips reading the part of a prompt that an earlier request already read.
 
 ### Drafting
 
-- [Drafting](../BIGCHERRY_FEATURES.md#drafting): Guesses several tokens ahead and checks them in one step, which makes replies faster.
+- **Drafting**: Guesses several tokens ahead and checks them in one step, which makes replies faster.
 
 ### Serving and operations
 
-- [Tool calls and thinking output](../BIGCHERRY_FEATURES.md#tool-calls-and-thinking-output): Formats tool calls and reasoning the way clients expect.
+- **Tool calls and thinking output**: Formats tool calls and reasoning the way clients expect.
 
 ### Kernels
 
-- [Kernel choice by card](../BIGCHERRY_FEATURES.md#kernel-choice-by-card): Picks the GPU kernel libraries and where large tables live, for each card type.
+- **Kernel choice by card**: Picks the GPU kernel libraries and where large tables live, for each card type.
 <!-- /generated -->
 
 [All features](../BIGCHERRY_FEATURES.md)
 
 ## Limits
 
-At the full window part of the experts can move to main memory, which slows replies. Eight sessions share one cache, so they cannot all have the longest length at the same time. A long window does not promise good reasoning over the whole of it.
+At the full window part of the experts can move to main memory, which slows replies. Eight sessions share the cache, so not all can be at the longest length at once.
