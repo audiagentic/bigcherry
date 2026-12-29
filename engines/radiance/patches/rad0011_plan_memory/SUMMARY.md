@@ -64,6 +64,8 @@ prefetch ring, unified-memory host pool, prefill staging, and (in `required_byte
 
 For routed models the rank receipt also records `expert_plane_bytes` (this rank's usable ledger less non-expert fixed costs and resolved KV, independent of the provisional helper-owned expert ceiling) and `expert_unit_bytes` (the rank's largest laid-out routed unit). These are measured after rank split and let the session derive a common engine reservation from the limiting rank. Dense models report a zero routed unit; only an MoE engine with positive per-rank units can supply expert ownership.
 
+New receipts also record `expert_spare_bytes` from the rank's placement facts. During the engine-first remeasure, the session rounds that space up to whole expert units and checks the reservation against the full KV budget. Older receipts continue to use the gross plane. The all-or-zero resident expert certificate is unchanged.
+
 The start-up log gets one `rank ledger` line per rank and one naming the limiting rank. Usable memory follows the
 budget's rules (`core/mem/vram_budget.cpp`): free, plus the engine's held-out allocation, less the driver drift and the
 rank's reserve (the larger of its headroom and the host's share on integrated graphics), and never more than free. A

@@ -341,6 +341,35 @@ int main(int argc, char** argv) {
                              {"resident_other_bytes", 0}};
                 check(sv::engine_resident_units(sv::decode_engine_rank_demand(rich, two, "plane fixture")) == 6,
                       "the engine reservation is not the smallest whole-unit count over the ranks");
+                {
+                    // RSC72: the old receipt knows the gross plane only. In a new receipt
+                    // every rank charges its own spare slots after the full KV pool.
+                    auto old = sv::decode_engine_rank_demand(rich, two, "old plane fixture");
+                    check(!sv::expert_slots_after_spare(old.gpu[0]), "an old receipt inferred spare slots");
+                    constexpr int64_t unit = 2535424;
+                    const std::vector<std::string> three = {two[0], two[1], "0000:0b:00.0"};
+                    Json spare = rich;
+                    spare["gpu"].push_back(spare["gpu"][0]);
+                    for (size_t i = 0; i < three.size(); ++i) {
+                        auto& row = spare["gpu"][i];
+                        row["bdf"] = three[i];
+                        row["claimable_bytes"] = 12000000000;
+                        row["expert_unit_bytes"] = unit;
+                        row["expert_plane_bytes"] = i == 1 ? 8925935096 : (i == 0 ? 4120 : 4130) * unit;
+                        row["expert_spare_bytes"] = (i == 2 ? 33 : 34) * unit - 1;
+                    }
+                    auto measured = sv::decode_engine_rank_demand(spare, three, "stated cache");
+                    const auto e = sv::expert_slots_after_spare(measured.gpu[1]);
+                    check(e == 3486 && 3488 - *e == 2, "stated cache must hold back 34 slots even with an empty cache");
+                    check(sv::expert_slots_after_spare(measured.gpu[0]) == 4086 &&
+                              sv::expert_slots_after_spare(measured.gpu[2]) == 4097,
+                          "unstated capacity or per-rank spare rounding changed");
+                    spare["gpu"][1].erase("expert_spare_bytes");
+                    bool refused = false;
+                    try { (void)sv::decode_engine_rank_demand(spare, three, "incomplete spare receipt"); }
+                    catch (const std::runtime_error& e) { refused = std::string(e.what()).find("some ranks only") != std::string::npos; }
+                    check(refused, "a partial spare receipt was accepted");
+                }
                 {   // a dense model's receipt carries unit 0 (no routed expert): it decodes and reserves nothing
                     Json dense = rich;
                     for (auto& row : dense["gpu"]) { row["expert_plane_bytes"] = 0; row["expert_unit_bytes"] = 0; }

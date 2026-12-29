@@ -19,6 +19,8 @@ struct EngineRankGpuDemand {
     // engine reservation.
     std::optional<int64_t> expert_plane_bytes;
     std::optional<int64_t> expert_unit_bytes;
+    // Space the mover needs alongside resident experts. Absent from older receipts.
+    std::optional<int64_t> expert_spare_bytes;
     // This rank's own routed experts and how many of those bytes its final weights pool is sure to hold: all of them, or
     // 0 when they do not all fit with their spare slots (NCK27). Both or neither, as above.
     std::optional<int64_t> engine_expert_bytes;
@@ -50,6 +52,9 @@ bool every_rank_holds_its_experts(const EngineRankDemand& measured);
 /* How many routed experts every rank can hold at once: the smallest floor(plane / unit) over the ranks (tensor-parallel puts
  * each expert on every rank). Throws, naming "remeasure", when a rank carries no expert-plane facts. */
 uint64_t engine_resident_units(const EngineRankDemand& measured);
+
+/* This rank's capacity with the entire resolved KV pool and expert spare space held back. */
+std::optional<uint64_t> expert_slots_after_spare(const EngineRankGpuDemand& gpu);
 
 /* What the first, ordinary measure of a start says about holding experts on the engine ranks (RUM36 slice 2). `derived`: every rank
  * can hold `units` (> 0) routed experts, so the start measures once more with them reserved. `no_room`: the smallest rank

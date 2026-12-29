@@ -360,6 +360,7 @@ void bc_plan_memory_note_ranks(const std::vector<rad::Config>& rank_cfg, const s
             row["expert_plane_bytes"] = payload;
             // Zero for a dense model: the rank has no routed unit to reserve.
             row["expert_unit_bytes"] = g_rank_expert_unit_bytes[i];
+            row["expert_spare_bytes"] = f.expert_spare;
             // NCK27: what this rank's final weights pool is sure to hold of its own experts, all or nothing: an
             // estimate of a part would size the host pool too small.
             row["engine_expert_bytes"] = g_rank_expert_bytes[i];
