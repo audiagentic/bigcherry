@@ -43,9 +43,12 @@ Using the two XTX as the engine instead read a 32K prompt about 22 % slower, wit
 
 ## Settings
 
+<!-- generated:file -->
+The model file is [qwen3.8-next-flash-fp8-iq4r-moe.rad](https://huggingface.co/StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe/blob/8267a67384583f6be309981baf878b09ff900a9a/qwen3.8-next-flash-fp8-iq4r-moe.rad), 113.6 GiB on Hugging Face, from StillDeadcode: FP8 weights with IQ4R experts.
+<!-- /generated -->
+
 Replace the model path and the ranking file, and adjust `cards` to your own numbering (`bc-serve --detect` lists
-the cards). The model file is a `.rad` container with FP8 weights with IQ4R experts; the home page links upstream's documentation, which
-explains converting.
+the cards).
 
 <!-- generated:settings -->
 ```yaml

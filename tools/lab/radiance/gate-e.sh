@@ -189,7 +189,7 @@ while true; do
 done
 t1=$(date +%s)
 port=$(grep -o '"port": *[0-9]*' "$o/status.json" 2>/dev/null | head -1 | grep -o '[0-9]*$')
-canary=""; tps=""; pps=""; load=""; load_rc=""
+canary=""; tps=""; pps=""; load=""; load_rc=""; lpps=""; ltok=""
 if [ "$state" = running ] && [ -n "$port" ]; then
   if [ "${3:-}" = repeat ]; then
     python3 "$LOAD" "$port" --repeat-only >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
@@ -216,6 +216,16 @@ if [ "$state" = running ] && [ -n "$port" ]; then
   [ -z "$ptok" ] || pps=$(awk -v n="$ptok" -v a="$p0" -v b="$p1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
   # the fixed load test (easy and real prompts, 1 and 8 at once, a long prompt beside up to four decoding, a repeat)
   python3 "$LOAD" "$port" >"$o/load.txt" 2>"$o/load.err"; load_rc=$?
+  # a long prompt's prefill (about 32K tokens, one client), after the load test so it changes none of its figures; its
+  # words differ from every earlier prompt, so nothing of it is already cached
+  { printf '{"model":"%s","prompt":"' "$model"
+    awk 'BEGIN { for (i = 0; i < 1450; i++) printf "Entry %d of the harbour log: the tide turned at noon and two barges waited for the pilot. ", i }'
+    printf '","max_tokens":1,"temperature":0}'; } >"$o/long.json"
+  l0=$(date +%s.%N)
+  ltok=$(curl -s -m 600 "http://127.0.0.1:$port/v1/completions" -H 'content-type: application/json' --data-binary @"$o/long.json" \
+    | grep -o '"prompt_tokens": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+  l1=$(date +%s.%N)
+  [ -z "$ltok" ] || lpps=$(awk -v n="$ltok" -v a="$l0" -v b="$l1" 'BEGIN { if (b > a) printf "%.0f", n / (b - a) }')
   fi
   load=$(tail -1 "$o/load.txt")
 fi
@@ -236,11 +246,13 @@ if [ "${3:-}" != repeat ] && [ "$load_rc" = 0 ] && [[ "$cfg" == nemochonk-* ]] &
     load="$load fixed_repeat_failed"
   fi
 fi
-printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\nload=%s\nload_rc=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" "$load" "$load_rc" >"$o/result"
+# the whole KV cache the start made, all ranks together
+kv=$(grep -o 'kv capacity: [0-9]* tokens' "$o/serve.log" | head -1 | grep -o '[0-9]*')
+printf 'state=%s\nseconds=%s\ncanary=%s\nstop=%s\nserve=%s\ntps=%s\npps=%s\nload=%s\nload_rc=%s\nlpps=%s\nltok=%s\nkv=%s\n' "$state" "$((t1 - t0))" "$canary" "$stop_rc" "$serve_rc" "$tps" "$pps" "$load" "$load_rc" "$lpps" "$ltok" "$kv" >"$o/result"
 EOF
 chmod +x "$TMP/start-one.sh"
 
-declare -A SECS TPS PPS LOADS
+declare -A SECS TPS PPS LOADS LONGS
 # the layouts keep their measured plans between releases (one directory a layout), so a start after the first reuses the
 # last good plan and admission remains the safety net, instead of measuring again every run
 STATE=${GATE_E_STATE:-$BC_WORK_ROOT/gate-e-state}
@@ -289,6 +301,7 @@ if [ -x "$BS" ]; then
     if [ ! -f "$r" ]; then SECS[$cfg]="-"; continue; fi
     get() { sed -n "s/^$1=//p" "$r" | head -1; }
     SECS[$cfg]=$(get seconds); TPS[$cfg]=$(get tps); PPS[$cfg]=$(get pps); LOADS[$cfg]=$(get load)
+    lp=$(get lpps); lt=$(get ltok); kt=$(get kv); LONGS[$cfg]="prefill=${lp:--} prompt=${lt:--} kv=${kt:--}"
     [ "$(get state)" = running ] || fail "$cfg: never reached running"
     grep -q 'Paris' <<<"$(get canary)" || fail "$cfg: the canary text lacks Paris ($(get canary))"
     [ "$(get load_rc)" = 0 ] || fail "$cfg: the load test did not complete (${LOADS[$cfg]:-no output})"
@@ -302,7 +315,10 @@ if [ ${#FAILS[@]} -eq 0 ]; then verdict=PASS; else verdict="FAIL: $(IFS='; '; ec
 # the layouts after the two that have their own columns
 rest=""
 for c in "${LAYOUTS[@]:2}"; do rest+="; $c ${SECS[$c]:--} s, decode ${TPS[$c]:--}, prefill ${PPS[$c]:--}, load: ${LOADS[$c]:--}"; done
-line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest) payload ${PAYLOAD:--} layouts ${LAYOUT_COMMIT:--}"
+# one clause a layout for the long prompt's prefill and the cache size
+long=""
+for c in "${LAYOUTS[@]}"; do long+="; long $c: ${LONGS[$c]:--}"; done
+line="${TAG#bc-radiance-} | $ID | ${SECS[flashnext-4gpu]:--} s | ${SECS[qwen27b-tp3-long-q8]:--} s | $verdict (decode tok/s: flashnext-4gpu ${TPS[flashnext-4gpu]:--}, qwen27b-tp3-long-q8 ${TPS[qwen27b-tp3-long-q8]:--}; prefill tok/s at about 1k tokens: ${PPS[flashnext-4gpu]:--}, ${PPS[qwen27b-tp3-long-q8]:--}; load flashnext-4gpu: ${LOADS[flashnext-4gpu]:--}; load qwen27b-tp3-long-q8: ${LOADS[qwen27b-tp3-long-q8]:--}$rest$long) payload ${PAYLOAD:--} layouts ${LAYOUT_COMMIT:--}"
 flags=$(python3 tools/lab/radiance/comparison_records.py "$line" "$LAYOUT_ROOT" "$STATE") || flags=""
 [ -z "$flags" ] || line+="; $flags"
 echo "$line"

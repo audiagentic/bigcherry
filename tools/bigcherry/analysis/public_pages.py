@@ -104,6 +104,13 @@ def settings(root: Path, model: dict) -> str:
     return "```yaml\n" + yaml.safe_dump(_shareable(out), sort_keys=False, width=110) + "```\n"
 
 
+def model_file(model: dict) -> str:
+    """Where to get the file the settings load. The link names a fixed revision."""
+    f = model["file"]
+    return (f"The model file is [{f['name']}](https://huggingface.co/{f['repo']}/blob/{f['revision']}/{f['name']}), "
+            f"{f['gib']} GiB on Hugging Face, {f['by']}: {f['format']}.\n")
+
+
 def features(root: Path, model: dict) -> str:
     config = feature_page.read_config(layout_path(root, model["layout"]))
     on: dict[str, list[str]] = {}
@@ -149,7 +156,9 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
             if block == "models":
                 body = front_table(root, match[3])
             else:
-                body = {"figures": figures, "settings": settings, "features": features}[block](root, by_page[name])
+                made = {"figures": figures, "settings": settings, "features": features,
+                        "file": lambda _root, model: model_file(model)}
+                body = made[block](root, by_page[name])
             if body is None and block == "figures" and not match[3]:
                 body = NOT_MEASURED
             if body is None or body == match[3]:
