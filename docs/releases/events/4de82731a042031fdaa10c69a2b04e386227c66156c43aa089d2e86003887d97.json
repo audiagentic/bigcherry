@@ -1,0 +1,31 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_003921_model-switches-reserve-room-fo_3156",
+  "files": [
+    "engines/radiance/components/kv-cache/engine/prefix_bc.cpp",
+    "engines/radiance/components/kv-cache/engine/save_shutdown.inc",
+    "engines/radiance/components/kv-cache/save_selection.h",
+    "engines/radiance/components/kv-cache/save_view.cpp",
+    "engines/radiance/components/kv-cache/save_view.h",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp",
+    "engines/radiance/components/kv-cache/tests/save_selection_test.cpp",
+    "engines/radiance/components/serving/README.md",
+    "engines/radiance/components/serving/bc_serving_managed_bind.cpp",
+    "engines/radiance/components/serving/keep_cache.cpp",
+    "engines/radiance/components/serving/keep_cache.h",
+    "engines/radiance/components/serving/keep_cache_test.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.h",
+    "engines/radiance/components/serving/v2/native_config_manifest_test.cpp",
+    "engines/radiance/patches/rad0082_kv_cache_method/patch.py"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Account for the peak helper mailbox observed on the shared-memory mount, rank saved rows by their last known block, rebuild complete prefixes after copy failures, and sync writes in 64 MiB steps.",
+  "timestamp-utc": "2026-12-29T00:39:21.871651Z",
+  "user-summary-candidate": "Model switches reserve room for previously seen helpers and can keep other conversations when one cache copy fails."
+}

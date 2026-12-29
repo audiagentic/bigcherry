@@ -541,6 +541,14 @@ with 172 skipped. The earlier capacity table describes the old admission
 rule. This switch qualifies the Flash-Next path only. The default method
 and standing Gate E restore check remain separate work.
 
+### Step 8 review follow-up
+
+The switch figures above predate these host-only changes. Each checked RAM folder on the shared-memory mount remembers the largest mailbox observed there. Subtract the difference between that size and the resident mailbox from the save budget, including any room recovered from the previous file. A first encounter with a larger topology can still displace a file. The startup check remains in place.
+
+Use the last known block of each row for ranking. If a copy fails, bind the landed blocks and select complete prefixes again. Sync each 64 MiB of output to bound the remaining write at shutdown. The first switch above was limited by 225,498 host slots, even though the previous log named the folder. No available snapshot gives an empty result. A failed writer reports failure and the owner removes a partial file after the process group exits.
+
+The host contract exercised a shared prompt across the oldest and newest rows and a failed copy in one of two rows. Both passed. A 65 MiB write issued two syncs, including the final sync. No further model start was used for this review.
+
 ## Taken over on 28 December 2026: two items around the same cache
 
 Neither holds up the comparison that decides this item.
@@ -589,3 +597,4 @@ Neither holds up the comparison that decides this item.
 - 2026-12-28T23:40:34.939162+00:00 (updated-by): Updated (no visible changes)
 - 2026-12-29T00:18:56.333748+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-29T00:19:21.767259+00:00 (updated-by): Updated: section:notes
+- 2026-12-29T00:39:24.693750+00:00 (updated-by): Updated: section:notes
