@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_180109_documentation-work-is-planned_3393",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM81.md",
+    "docs/planning/active/patching-radiance-upstream/RUM88.md",
+    "docs/planning/active/patching-radiance-upstream/RUM89.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM81",
+    "RUM88",
+    "RUM89"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Documentation items RUM81, RUM88 and RUM89 go first in the plan order with named owners; RUM88 gains a step that measures Flash-Next again with its current cache setting.",
+  "timestamp-utc": "2026-12-29T18:01:09.045956Z",
+  "user-summary-candidate": "Documentation work is planned ahead of new speed work."
+}

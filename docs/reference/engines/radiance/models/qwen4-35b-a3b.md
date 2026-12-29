@@ -20,7 +20,7 @@ The production layout [qwen4-tp2-xtx-iq8r](../../../../../layouts/radiance/produ
 | Qwen4 device tables | automatic; the tables stay on the card |
 | INT8 KV cache, 1,048,576 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
 | RAM cache, `copy-all`, size `auto` | conversations that leave VRAM return without being read again |
-| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint |
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
@@ -29,17 +29,17 @@ Available and off: helper cards (they make this model slower), draft depth 4 (do
 
 ## Performance
 
-Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
+Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 283.1 | 6492 |
+| qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
 
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 236.9 | 728.9 | 331.7 | 1000.7 | 1.37 |
+| qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 See [detailed metrics](metrics/qwen4-35b-a3b.md). The packed GQA8 cache on R9700 remains separate from this INT8 layout; see the [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md).
 
@@ -55,7 +55,3 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 10.27 and 22.37 ms per decode step on easy prompts at one and eight clients. Real prompts took 10.17 and 23.96 ms per step. The cold long prompt reached its first response in 1.053 s. Gate E will replace these candidate figures after release.

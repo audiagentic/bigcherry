@@ -1,0 +1,21 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_162022_a-model-parked-inside-a-runnin_9081",
+  "files": [
+    "engines/radiance/recipes.toml",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/patch.toml",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/SUMMARY.md",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/README.md",
+    "engines/radiance/patches/rad0150_rum79_exchange_park/evidence/promotion.json",
+    "releases/evidence/rad0150_rum79_exchange_park-promotion.md",
+    "docs/evidence/2026-12-30-rum86-exchange-park/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM86",
+    "RUM87"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote rad0150 (RUM86): a parked model frees its exchange memory on every card. Card check on the three-card 27B; the switch with a running second model was not measured. RUM87 records a fleet resume failure seen with and without the patch.",
+  "timestamp-utc": "2026-12-29T16:20:22.576285Z",
+  "user-summary-candidate": "A model parked inside a running engine now frees its exchange memory on every card, including an R9700 beside XTX cards."
+}

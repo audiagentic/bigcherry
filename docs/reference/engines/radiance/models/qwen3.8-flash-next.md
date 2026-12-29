@@ -24,7 +24,7 @@ The production layout [flashnext-4gpu](../../../../../layouts/radiance/productio
 | INT8 KV cache, 524,288 tokens | one full-length session's worth, shared by 8 sessions; the rest of VRAM goes to experts |
 | Static YaRN (`yarn:2`) | context up to 524,288 tokens |
 | RAM cache, `copy-all`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
-| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; in current source since 29 December) |
+| RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint (every 4,096 tokens) and may re-read less |
 | `prefill-interleave: 0` | a waiting prompt is read without decode steps between its chunks |
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
@@ -35,17 +35,17 @@ Available and off: live expert moves (`live-moves`), learned placement, the RAM 
 
 ## Performance
 
-Published bundle [2130.10.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2130.10.0), 29 December 2026; upstream Radiance 2.13.0 (`fdf733d9307ee462d1ac270973b7b7c18fde8609`). The [release measurements](../../../../evidence/2026-12-29-radiance-2130.10.0/README.md) record Gate E passing on five production presets at layout revision `8ef171a4f`. Layouts are separate from the runtime; later layout changes are not covered.
+Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
 
 | Preset | Quick decode (t/s) | Quick prefill (t/s) |
 | --- | ---: | ---: |
-| flashnext-4gpu | 190.8 | 3256 |
+| flashnext-4gpu | 191.6 | 3297 |
 
 | Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 139.9 | 378.1 | 161.8 | 412.3 | 2.22 |
+| flashnext-4gpu | 141.1 | 391.6 | 162.3 | 413.0 | 2.21 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. The 27B quick figures are from a separate quiet repeat of the same release; its original quick sample was affected by host load. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
 
 ## Production changes of 29 December 2026
 
@@ -70,7 +70,3 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
-
-## Radiance 2.14.0 candidate
-
-The [stock-power comparison](../../../../evidence/2026-12-29-rum79-radiance-2140/window.md) measured 19.38 and 63.09 ms per decode step on easy prompts at one and eight clients. Real prompts took 18.88 and 42.77 ms per step. The cold long prompt reached its first response in 2.052 s. Gate E will replace these candidate figures after release.

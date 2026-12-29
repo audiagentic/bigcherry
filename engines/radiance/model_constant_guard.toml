@@ -441,3 +441,9 @@ path = "tools/lab/radiance/eng25_record.py"
 anchor = "delta[49:].any()"
 category = "B"
 reason = "ENG25 lab check for unexpected route counts beyond the recorded trunk and draft layer."
+
+[[name_allow]]
+path = "tools/bigcherry/analysis/public_pages.toml"
+match = '^(slug|title|layout) = "'
+category = "E"
+reason = "which layout stands behind which public model page; page data, not an execution path"

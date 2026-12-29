@@ -1,0 +1,112 @@
+# Qwen4-35B-A3B
+
+A mixture-of-experts model with int8 weights on two equal cards. The fastest of our five for everyday prompts.
+
+```mermaid
+flowchart LR
+  classDef engine fill:#dbeafe,stroke:#2563eb,color:#111
+  classDef helper fill:#ffedd5,stroke:#c2410c,color:#111
+  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
+  A["<b>RX 7900 XTX</b><br/>half of each layer<br/>128 experts a layer"]
+  B["<b>RX 7900 XTX</b><br/>half of each layer<br/>128 experts a layer"]
+  H[("<b>Main memory</b><br/>card-to-card exchange<br/>n-gram table<br/>saved conversations<br/>experts that do not fit")]
+  A <--> H
+  B <--> H
+  class A,B engine
+  class H memory
+```
+
+Each card holds whole experts, 128 of the 256 in each layer. The n-gram table stays in main memory to leave room on the cards.
+
+## Speed
+
+<!-- generated:figures -->
+| Measured | One client | Eight clients together |
+| --- | ---: | ---: |
+| Everyday prompts, tokens a second | 237 | 737 |
+| Repetitive text, tokens a second | 332 | 996 |
+| Time for one decode step, everyday prompts | 10.2 ms | 24.0 ms |
+
+A new long prompt that joins four running replies gets its first token after 1.3 s.
+
+BC Radiance 2140.0.0, 29 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+<!-- /generated -->
+
+## Why this layout
+
+More cards made it slower: a third card in the split took 14.35 ms a step against 13.65 ms, and with an R9700 helper one client took 15.5 ms a step against about 11 ms, in separate runs (December 2026).
+
+## Settings
+
+Replace the model path, and adjust `cards` to your own numbering.
+
+<!-- generated:settings -->
+```yaml
+cards:
+- 0
+- 1
+models:
+  mymodel:
+    model: /path/to/model.rad
+    tp: 2
+    tp-wire: exact
+    max-num-seqs: 8
+    kv-cache-tokens: 1048576
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    draft-hybrid: 'off'
+    ngram-placement: ram
+    prefix-resume: nearest
+    checkpoint-draft-window: true
+    rope-scaling: none
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: 'off'
+    expert-split: 128,128
+x-bigcherry:
+  schema: 1
+  ranks:
+  - arch: gfx1100
+    count: 2
+  memory:
+    host-kv-mib: auto
+```
+<!-- /generated -->
+
+## Features switched on
+
+<!-- generated:features -->
+### Splitting across cards
+
+- [Several cards as one engine](../BIGCHERRY_FEATURES.md#several-cards-as-one-engine): Splits a model's work across two or more cards.
+- [Expert shares by card](../BIGCHERRY_FEATURES.md#expert-shares-by-card): Sets how many experts each card computes.
+
+### Without P2P
+
+- [Card-to-card exchange](../BIGCHERRY_FEATURES.md#card-to-card-exchange): Chooses how cards pass results to each other over PCIe.
+
+### Cache and sessions
+
+- [Conversation cache format](../BIGCHERRY_FEATURES.md#conversation-cache-format): Stores the key-value cache in fewer bytes, so longer conversations fit.
+- [Sessions and context length](../BIGCHERRY_FEATURES.md#sessions-and-context-length): Sets how many conversations run at once and how long each may be.
+- [Conversations saved in host memory](../BIGCHERRY_FEATURES.md#conversations-saved-in-host-memory): Moves a conversation that leaves the card into RAM and brings it back without reading it again.
+- [Reuse of repeated text](../BIGCHERRY_FEATURES.md#reuse-of-repeated-text): Skips reading the part of a prompt that an earlier request already read.
+
+### Drafting
+
+- [Drafting](../BIGCHERRY_FEATURES.md#drafting): Guesses several tokens ahead and checks them in one step, which makes replies faster.
+
+### Serving and operations
+
+- [Tool calls and thinking output](../BIGCHERRY_FEATURES.md#tool-calls-and-thinking-output): Formats tool calls and reasoning the way clients expect.
+
+### Kernels
+
+- [Kernel choice by card](../BIGCHERRY_FEATURES.md#kernel-choice-by-card): Picks the GPU kernel libraries and where large tables live, for each card type.
+<!-- /generated -->
+
+[All features](../BIGCHERRY_FEATURES.md)
+
+## Limits
+
+At the full window part of the experts can move to main memory, which slows replies. Eight sessions share one cache, so they cannot all have the longest length at the same time. A long window does not promise good reasoning over the whole of it.

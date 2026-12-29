@@ -1,0 +1,20 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_153809_the-radiance-2140-update-pla_8119",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM79.md",
+    "docs/planning/completed/patching-radiance-upstream/RUM80.md",
+    "docs/planning/active/patching-radiance-upstream/RUM85.md",
+    "docs/planning/active/patching-radiance-upstream/RUM86.md"
+  ],
+  "plan-item-ids": [
+    "RUM79",
+    "RUM80",
+    "RUM85",
+    "RUM86"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Close RUM79 (Radiance 2.14.0 bump) and RUM80 (comparison gate) after the release and Gate E of 2140.0.0. The ROCm 10.1 comparison moves to RUM85 and the card check of rad0150 to RUM86; both are still to do.",
+  "timestamp-utc": "2026-12-29T15:38:09.092374Z",
+  "user-summary-candidate": "The Radiance 2.14.0 update plan is closed; the ROCm 10.1 comparison continues as its own plan."
+}
