@@ -1,13 +1,13 @@
 ---
 id: RUM89
-order: 5
+order: 2
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T17:37:50.219786+00:00'
 breadth: ''
 skill: ''
 created-by: bigcherry-3
-priority: P2
+priority: P1
 work: M
 ---
 
@@ -22,8 +22,8 @@ Owner, 30 December 2026: "I want a review of the docs." This item holds the revi
 ## Steps
 
 1. [x] Remove or correct what is wrong (table A). Left for step 2: the status and release on the features page, which a generator writes.
-2. [ ] One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice.
-3. [ ] Home and engine page in the new order (section C).
+2. [ ] (bigcherry-2) One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice.
+3. [ ] (bigcherry-2) Home and engine page in the new order (section C).
 
 ## Detailed Solution & Technical Design
 
@@ -66,7 +66,7 @@ Three generated notices a page, three different names for one thing (layout, con
 
 ### Order
 
-Step 1 can be done at once. Step 2 touches the same blocks as the release figures tool (step 10 of [RUM84](RUM84.md), moving to an item of its own, RUM88); do it in that pull request or right after it, never before. Step 3 last.
+Step 1 can be done at once. Step 2 touches the same blocks as the release figures tool ([RUM88](RUM88.md)); do it in that pull request or right after it, never before. Step 3 last.
 
 ## Code Samples & Guidance
 
@@ -102,6 +102,8 @@ Text only, no engine change. Risk: links from evidence and plans to a removed pa
 2026-12-30. Review by bigcherry-3. Commands and settings were tried on the installed 2140.0.0 without cards.
 
 2026-12-30, step 1 done. NemoChonk's RAM cache works: the start logs of 2.13.0 show it copying, and [RSC44](../run-serving-configuration/RSC44.md) records restored tokens. The sentence about disabled transfers came from a build of 22 December and is corrected. Keeping the cache over a model swap came with 2130.8.0. `models/features.md` is now marked as a comparison of 22 December.
+
+30 December 2026: bigcherry-2 owns steps 2 and 3 and does them with the tool of [RUM88](RUM88.md). The owner asked that the documentation work is not left behind, so it goes ahead of new speed work.
 
 ## Change Log
 
