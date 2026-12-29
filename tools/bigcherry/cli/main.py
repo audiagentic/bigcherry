@@ -787,6 +787,12 @@ def build_parser() -> argparse.ArgumentParser:
         sync.add_argument("--github", default="audiagentic/bigcherry-radiance", help="public owner/repository for source tag links")
         sync.add_argument("--dry-run", action="store_true", help="retain a local preview without pushing")
         sync.set_defaults(func=engine_fork_sync.run)
+    from ..release import engine_fork_follow
+    follow = actions.add_parser("follow", help="add a generated main commit to each fork's version branch")
+    follow.add_argument("--generated", required=True, help="the bare repository `generate` wrote")
+    follow.add_argument("--commit", required=True, help="the BigCherry commit it was generated from")
+    follow.add_argument("--dry-run", action="store_true")
+    follow.set_defaults(func=engine_fork_follow.run)
     mirror = actions.add_parser("sync-upstream", help="copy new upstream releases to each fork host")
     mirror.add_argument("--source", help="upstream copy to read (default: engine.toml's upstream)")
     mirror.add_argument("--upstream", help="full local Radiance clone")

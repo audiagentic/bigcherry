@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_181834_two-plans-are-ready-a-full-le_1532",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC70.md",
+    "docs/planning/active/patching-radiance-upstream/RUM83.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC70",
+    "RUM83"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC70 (new): test arms for a full-length Flash-Next session with the bf16_i8 cache, by moving the image encoder to host memory and about 350 experts to the RX 6900 XT. RUM83: design of one read-only source tree per commit and private checkouts for pin bumps.",
+  "timestamp-utc": "2026-12-29T18:18:34.803035Z",
+  "user-summary-candidate": "Two plans are ready: a full-length Flash-Next session with the more accurate cache, and one fixed source copy per upstream version."
+}

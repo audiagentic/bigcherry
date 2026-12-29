@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_182602_qwen4-on-three-cards-the-caus_6073",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC69.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC69 step 1 result: three ranks are faster per step, but the DFlash2 drafter is declared without logit_rerank when the vocabulary does not divide evenly and --tp-ownership is not set. Repair and checks described.",
+  "timestamp-utc": "2026-12-29T18:26:02.541274Z",
+  "user-summary-candidate": "Qwen4 on three cards: the cause of the weaker drafting was found and a repair is planned."
+}

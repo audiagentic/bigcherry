@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_182934_old-engine-builds-will-be-remo_2700",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM90.md",
+    "docs/planning/active/run-serving-configuration/RSC69.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM90",
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM90: plan for automatic build retention, trimming and a size ceiling. RSC69: the lowered cache of arm B2 came from the common memory budget; use per-card-budget.",
+  "timestamp-utc": "2026-12-29T18:29:34.444519Z",
+  "user-summary-candidate": "Old engine builds will be removed automatically."
+}
