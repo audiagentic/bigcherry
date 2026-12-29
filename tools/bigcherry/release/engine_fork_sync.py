@@ -95,6 +95,14 @@ def ancestor(repo, old, new):
     return result.returncode == 0
 
 
+def followed(repo, tip):
+    """Whether a branch tip was added by `engine-fork follow`: from a BigCherry commit, and not a release."""
+    if not tip:
+        return False
+    message = git(repo, "show", "-s", "--format=%B", tip).decode()
+    return "\nBigCherry-Commit: " in message and "\nBigCherry-Release: " not in message
+
+
 def import_host(repo, remote, snapshot, wanted):
     refs = [name for name in snapshot if name in wanted]
     if refs:
@@ -196,7 +204,7 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             continue
         for r in releases:
             tip = refs.get(r.branch)
-            if tip and not any(
+            if tip and not followed(repo, tip) and not any(
                 x.branch == r.branch and x.ref in known and known[x.ref][1] == tip
                 for x in releases
             ):
@@ -248,8 +256,11 @@ def reconcile(repo, upstream, hosts, releases, create, *, dry_run=False, status=
             r.ref: tag,
         }
         for host, refs in list(snapshots.items()):
+            # a branch that follows main stays where main put it; the release is its tag
+            wanted_now = {name: obj for name, obj in desired.items()
+                          if name != r.branch or not followed(repo, refs.get(name))}
             try:
-                if publish(repo, hosts[host], refs, desired, dry_run=dry_run or status):
+                if publish(repo, hosts[host], refs, wanted_now, dry_run=dry_run or status):
                     pending.append(f"{host}: {r.tag} {head}")
                 if published is not None and host == "GITHUB" and not (dry_run or status):
                     published[r.tag] = json.loads(git(repo, "show", head + ":bigcherry/publication.json"))
