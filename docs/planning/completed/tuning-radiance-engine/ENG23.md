@@ -69,7 +69,7 @@ What has to be shown before it runs on cards:
 
 #### T1 result, 29 December 2026: closed, except Flash-Next at eight clients
 
-[Measurements](../../../evidence/2026-12-29-eng23-t1/README.md). On Qwen4 (TP2) at 1 and 8 clients and Flash-Next (four cards) at 1, gaps where the queue may have run dry are 0 to 1.8 % of the model pass, under the 2 % stop line, and every stamped pass used one queue. **Nothing is built for them.** A second stream is closed everywhere: nothing independent can run beside the merge. **Flash-Next at eight clients is open:** only passes played from a recording are stamped, and most of its model passes were probably issued live (from the pass counts; not read directly). The idle that remains is barriers before ordered dispatches (0.6 to 9 % of the pass; chaining work), and the wait for the helpers is busy time (ENG21). Not measured: the time between passes, which belongs to the step parts run for B.
+[Measurements](../../../evidence/2026-12-29-eng23-t1/README.md). On Qwen4 (TP2) at 1 and 8 clients and Flash-Next (four cards) at 1, gaps where the queue may have run dry are 0 to 1.8 % of the model pass, under the 2 % stop line, and every stamped pass used one queue. **Nothing is built for them.** A second stream is closed everywhere: nothing independent can run beside the merge. **Flash-Next at eight clients was left open by the trace** (only passes played from a recording are stamped, and most of its model passes were probably issued live) **and is settled by the pass counts below.** The idle that remains is barriers before ordered dispatches (0.6 to 9 % of the pass; chaining work), and the wait for the helpers is busy time (ENG21). Not measured: the time between passes, which belongs to the step parts run for B.
 
 **Step parts and pass counts, later the same day** ([measurements](../../../evidence/2026-12-29-eng23-t1/README.md)):
 
@@ -79,7 +79,7 @@ What has to be shown before it runs on cards:
 | B | at most 0.42 ms host time a step not issued ahead, about 1.4 % of such a decode step (Qwen 27B) | deferred |
 | Pause rule, RUM68 | o about 82 ms against D/4 of 8 ms on Qwen 27B | deferred; other layouts not measured |
 
-**Resume when** running replies stall noticeably during long prompts (RUM68: measure o on that layout first), or a longer Flash-Next run shows that live passes cost steps (then: why recordings miss).
+**Resume when** running replies stall noticeably during long prompts (RUM68: measure o on that layout first), or a longer Flash-Next run shows that live passes cost steps (then: why recordings miss). The avoidable host time there is below about 1 ms of a 46 ms step. This does not explain the 52 ms step against a 29 ms model pass: that time is in `collect`, waiting for the cards, mostly the helpers (ENG21's subject).
 
 #### Order of work
 
