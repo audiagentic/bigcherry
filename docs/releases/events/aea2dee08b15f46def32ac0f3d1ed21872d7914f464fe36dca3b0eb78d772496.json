@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_211014_glimmer-long-prompts-on-the-r_1581",
+  "files": [
+    "engines/radiance/components/libr4d-bc/native/r4d_attn_paged_window.hip.rw",
+    "tools/lab/radiance/wave_scan.py",
+    "tools/tests/release/test_libr4d_bc_built_rows.py",
+    "tools/tests/release/test_wave_scan.py",
+    ".claude/skills/bump-radiance/SKILL.md",
+    "docs/evidence/2026-12-30-rum82.md"
+  ],
+  "plan-item-ids": [
+    "RUM82"
+  ],
+  "status": "unreleased",
+  "technical-summary": "libr4d-bc's window unit defines lds_barrier as __syncthreads, as 2.13 had it: attn_window_h128_gqa16_b16i8kv_bc is back at 191 vector registers (8 waves a SIMD on gfx1201) from 193. Built-plugin test holds it at 192 or fewer; wave_scan.py lists kernels that lose wave slots between two releases.",
+  "timestamp-utc": "2026-12-29T21:10:14.754781Z",
+  "user-summary-candidate": "Glimmer: long prompts on the R9700 are no longer slower than on 2130.10.0."
+}
