@@ -28,20 +28,16 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 
 ## Steps
 
-1. [ ] **Glimmer:** compare the prompt step's kernel times and gaps of both builds in one trace each.
-2. [ ] **NemoChonk:** one kernel trace of each build with one client, on all three cards. It separates longer kernels from longer gaps and shows the two parts that the row replay did not time. The 27B's slowdown on this bump was a gap, not a kernel.
-3. [ ] Test the suspect that each trace points to, one change at a time. Time single rows only for what the trace names, and confirm a candidate in a paired single-client run before changing dispatch.
-4. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
-5. [ ] Fix what repeats, or record why it stays.
+1. [x] Compare Glimmer prompt operation times and waits on all ranks with built-in profiling.
+2. [x] Compare NemoChonk single-client decode operations and waits on all ranks, including the fused router and R9700 experts.
+3. [ ] Replay the NemoChonk MXFP4 multiply at K=4096, N=768 on both XTXs at one-client widths with identical routes and inputs. Check clocks and power limits. Confirm any difference with paired unprofiled easy prompts before changing dispatch.
+4. [ ] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged.
+5. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
+6. [ ] Fix what repeats, or record why it stays.
 
 ## Detailed Solution & Technical Design
 
-Two suspects from the source, neither tested:
-
-- **Chained exchange only up to 64 rows.** 2.14.0 runs several exchange launches in their chained form only for 64 rows or fewer. 2.13 had no such limit, so prompt steps lost it. The 27B also exchanges between three cards and lost nothing, which speaks against this alone.
-- **The combined gate kernel.** 2.14.0 gives Glimmer one combined kernel for the attention gate and its quantisation. Our two-part prompt step now issues it once for each part. The 27B's prompt step does not have this path.
-
-Start with the trace: it separates longer kernels from longer gaps.
+The [four profiles](../../../evidence/2026-12-30-rum82.md) did not reproduce the overall losses. The combined Glimmer gate took less measured time on each rank. The 64-row chaining limit does not govern the three-rank two-shot exchange used by large prompts. The XTX expert multiply is the strongest lead on NemoChonk, though two chat responses differed and the profiler changes synchronisation.
 
 **What the row replay says about NemoChonk** (RX 7900 XTX, 2130.9.0 against 2.14.0, 84 matched rows):
 
@@ -55,7 +51,7 @@ The medians of the GDP, activation quantisation and router rows are within 0.5 %
 
 ## Code Samples & Guidance
 
-The limit is in `kernelcommon/rad_ar_entry.h` (`M <= 64` and `mm <= 64` beside `chain`). The prompt step is in rad0128's `pipeline.h`.
+Check Glimmer’s two-part prompt in rad0128 and the exact three-rank host exchange in `collectives_rows.cpp`. Avoid external kernel tracing on served Glimmer after the stall recorded in GLM11.
 
 ## Files
 
@@ -89,6 +85,8 @@ Accepted in the comparison gate as `glimmer15-tp3-iq8r-bf16i8/long-prompt=RUM82`
 
 NemoChonk's one-client decode loss (+0.7 % on easy prompts, +1.5 % on real prompts) was accepted for the 2.14.0 release by the owner on 29 December 2026, relayed by bigcherry-1.
 
+Gate E for 2140.0.0 is complete. The first four profiles used 2130.10.0 as the comparison release. Further card work awaits a new window.
+
 ## Change Log
 
 - 2026-12-29T10:13:32.658488+00:00 (created-by): Created by bigcherry-3
@@ -97,3 +95,8 @@ NemoChonk's one-client decode loss (+0.7 % on easy prompts, +1.5 % on real promp
 - 2026-12-29T11:28:47.507013+00:00 (updated-by): Updated: section:steps
 - 2026-12-29T14:04:41.487850+00:00 (updated-by): Updated: section:title, section:steps
 - 2026-12-29T14:04:41.591952+00:00 (updated-by): Updated: section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
+
+## Reviews
+
+- RV9899
+- 2026-12-29T16:14:05.329675+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
