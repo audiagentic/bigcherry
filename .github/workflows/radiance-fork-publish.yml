@@ -4,7 +4,8 @@ name: Radiance fork publish
 # only: BC_FORK_FILES is never set). The fork is on two hosts: the new host is written first, with the token in
 # RADIANCE_HOST_TOKEN, then its GitHub mirror, with the deploy key. The write access is in this job only. No
 # pull_request trigger exists, so code of a pull request never runs with it: the job checks out the default branch, also
-# when another workflow's run starts it. Neither can change a default branch: ENGINE_FORK.md has that step.
+# when another workflow's run starts it. The job sets the new host's
+# default branch; no token here may change the mirror's (ENGINE_FORK.md).
 
 on:
   # A release is taken up once its runtime bundle is attached, which "Radiance release bundle" does after it is published.

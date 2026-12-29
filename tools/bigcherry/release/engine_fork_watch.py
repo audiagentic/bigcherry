@@ -66,13 +66,16 @@ def verdict(pending, errors, published_at, now):
     return "late" if now - min(published_at[tag] for tag in pending) >= GRACE else "young"
 
 
-def body(pending, errors):
+def body(pending, errors, behind=()):
     lines = ["The fork watch compares the public fork with BigCherry's releases (RUM70). This text changes with them.", ""]
     if pending:
         lines += ["Releases that are not in the fork:", "", *(f"- {tag}" for tag in pending), ""]
     if errors:
         lines += ["Errors:", "", *(f"- {error}" for error in errors), ""]
-    lines.append("A publisher pass (`engine-fork reconcile`, docs/reference/build/ENGINE_FORK.md) brings it up to date.")
+    if behind:
+        lines += ["Default branches to set:", "", *(f"- {entry}" for entry in behind), ""]
+    if pending or errors:
+        lines.append("A publisher pass (`engine-fork reconcile`, docs/reference/build/ENGINE_FORK.md) brings it up to date.")
     return "\n".join(lines) + "\n"
 
 
@@ -124,7 +127,7 @@ def watch(engine, upstream):
         {host: os.environ["BC_FORK_" + host] for host in ("FORGE", "GITHUB") if "BC_FORK_" + host in os.environ})
     if behind:
         state = "late"
-    done = update_issue(state, body(pending, errors + behind), gh)
+    done = update_issue(state, body(pending, errors, behind), gh)
     print(json.dumps({"state": state, "issue": done, "pending": pending, "errors": errors, "default_branch": behind}))
     return 1 if errors else 0
 

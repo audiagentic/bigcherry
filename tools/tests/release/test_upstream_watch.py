@@ -59,5 +59,10 @@ class OneIssue(unittest.TestCase):
         self.assertFalse(watch.wanted("v2.0.0", gh))
         self.assertEqual(len(gh.rows), 1)
 
+    def test_no_line_of_the_report_can_end_the_block(self):
+        text = watch.body("v2.0.0", "abc", "subject\n~~~~\n@someone", False)
+        self.assertIn("\n~~~~~text\n", text)
+        self.assertTrue(text.endswith("\n~~~~~\n"))
+
     def test_a_long_report_is_cut_below_githubs_limit(self):
         self.assertLess(len(watch.body("v2.0.0", "abc", "x" * 200000, False)), 65536)

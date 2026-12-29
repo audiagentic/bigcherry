@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tomllib
 from dataclasses import replace
@@ -51,7 +52,9 @@ def body(tag, pin, report, failed):
     head = (FAILED + " The next daily run tries again.") if failed else (
         f"Upstream released {tag}; the pin is `{pin}`. Nothing was changed. This is `pin-triage --compose`, without a "
         "card: a clean report does not show that the release runs or is correct (docs/reference/build/PIN_BUMP.md).")
-    return f"{head}\n\n~~~text\n{text}\n~~~\n"
+    # the report quotes upstream's commit subjects: the fence is longer than any run of ~ in it, so none can end it
+    fence = "~" * max([3, *(len(run) + 1 for run in re.findall("~+", text))])
+    return f"{head}\n\n{fence}text\n{text}\n{fence}\n"
 
 
 def write_issue(tag, text, gh):
