@@ -35,9 +35,10 @@ The upstream copy is `git.stilldeadco.de/radiance/radiance-ro`, a read-only copy
 ## Steps
 
 1. [ ] **Publisher accepts the new host.** A second host `FORGE` beside `GITHUB` in `engine_fork_sync.py` (the unused `CODEBERG` slot and its address forms go). A host `main` that is ahead of the pin is accepted when it is exactly an upstream `v*` release that descends from the pin; it is never moved back. Today such a host is dropped as `foreign main`. Tests with local bare repositories: an empty second host is seeded from the first and the reverse, a host ahead on `main`, a foreign `main` still refused.
-2. [ ] **Addresses.** `engine.toml`: `upstream` becomes radiance-ro, `fetch-url` the new fork. CI clone steps (`radiance-build`, `fork-preview`, `fork-watch`, `fork-build`, `fork-publish`, `layout-check`) try the new host and fall back to GitHub. Release records and test fixtures that are history stay. `ENGINE_FORK.md` and `PIN_BUMP.md` updated in the same PR.
-3. [ ] **Upstream releases reach both forks by themselves.** `engine-fork sync-upstream`, with `--dry-run`: fetch radiance-ro, check that history continues and no tag changed, push the new `v*` tags and fast-forward `main` to the newest tagged release, on the new fork first and then on GitHub. A daily job runs it before the publish pass; started by hand it is a dry run unless asked otherwise. It moves no pin and writes no branch of ours. The daily watch reports a fork that stays behind.
-4. [ ] **Triggered publish to both.** `radiance-fork-publish.yml` keeps its three triggers, adds the new host, which it pushes first, with the token from `RADIANCE_HOST_TOKEN`. The token is handed to git over HTTPS by a credential helper that reads the environment: never in an address, a config file or a log. Without the secret the job publishes to GitHub as today, says the new host was left out, and a dry run still lists what the new host lacks from its public reads.
+2. [ ] **Addresses.** `engine.toml`: `upstream` becomes radiance-ro, `fetch-url` the new fork. CI clone steps (`radiance-build`, `fork-preview`, `fork-watch`, `fork-build`, `fork-publish`, `layout-check`) try the new host and fall back to GitHub. Release records and test fixtures that are history stay. `engine.toml` is one of the files the runtime digest hashes (`runtime_inputs.BUILD_FILES`), so this change alters the digest once: the next release builds its runtime anew instead of reusing the last one. Releases already made are untouched. Check during the step whether any local build key also moves, and say so in the PR. `ENGINE_FORK.md` and `PIN_BUMP.md` updated in the same PR.
+3. [ ] **Upstream releases reach both forks by themselves.** `engine-fork sync-upstream`, with `--dry-run`: fetch radiance-ro, check that history continues and no tag changed, push the new `v*` tags and fast-forward `main` to the newest release (the highest plain `vX.Y.Z` that descends from the present `main`; pre-release tags are ignored), on the new fork first and then on GitHub. A daily job runs it before the publish pass; started by hand it is a dry run unless asked otherwise. It moves no pin and writes no branch of ours. The daily watch reports a fork that stays behind.
+3b. [ ] **A new upstream version is triaged by itself** (from RUM79). When the watch sees one, it also runs `pin-triage --compose` without a card and opens one issue with the result, never a duplicate. Built after triage goes on past its first failure (codex-nck13).
+4. [ ] **Triggered publish to both.** `radiance-fork-publish.yml` keeps its three triggers, adds the new host, which it pushes first, with the token from `RADIANCE_HOST_TOKEN`. The token is handed to git over HTTPS by a credential helper that reads the environment: never in an address, a config file or a log. The token is given only to the publish and sync job on `main` (schedule, release, dispatch), never to a `pull_request` run; a dry run on a pull request uses public reads. Without the secret the job publishes to GitHub as today, says the new host was left out, and a dry run still lists what the new host lacks from its public reads.
 5. [ ] **Owner setup** (below).
 6. [ ] **Seed.** Dry run against both hosts, read by bigcherry-3, then one real pass: the publisher copies the `bc/` branches and release tags from GitHub to the new host with the same ids. A second pass changes nothing.
 7. [ ] Proof: the next release reaches both without a hand on it.
@@ -49,6 +50,8 @@ Steps 1 to 4 need no token and push nothing.
 **Either host can feed the other.** The publisher keeps no state: it rebuilds the release chain from whatever tags any configured host holds, refuses hosts that disagree on a release, and pushes what a host lacks. A host lost or emptied is refilled from the other. Neither host pushes to the other by itself.
 
 **The trigger stays on GitHub.** Releases are made in `audiagentic/bigcherry`, and Actions is off in the new fork, so the publish job remains the one workflow. It needs the new host to be reachable from GitHub's runners; it answers on a public address.
+
+**Default branch at a new upstream version.** The branch names stay `bc/<tag>`. After the first publish on a new version the job asks the new host, by its API, to make `bc/<tag>` the default; if the token may not change repository settings, the watch issue asks the owner to. GitHub's mirror stays a manual step, as today.
 
 **Binaries** stay on GitHub releases (`BC_FORK_FILES` is off today in any case). Releases are switched off in the new fork.
 
@@ -74,7 +77,7 @@ Tests of step 1 with two local bare repositories. A CI dry run that lists what w
 
 ## Effort & Risk
 
-
+Medium: one publisher change, one new sync command, workflow and address edits, and tests. Risks: a relaxed `main` check that lets a foreign commit through (held to exact upstream release tags, with a refusal test); the token leaking (only the job on `main`, a credential helper, nothing written); `radiance-ro` falling behind upstream, which this work cannot see; a runtime rebuilt once by the address change. A push to either fork is never forced, so a mistake is an added ref that the owner can delete.
 
 ## Standards
 
