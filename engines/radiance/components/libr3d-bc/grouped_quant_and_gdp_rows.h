@@ -15,18 +15,9 @@ int r4d_shape_router_sigmoid_gemm_topk_scatter(const RadParam*, int, int, RadOpd
 }
 
 #include "../kernel-shared/mxfp4/bc_mxfp4.h"
-#include "nck_limits.h"
-namespace grouped_quant_and_gdp {
-// Both launchers consume the same canonical MXFP4 planes and group-32
-// activations. Operand 8 is the BF16 output in sorted (M * top_k) order.
-// Limit the native 16-row run-walk to prefill. At small M its mostly empty
-// tiles were the dominant cost on both XTX ranks.
-inline int grouped_mx(const RadArgs* a, RadStream stream) {
-    if (!a || !a->t || a->n_t < 9) return RAD_E_INVAL;
-    if (a->t[8].shape[0] > nck_limits::small_routes) return r3d_rad_moe_gemm_mxfp4a8(a, stream);
-    return r4d_rad_moe_mxfp4(a, stream);
-}
+#include "moe/grouped_mx.h"
 
+namespace grouped_quant_and_gdp {
 constexpr RadConstraint router[] = {
     C_GE("M",1), C_LE("M",nck_limits::small_tokens), C_DIV("K",16), C_GE("n_expert",1), C_LE("n_expert",512),
     C_EQ("top_k",nck_limits::top_k), C_IN("dtype","bf16"),
