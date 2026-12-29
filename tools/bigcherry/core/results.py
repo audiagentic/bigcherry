@@ -15,6 +15,8 @@ import json
 import statistics
 from collections.abc import Sequence
 from copy import deepcopy
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 from . import run_records
@@ -276,12 +278,17 @@ def validate_baseline(baseline: dict) -> dict:
     return baseline
 
 
+@cache
+def _tolerance_floors() -> dict:
+    path = Path(__file__).parent / "schemas" / "results-floors-v1.json"
+    with path.open("rb") as stream:
+        return json.load(stream)
+
+
 def _gate_tolerance(workload: str, metric: str, observed: float) -> float:
-    # MRC10: independent sessions drift more than adjacent launches. Apply
-    # the floor at decision time so stored v1 baselines still verify exactly.
-    if workload == "flashnext-parity" and metric == "ttft.cold_ttft_s":
-        return max(observed, 0.009)
-    return observed
+    # Apply policy at decision time so stored v1 baselines still verify exactly.
+    floor = _tolerance_floors().get(workload, {}).get(metric, 0.0)
+    return max(observed, floor)
 
 
 def _worse(now: float, ref: float, direction: str, tolerance: float) -> bool:
