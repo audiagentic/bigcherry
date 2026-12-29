@@ -129,10 +129,11 @@ Medium. Steps 0 to 2 change the plan of layouts with helpers; the unchanged plan
 
 ## Notes
 
-
+**Card-free replay, 30 December.** Arm E's measured budgets cover all 25,078 normal routed experts with 3,563 on the engine and 9,722, 9,722 and 2,071 on the helpers. The helpers hold none of the 2,038 normal experts from protected layers. Qwen4 and NemoChonk produce byte-identical owner maps. On the production budgets the initial 5,690-engine reservation leaves the heads at 9,694 each and the tail empty. Releasing 57 leaves 5,633 on the engine and assigns 9,722, 9,722 and one to the helpers. All 2,500 hottest normal experts stay with the engine. The raw card-free receipts are under `artifacts/RSC72/arm-e-owner-plan`. The production A/B/B/A remains the card check.
 
 ## Change Log
 
 - 2026-12-29T18:38:05.214632+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T19:37:52.908164+00:00 (state-transition): State: pending → in_progress
 - 2026-12-29T19:37:57.357395+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-29T20:04:49.199113+00:00 (updated-by): Updated: section:notes
