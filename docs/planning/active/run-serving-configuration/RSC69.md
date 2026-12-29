@@ -23,7 +23,9 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 
 ## Steps
 
-1. [ ] Speed first, one window (bigcherry-4): A, B1, B2, A. Stop rule below.
+1. [x] Speed first, one window (bigcherry-4): A, B1, B2. The stop rule on accepted tokens applied; see "Result of step 1".
+1b. [ ] **Next: repair the drafter at three ranks** (engine patch, card-free, then one start). See "The fault".
+1c. [ ] A, B1, B2, A again on the repaired build. Then go on with step 2.
 2. [ ] Size, starts only: C1, C2, C3. Take the largest that keeps every expert on a card.
 3. [ ] The better split with the exchange setting (B3) and with longer drafts (D1), each against B1 or B2.
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
@@ -66,6 +68,40 @@ The two-card row shows the size of the error, about 9 % on the low side. A rank'
 Reasons to measure three ranks again: production now takes 10.2 ms where it took 13.65; the three-card exchange was reworked for the 27B, Glimmer and NemoChonk since; and 2.14.0 changed kernels on both card types.
 
 **One thing to look at in step 1.** At three ranks 2.0 to 2.2 tokens were accepted a step against 2.5 to 2.8 at two. Splitting the model should not change what the drafter gets right. If this is still so, it is a fault to find and not a cost of the third card, and it accounts for more than the slower step.
+
+### Result of step 1, 30 December
+
+Release 2140.0.0, stock power, one start per arm. The second run of A was dropped, so its spread is not known.
+
+| | A, two cards | B1, 86/86/84 | B2, 64/64/128 |
+|---|---:|---:|---:|
+| 8 clients, easy text: ms a step | 22.04 | 20.90 | 20.66 |
+| tokens a step | 22.76 | 19.50 | 18.79 |
+| tokens/s | 1,000 | 900 | 877 |
+| 8 clients, real text: ms a step | 23.68 | 20.37 | 22.54 |
+| tokens a step | 18.12 | 14.32 | 14.84 |
+| tokens/s | 721 | 658 | 615 |
+| 1 client, tokens/s, easy and real | 334 and 238 | 312 and 205 | 308 and 214 |
+| First guess of the drafter accepted | 75.6 % | 62.5 % | 64.1 % |
+| Cold prompt of 28,520 tokens | 4.46 s | 5.91 s | 6.07 s |
+
+A step is now faster on three cards. The loss comes from the drafter, whose guesses are accepted less often. Prompts are about a third slower, and that is a real cost of the third card.
+
+B2 ran with 453,208 tokens, because the stated 1,048,576 did not fit. The estimate of room in the table above is therefore wrong for this split; C1 has to show the real size.
+
+### The fault
+
+Read in the source of 2.14.0; a run on a repaired build has to confirm it.
+
+The drafter proposes words with a coarse 2-bit copy of the output table and then scores the best candidates again with the exact table. The second scoring is only declared when each rank holds its own part of the table (`declare_dflash2_from_meta`: `head_sharded(dg) || world <= 1`). `vocab_head_sharded` in `arch/common/rad_arch.h` answers no when the vocabulary does not divide evenly, unless `--tp-ownership` is in force. The 248,320 rows over three ranks are 82,816, 82,816 and 82,688, and Qwen4 uses no `--tp-ownership`. So every rank keeps a whole coarse table and the exact scoring is left out, without a message.
+
+The exception for `--tp-ownership` is ours (rad0019), written for the 27B for this very reason. The 27B, Glimmer and NemoChonk layouts set it and are not affected. Upstream makes the same exception for this model's MTP head at six ranks (`rad_block_mtp_hc.h`), but not at three and not for the DFlash2 drafter.
+
+**Repair.** Treat a contiguous split in whole 16-row tiles as split, whether or not `--tp-ownership` is set. Give the draft head's codes and scales the same row span in that case, in `rad_block_dflash2.h` and in the other blocks that ask `vocab_head_sharded` (`rad_block_dflash1.h`, the two MTP blocks). An even split must stay as it is. Say in the start log when a drafter runs without exact scoring. The kernels exist for both cards (`logit_rerank_i8`).
+
+**What it may give.** With A's accepted tokens at B1's step time: about 5 % more tokens/s than A at eight clients on easy text and 16 % on real text, 3 to 4 % at one client. An estimate from single runs; the exact scoring adds a little time to a step.
+
+**Check.** Card-free: the declared graph at three ranks has `logit_rerank`, the gather and the merge, each rank's span is its own, and the graphs of all production layouts are unchanged. On cards: the first guess is accepted as often as on two cards, within 2 points.
 
 ### Arms
 
