@@ -15,7 +15,7 @@ work: M
 
 ## Description
 
-**Merged into [ENG23](../../active/tuning-radiance-engine/ENG23.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
+**Merged into [ENG23](../../completed/tuning-radiance-engine/ENG23.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Keep long prompts moving while preserving four active replies. Check total throughput through eight sessions. Off by default.
 
