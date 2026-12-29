@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_125912_the-radiance-host-checks-cover_9365",
+  "files": [
+    "tools/lab/radiance/scheduler_burst.py",
+    "tools/tests/lab/test_scheduler_burst.py",
+    "docs/evidence/2026-12-29-rum79-radiance-2140/card-free.md"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Link real KV admission cases separately from the weak device fakes and require all three results in the host scheduler gate.",
+  "timestamp-utc": "2026-12-29T12:59:12.599756Z",
+  "user-summary-candidate": "The Radiance host checks cover cache admission retries without disabling scheduler failure injection."
+}

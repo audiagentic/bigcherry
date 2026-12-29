@@ -72,6 +72,24 @@ inline bool bounded_view(const rad::PrefixCache::SaveSnapshot& source, uint64_t 
         if (c.data && c.pos > 0 && wanted.erase(c.prefix)) view.cks.push_back(c);
     return true;
 }
+
+// The scheduler is held. As at shutdown, land outstanding copies first, then
+// spend the available host slots on the most recent conversations.
+template<class Flush>
+void park_exclusive(rad::PrefixCache& cache, rad::HostArena* checkpoints, size_t slots,
+                    bool& saving, Flush flush) {
+    struct Reset {
+        bool& flag;
+        ~Reset() { flag = false; }
+    } reset{saving};
+    saving = true;
+    while (flush()) {}
+    rad::PrefixCache::SaveSnapshot source, view;
+    if (cache.prepare_save("park", checkpoints, &source, nullptr, true) != RAD_OK ||
+        !bounded_view(source, UINT64_MAX, view, slots, true) || view.ents.empty()) return;
+    cache.begin_save_copies(view);
+    while (flush()) {}
+}
 }
 
 namespace rad { struct Config; }

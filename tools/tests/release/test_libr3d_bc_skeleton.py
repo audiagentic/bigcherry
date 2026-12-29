@@ -122,7 +122,8 @@ class SharedObjectTests(unittest.TestCase):
         self.assertTrue(lib.rad_kernel_at(count - 1))
         self.assertFalse(lib.rad_kernel_at(count))
         lib.rad_plugin_abi_version.restype = ctypes.c_uint32
-        self.assertEqual(lib.rad_plugin_abi_version(), 53)
+        spec = tomllib.loads((COMP / "component.toml").read_text())
+        self.assertEqual(lib.rad_plugin_abi_version(), spec["coupling"]["abi-version"])
 
 
 if __name__ == "__main__":

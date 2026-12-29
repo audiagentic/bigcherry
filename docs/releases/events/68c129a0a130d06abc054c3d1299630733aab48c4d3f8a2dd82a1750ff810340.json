@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_050107_the-feature-report-and-documen_3860",
+  "files": [
+    "docs/reference/engines/radiance/ENHANCEMENTS.md",
+    "docs/reference/engines/radiance/README.md",
+    "engines/radiance/patches/rad0151_admission_wake/SUMMARY.md",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Remove archived rad0114 from the live feature report, identify experiment providers rad0150 and rad0151 and refresh the Radiance package catalog.",
+  "timestamp-utc": "2026-12-29T05:01:07.268209Z",
+  "user-summary-candidate": "The feature report and documentation now reflect the 2.14 engine and distinguish the two experimental changes."
+}

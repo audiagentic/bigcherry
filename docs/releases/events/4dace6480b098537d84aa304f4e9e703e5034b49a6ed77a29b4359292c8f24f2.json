@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_094145_the-feature-report-identifies_7873",
+  "files": [
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Associate rad0152 with the launch_order provider inventory for the Radiance feature report.",
+  "timestamp-utc": "2026-12-29T09:41:45.702460Z",
+  "user-summary-candidate": "The feature report identifies the queue selection patch under launch ordering."
+}

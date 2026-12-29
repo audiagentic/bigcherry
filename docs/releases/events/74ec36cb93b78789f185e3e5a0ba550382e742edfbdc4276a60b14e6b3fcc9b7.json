@@ -1,0 +1,23 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_035213_updated-xtx-kernel-libraries-f_8229",
+  "files": [
+    "engines/radiance/components/libr3d-bc/dense/fused_quant_rows.cpp",
+    "engines/radiance/components/libr3d-bc/native/r4d_attn_paged_h256_gqa6.hip.rw",
+    "engines/radiance/components/libr3d-exp/CMakeLists.txt",
+    "engines/radiance/components/libr3d-exp/component.toml",
+    "engines/radiance/components/libr3d-exp/row_answers.json",
+    "tools/tests/release/fixtures/libr3d_bc_op_schemas.json",
+    "tools/tests/release/fixtures/libr3d_bc_row_answers.json",
+    "tools/tests/release/fixtures/libr4d_fused_quant_rows.json",
+    "tools/tests/release/test_attn_prefill_in_libr3d_bc.py",
+    "tools/tests/release/test_ds41_rows_in_libr3d_bc.py"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Build the split 2.14 GGML launchers in libr3d-exp, exclude unregistered GQA16 window dispatch on gfx1100, and align the chained gated FP8 row, schemas and experimental formats with upstream.",
+  "timestamp-utc": "2026-12-29T03:52:13.526310Z",
+  "user-summary-candidate": "Updated XTX kernel libraries for Radiance 2.14 and checked their recorded layout selections."
+}

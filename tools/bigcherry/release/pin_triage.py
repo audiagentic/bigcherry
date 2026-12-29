@@ -197,13 +197,12 @@ def _repair(engine: str, context: ProjectContext, old_root: Path, new_root: Path
 def _drift(
     engine: str, context: ProjectContext, mirror: Path, from_sha: str, target_sha: str, *, repair: bool,
 ) -> tuple[dict[str, list[str]], list[dict[str, Any]], list[str], dict[str, Any] | None]:
-    # Without the repair pass only the rewritten source is needed; the repair pass also checks the managed patches,
-    # which need both whole trees. Engines with neither need no archive at all.
+    # Even exposure-only checks read the fork packaging inputs outside libr4d.
+    # Only the repair pass needs a second archive of the current pin.
     if not _rewriters(engine) and not repair:
         return {}, [], [], None
     with tempfile.TemporaryDirectory(prefix="pin-triage-") as work:
-        scope = () if repair else (radiance_bump.REWRITE_SOURCE,)
-        root = _archive(mirror, target_sha, Path(work) / "target", *scope)
+        root = _archive(mirror, target_sha, Path(work) / "target")
         failures: dict[str, list[str]] = {}
         patch_owned: list[str] = []
         if _rewriters(engine):

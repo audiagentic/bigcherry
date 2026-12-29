@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VTP60: native host scheduler gate on a private, attested source snapshot.
 
-The existing scheduler fixtures and CMake test target own compilation. This
+The native scheduler fixtures and CMake suite builder own compilation. This
 adapter stages only test additions, never edits the shared source/build or
 starts an engine. A fresh build is mandatory; ccache may reuse objects.
 """
@@ -44,7 +44,10 @@ CONFIG_CASES = ("every_listed_option_parses_and_is_reported_as_given",
                 "a_retired_flag_is_refused")
 # RSC59, rad0142: a stated false emits no flag and must still count as stated
 FLEET_CASES = ("a_false_drafter_window_counts_as_stated",)
-TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES + FLEET_CASES)
+WAKE_CASES = ("a_returning_waiter_retries_when_a_runner_leaves_cache_blocks",
+              "a_declined_restore_that_frees_blocks_retries_once",
+              "a_prefilling_neighbour_does_not_retry_the_waiter")
+TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES + FLEET_CASES + WAKE_CASES)
 KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_cache_trace_test", "bc_kv_conversation_order_test")
 
 
@@ -105,8 +108,6 @@ def stage_fixture(tree: Path) -> None:
     tests = tree / "tests"
     native = tests / "sched_test.cpp"
     cmake = tests / "CMakeLists.txt"
-    # The fixture is included in the existing native target, so no second
-    # scheduler/test executable or ad hoc compiler/link command is needed.
     text = FIXTURE.read_text()
     include = '#include "sched_test.cpp"'
     if text.count(include) != 1 or "bc_burst_prompt_boundary_contract" in native.read_text():
@@ -114,6 +115,20 @@ def stage_fixture(tree: Path) -> None:
     header = tests / "bc_scheduler_burst_cases.h"
     if header.exists():
         raise ValueError("test fixture already staged")
+    # Real KVManager pulls dispatch.cpp into the link, overriding every weak
+    # scheduler device fake. Share the native Fixture, but link the real-cache
+    # cases separately and require their results in the same CTest receipt.
+    source = native.read_text()
+    wake = '#include "tests/admission_wake.inc"'
+    fixture, marker, _ = source.partition("\nTEST(")
+    if (source.count(wake) != 1 or not marker or "struct Fixture" not in fixture
+            or wake in fixture):
+        raise ValueError("unexpected native scheduler fixture or admission wake include")
+    (tests / "bc_wake_cases.cpp").write_text(
+        "#define SCHED_FAKES_KV_ONLY 1\n" + fixture + "\n" + wake + "\n")
+    native.write_text(source.replace(wake, ""))
+    with cmake.open("a") as f:
+        f.write("\nrad_add_test_suite(rad_suite_bc_wake TESTS bc_wake_cases)\n")
     header.write_text(text.replace(include, "", 1))
     with native.open("a") as f:
         f.write('\n#include "bc_scheduler_burst_cases.h"\n')
@@ -121,11 +136,12 @@ def stage_fixture(tree: Path) -> None:
     register_cases(cmake, "sched_test", CASES)
     register_cases(cmake, "config_test", CONFIG_CASES)
     register_cases(cmake, "fleet_config_test", FLEET_CASES)
+    register_cases(cmake, "bc_wake_cases", WAKE_CASES)
 
 
 # Radiance 2.8.0 groups the native tests into one runner binary per domain; a test file is a suite of it, chosen with
 # `--suite <file>`, and a case is selected by name pattern.
-SUITE_BINARY = {"sched_test": "rad_suite_sched", "config_test": "rad_suite_core", "fleet_config_test": "rad_suite_core"}
+SUITE_BINARY = {"bc_wake_cases": "rad_suite_bc_wake", "sched_test": "rad_suite_sched", "config_test": "rad_suite_core", "fleet_config_test": "rad_suite_core"}
 
 
 def register_cases(cmake: Path, target: str, cases: tuple[str, ...]) -> None:
@@ -255,11 +271,12 @@ def main() -> None:
                "component_repo_revision": component_revision,
                "tests": list(TESTS), "status": "failed",
                "native_sim": args.native_sim,
+               "staged_wake_test_sha256": digest(tree / "tests/bc_wake_cases.cpp"),
                "staged_scheduler_test_sha256": digest(tree / "tests/sched_test.cpp")}
     try:
         receipt["configure_s"] = run_logged(configure, root / "configure.log", env)
         receipt["build_s"] = run_logged(["cmake", "--build", str(build), "--target",
-                                         "rad_suite_sched", "rad_suite_core", "bc_native_fleet_config_test", "--parallel", str(args.jobs)],
+                                         "rad_suite_sched", "rad_suite_bc_wake", "rad_suite_core", "bc_native_fleet_config_test", "--parallel", str(args.jobs)],
                                         root / "build.log", env)
         receipt["fleet_config_s"] = run_logged(["ctest", "--test-dir", str(build), "-R", "^bc_native_fleet_config_test$",
                                                 "--no-tests=error", "--output-on-failure"], root / "fleet-config.log", env)

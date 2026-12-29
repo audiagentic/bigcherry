@@ -461,24 +461,24 @@ void count_stage''',
 void count_stage''', "c->phase_kv_end(trace);"),
     rep("phase-pipe-wait",
 '''        if (st.pipe.inflight == layer && st.pipe.group == group &&
-            st.pipe.ctx == c && st.pipe.pass_id == st.pass_id) {
-            if (rad_event_wait(c->stream(), st.pipe.done) < 0) {
+            st.pipe.pass_id == st.pass_id) {
+            if (const int wrc = rad_event_wait(c->stream(), st.pipe.done); wrc < 0) {
 ''',
 '''        if (st.pipe.inflight == layer && st.pipe.group == group &&
-            st.pipe.ctx == c && st.pipe.pass_id == st.pass_id) {
+            st.pipe.pass_id == st.pass_id) {
             // BC_RUM09_KV_WAIT: compute stream blocked on separate DMA queue.
             const size_t trace = c->phase_kv_begin(-2);
-            const int wait_rc = rad_event_wait(c->stream(), st.pipe.done);
+            const int wrc = rad_event_wait(c->stream(), st.pipe.done);
             c->phase_kv_end(trace);
-            if (wait_rc < 0) {
+            if (wrc < 0) {
 ''', "BC_RUM09_KV_WAIT"),
     rep("phase-first-wait",
-'''                    const bool ok = rad_event_wait(c->stream(), st.pipe.done) >= 0;
+'''                    const int wrc = rad_event_wait(c->stream(), st.pipe.done);
                     if (st.pipe.mark) rad_ride_release(st.pipe.mark, nullptr, 0);
 ''',
 '''                    // BC_RUM09_KV_FIRST: first layer's transfer is not pipelined.
                     const size_t trace = c->phase_kv_begin(-2);
-                    const bool ok = rad_event_wait(c->stream(), st.pipe.done) >= 0;
+                    const int wrc = rad_event_wait(c->stream(), st.pipe.done);
                     c->phase_kv_end(trace);
                     if (st.pipe.mark) rad_ride_release(st.pipe.mark, nullptr, 0);
 ''', "BC_RUM09_KV_FIRST"),

@@ -349,13 +349,14 @@ RANKS = r"""
         }
     }
     for (int rank = 0; rank < 3; ++rank) {
-        for (const char* split : {"2,2,508", "252,252,8", "10,10,492"}) {
+        for (const char* split : {"2,2,508", "252,252,8", "10,10,492", "214,214,84"}) {
             RadBuilder b;
             set_full_iq8r_128(b);
             RadBuildCtx ctx=build_ctx(rank,3);
             ctx.tp_ownership=std::getenv("NCK_SPEC");
             ctx.expert_split=split;
-            const int expected=std::string(split)=="10,10,492" ? RAD_OK : RAD_E_INVAL;
+            const bool valid = std::string(split) == "10,10,492" || std::string(split) == "214,214,84";
+            const int expected = valid ? RAD_OK : RAD_E_INVAL;
             CHECK_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),expected);
         }
     }

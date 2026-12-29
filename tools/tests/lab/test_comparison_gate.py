@@ -216,6 +216,8 @@ def test_isolated_confirmation_and_failure(tmp_path, monkeypatch):
         return {"long-prompt": sample(4 if root == NEW else 1), "long-context": {"context_ms_step": 1}}
 
     monkeypatch.setattr(gate.live, "measure", measure)
+    # A second shared check, to see which readings the old build is measured for.
+    monkeypatch.setattr(gate, "SHARED", ["long-prompt", "long-context"])
     args = SimpleNamespace(out=tmp_path, old=OLD, new=NEW, accept={})
     # long-context has no record, so the old build is measured for it and that reading is stored.
     jobs = [(NAME, {"long-prompt": ({"key": "long-prompt"}, [{"values": sample(2), "build": str(i)} for i in range(3)]),

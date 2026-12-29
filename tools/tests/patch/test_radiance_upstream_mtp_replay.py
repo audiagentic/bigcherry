@@ -75,7 +75,8 @@ Model g_model[1];
 SUFFIX = r"""
 }
 extern "C" std::uint64_t replay_key(int phase, int draft, int spec, int tok,
-                                      int seq, int ctx, int summary) {
+                                      int seq, int ctx, int summary, int block) {
+    qwen4exp_fp8::g_model[0].layers[0].attn.kv_block = block;
     static RadCtx c;
     RadKVGroupBatch kv;
     RadBatch b;
@@ -99,7 +100,8 @@ def replay_key(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("abi44_mtp_replay")
     code = tmp / "key.cpp"
     out = tmp / "key.so"
-    code.write_text(PREFIX + src[start:end] + SUFFIX)
+    page = next(line for line in src.splitlines() if line.startswith("constexpr int64_t kKvPage ="))
+    code.write_text(PREFIX + page + "\n" + src[start:end] + SUFFIX)
     result = subprocess.run(
         [compiler, "-std=c++17", "-O0", "-shared", "-fPIC", "-I", str(_source() / "abi"), str(code), "-o", str(out)],
         capture_output=True, text=True,
@@ -110,9 +112,9 @@ def replay_key(tmp_path_factory):
         shutil.copyfile(out, copied)
         library = ctypes.CDLL(str(copied))
     f = library.replay_key
-    f.argtypes = [ctypes.c_int] * 7
+    f.argtypes = [ctypes.c_int] * 8
     f.restype = ctypes.c_uint64
-    return f
+    return lambda *args, block=4: f(*args, block)
 
 
 @pytest.mark.parametrize("draft,spec,tok", [
@@ -141,6 +143,10 @@ def test_mixed_and_non_decode_speculation_stay_live(replay_key):
     assert replay_key(3, 0, 7, 8, 1, 2048, 1504) == 0
     assert replay_key(2, 0, 7, 8, 1, 2048, 1504) == 0
     assert replay_key(2, -1, 0, 1, 1, 2048, 1504) == 0
+
+
+def test_other_kv_page_size_disables_prefill_replay(replay_key):
+    assert replay_key(2, 0, 0, 128, 1, 4096, 2304, block=8) == 0
 
 
 def test_single_sequence_prefill_grid_keys_splitter_result(replay_key):

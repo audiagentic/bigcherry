@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_103402_check-for-newly-refused-kernel_1423",
+  "files": [
+    "tools/tests/release/test_radiance_launcher_refusals.py",
+    "docs/reference/engines/radiance/BUMP_COUPLING.md"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare directly referenced upstream launchers across pins for added error returns. Retrospective comparison of v2.13.0 and v2.14.0 identifies the MXFP4 no_zero_tail refusal.",
+  "timestamp-utc": "2026-12-29T10:34:02.141799Z",
+  "user-summary-candidate": "Check for newly refused kernel arguments before building a Radiance update."
+}

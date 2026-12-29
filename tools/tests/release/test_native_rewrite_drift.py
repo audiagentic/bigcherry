@@ -159,6 +159,23 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(BumpCheckError):
             checks[0].run()  # non-existent target cannot be treated as a clean pin
 
+    def test_packaging_drift_names_the_edit_and_leaves_the_source_untouched(self):
+        from dataclasses import replace
+
+        root = _tmp(self)
+        context = replace(ProjectContext.resolve(engine="radiance"), project_root=root)
+        declaration = root / "engines/radiance/fork/packaging.toml"
+        declaration.parent.mkdir(parents=True)
+        declaration.write_text('[[edit]]\nfile="Dockerfile"\nname="base"\nold="old"\nnew="new"\n', encoding="utf-8")
+        check = next(c for c in adapter("radiance").source_drift_checks(context, root) if c.id == "fork-packaging")
+        dockerfile = root / "Dockerfile"
+        dockerfile.write_text("old", encoding="utf-8")
+        self.assertEqual(check.run(), {})
+        self.assertEqual(dockerfile.read_text(encoding="utf-8"), "old")
+        dockerfile.write_text("moved", encoding="utf-8")
+        self.assertIn("Dockerfile: base:", check.run()["engines/radiance/fork/packaging.toml"][0])
+        self.assertEqual(check.failure_code, "FORK_PACKAGING_DRIFT")
+
     def test_radiance_check_runs_libr3d_bcs_real_script_against_the_given_source(self):
         context = ProjectContext.resolve(engine="radiance")
         source = _tmp(self)

@@ -35,6 +35,7 @@ class PinTriageTests(unittest.TestCase):
         self._source("line one\nlaunch(a);\nline three\n")
         self._put("core/engine.cpp", "old core\n")
         self._put("abi/rad_abi.h", "#define RAD_ABI_VERSION 7u\n")
+        self._put("Dockerfile", "FROM base\n")
         self._commit("initial upstream")
         git(self.source, "tag", "v1")
         self._source("line ONE\nlaunch(a);\nline three\n")
@@ -65,7 +66,11 @@ class PinTriageTests(unittest.TestCase):
         self.vendor = self.root / "vendor"
         self.vendor.mkdir()
         (self.vendor / "do-not-edit").write_text("untouched")
+        packaging = self.root / "engines/radiance/fork/packaging.toml"
+        packaging.parent.mkdir(parents=True)
+        packaging.write_text('[[edit]]\nfile="Dockerfile"\nname="fixture"\nold="FROM base"\nnew="FROM release"\n')
         self.context = SimpleNamespace(
+            project_root=self.root,
             engine="radiance", upstream_repo=self.mirror,
             vendor_root=self.vendor, patches_root=self.root / "patches",
         )

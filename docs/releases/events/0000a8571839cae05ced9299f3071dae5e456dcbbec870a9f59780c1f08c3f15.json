@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_025153_after-restart-a-fresh-convers_8465",
+  "files": [
+    "engines/radiance/components/kv-cache/engine/prefix_file.cpp",
+    "engines/radiance/components/kv-cache/tests/contract_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RUM79"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Rebuild departure order in reverse file order for overlap on restart. Reproduced skipped expiry before the change and verified that only the old conversation expires afterwards.",
+  "timestamp-utc": "2026-12-29T02:51:53.425873Z",
+  "user-summary-candidate": "After restart, a fresh conversation no longer prevents expiry of older cached conversations behind it."
+}
