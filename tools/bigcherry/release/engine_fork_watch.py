@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 
 SOURCE = "audiagentic/bigcherry"
 FORK = "https://github.com/audiagentic/bigcherry-radiance.git"
+FORGE = "https://git.stilldeadco.de/audiagentic/bigcherry-radiance"
 LABEL = "fork-watch"
 TITLE = "The public Radiance fork is behind"
 GRACE = timedelta(hours=24)  # a release the publisher has not had a day to take is not yet late
@@ -65,13 +66,16 @@ def verdict(pending, errors, published_at, now):
     return "late" if now - min(published_at[tag] for tag in pending) >= GRACE else "young"
 
 
-def body(pending, errors):
+def body(pending, errors, behind=()):
     lines = ["The fork watch compares the public fork with BigCherry's releases (RUM70). This text changes with them.", ""]
     if pending:
         lines += ["Releases that are not in the fork:", "", *(f"- {tag}" for tag in pending), ""]
     if errors:
         lines += ["Errors:", "", *(f"- {error}" for error in errors), ""]
-    lines.append("A publisher pass (`engine-fork reconcile`, docs/reference/build/ENGINE_FORK.md) brings it up to date.")
+    if behind:
+        lines += ["Default branches to set:", "", *(f"- {entry}" for entry in behind), ""]
+    if pending or errors:
+        lines.append("A publisher pass (`engine-fork reconcile`, docs/reference/build/ENGINE_FORK.md) brings it up to date.")
     return "\n".join(lines) + "\n"
 
 
@@ -102,7 +106,13 @@ def gh(*args):
 
 def watch(engine, upstream):
     os.environ["BC_FORK_GITHUB"] = FORK
-    for name in ("BC_FORK_FILES", "BC_FORK_CODEBERG", "BC_FORK_SSH_KEY"):
+    # The new host is compared once the publisher can write it: the workflow says whether its token is set (RUM78).
+    if os.environ.get("BC_WATCH_FORGE") == "true":
+        os.environ["BC_FORK_FORGE"] = FORGE
+    else:
+        os.environ.pop("BC_FORK_FORGE", None)
+    for name in ("BC_FORK_FILES", "BC_FORK_SSH_KEY", "RADIANCE_HOST_TOKEN",
+                 "RADIANCE_GITHUB_ADMIN_TOKEN"):
         os.environ.pop(name, None)
     pending, errors = run_status(
         [sys.executable, "-m", "bigcherry", "--engine", engine, "engine-fork", "status", "--upstream", upstream])
@@ -111,8 +121,15 @@ def watch(engine, upstream):
         for tag in pending
     }
     state = verdict(pending, errors, published_at, datetime.now(UTC))
-    done = update_issue(state, body(pending, errors), gh)
-    print(json.dumps({"state": state, "issue": done, "pending": pending, "errors": errors}))
+    # RUM78: a default branch that could not be moved is for the owner, not a failed run
+    from . import engine_fork_default
+
+    behind = engine_fork_default.problems(
+        {host: os.environ["BC_FORK_" + host] for host in ("FORGE", "GITHUB") if "BC_FORK_" + host in os.environ})
+    if behind:
+        state = "late"
+    done = update_issue(state, body(pending, errors, behind), gh)
+    print(json.dumps({"state": state, "issue": done, "pending": pending, "errors": errors, "default_branch": behind}))
     return 1 if errors else 0
 
 

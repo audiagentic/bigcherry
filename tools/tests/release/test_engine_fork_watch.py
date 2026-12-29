@@ -96,5 +96,13 @@ class Watch(unittest.TestCase):
             self.assertIsNotNone(changed_paths.first_match([changed], patterns), path)
 
 
+class BehindBody(unittest.TestCase):
+    def test_a_default_branch_is_its_own_section_without_the_publisher_line(self):
+        text = watch.body([], [], ["GITHUB: the default branch is main"])
+        self.assertIn("Default branches to set:", text)
+        self.assertNotIn("Errors:", text)
+        self.assertNotIn("publisher pass", text)
+
+
 if __name__ == "__main__":
     unittest.main()

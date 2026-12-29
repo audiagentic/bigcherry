@@ -23,19 +23,18 @@ CORE_CMAKELISTS_TXT = FilePatch(path="core/CMakeLists.txt", language="none", des
 ))
 
 TESTS_CMAKELISTS_TXT = FilePatch(path="tests/CMakeLists.txt", language="none", description="register the tier trace and contract tests", edits=(
-    _edit('kv-cache-cmakelists-txt-tests-1',
-          'endif()\nif(TARGET bc_native_managed_test)\n',
-          'endif()\nif(TARGET bc_kv_cache_trace_test)\n  add_test(NAME bc_kv_cache_trace_test COMMAND bc_kv_cache_trace_test)\n  set_tests_properties(bc_kv_cache_trace_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")\nendif()\nif(TARGET bc_kv_cache_contract_test)\n  add_test(NAME bc_kv_cache_contract_test COMMAND bc_kv_cache_contract_test)\n  set_tests_properties(bc_kv_cache_contract_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")\nendif()\nif(TARGET bc_native_managed_test)\n',
-          'if(TARGET bc_kv_cache_trace_test)'),
+    Edit(id="kv-cache-cmakelists-txt-tests-1", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='if(TARGET bc_kv_cache_trace_test)\n  add_test(NAME bc_kv_cache_trace_test COMMAND bc_kv_cache_trace_test)\n  set_tests_properties(bc_kv_cache_trace_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")\nendif()\nif(TARGET bc_kv_cache_contract_test)\n  add_test(NAME bc_kv_cache_contract_test COMMAND bc_kv_cache_contract_test)\n  set_tests_properties(bc_kv_cache_contract_test PROPERTIES ENVIRONMENT "ROCR_VISIBLE_DEVICES=-1")\nendif()\n',
+         guard=re.escape('if(TARGET bc_kv_cache_trace_test)'),
+         rationale="registered at the end, so no upstream change can move it"),
 ))
 
 TESTS_CONFIG_TEST_CPP = FilePatch(path="tests/config_test.cpp", language="none", description="the cache-method option has a legal value in the exhaustive config test", edits=(
-    _edit('kv-cache-config-test-1',
-          '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n',
-          '        { "--kv-tier-verify", { "sample" } },   /* BC_RSC26_TIER_VERIFY_CONFIG_TEST */\n'
-          '        { "--overlap-size", { "auto", "--kv-cache-method", "overlap" } },\n'
-          '        { "--kv-cache-method", { "copy-all" } },\n',
-          '        { "--kv-cache-method", { "copy-all" } },'),
+    Edit(id="rad0082-options",
+         anchor=re.escape("const std::map<std::string, std::vector<std::string>> v = {\n"),
+         mode="insert_after", text='#include "bc_rad0082_options.inc"\n', guard=re.escape('#include "bc_rad0082_options.inc"'),
+         expect_matches=1, max_span_lines=2,
+         rationale="our option values come first in the table, from our own file"),
 ))
 
 TESTS_SCHED_FAKES_H = FilePatch(path="tests/sched_fakes.h", language="none", description="the fake prefix cache records the adopted ranges it is asked to count; adoption can be made to fail", edits=(
@@ -50,14 +49,12 @@ TESTS_SCHED_FAKES_H = FilePatch(path="tests/sched_fakes.h", language="none", des
 ))
 
 TESTS_SCHED_TEST_CPP = FilePatch(path="tests/sched_test.cpp", language="none", description="a reuse is counted once per adoption, none for a failed one or for a request's own publication", edits=(
-    _edit('kv-cache-sched-test-cpp-tests-1',
-          '    CHECK_EQ(f.sch.metrics().preempted_waiting, 1);\n}\n',
-          '    CHECK_EQ(f.sch.metrics().preempted_waiting, 1);\n}\n\n#include "tests/cache_reuse_sched_test.inc"\n',
-          '#include "tests/cache_reuse_sched_test.inc"'),
-    _edit('kv-cache-sched-test-cpp-tests-2',
-          '    CHECK_EQ(f.sch.metrics().steps_held, 0);\n}\n',
-          '    CHECK_EQ(f.sch.metrics().steps_held, 0);\n}\n\n#include "tests/next_step_sched_test.inc"\n',
-          '#include "tests/next_step_sched_test.inc"'),
+    Edit(id="kv-cache-sched-test-cpp-tests-1", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "tests/cache_reuse_sched_test.inc"\n', guard=re.escape('#include "tests/cache_reuse_sched_test.inc"'),
+         rationale="cache reuse tests: one line at the end, so no upstream change can move it"),
+    Edit(id="kv-cache-sched-test-cpp-tests-2", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "tests/next_step_sched_test.inc"\n', guard=re.escape('#include "tests/next_step_sched_test.inc"'),
+         rationale="next-step tests: one line at the end, so no upstream change can move it"),
 ))
 
 TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", description="the engine tests settle tier drops where the engine does; snapshots in use outlive a removed prefix and stay dead", edits=(
@@ -69,10 +66,7 @@ TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", descr
           '            for (TierJob& j : jobs) { x.t.report(j, true); ++seen["host drop"]; }\n',
           '            for (TierJob& j : jobs) { x.t.report(j, true); ++seen["host drop"]; }\n            x.f.pc.settle();   /* as the engine does after a capacity pass */\n',
           '            x.f.pc.settle();   /* as the engine does after a capacity pass */'),
-    _edit('kv-cache-mem-test-cpp-tests-3',
-          '    CHECK_EQ(y.f.pc.sweep_dead(), 0);\n    CHECK_EQ(y.f.pc.size(), 19ll);\n}\n',
-          '    y.f.pc.settle();\n    CHECK_EQ(y.f.pc.sweep_dead(), 0);\n    CHECK_EQ(y.f.pc.size(), 19ll);\n}\n\n#include "tests/snapshot_mem_test.inc"\n',
-          '#include "tests/snapshot_mem_test.inc"'),
+    _edit("kv-cache-mem-test-cpp-tests-3", '    CHECK_EQ(y.f.pc.sweep_dead(), 0);\n    CHECK_EQ(y.f.pc.size(), 19ll);\n}\n', '    y.f.pc.settle();\n    CHECK_EQ(y.f.pc.sweep_dead(), 0);\n    CHECK_EQ(y.f.pc.size(), 19ll);\n}\n', "y.f.pc.settle();\n    CHECK_EQ(y.f.pc.sweep_dead(), 0);"),
     _edit('kv-cache-mem-test-settle-sweep-1a',
           '    x.f.kv.free_sequence(1);\n    x.f.pc.drop_offdevice(chain_of(a)[7]);             /* interior gap at block 7 */\n    CHECK_EQ(x.f.pc.size(), 19ll);\n\n    /* Blocks 8..19 (12 unreachable past gap) + blocks 5..6 (2 past resume=5) = 14 reclaimed. */\n    CHECK_EQ(x.f.pc.sweep_dead(), 14);\n',
           '    x.f.kv.free_sequence(1);\n    const int64_t free_before = x.f.kv.spare_tokens();\n    x.f.pc.drop_offdevice(chain_of(a)[7]);             /* interior gap at block 7 */\n    CHECK_EQ(x.f.pc.size(), 20ll);                     /* recorded; settle() removes */\n    /* Block 7 takes everything chained after it (13 entries) and the two deepest snapshots. */\n    CHECK_EQ(x.f.pc.settle(), 13);\n    CHECK_EQ(x.f.pc.size(), 7ll);\n\n    /* Blocks 5..6 are past resume=5. */\n    CHECK_EQ(x.f.pc.sweep_dead(), 2);\n',
@@ -81,10 +75,12 @@ TESTS_MEM_TEST_CPP = FilePatch(path="tests/mem_test.cpp", language="none", descr
           '    CHECK_EQ(x.f.pc.stats().drop[kDropVram][kDropDead], 14ll);\n',
           '    CHECK_EQ(x.f.pc.stats().drop[kDropVram][kDropDead], 2ll);\n    CHECK(x.f.kv.spare_tokens() > free_before);\n',
           '    CHECK(x.f.kv.spare_tokens() > free_before);'),
-    _edit('kv-cache-mem-test-settle-sweep-2',
-          '}\n\n/* Intact tail reclamation respects shared prefixes (owners > 1), live sequences, held waiting\n * requests, and in-flight host-to-device promotions. */\n',
-          '}\n\n#include "tests/prefix_closure_mem_test.inc"\n/* Intact tail reclamation respects shared prefixes (owners > 1), live sequences, held waiting\n * requests, and in-flight host-to-device promotions. */\n',
-          '#include "tests/prefix_closure_mem_test.inc"'),
+    Edit(id="kv-cache-mem-test-settle-sweep-2", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "tests/prefix_closure_mem_test.inc"\n', guard=re.escape('#include "tests/prefix_closure_mem_test.inc"'),
+         rationale="prefix closure tests: one line at the end, so no upstream change can move it"),
+    Edit(id="kv-cache-mem-test-snapshot-include", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "tests/snapshot_mem_test.inc"\n', guard=re.escape('#include "tests/snapshot_mem_test.inc"'),
+         rationale="snapshot tests: one line at the end, so no upstream change can move it"),
     _edit('kv-cache-mem-test-settle-sweep-3',
           '        REQUIRE(x.t.plan_promote(ch[1], &j1));\n        x.f.pc.drop_offdevice(ch[2]);                  /* reach = 2, resume = 0 */\n        CHECK_EQ(x.f.pc.sweep_dead(), 0);\n        CHECK(!x.t.doomed(ch[1]));\n',
           '        REQUIRE(x.t.plan_promote(ch[1], &j1));\n        x.f.pc.drop_offdevice(ch[2]);                  /* reach = 2, resume = 0 */\n        CHECK_EQ(x.f.pc.settle(), 1);\n        CHECK_EQ(x.f.pc.sweep_dead(), 0);\n        CHECK(!x.t.doomed(ch[1]));\n',
@@ -694,4 +690,12 @@ CORE_MEM_PREFIX_FILE = FilePatch(path="core/mem/prefix_file.cpp", language="none
           'rank_save_rows(*out);'),
 ))
 
-PATCHES = (CORE_MEM_PREFIX_FILE, CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_CONFIG_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP)
+OPTIONS = FilePatch(path="tests/bc_rad0082_options.inc", language="none", create=True, description="rad0082 option values", edits=(
+    Edit(id="rad0082-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0082: our option values, included in the first line of config_test's legal_values table. */"), text=(
+    "/* rad0082: our option values, included in the first line of config_test's legal_values table. */\n"
+    '        { "--overlap-size", { "auto", "--kv-cache-method", "overlap" } },\n'
+    '        { "--kv-cache-method", { "copy-all" } },\n'
+    )),
+))
+
+PATCHES = (CORE_MEM_PREFIX_FILE, CORE_CMAKELISTS_TXT, TESTS_CMAKELISTS_TXT, TESTS_CONFIG_TEST_CPP, TESTS_SCHED_FAKES_H, TESTS_SCHED_TEST_CPP, TESTS_MEM_TEST_CPP, CORE_RAD_CORE_H, CORE_CONFIG_CPP, CORE_ENGINE_BRINGUP_CPP, CORE_ENGINE_CPP, CORE_ENGINE_PRIV_H, CORE_SCHED_MEM_IFACE_H, CORE_SCHED_SCHEDULER_H, CORE_SCHED_SCHEDULER_CPP, CORE_MEM_KVTIER_H, CORE_MEM_KVTIER_CPP, CORE_MEM_PREFIX_H, CORE_MEM_PREFIX_CPP, CORE_SERVER_IFACE_H, CORE_SERVER_ADAPTERS_H, CORE_SERVER_DASHBOARD_CPP, OPTIONS)

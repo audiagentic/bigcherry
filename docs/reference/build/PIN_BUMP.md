@@ -48,15 +48,11 @@ once the only rule — which is why the marker supersedes it.
 
 ## Read-only pre-bump triage
 
-Radiance is built from our public fork, `github.com/audiagentic/bigcherry-radiance`. The upstream repository at
-`codeberg.org/StillDeadcode/radiance` has been unreachable since 24 December 2026, and nothing watches for new upstream
-versions. When the owner names a new upstream, a new version needs these steps by hand, before the pin moves:
-
-1. Fetch the new commits and `v*` tags from it into a full clone, and check that the history continues from the pin and
-   that no existing tag changed.
-2. Push them to the fork: the commits to a branch named `upstream`, and the new tags. Do not move `main`: the publisher
-   refuses a fork whose `main` is ahead of every released pin, and moves it itself with the release.
-3. Run `pin-triage --compose --json` on the new tag (below), and record the findings on a bump issue.
+Radiance is built from our public fork, `git.stilldeadco.de/audiagentic/bigcherry-radiance`, with the GitHub mirror as
+the fallback. Upstream is read from `git.stilldeadco.de/radiance/radiance-ro`, a copy of the old Codeberg repository
+that is updated by hand. A new release there reaches both forks by itself ([ENGINE_FORK.md](ENGINE_FORK.md)), and the
+daily fork watch opens one issue for it (label `upstream-release`) with the report of `pin-triage --compose`, run in
+the build image without a card. It moves no pin. Record what you find further on that issue.
 
 Before moving a pin, run `python3 -m bigcherry --engine <engine> pin-triage <target-ref>`.
 Add `--json` for a machine-readable report. This only reads the
@@ -68,6 +64,16 @@ source rewrite drift with closest target-source lines. Its verdict is
 with counts and, for Radiance, `coupling_failures` and `upstream_abi`. Non-clean
 results exit zero: triage is advice, not a bump gate. Usage and environment
 errors exit 2.
+
+With `--compose`, triage probes each source on a fresh copy of the target.
+The report lists patches that failed, the missing prerequisites of blocked
+patches, patches quarantined after earlier edits were removed, and changes
+already present upstream. It runs the rewrite checks and the gfx1030,
+gfx1100 and gfx1201 syntax checks on the remaining patches. The gfx1030
+check uses the production libr2d and libr2d-bc builds, including the generic
+kernels built with libr2d. Any omission keeps the verdict
+`composition-affected` even if every remaining unit passes. The release
+build still requires the complete patch set.
 
 ### Radiance-specific readiness and acceptance
 
@@ -182,6 +188,11 @@ the llama.cpp repin/transition procedure below is independent.
 - A pull request that changes a kernel also records the stored kernel answers again. Do not leave that to the next bump.
 - While a bump is open, watch upstream's releases and issues. Do not repair a loss again that upstream has accepted a fix for.
 - Nothing is sent to upstream without the owner's approval.
+- A patch does not edit an upstream test file (RUM79). Our tests are in files of our own, reached by one `#include` at
+  the end of the upstream file, or as the first lines of `config_test`'s option-value table. `patch-lint` refuses other
+  edits; those made before the rule are listed with a reason in `engines/radiance/patches/upstream-test-edits.toml`.
+- A field appended to an ABI struct is anchored on the closing line alone, and a size check names our first field in
+  place of the struct's size, so upstream may add fields without breaking either. `patch-lint` refuses a longer anchor.
 
 ### Lessons from the 2.4 bump (REL02)
 

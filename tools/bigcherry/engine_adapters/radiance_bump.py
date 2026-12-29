@@ -258,12 +258,12 @@ class ComponentGate:
 
 
 COMPOSITION_COMPILE_FAILED = "COMPOSITION_COMPILE_FAILED"
-COMPOSITION_ARCHES = ("gfx1100", "gfx1201")
+COMPOSITION_ARCHES = ("gfx1030", "gfx1100", "gfx1201")
 
 
 class CompositionGates:
     """RCS19 gates 1 and 2a on the patched tree, before the lane build: the components' rewrite check against the patched
-    source, then a syntax-only host and device compile of the units the production patches touch, both architectures
+    source, then a syntax-only host and device compile of the units the production patches touch, all three architectures
     (patch/compose_check.py: the same code `patch-compose-check` runs)."""
 
     def __init__(self, context: ProjectContext, source_dir: Path) -> None:

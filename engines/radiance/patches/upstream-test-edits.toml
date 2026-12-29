@@ -1,0 +1,252 @@
+# Edits of upstream test files that patch-lint lets stand (RUM79; rule in tools/bigcherry/patch/upstream_tests.py).
+# A new one is refused: put the test in a file of our own and #include it at the end. Remove an entry with its edit.
+
+[[keep]]
+patch = "rad0002_moe_remote_handoff"
+edits = ["bc-remote-arch-fakes"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0016_vtp14_rank_code_selection"
+edits = ["n1-config-test-value"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0027_mixed_one_pipelined_prefill"
+edits = ["mx1-arch-check"]
+reason = "skips upstream's recorded hash for the graph the patch changes; our own test states the property"
+
+[[keep]]
+patch = "rad0028_rank_consistent_block_drafts"
+edits = ["rcd-arch-check"]
+reason = "skips upstream's recorded hash for the graph the patch changes; our own test states the property"
+
+[[keep]]
+patch = "rad0036_prefill_governor"
+edits = ["config_test_cpp-0", "sched_test_cpp-0"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0036_prefill_governor"
+edits = ["config_test_cpp-1"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0044_expert_route_record_replay"
+edits = ["rr-config-test-rp-config-test"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0044_expert_route_record_replay"
+edits = ["rp-fake"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0048_abi44_kv_contract"
+edits = ["abi44-test-context-size", "abi44-test-batch-size", "abi44-test-probe-size"]
+reason = "names our first appended field in place of upstream's struct size, so the size upstream states stays upstream's"
+
+[[keep]]
+patch = "rad0048_abi44_kv_contract"
+edits = ["abi44-loader-migration-cases"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0056_b16i8_kv"
+edits = ["b16-gqa8-draft-test", "arch-test-cpp-1", "arch-test-cpp-2", "b16-muse-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0056_b16i8_kv"
+edits = ["b16-config-refusal-text", "b16-config-refusal-text-2"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0070_managed_native_entry"
+edits = ["register-bc-native-managed-test"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0073_growth_error_status"
+edits = ["bc-rsc20-fake-fields", "bc-rsc20-fake-fault"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0073_growth_error_status"
+edits = ["bc-rsc20-test-include"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0073_growth_error_status"
+edits = ["bc-rsc20-test-sweep"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0076_tier_kernels_per_rank"
+edits = ["tier-rank-transfer-test", "tier-rank-empty-follower", "tier-rank-loan-test"]
+reason = "extends upstream's transfer or scheduler test harness, which our cases need"
+
+[[keep]]
+patch = "rad0078_sessions_fresh"
+edits = ["sessions-fresh-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0079_tier_rebind_lost"
+edits = ["rebind-lost-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0080_tier_host_tokens"
+edits = ["host-tokens-fake"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0080_tier_host_tokens"
+edits = ["host-tokens-sched-test", "host-tokens-mem-test", "restore-cap-mem-test"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0081_tier_verify"
+edits = ["tier-verify-mem-test-1", "tier-verify-mem-test-2", "tier-verify-mem-test-3", "tier-verify-mem-test-4", "tier-verify-mem-test-5", "tier-verify-mem-test-6"]
+reason = "extends upstream's transfer or scheduler test harness, which our cases need"
+
+[[keep]]
+patch = "rad0082_kv_cache_method"
+edits = ["kv-cache-sched-fakes-h-tests-1", "kv-cache-sched-fakes-h-tests-2"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0082_kv_cache_method"
+edits = ["kv-cache-mem-test-cpp-tests-1", "kv-cache-mem-test-cpp-tests-2", "kv-cache-mem-test-cpp-tests-3", "kv-cache-mem-test-settle-sweep-1a", "kv-cache-mem-test-settle-sweep-1b", "kv-cache-mem-test-settle-sweep-3", "kv-cache-mem-test-small-pools-1", "kv-cache-mem-test-small-pools-2"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0083_prefix_early_publish"
+edits = ["early-publish-mem-test-cpp-tests-1", "early-publish-sched-test-cpp-tests-1"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0083_prefix_early_publish"
+edits = ["early-publish-sched-fakes-h-tests-1"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0084_step_time_histogram"
+edits = ["step-hist-sched-test-cpp-tests-1", "step-hist-sched-test-cpp-tests-2"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0085_recorder"
+edits = ["recorder-test-include", "recorder-guard-test", "recorder-test-registration"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0085_recorder"
+edits = ["recorder-read-test"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0085_recorder"
+edits = ["recorder-endpoint-test", "recorder-keyed-http-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0091_f1_native_routed_test"
+edits = ["f1-whole-core"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0094_f1c_iq8r_host_test"
+edits = ["f1c-whole-core"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0128_glm10_pipelined_prefill"
+edits = ["glm10-tests"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0129_muse_newline_test"
+edits = ["bc-muse-newline-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0130_context_defaults"
+edits = ["context-test-token-limit"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0132_tier_empty_leader"
+edits = ["bc-tier-empty-leader-mem_test-0", "bc-tier-empty-leader-mem_test-1"]
+reason = "extends upstream's transfer or scheduler test harness, which our cases need"
+
+[[keep]]
+patch = "rad0132_tier_empty_leader"
+edits = ["bc-tier-empty-leader-mem_test-2"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0134_device_band_gate"
+edits = ["band-gate-place-include", "band-gate-include"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0134_device_band_gate"
+edits = ["band-gate-place-test", "band-gate-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0136_prefill_loan_return"
+edits = ["loan-return-fake"]
+reason = "gives upstream's test fakes the members our interface change adds"
+
+[[keep]]
+patch = "rad0136_prefill_loan_return"
+edits = ["loan-return-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0140_rsc61_xp_idle"
+edits = ["rsc61-idle-payoff"]
+reason = "changes an expectation of upstream's own test to the behaviour the patch changes"
+
+[[keep]]
+patch = "rad0140_rsc61_xp_idle"
+edits = ["rsc61-idle-test", "rsc61-idle-payoff"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0140_rsc61_xp_idle"
+edits = ["rsc61-idle-before", "rsc61-idle-after"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0142_draft_window_default"
+edits = ["draft-window-fleet_test-1", "draft-window-sched_test-1"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0143_rsc61_kv_on_step"
+edits = ["rsc61-onstep-use", "rsc61-onstep-case", "rsc61-onstep-use", "rsc61-onstep-restored", "rsc61-onstep-closed"]
+reason = "extends upstream's transfer or scheduler test harness, which our cases need"
+
+[[keep]]
+patch = "rad0144_rsc53_experts_first"
+edits = ["rsc53-experts-first-tests", "rsc53-experts-first-a2-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0144_rsc53_experts_first"
+edits = ["rsc53-experts-first-a2-legal"]
+reason = "adds to a table, list or include of upstream's own test"
+
+[[keep]]
+patch = "rad0148_rsc65_stall_names_ranks"
+edits = ["rsc65-stall-ranks-test"]
+reason = "new test cases written inside upstream's file before RUM79; they move to a file of our own when the patch is next ported"
+
+[[keep]]
+patch = "rad0148_rsc65_stall_names_ranks"
+edits = ["rsc65-stall-ranks-include"]
+reason = "adds to a table, list or include of upstream's own test"

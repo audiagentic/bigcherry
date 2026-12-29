@@ -69,7 +69,7 @@ class TpOwnershipTests(unittest.TestCase):
         for package in (N2, N2F):
             for f in load(package):
                 for e in f.edits:
-                    if e.id == "n2-config-test":   # the config_test value is test data (EXAMPLE)
+                    if e.id == "rad0018-options-file":   # config_test's option value is test data (EXAMPLE)
                         continue
                     for literal in ("qwen38-27b", "5120", "17408", "248320", "4864", "7424", "1:1:2"):
                         self.assertNotIn(literal, e.text, (package.name, e.id, literal))

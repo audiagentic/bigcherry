@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261229_013601_bc-radiances-public-fork-is-p_5713",
+  "files": [
+    "tools/bigcherry/release/engine_fork_sync.py",
+    "tools/bigcherry/release/engine_fork_watch.py",
+    "engines/radiance/engine.toml",
+    ".github/workflows/radiance-fork-publish.yml"
+  ],
+  "plan-item-ids": [
+    "RUM78"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The fork publisher writes a second host first (git.stilldeadco.de) with a token, and engine-fork sync-upstream copies new upstream releases to both hosts; engine.toml addresses moved off Codeberg.",
+  "timestamp-utc": "2026-12-29T01:36:01.188180Z",
+  "user-summary-candidate": "BC Radiance's public fork is published to git.stilldeadco.de, mirrored on GitHub, and follows new upstream releases by itself."
+}

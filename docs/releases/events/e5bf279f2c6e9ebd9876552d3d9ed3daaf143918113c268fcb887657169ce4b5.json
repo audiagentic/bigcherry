@@ -1,0 +1,20 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261229_033040_the-pre-release-comparison-gat_9961",
+  "files": [
+    "tools/lab/radiance/comparison_gate.py",
+    "tools/lab/radiance/comparison_records.py",
+    "tools/lab/radiance/comparison_gate.toml",
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/README.md",
+    "tools/tests/lab/test_comparison_gate.py",
+    "docs/planning/active/patching-radiance-upstream/RUM80.md"
+  ],
+  "plan-item-ids": [
+    "RUM80"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM80 review changes: a loss needs a third pair and every new reading worse than every old one; the old build runs only without its own or three records (1 % allowance when sparse); quality is compared with the old score under tighter limits; the switch is judged on correctness only; planning and weight hashing happen before the GPU lease; the gate names a versioned ROCm SDK; Gate E drops a layout that is not in production.",
+  "timestamp-utc": "2026-12-29T03:30:40.289011Z",
+  "user-summary-candidate": "The pre-release comparison gate gives fewer false failures and uses less GPU time."
+}

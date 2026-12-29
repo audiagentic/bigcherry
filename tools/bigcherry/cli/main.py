@@ -787,6 +787,20 @@ def build_parser() -> argparse.ArgumentParser:
         sync.add_argument("--github", default="audiagentic/bigcherry-radiance", help="public owner/repository for source tag links")
         sync.add_argument("--dry-run", action="store_true", help="retain a local preview without pushing")
         sync.set_defaults(func=engine_fork_sync.run)
+    mirror = actions.add_parser("sync-upstream", help="copy new upstream releases to each fork host")
+    mirror.add_argument("--source", help="upstream copy to read (default: engine.toml's upstream)")
+    mirror.add_argument("--upstream", help="full local Radiance clone")
+    mirror.add_argument("--dry-run", action="store_true", help="list what would be pushed and push nothing")
+    mirror.set_defaults(func=engine_fork_sync.run)
+
+    from ..release import engine_fork_protect
+    guard = actions.add_parser("check-protection", help="read the fork host's branch and tag rules (changes nothing)")
+    guard.set_defaults(func=engine_fork_protect.run)
+
+    from ..release import engine_fork_default
+    head = actions.add_parser("default-branch", help="set the new fork host's default branch to its newest bc/<tag>")
+    head.add_argument("--dry-run", action="store_true", help="say what would be set and change nothing")
+    head.set_defaults(func=engine_fork_default.run)
 
     pin_triage_cmd = sub.add_parser(
         "pin-triage",

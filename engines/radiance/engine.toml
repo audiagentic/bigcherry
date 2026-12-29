@@ -3,10 +3,11 @@
 # location below is where it belongs once builds go through the platform's build lanes (MEN04).
 schema = 1
 name = "radiance"
-upstream = "https://codeberg.org/StillDeadcode/radiance"
-# The original is gone from that address: the source is fetched from our public fork, which holds upstream's commits and
-# version tags unchanged (docs/reference/build/PIN_BUMP.md says how a new upstream version gets there).
-fetch-url = "https://github.com/audiagentic/bigcherry-radiance"
+upstream = "https://git.stilldeadco.de/radiance/radiance-ro"
+upstream-name = "radiance"
+# That is a read-only copy of the old Codeberg repository. The source is fetched from our public fork, which holds
+# upstream's commits and version tags unchanged and gets new ones from it by itself (docs/reference/build/ENGINE_FORK.md).
+fetch-url = "https://git.stilldeadco.de/audiagentic/bigcherry-radiance"
 
 [layout]
 # Every patch ID starts with this before its order digits, so IDs never collide across engines.

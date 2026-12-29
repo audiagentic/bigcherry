@@ -1,0 +1,15 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261229_055713_eight-simultaneous-glimmer-cod_4976",
+  "files": [
+    "layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml",
+    "docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md"
+  ],
+  "plan-item-ids": [
+    "GLM16"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Select coded all-reduce from 524288 elements on the production Glimmer TP3 layout. Overlapping exchanges remain plain.",
+  "timestamp-utc": "2026-12-29T05:57:13.968075Z",
+  "user-summary-candidate": "Eight simultaneous Glimmer code reviews gained 2.48% and 6.03% throughput in paired runs. Shared capacity fell by 2,064 tokens and pinned exchange buffers grew by about 368 MiB."
+}

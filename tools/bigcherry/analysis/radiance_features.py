@@ -193,9 +193,16 @@ def _blocker(fid, cfg, meta):
     return None
 
 
-_OFF_SWITCH = {"pipelined_prefill": "pipelined-prefill", "speculation": "num-speculative-tokens",
+_OFF_SWITCH = {"draft_fallback": "draft-hybrid", "pipelined_prefill": "pipelined-prefill", "speculation": "num-speculative-tokens",
                "helper_combine": "x.helper.combine", "helper_prequeue": "x.handoff.prequeue", "live_moves": "x.handoff.live-moves", "suffix": "draft-suffix",
                "kv_host_tier": "x.memory.host-kv-mib", "sparse_streaming": "kv-resident"}
+
+
+def explicitly_off(fid, controls):
+    if fid == "power_profile":
+        power = controls.get("x.power")
+        return isinstance(power, dict) and power.get("profile") == "stock"
+    return controls.get(_OFF_SWITCH.get(fid)) in (False, "off", "0")
 
 
 def _unclassified(config):
@@ -229,7 +236,7 @@ def review(name, config, meta):
         absent = [k for k in requirements if traits[k] is False]
         unknown = [k for k in requirements if traits[k] is None]
         blocker = _blocker(fid, config, meta)
-        if controls.get(_OFF_SWITCH.get(fid)) in (False, "off", "0"):
+        if explicitly_off(fid, controls):
             state, reason = "disabled", "explicitly off"
         elif blocker:
             state, reason = "blocked", blocker

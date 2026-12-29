@@ -32,32 +32,14 @@ CONFIG = FilePatch(path="core/config.cpp", language="none", description="--aql-k
 ))
 
 CONFIG_TEST = FilePatch(path="tests/config_test.cpp", language="none", description="--aql-karg-shadow parsing", edits=(
-    _edit("karg-shadow-inventory",
-          '        { "--tp-ownership", { "kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */\n',
-          '        { "--tp-ownership", { "kv=1,1,2;ffn=5120,4864,7424;lk=4,4,8;lv=12,12,24" } }, /* BC_VTP14_N2_CONFIG_TEST */\n'
-          '        { "--aql-karg-shadow", { "on" } }, /* BC_RSC26_KARG_SHADOW_INVENTORY */\n'
-          '        { "--aql-host-kargs", { "on" } },\n',
-          "BC_RSC26_KARG_SHADOW_INVENTORY", "the option inventory lists every option once"),
-    Edit(id="karg-shadow-test", anchor=re.escape("TEST(the_p2p_mode_is_one_of_three_names) {"), mode="insert_before",
-         text="""TEST(the_karg_shadow_is_on_or_off) { /* BC_RSC26_KARG_SHADOW_TEST */
-    Config c;
-    CHECK(!c.aql_karg_shadow);
-    CHECK_EQ(parse({ "--aql-karg-shadow", "on" }, &c), RAD_OK);
-    CHECK(c.aql_karg_shadow);
-    CHECK_EQ(parse({ "--aql-karg-shadow", "off" }, &c), RAD_OK);
-    CHECK(!c.aql_karg_shadow);
-    CHECK_EQ(parse({ "--aql-karg-shadow", "yes" }, &c), RAD_E_INVAL);
-    CHECK_EQ(parse({ "--aql-karg-shadow", "" }, &c), RAD_E_INVAL);
-    CHECK(!c.aql_host_kargs);
-    CHECK_EQ(parse({ "--aql-host-kargs", "on" }, &c), RAD_OK);
-    CHECK(c.aql_host_kargs);
-    CHECK_EQ(parse({ "--aql-host-kargs", "off" }, &c), RAD_OK);
-    CHECK(!c.aql_host_kargs);
-    CHECK_EQ(parse({ "--aql-host-kargs", "yes" }, &c), RAD_E_INVAL);
-}
-
-""", guard=re.escape("BC_RSC26_KARG_SHADOW_TEST"), expect_matches=1, max_span_lines=1,
-         rationale="a new test before the --p2p test"),
+    Edit(id="rad0077-options",
+         anchor=re.escape("const std::map<std::string, std::vector<std::string>> v = {\n"),
+         mode="insert_after", text='#include "bc_rad0077_options.inc"\n', guard=re.escape('#include "bc_rad0077_options.inc"'),
+         expect_matches=1, max_span_lines=2,
+         rationale="our option values come first in the table, from our own file"),
+    Edit(id="karg-shadow-test", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='#include "bc_karg_shadow_config_test.inc"\n', guard=re.escape('#include "bc_karg_shadow_config_test.inc"'),
+         rationale="the karg shadow tests: one line at the end, so no upstream change can move it"),
 ))
 
 BRINGUP = FilePatch(path="core/engine_bringup.cpp", language="none", description="the setting reaches the device layer before any queue exists", edits=(
@@ -196,4 +178,33 @@ AQL = FilePatch(path="core/device/aql.cpp", language="none", description="kernel
           "BC_RSC26_KARG_SHADOW_SETTER", "next to aql_force_host_kargs"),
 ))
 
-PATCHES = (RAD_CORE, CONFIG, CONFIG_TEST, BRINGUP, DEVICE_H, AQL)
+OPTIONS = FilePatch(path="tests/bc_rad0077_options.inc", language="none", create=True, description="rad0077 option values", edits=(
+    Edit(id="rad0077-options-file", anchor=r"\A", mode="insert_after", guard=re.escape("/* rad0077: our option values, included in the first line of config_test's legal_values table. */"), text=(
+    "/* rad0077: our option values, included in the first line of config_test's legal_values table. */\n"
+    '        { "--aql-karg-shadow", { "on" } }, /* BC_RSC26_KARG_SHADOW_INVENTORY */\n'
+    '        { "--aql-host-kargs", { "on" } },\n'
+    )),
+))
+
+KARG_TEST = FilePatch(path="tests/bc_karg_shadow_config_test.inc", language="none", create=True, description="--aql-karg-shadow parsing", edits=(
+    Edit(id="karg-shadow-test-file", anchor=r"\A", mode="insert_after", guard=re.escape('TEST(the_karg_shadow_is_on_or_off) { /* BC_RSC26_KARG_SHADOW_TEST */'), text=(
+    'TEST(the_karg_shadow_is_on_or_off) { /* BC_RSC26_KARG_SHADOW_TEST */\n'
+    '    Config c;\n'
+    '    CHECK(!c.aql_karg_shadow);\n'
+    '    CHECK_EQ(parse({ "--aql-karg-shadow", "on" }, &c), RAD_OK);\n'
+    '    CHECK(c.aql_karg_shadow);\n'
+    '    CHECK_EQ(parse({ "--aql-karg-shadow", "off" }, &c), RAD_OK);\n'
+    '    CHECK(!c.aql_karg_shadow);\n'
+    '    CHECK_EQ(parse({ "--aql-karg-shadow", "yes" }, &c), RAD_E_INVAL);\n'
+    '    CHECK_EQ(parse({ "--aql-karg-shadow", "" }, &c), RAD_E_INVAL);\n'
+    '    CHECK(!c.aql_host_kargs);\n'
+    '    CHECK_EQ(parse({ "--aql-host-kargs", "on" }, &c), RAD_OK);\n'
+    '    CHECK(c.aql_host_kargs);\n'
+    '    CHECK_EQ(parse({ "--aql-host-kargs", "off" }, &c), RAD_OK);\n'
+    '    CHECK(!c.aql_host_kargs);\n'
+    '    CHECK_EQ(parse({ "--aql-host-kargs", "yes" }, &c), RAD_E_INVAL);\n'
+    '}\n'
+    )),
+))
+
+PATCHES = (RAD_CORE, CONFIG, CONFIG_TEST, BRINGUP, DEVICE_H, AQL, OPTIONS, KARG_TEST)

@@ -996,14 +996,10 @@ static const RadKernelInfo kKernels[] = {
 """),
     )),
     FilePatch(path="tests/CMakeLists.txt", language="none", edits=(
-        _replace("b16-test-registry",
-                 r"""  if(n IN_LIST RAD_TESTS_WITH_LEGACY)
-""",
-                 r"""  if(n STREQUAL "bc_b16_kv_runtime_test")
-    add_dependencies(${n} radtest_base)
-  endif()
-  if(n IN_LIST RAD_TESTS_WITH_LEGACY)
-"""),
+        Edit(id="b16-test-registry", anchor=r"\Z", mode="insert_after", expect_matches=1,
+         text='if(TARGET bc_b16_kv_runtime_test)\n  add_dependencies(bc_b16_kv_runtime_test radtest_base)\nendif()\n',
+         guard=re.escape('if(TARGET bc_b16_kv_runtime_test)'),
+         rationale="registered at the end, so no upstream change can move it"),
     )),
     FilePatch(path="tests/arch_test.cpp", language="none", edits=(
         Edit(id="b16-gqa8-draft-test",

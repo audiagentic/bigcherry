@@ -7,7 +7,7 @@ ids, at the pinned revision) and runs, on that tree:
 
   gate 1   the components' rewrite check (r3_rewrite.py --check): every rule and native block still finds its text;
   gate 2a  a syntax-only compile (clang -fsyntax-only, host pass and device pass) of every unit the patches touch,
-           for each architecture: libr4d's own units for gfx12; for gfx11 every unit of the plugins that serve it, as
+           for each architecture: libr4d's own units for gfx12; for gfx10 and gfx11 every unit of the plugins that serve it, as
            each composes it (its own configure of the patched tree: rewritten copies, wrapper units, shim headers, flags);
   gate 2b  optionally, the real compile of those units (code generation, no link).
 
@@ -50,7 +50,9 @@ class Arch:
     composed_by: tuple[str, ...] = ()
 
 
-ARCHES = {"gfx1100": Arch("gfx1100", ("libexchange", "libr3d-bc", "libr4d-bc", "libgeneric-gfx11", "libr3d")), "gfx1201": Arch("gfx1201")}
+ARCHES = {"gfx1030": Arch("gfx1030", ("libr2d", "libr2d-bc")),
+          "gfx1100": Arch("gfx1100", ("libexchange", "libr3d-bc", "libr4d-bc", "libgeneric-gfx11", "libr3d")),
+          "gfx1201": Arch("gfx1201")}
 
 
 @dataclass
@@ -222,11 +224,11 @@ def _command(clang: Path, arch: Arch, tree: Path, unit: str, flags: str,
     return argv + [str(file)]
 
 
-def source_package(tree: Path, into: Path, rocm: Path) -> Path:
+def source_package(tree: Path, into: Path, rocm: Path, arch: str) -> Path:
     """The part of find_package(radiance) a plugin's configure needs, made from the source tree: no engine build exists yet."""
     into.mkdir(parents=True)
     (into / "radianceConfig.cmake").write_text(f"""set(RAD_HIP_FOUND ON)
-set(RAD_GPU_TARGETS gfx1100)
+set(RAD_GPU_TARGETS {arch})
 find_library(RAD_HIP_RUNTIME amdhip64 HINTS ENV ROCM_PATH PATH_SUFFIXES lib lib64)
 set(RADIANCE_HOME "${{CMAKE_BINARY_DIR}}/radiance_home")
 set(RAD_PLUGIN_OUT "${{RADIANCE_HOME}}")
@@ -248,7 +250,7 @@ def rocm_root(clang: Path) -> Path:
     raise ComposeError(f"no ROCm root above {clang}: expected include/hip")
 
 
-def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path) -> list[tuple[str, list[str]]]:
+def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path, arch: str) -> list[tuple[str, list[str]]]:
     """Configure component ``name`` against ``tree`` and return (source file, compile argv without output) per unit."""
     component = components.load_all(paths.REPO_ROOT, engine)[name]
     build = into / "build"
@@ -256,8 +258,8 @@ def composed_units(engine: str, name: str, clang: Path, tree: Path, into: Path) 
     env = dict(os.environ, ROCM_PATH=str(rocm))
     done = subprocess.run(
         ["cmake", "-S", str(component.root), "-B", str(build), "-G", "Ninja", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={source_package(tree.resolve(), into / 'package', rocm)}",
-         f"-DCMAKE_HIP_COMPILER={clang}", f"-DCMAKE_CXX_COMPILER={clang}", "-DCMAKE_HIP_ARCHITECTURES=gfx1100",
+         "-DBUILD_TESTING=OFF", f"-DRADIANCE_SRC={tree.resolve()}", f"-Dradiance_DIR={source_package(tree.resolve(), into / 'package', rocm, arch)}",
+         f"-DCMAKE_HIP_COMPILER={clang}", f"-DCMAKE_CXX_COMPILER={clang}", f"-DCMAKE_HIP_ARCHITECTURES={arch}",
          f"-DCMAKE_PREFIX_PATH={rocm}"], capture_output=True, text=True, env=env)
     if done.returncode != 0:
         raise ComposeError(f"{name} does not configure against this composition:\n" + (done.stderr or done.stdout)[-1500:])
@@ -295,13 +297,15 @@ def _compile_composed(engine: str, arch: Arch, clang: Path, tree: Path, touched:
     for name in arch.composed_by:
         into = scratch / f"{arch.name}-{name}"
         try:
-            composed = composed_units(engine, name, clang, tree, into)
+            composed = composed_units(engine, name, clang, tree, into, arch.name)
         except ComposeError as exc:
             report.checked.append(f"{arch.name} {name} (configure)")
             report.compile_failures.append(f"{arch.name} {name} (configure): {exc}")
             continue
         _compile_units(arch, name, composed, tree, wanted, mode, into, report, read)
-    _judge_coverage(engine, arch, tree, touched, read, report)
+    # The libr4d coverage inventory describes gfx11 only. RDNA2 has its own upstream kernel set.
+    if arch.name == "gfx1100":
+        _judge_coverage(engine, arch, tree, touched, read, report)
 
 
 def not_built(engine: str) -> dict[str, str]:

@@ -25,11 +25,11 @@ Why ms per step: in Gate E the quick decode sample of the 27B fell from 207 to 1
 
 ## Steps
 
-1. [ ] **The script and its settings file** (bigcherry-5, card-free, while RUM79 part A is in review). `bump_sweep.py` becomes `comparison_gate.py`; the old name goes away.
-2. [ ] **Choice of layouts** from the two builds, with the reason printed for each one that runs or is left out.
-3. [ ] **The results file**: import the recorded Gate E loads of all five production layouts, 2130.6.0 to 2130.9.0 and older ones where the layout is the same, and the stored quality scores.
-4. [ ] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
-5. [ ] **Card-free tests**, then review by bigcherry-3 and merge.
+1. [x] **The script and its settings file** (bigcherry-5, card-free, while RUM79 part A is in review). `bump_sweep.py` becomes `comparison_gate.py`; the old name goes away.
+2. [x] **Choice of layouts** from the two builds, with the reason printed for each one that runs or is left out.
+3. [x] **The results file**: import the recorded Gate E loads of all five production layouts, 2130.6.0 to 2130.9.0 and older ones where the layout is the same, and the stored quality scores.
+4. [x] **Gate E flag** for a big drop against the previous release (its own small part of the same PR).
+5. [x] **Card-free tests**, then review by bigcherry-3 and merge.
 6. [ ] **First real use**: the 2.14.0 build, in RUM79's card window. 2130.9.0 is started once for the checks that have no record yet.
 7. [ ] Section 4 of the bump-radiance skill and the release page name this one command. Checks the script now covers are removed from the text.
 
@@ -82,12 +82,14 @@ Comparing with other days costs some sharpness: the recorded spread includes dif
 
 ### Verdict
 
-1. Start the new build once. A reading no worse than the worst of the last five comparable records passes. With fewer than three records the old build is measured as well, and both results are stored.
+1. Start the new build once. A reading no worse than the worst of the last five comparable records passes. The old build is measured as well only where there are fewer than three records and none of its own; with fewer than three, a reading counts as outside only beyond 1 %.
 2. A reading outside is repeated against the old build in the same session: old, new, then new, old. Only that layout and that check.
-3. If both pairs show the loss, it is **confirmed** and the gate fails, whatever its size. If not, it passes and the figures are printed.
-4. Wrong answers, faults, stalls and lost conversations fail at once.
+3. A loss stands only if every new reading, the first included, is worse than every old reading of the session. If it does, a third pair (old, new) runs under the same rule, and only then does the gate fail, whatever the size of the loss. Otherwise it passes and the figures are printed.
+4. Quality has no pairs, since the score repeats: the old build is scored once if it has no record, and the new score fails above the limits in the settings file (mean +10 %, p99 +20 %, first choice -0.3 points).
+5. The model switch is judged on correctness only: a lost conversation, a wrong answer or a blocked or failed restore fails. Stop and reload times are recorded and never start the old build.
+6. Wrong answers, faults, stalls and lost conversations fail at once.
 
-**Slow drift.** Many small losses can each stay inside the spread. So the script also compares the middle of the last three records with the middle of the first three in the series. If they are further apart than the spread within each group, it reports the drift, and that layout goes to rule 2 against the oldest release that still starts. This needs no extra run when there is no drift.
+**Slow drift.** Many small losses can each stay inside the spread. So the script also compares the middle of the last three records with the middle of the first three in the series. If they are further apart than the spread within each group, it reports the drift, and that layout goes to rules 2 and 3 against the oldest release that still starts. This needs no extra run when there is no drift.
 
 The lead or the owner can accept a named loss with `--accept LAYOUT/CHECK=PLAN-ID`. The result then reads `PASS with accepted losses` and lists them.
 
@@ -98,6 +100,8 @@ One tracked file holds one row per build, layout and check: the key, the build i
 ### Result and time
 
 The run takes one `gpu` lease and writes one table, one JSON file and one last line: `PASS`, `PASS with accepted losses` or `FAIL: <checks>`. The exit code follows. Finished layouts are kept, so an interrupted run goes on where it stopped, as long as the build and the settings are unchanged. `--dry-run` prints the layouts, the checks, the records found, the reasons and the expected time without a card.
+
+`--checks` runs only the named checks, so that those which need no quiet host can run first. Such a run ends `INCOMPLETE` and stores nothing; a later run with the same output folder does the rest.
 
 The run says at the start what it compares: the build, the records it compares with, power profile, layouts and the runtime settings the engine reports.
 
@@ -155,7 +159,7 @@ Reuse, do not copy: `bigcherry.bench.served_run` and `workloads` (starts and loa
 
 ## Validation
 
-**Card-free.** Tests with made-up records: a reading inside the recorded spread passes and never starts the old build; one outside starts it for that layout and check only; a loss in both pairs fails; a loss in one passes and is listed; fewer than three records start the old build and store both results; another layout, power profile, cache format or load file is not comparable; a failed build's rows are never a baseline; slow drift is found; an accepted loss is named; a missing reference fails; changed kernels select the right layouts; an unknown reach selects the layout; an interrupted run goes on. Gate E's flag appears at a drop of more than 10 % and leaves the verdict alone.
+**Card-free.** Tests with made-up records: a reading inside the recorded spread passes and never starts the old build; one outside starts it for that layout and check only; a loss in all three pairs fails; level builds with an outlier pass; fewer than three records and none of the old build start it and store both results; another layout, power profile, cache format or load file is not comparable; a failed build's rows are never a baseline; slow drift is found; an accepted loss is named; a missing reference fails; changed kernels select the right layouts; an unknown reach selects the layout; an interrupted run goes on. Gate E's flag appears at a drop of more than 10 % and leaves the verdict alone.
 
 The recorded 2130.9.0 loads, judged against the releases before it, are a free test of the rule: see how many readings would have asked for the old build, before any card is used.
 
