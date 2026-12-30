@@ -1,0 +1,31 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_045645_the-27b-can-keep-up-to-144-con_9694",
+  "files": [
+    "docs/design/serving-manifest-v2/serving-fields.md",
+    "docs/design/serving-manifest-v2/serving-manifest.v3.schema.json",
+    "docs/evidence/2026-12-30-rsc44-snapshots/README.md",
+    "docs/planning/completed/patching-radiance-upstream/RUM74.md",
+    "docs/planning/completed/run-serving-configuration/RSC32.md",
+    "docs/planning/completed/run-serving-configuration/RSC44.md",
+    "docs/planning/completed/tuning-radiance-engine/ENG10.md",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "docs/reference/engines/radiance/feature-proofs.json",
+    "engines/radiance/calibration.yaml",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/ledger.cpp",
+    "engines/radiance/components/serving/ledger.h",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/serving_test.cpp",
+    "engines/radiance/components/serving/session_test.cpp",
+    "engines/radiance/components/serving/v2/s8_rules.h"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "For tier_first, fit an optional per-layout snapshot target after the measured running want and KV tier. Charge extra slots to host and pin limits while preserving the pin margin. Seed the 27B target at 144.",
+  "timestamp-utc": "2026-12-30T04:56:45.541537Z",
+  "user-summary-candidate": "The 27B can keep up to 144 conversation snapshots instead of 72. The extra snapshots use up to 12.2 GiB of pinned RAM when room permits, with the same RAM cache size."
+}

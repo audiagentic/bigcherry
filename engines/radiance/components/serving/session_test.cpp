@@ -2830,7 +2830,12 @@ void host_kv_auto_sizes_the_admitted_tier() {
         const int64_t working_set_mib = (sessions * ((context + 15) / 16) * 262144 + 1048575) / 1048576;
         std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
         assert(host.kv_tier_verify);
-        if (std::string(arm.name) == "sized") assert(host.kv_mib == 96);
+        if (std::string(arm.name) == "sized") {
+            // The 27B layout keeps the automatic tier and adds slots above the measured want of 72.
+            assert(host.kv_mib == 96 && host.checkpoint_slots == 144);
+            const auto admission = bc::serving::engine_admission_from_manifest(*manifest, false, std::nullopt);
+            assert(admission && admission.value().checkpoint_slots == 144);
+        }
         else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);

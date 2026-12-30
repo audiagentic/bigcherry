@@ -120,6 +120,15 @@ other cards as expert helpers. NemoChonk uses three serial draft passes on the m
 | `x-bigcherry.power.profile` | Profile of `power-profiles.yaml` | name | `default` | stock power for a baseline |
 | `x-bigcherry.limits.<name>` | Time limit of a session phase | seconds | see the layouts README | a slow host |
 
+### Conversation snapshots on the 27B
+
+The `qwen27b-tp3-long-q8` layout targets 144 snapshots, including the 72 for running sessions.
+The additional 72 use about 12.2 GiB of pinned RAM. The planner sizes the RAM cache first and
+reduces the extra snapshots if free memory or the pin limit is tight. The
+[`checkpoint_target_slots` calibration](../../../../engines/radiance/calibration.yaml)
+leaves the saved cache file budget unchanged. When switching models, the engine still picks
+the most recent complete prefixes whose blocks and snapshots fit.
+
 ## About the layout itself
 
 | Key | Meaning | Left out |

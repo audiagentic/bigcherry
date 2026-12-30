@@ -354,8 +354,8 @@
   "model": "glimmer",
   "answer": "acted",
   "release": "private build 2a08d857",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "97,872 tokens restored, first token 658 ms"
  },
  {
@@ -363,8 +363,8 @@
   "model": "nemochonk",
   "answer": "acted",
   "release": "private build 2a08d857",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "98,256 tokens restored, first token 577 ms"
  },
  {
@@ -372,8 +372,8 @@
   "model": "qwen27b",
   "answer": "acted",
   "release": "private build 2a08d857",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "3 x 38,336 tokens restored, no waits"
  },
  {
@@ -381,8 +381,8 @@
   "model": "qwen4",
   "answer": "acted",
   "release": "private build 2a08d857",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "38,336 tokens restored in 63 ms"
  },
  {
@@ -390,8 +390,8 @@
   "model": "flashnext",
   "answer": "acted",
   "release": "private build e5dbf42e",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "38,336 of 38,355 tokens reused after reload"
  },
  {
@@ -408,8 +408,8 @@
   "model": "qwen4",
   "answer": "acted",
   "release": "private build 2a08d857",
-  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
-  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC44.md.",
   "measurement": "58 correct answers over 9 hit cases"
  },
  {

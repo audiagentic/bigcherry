@@ -296,10 +296,10 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv
 | Model | Test | Measured |
 |---|---|---|
 | flashnext | not used |  |
-| glimmer | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 97,872 tokens restored, first token 658 ms |
-| nemochonk | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 98,256 tokens restored, first token 577 ms |
-| qwen27b | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 3 x 38,336 tokens restored, no waits |
-| qwen4 | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 tokens restored in 63 ms |
+| glimmer | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 97,872 tokens restored, first token 658 ms |
+| nemochonk | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 98,256 tokens restored, first token 577 ms |
+| qwen27b | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 3 x 38,336 tokens restored, no waits |
+| qwen4 | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 38,336 tokens restored in 63 ms |
 
 ```yaml
 x-bigcherry:
@@ -318,11 +318,11 @@ Keys: `no-prefix-cache`, `prefix-resume`, `prefix-cache-early-publish`, `checkpo
 
 | Model | Test | Measured |
 |---|---|---|
-| flashnext | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 of 38,355 tokens reused after reload |
+| flashnext | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 38,336 of 38,355 tokens reused after reload |
 | glimmer | not used |  |
 | nemochonk | not used |  |
 | qwen27b | [2030.12.4](../../../evidence/2026-11-30-rsc21-short-resume/README.md) | 48 to 81 % of prompts reused, turns 2 to 4 |
-| qwen4 | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 58 correct answers over 9 hit cases |
+| qwen4 | [test build](../../../planning/completed/run-serving-configuration/RSC44.md) | 58 correct answers over 9 hit cases |
 
 ```yaml
 models:

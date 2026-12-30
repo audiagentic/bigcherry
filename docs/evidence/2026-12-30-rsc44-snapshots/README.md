@@ -1,6 +1,6 @@
 # How many snapshots the conversation cache needs
 
-30 December 2026, [RSC44](../../planning/active/run-serving-configuration/RSC44.md). Card-free replays, no model started.
+30 December 2026, [RSC44](../../planning/completed/run-serving-configuration/RSC44.md). Card-free replays, no model started.
 
 **Result.** The 27B runs out of snapshots before it runs out of cached text. Twice as many (144, 12.2 GiB more RAM) save 23 % of the recomputed prompt tokens with many long conversations and 33 % in mixed use. A busy coding session gains 1 %. A larger RAM cache instead gains less, and nothing in mixed use. Flash-Next gains 9 and 33 % the same way for 8 GiB, but only if that RAM is free; taken from its RAM cache, it loses with many long conversations.
 

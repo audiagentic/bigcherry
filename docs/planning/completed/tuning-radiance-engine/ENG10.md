@@ -15,7 +15,7 @@ priority: P3
 
 ## Description
 
-**Merged into [RSC44](../../active/run-serving-configuration/RSC44.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
+**Merged into [RSC44](../../completed/run-serving-configuration/RSC44.md) on 28 December 2026.** What is left, what is known and when to resume are there. This page keeps the full design and history.
 
 Post-bump research only. RSC17 records 1.44–1.60M resident tokens on TP3 Qwen 27B; do not count this delivered gain again or confuse aggregate capacity with single-session context. Establish a real unmet single-card/TP2 or mixed long-session workload after ENG04 resident format tuning. No new allocator, scheduler or production defaults. Close no-go if resident capacity suffices or PCIe cost is prohibitive.
 
@@ -76,3 +76,4 @@ Source https://github.com/achyudh/llama.cpp/tree/feature/adaptive-kv-stream-rocm
 - 2026-11-30T03:33:10.422147+00:00 (state-transition): State: pending → deferred
 - 2026-12-28T03:24:17.827798+00:00 (state-transition): State: deferred → pending
 - 2026-12-28T05:59:20.573829+00:00 (state-transition): State: pending → superseded
+- 2026-12-30T04:56:28.455019+00:00 (updated-by): Updated: section:description
