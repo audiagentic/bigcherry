@@ -164,7 +164,7 @@ A start must show every expert on a card and nothing read from host memory. A st
 
 ### Longer drafts alone, short ones together (D2)
 
-Asked for by the owner on 30 December as "four drafts". The card-free declaration checks passed and the B3 D2 D2 B3 comparison is queued.
+Asked for by the owner on 30 December as "four drafts". The declaration checks and the B3 D2 D2 B3 comparison are complete.
 
 **Four drafts are not possible.** This drafter works on blocks of 2, 4, 8 or 16 rows, so it can draft 1, 3, 7 or 15 words. Radiance refuses any other number. That is also why "draft depth 4 does not plan" on two cards; it was never a lack of memory.
 
@@ -181,7 +181,7 @@ So: seven alone, three from two clients on, as the 27B and Glimmer do. The cache
 
 **D2 declaration check.** The experimental recipe `rsc69-short-block` adds rad0154 to the same rad0153 vocabulary split as B3. It enables the shared short block. The existing scheduler selects it from two decoding sequences and returns to the long block at one. B3's three-token graphs stayed identical with the experiment enabled. The recording builder passed verification, context and query passes at eight, four and eight rows on each of two and three ranks. Both the four-row and eight-row convolutions and selectors have device kernels on the XTX and R9700. Some optional fused operations have no XTX implementation in either arm and use the ordinary operations.
 
-**The card run.** B3 against D2 (B3 with `num-speculative-tokens: 7`, a fixed window and `draft-short-from: 2`), one start each: 1, 2, 4 and 8 clients, easy and real text. Expected: D1's gain at one client, B3's speed from two on. In reverse order again only on a signal. Before a recommendation, the output check of ENG22, since checking more rows changed the wording of this model's replies before.
+**The card run.** B3 D2 D2 B3 at stock power completed without faults. D2 used a fixed seven-token window and `draft-short-from: 2`. With one client, real-text throughput rose about 4% in `gate_e_load` and 50% on the single sweep prompt. With two to eight clients the rates were close. The 96-token greedy answer repeated within each arm but differed between B3 and D2. The recommendation is on hold until the ENG22 output check. Step 5b stays open for that check and a wider prompt sample.
 
 The same patch serves the two-card layout, if seven drafts fit there.
 
@@ -258,3 +258,4 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 - 2026-12-29T20:01:56.566677+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-29T23:35:52.080845+00:00 (updated-by): Updated: section:steps
 - 2026-12-30T00:39:39.664897+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-30T01:47:56.302824+00:00 (updated-by): Updated: section:detailed_solution
