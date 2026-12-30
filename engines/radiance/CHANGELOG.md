@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.2.0...bc-radiance-2140.2.1) (2026-12-30)
+
+
+### Fixes
+
+* **radiance:** size the shared cache against each rank’s resident experts (RSC69) ([#4117](https://github.com/audiagentic/bigcherry/issues/4117)) ([4122543](https://github.com/audiagentic/bigcherry/commit/41225433e94b4b8cffbec13f1cf264547d835cbf))
+
 ## [2140.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.1.0...bc-radiance-2140.2.0) (2026-12-29)
 
 
