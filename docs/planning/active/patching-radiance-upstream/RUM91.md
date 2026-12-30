@@ -2,7 +2,7 @@
 id: RUM91
 order: 8
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-29T18:41:47.415041+00:00'
 breadth: ''
 skill: intermediate
@@ -111,6 +111,10 @@ Before an offer, check each against upstream's newest version and remove our nam
 
 Options of 2.12: ENG18 (all 204, each with a verdict). Patches against 2.12: [feature table](../../../reference/engines/radiance/models/features.md). 2.13: RUM73. 2.14 kernels, cache and launch layer: RUM79. Features by layout: RSC49. New options since 2.12.1: `per-card-budget`, `kld-progress`, `prefill-staging`, `reply-snapshot`, `spec-ngram-cost`, `grammar-mask-mib` and two limits for making video. None was removed.
 
+## Code Samples & Guidance
+
+
+
 ## Files
 
 `engines/radiance/patches` (steps 3 and 5), private layout copies in the task folder, [ENG24](../tuning-radiance-engine/ENG24.md). Results under `docs/evidence/`.
@@ -119,9 +123,21 @@ Options of 2.12: ENG18 (all 204, each with a verdict). Patches against 2.12: [fe
 
 Steps 1, 2 and 4: one release, stock power, the start log and times to the first token; step 4 also known answers. Step 3: the kernel bench in both orders. Step 5: byte-identical composed source for every recipe, `patch-lint`, the card-free suite.
 
+### Kernel checks prepared on 30 December 2026
+
+The 2140.4.0 production graphs select seven group-256 shapes on the 27B's R9700 and a 2,048 by 512 down projection with 128 local experts on each Qwen4 XTX. For rad0112, compare 1, 8, 16 and 32 rows, keeping the later three- and four-tile tuning on both sides. For rad0115, compare one row and multiples of four through 32, with eight routed slots per row and synthetic routes. Measure the three-card layout's 86-expert R9700 separately.
+
+For rad0116, request chaining at 1, 4, 8, 16 and 32 rows. A standalone HIP launch omits the barrier before a dependent dispatch. If the paired kernel wins clearly, compare Qwen4 with the patch off, on, on and off, using eight real prompts at one client. Collect dispatch timestamps in separate diagnostic starts.
+
+Both versions of all four kernel comparisons compiled. The two serving builds differ only in libr3d-bc.so. Check output bytes before timing each shape, then alternate the order of twelve paired blocks at stock power and record clocks. Card results are pending.
+
 ## Effort & Risk
 
 Small to medium. About two hours of cards for steps 1 to 4. A picture with the encoder in RAM can hold up running replies; that is why step 1 comes first.
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -130,6 +146,12 @@ Small to medium. About two hours of cards for steps 1 to 4. A picture with the e
 - The owner has decided what is offered upstream (30 December: nothing for now).
 - The four groups are merged, or a reason is written down.
 
+## Notes
+
+
+
 ## Change Log
 
 - 2026-12-29T18:41:47.415041+00:00 (created-by): Created by bigcherry-3
+- 2026-12-30T03:52:22.574503+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T04:51:11.319044+00:00 (updated-by): Updated: section:validation

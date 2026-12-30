@@ -1,7 +1,7 @@
 # What the layout cannot say. Every {name} is filled from the layout file; a name the layout lacks stops the build.
 # Short labels only: the page text explains.
 native_context = 1048576         # the model's trained length (docs: models/README.md); no YaRN
-summary = "2 equal cards share every layer · {sessions} sessions · up to {window} tokens each"
+summary = "{shape} · {sessions} sessions · up to {window} tokens each"
 steps = [
   { n = 1, label = "Compute shares" },
   { n = 2, label = "Parts to memory" },
