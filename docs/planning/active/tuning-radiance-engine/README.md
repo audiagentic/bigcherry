@@ -23,7 +23,7 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | Order | Item | What is next |
 |---:|---|---|
 | 10 | [RSC72](../run-serving-configuration/RSC72.md) | See which card holds how many experts before a start, and state the engine card's share (codex-eng22) |
-| 11 | [RSC44](../run-serving-configuration/RSC44.md) | The remaining proofs of the conversation cache: replay of the 27B trace and of made-up traffic, no cards (bigcherry-3) |
+| 11 | [RSC44](../run-serving-configuration/RSC44.md) | Replays done: the 27B should hold twice as many snapshots, 12 GiB more RAM; waits for the owner |
 | 12 | [ENG27](ENG27.md) | Drafts copied from text already seen: up to 6 to 20 % on repeated text such as code edits |
 | 13 | [RSC48](../run-serving-configuration/RSC48.md) | Long prompts on Qwen4 with a full cache: about 1 s less. Loses most of its use if Qwen4 moves to three cards; decide after RSC69 |
 | 14 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once with two XTX as engine: an estimated 3,700 to 4,050 tok/s |

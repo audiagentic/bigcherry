@@ -195,6 +195,28 @@ Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapsh
 
 F2, F4 to F7 and the part of F1 without cards need long, realistic traffic in the replay of [RSC67](RSC67.md). The owner decided on 30 December that real traffic is recorded only when it is needed, not now. So first replay the 27B trace that exists and a made-up one with the lengths of known sessions; ask for real traffic only if those two leave a question open that changes a setting. F3 and F8 need one start for each model; they go along with starts that take place anyway.
 
+### Result of the replays with made-up traffic, 30 December 2026
+
+[Numbers and method](../../../evidence/2026-12-30-rsc44-snapshots/README.md). Real traffic is not needed for these questions:
+
+| Question | Answer |
+|---|---|
+| Overlap or copy-all? | Overlap. Level in mixed use, 7 % fewer tokens computed with many long conversations, 2 % more in a coding session |
+| Is 1.5 times the card cache enough RAM? | Yes. Twice as much saves 8 % in one of three cases and nothing in the others |
+| Are 72 snapshots enough on the 27B? | No. 144 save 23 and 33 % of the computed tokens for 12.2 GiB more RAM |
+| On Flash-Next? | Only with 8 GiB more RAM, which its layout does not have today. Leave it |
+
+**Recommendation for the 27B: 144 snapshots, RAM cache unchanged.** The owner decides, since it changes a production layout. The existing share `resumable` would plan about 390 snapshots and 67 GiB for them; 288 already show nearly all of the gain, so that is too much RAM for what it adds.
+
+Steps:
+
+1. [ ] Owner: 12.2 GiB more RAM for the 27B, yes or no.
+2. [ ] A limit for the idle part of `resumable`: at most as many again as running sessions want. One calibration value for each layout, no model name in the engine. NemoChonk keeps its number. Card-free test for both.
+3. [ ] In the next 27B start that takes place anyway: 144 snapshots planned and held, start time, free RAM, and a conversation that returns after 100 others.
+4. [ ] Qwen4 and Glimmer: replay with their own sizes, two arms each, before any change there.
+
+Still open from the table above: the replay does not print how many blocks leave the cards uncopied (F1) or how many are held twice (F2). Both are counted already; print them the next time the tool is built. F4, F5 and F5b need three short made-up cases of their own.
+
 ## Acceptance Criteria
 
 All five production models use overlap by default after qualification. Keep copy-all selectable. Each RAM tier meets the design minimum or reports its shortfall on startup. F1 to F10 pass. No repeatable decode or prefill regression is allowed. Preserve or improve reuse, confirm actual RAM restores, zero blocking reclaims, correct answers and a snapshot-backed return after a model swap on each model.
