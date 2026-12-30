@@ -58,3 +58,7 @@ Documentation-only examples [#4099](https://github.com/audiagentic/bigcherry/pul
 7m31s, 7m03s and 6m58s through ci-pass. Documentation-only changes now keep the
 repository scans and ci-pass. Serving manifest schemas and fixtures remain test
 inputs. Generated public pages still publish to the forks.
+
+[Docs-only run #4146](https://github.com/audiagentic/bigcherry/actions/runs/52679978275)
+completed in 40 seconds from the title check through ci-pass. Build, test and
+preview jobs skipped. The title, line-ending and forbidden-terms checks passed.
