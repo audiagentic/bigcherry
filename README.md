@@ -22,6 +22,13 @@ Availability depends on the model, hardware and selected build. See the [patch a
 
 ## Primary model performance
 
+The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+
+The current Qwen4 production layout uses two RX 7900 XTX cards and one R9700; the earlier two-card results are not applicable to it. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
+
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
 <!-- generated:peaks -->
 | Model and layout | Cards | Decode, t/s | Prefill, t/s | Shared KV cache, tokens | Longest session, tokens | Weights | KV cache type |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
@@ -34,6 +41,8 @@ Availability depends on the model, hardware and selected build. See the [patch a
 Peak figures of the release test of BC Radiance 2140.5.0, 30 December 2026, stock power. Tokens a second; the highest the test measured, with its clients and prompt.
 <!-- /generated -->
 
+</details>
+
 These are the repository's production layouts, one for each model. Layouts are separate from the runtime release. Every one allows 8 sessions, and they share the cache. Qwen4 also
 has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/reference/engines/radiance/models/configs/qwen4-tp2-xtx-iq4r.md) and on
 [one R9700](docs/reference/engines/radiance/models/configs/qwen4-r9700-iq4r.md).
@@ -41,7 +50,7 @@ has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/r
 For all models, native and extended lengths and what was tested, see
 [Radiance models](docs/reference/engines/radiance/models/README.md).
 
-The cache sizes are what each start of the release test reported. They are limits, not a test with eight long sessions at once. The longest session is from [the context checks](docs/reference/engines/radiance/models/README.md).
+The historical cache sizes in the release-test disclosure are what each start of that earlier test reported. They are limits, not a test with eight long sessions at once. The longest session is from [the context checks](docs/reference/engines/radiance/models/README.md).
 
 All figures of each release test are in the [release measurements](docs/evidence/2026-11-24-gate-e-runs/README.md).
 

@@ -24,32 +24,16 @@ also covers an unfamiliar container and verified diagnostics from a run.
 - **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists the current patch packages and components with their status. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status.
+Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists the current patch packages and components with their status. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status. The current source inventory has 78 patches (59 validated, 14 untested and five diagnostic) and 12 components.
 [Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
 
 ## Primary model performance
 
-See the [primary model deployment table](../../../../README.md#primary-model-performance) for GPU layouts, precision and configured context limits. Those limits do not establish simultaneous full-context capacity.
+The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
-Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
+The [primary model deployment table](../../../../README.md#primary-model-performance) and [model index](models/README.md) identify the layouts and configured context limits. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
 
-| Preset | Quick decode (t/s) | Quick prefill (t/s) |
-| --- | ---: | ---: |
-| qwen27b-tp3-long-q8 | 192.7 | 2459 |
-| flashnext-4gpu | 195.9 | 3319 |
-| qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
-| glimmer15-tp3-iq8r-bf16i8 | 297.9 | 2251 |
-| nemochonk-tp3-xtx | 187.7 | 3677 |
-
-| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
-| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
-| qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
-| glimmer15-tp3-iq8r-bf16i8 | 137.3 | 450.3 | 305.9 | 698.8 | 6.56 |
-| nemochonk-tp3-xtx | 193.8 | 593.9 | 306.3 | 1086.1 | 3.10 |
-
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Qwen4 now uses the three-card IQ8R layout `qwen4-tp3-iq8r` (two RX 7900 XTX and one R9700), with whole experts split 86/86/84 and three draft tokens. Release 2140.7.0 is the minimum for its unequal-vocabulary drafter rescoring. The earlier two-card measurements and the development three-card experiments do not qualify that release.
 
 For workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B](models/metrics/qwen4-35b-a3b.md), [Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md).
 
@@ -74,6 +58,8 @@ Bundle 2130.8.0 adds matrix-core sliding-window decode for Glimmer's 16/8 cache 
 Bundle 2130.10.0 adds automatic second helper lanes where pre-queueing is supported, counts their tables in the memory plan and keeps complete eligible conversation prefixes at stop within the RAM budget. Flash-Next's production layout uses two helper lanes and adaptive drafting up to four tokens; Glimmer shortens drafts under concurrent load. Optional dispatch timing is diagnostic only. See the [serving component](../../../../engines/radiance/components/serving/README.md) for mechanism and constraints. Strict loader and manifest integration remains subject to end-to-end qualification.
 
 Bundle 2140.0.0 moves to upstream Radiance 2.14.0 and fixes the faults found while moving: an R9700 memory fault on long prompts, slower R9700 decode, and crashes in Glimmer and NemoChonk.
+
+Bundle 2140.6.0 adds a target of up to 144 retained conversation snapshots for the 27B under the tier-first policy, limited by available pinned RAM. This was checked offline, not with a new card run. Bundle 2140.7.0 includes the three-card Qwen4 draft vocabulary correction; short draft blocks remain experimental. See the [Qwen4 model page](models/qwen4-35b-a3b.md) and the [serving component](../../../../engines/radiance/components/serving/README.md).
 
 Find the current Radiance bundle in [BigCherry releases](https://github.com/audiagentic/bigcherry/releases).
 The [release test log](../../../evidence/2026-11-24-gate-e-runs/README.md)

@@ -33,9 +33,16 @@ Available and off: helper cards (they make this model slower), draft depth 4 (no
 
 ## Performance
 
+The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
 <!-- generated:release -->
 Not measured yet with today's settings.
 <!-- /generated -->
+
+</details>
 
 See [detailed metrics](metrics/qwen4-35b-a3b.md). The packed GQA8 cache on R9700 remains separate from this INT8 layout; see the [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md).
 
