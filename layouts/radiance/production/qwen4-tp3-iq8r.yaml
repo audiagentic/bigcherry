@@ -32,7 +32,7 @@ x-bigcherry:
     # The all-reduce grid for the three-card exchange (RSC69 step 3: the cold 32K prompt 6.0 -> 5.0 s).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  min-release: "2140.5.0"   # rad0153 comes with the release after; on 2140.5.0 drafts are accepted less often. Raise once published
+  min-release: "2140.7.0"   # rad0153: the drafter rescoring on unequal vocabulary shares
   description: "Qwen4-35B-A3B IQ8R + DFlash2 over XTX, XTX, R9700 with whole experts on the cards (86/86/84), about 1.4 million cache tokens shared by the sessions, up to 1,048,576 tokens each, n-gram table in host RAM. Draft depth 4 does not plan"
   ranks:
     - {arch: "gfx1100", count: 2}
