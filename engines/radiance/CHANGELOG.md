@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.2.1...bc-radiance-2140.3.0) (2026-12-30)
+
+
+### New and changed
+
+* **radiance:** replay KV cache traces offline ([#4120](https://github.com/audiagentic/bigcherry/issues/4120)) ([3efe669](https://github.com/audiagentic/bigcherry/commit/3efe669e303a659fa0fbdc8d68dd08533b8dbd46))
+
 ## [2140.2.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.2.0...bc-radiance-2140.2.1) (2026-12-30)
 
 

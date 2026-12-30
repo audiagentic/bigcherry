@@ -2,7 +2,7 @@
 id: RSC67
 order: 8
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-28T10:33:31.579051+00:00'
 breadth: ''
 skill: ''
@@ -20,7 +20,7 @@ Which cache rule is best can only be answered from real traffic (owner approved 
 ## Steps
 
 1. [x] Recorder and its options `kv-trace` and `kv-trace-max-mib` ([#4005](https://github.com/audiagentic/bigcherry/pull/4005), rad0147). Off by default, not yet run on a card.
-2. [ ] Replay, without cards. One PR, can start now. Files are tests only, so it does not collide with RSC44; merge main when RSC44 lands.
+2. [x] Replay, without cards. The command uses the shared carousel cache rig. The recorder headers and exact fixtures are part of the native host suite.
    - a. Two more facts in the trace's first lines: the snapshot retention rule and the copies planned per step.
    - b. Move the class `Carousel` out of `carousel.cpp` into a header that both programs use. The carousel's printed results must stay the same, byte for byte.
    - c. `bc_kv_cache_replay TRACE [options]`: reader, block table, scheduling, snapshots, output.
@@ -45,7 +45,7 @@ The result of each is one table: tokens reused, tokens computed again, returns t
 
 Numbers only; the format is described in `trace_record.h`. `P N` means: the chain continues block P, then N new blocks follow, numbered on from the last new one anywhere in the file.
 
-Missing today, needed before the first real trace: the retention rule (`checkpoint_policy`) and the most copies one step may plan. Add them to the `H` lines; a reader ignores keys it does not know, so the version stays 1. If the scheduler cannot see the copy limit, leave it out and give the replay an option for it.
+Version 1 headers now include the checkpoint retention policy (`checkpoint_policy`), the maximum copy count (`copy_limit`) and the ordinary budget beside a step (`copy_beside`). The recorder gets the final values after the engine configures the expert prefetch. A reader ignores unfamiliar header keys. The replay uses the ordinary step budget beside mixed and decode steps, the existing prefill limiter on prompt-only steps, and the maximum for flushes. Older traces use the maximum beside each step, with a configurable fallback when neither limit was recorded.
 
 ### Reading it back
 
@@ -101,7 +101,7 @@ for (const Event& e : t.events) {
 ## Files
 
 - Done: `engines/radiance/components/kv-cache/trace_record.{h,cpp}`, `engine/trace_hooks.cpp`, rad0147.
-- Step 2: `tests/cache_rig.h` (from `carousel.cpp`), `tests/replay.cpp`, `tests/trace_replay_test.cpp`, `trace_hooks.cpp` (two header keys), `CMakeLists.txt`, the component's README.
+- Step 2: `tests/cache_rig.h` (from `carousel.cpp`), `tests/replay.cpp`, `tests/trace_replay_test.cpp`, `trace_hooks.cpp` and rad0147 (retention and copy budgets), `CMakeLists.txt`, the host CI runner and the component's README.
 
 ## Validation
 
@@ -125,9 +125,14 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 
 30 December 2026: steps 2 and 3 detailed for the implementer. The recorder has been on main since #4005; no trace of real traffic exists yet, because recording stays off until the owner agrees.
 
+Step 2's Recorder fixtures reproduce copy-all and overlap counters, including the smaller beside-step budget. Both carousel workloads preserve all deterministic output, and 100,000 requests replayed on one CPU in 3.254 seconds. The host suite is a merge gate. See [the card-free evidence](../../../evidence/2026-12-30-rsc67-cache-replay/README.md) and `artifacts/RSC67`.
+
 ## Change Log
 
 - 2026-12-28T10:33:31.579051+00:00 (created-by): Created by bigcherry-2
 - 2026-12-28T10:33:39.913505+00:00 (updated-by): Updated: section:description, section:steps, section:detailed_solution, section:files, section:validation, section:acceptance_criteria
 - 2026-12-28T23:40:35.823571+00:00 (updated-by): Updated: order=4
 - 2026-12-29T10:24:21.275982+00:00 (updated-by): Updated: order=8
+- 2026-12-29T23:35:36.644806+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T00:02:48.910987+00:00 (updated-by): Updated: section:detailed_solution, section:files
+- 2026-12-30T00:17:15.556590+00:00 (updated-by): Updated: section:steps, section:notes
