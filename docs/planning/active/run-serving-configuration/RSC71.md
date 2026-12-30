@@ -38,13 +38,13 @@ What remains is to read less, to read a faster copy, or to skip the measuring.
 
 ## Steps
 
-1. [x] **Say it in the start line.** Split "rest" into measuring and the remainder, and add the total read rate of the helpers. Card-free (about 40 lines in `start_rates.h`). This would have answered the question at once.
-2. [ ] **Is it this copy of the file?** Copy the model file to a new place on the same drive and compare the raw read rate of both, three times each, in turn, with nothing else reading. The drive keeps new data in a fast area for a while, so repeat it a day later. No cards; 114 GiB of space, deleted afterwards. If the copy still reads at 4 GB/s or more after a day, replacing the file saves about 13 s a start.
-3. [ ] **Keep the n-gram table between starts.** It is 42 % of what is read. Radiance can hold it as a shared file in memory (`ngram-placement: ram=DIR`), and a start that finds it there needs 0.5 s instead of 20. But the last engine to leave deletes it. `bc-serve front` can stay as a reader, as it already keeps the RAM cache over a model switch. Cost: 48 GiB of RAM stay used while another model runs. So keep it only while the next model has room for its own RAM needs, and give it back otherwise. First check: does the memory plan count the shared file once, and is there a memory file system of that size (the container's `/dev/shm` holds 32 GiB)?
-4. [ ] **Shorter measuring on a first start.** 26.6 s for two rounds. The second round corrects the first one's guess of how many experts the engine keeps. A stored result of the same model and cards with another cache size could give a better first guess. Read the code first; only if one round can go without weakening the check.
-5. [ ] One start each of the changed parts, in a window that needs a start anyway.
+1. [x] **Say it in the start line.** Split "rest" into measuring and the remainder, and add the total read rate of the helpers. Card-free.
+2. [ ] **Is it this copy of the file?** Copy the model file to a new place on the same drive and compare the raw read rate of both, three times each, in turn, with nothing else reading. The first comparison is under Validation. The drive keeps new data in a fast area for a while, so repeat it after 00:00:39 UTC on 31 December, then delete the copy (114 GiB). If the copy still reads at 4 GB/s or more, replacing the file saves about 13 s a start.
+3. [x] **Keep the n-gram table between starts.** Not now, the owner decided on 30 December. It moved to [RSC73](RSC73.md), together with giving the memory back by itself.
+4. [x] **Shorter measuring on a first start.** Closed: nothing to save on this layout. The archived 82.2 s start of 2140.0.0 already used a single measurement, not two rounds as first written here. The prediction gave a host pool of 12,042 MiB. The engine-first plan was then refused at an expert reservation of 5,724 because one helper would have been empty (`helper_would_be_empty`), so there was no second pass to remove. This holds for this layout and start only.
+5. [ ] **Name the rest of the start.** 7.8 to 9.3 s have no name yet. Checked on 30 December: the logs cannot give the engine's own setup time. The helpers' load times are sums of overlapping scopes with read-ahead outside them, and the engine's reading and rearranging overlap. Load time minus reads (5.4, 5.0 and 6.2 s) is therefore only a remainder, not a measured part, and the start line must not name it. Next: read the present line on a Flash-Next start that is made anyway, and decide there whether a new time stamp in the engine is worth it.
 
-Order: 1 and 2 now, 3 if the owner switches models often or restarts often, 4 last, as it only affects a first start or a changed layout.
+Order: 5 now, the last reading of 2 on 31 December. The item closes with them.
 
 **For the owner to know:** a second or faster drive for the models is the only thing that shortens every start a lot. At 7 GB/s the reading takes 17 s instead of 44. That is hardware, not a step here.
 
@@ -62,7 +62,7 @@ Order: 1 and 2 now, 3 if the owner switches models often or restarts often, 4 la
 
 ## Validation
 
-Step 1: tests with this start's logs, with a replayed plan (no measuring), without helpers and with a reused table. Step 2: rates in a table. Step 3: a start after a switch away and back finds the table, gives the same answers, and RAM is free again after `front` stops; a model that needs the room gets it. Known answers after every changed start.
+Step 1: tests with this start's logs, with a replayed plan (no measuring), without helpers and with a reused table. Step 2: rates in a table. Known answers after every changed start.
 
 ### Start report and initial read comparison
 
@@ -95,13 +95,13 @@ The engine rows overlap. Layer-map waits overlap helper loads too. The logs give
 
 ### Shared n-gram table feasibility
 
-Step 3 remains open. Radiance subtracts bytes in a ready shared file when deciding what memory it must allocate. The serving plan records one full ngram_table per model, independent of rank count. The launcher still counts that table against current free memory. Its credit for retained conversation files does not cover a retained table. A matching shared table needs reuse accounting to avoid budgeting the same physical pages again, and the placement enum needs a shared directory option.
+These findings now belong to [RSC73](RSC73.md). Radiance subtracts bytes in a ready shared file when deciding what memory it must allocate. The serving plan records one full ngram_table per model, independent of rank count. The launcher still counts that table against current free memory. Its credit for retained conversation files does not cover a retained table. A matching shared table needs reuse accounting to avoid budgeting the same physical pages again, and the placement enum needs a shared directory option.
 
 The host's /tmp is a writable 95 GiB tmpfs with 94 GiB free at inspection. The 32 GiB /dev/shm cannot hold the 47.68 GiB table. Keeping it could save about 20 seconds per switch at the cost of about 48 GiB of RAM until released. No shared file was created.
 
 ## Effort & Risk
 
-Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from another model if its check is wrong.
+Small. What is left is one reading of the drive and names in the start line.
 
 ## Standards
 
@@ -110,8 +110,8 @@ Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from anot
 ## Acceptance Criteria
 
 - [ ] The start line explains at least 95 % of the start time by named parts.
-- [ ] Each of steps 2 to 4 is done or closed with its number.
-- [ ] No start is slower, no answer changes, and no RAM stays used after the last process stops.
+- [ ] Step 2 is done or closed with its numbers.
+- [ ] No start is slower and no answer changes.
 
 ## Notes
 
@@ -123,3 +123,4 @@ Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from anot
 - 2026-12-30T00:23:22.073332+00:00 (state-transition): State: pending → in_progress
 - 2026-12-30T00:27:16.812974+00:00 (updated-by): Updated: section:steps, section:validation
 - 2026-12-30T00:31:01.750510+00:00 (updated-by): Updated: section:validation
+- 2026-12-30T03:50:55.488502+00:00 (updated-by): Updated: section:steps, section:effort_risk, section:acceptance_criteria

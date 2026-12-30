@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_034839_planning-keeping-the-flash-ne_3389",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC73.md",
+    "docs/planning/active/run-serving-configuration/RSC71.md"
+  ],
+  "plan-item-ids": [
+    "RSC73",
+    "RSC71"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC73 is added and parked: keep the Flash-Next n-gram table in RAM between starts and release it when another model needs the memory. It takes over step 3 of RSC71.",
+  "timestamp-utc": "2026-12-30T03:48:39.200266Z",
+  "user-summary-candidate": "Planning: keeping the Flash-Next n-gram table in RAM between starts is parked."
+}
