@@ -1,4 +1,4 @@
-"""Build cache garbage collection: opt-in removal of old, unused, content-addressed build trees.
+"""Build cache garbage collection: automatic retention and manual removal of old, unused, content-addressed build trees.
 
 Only builds/<source-slice>/<build-plan-id> directories are eligible. A build is kept while a visible process uses it, an
 installed release, active plan or recent task link points at it, a live build-plan lock exists, or it is younger than the age limit
@@ -14,6 +14,7 @@ import math
 import os
 import re
 import time
+import tomllib
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -260,6 +261,7 @@ def _age(build: Path, now: float) -> tuple[float, str, list[str]]:
         if marker.is_file() and not marker.is_symlink():
             mtimes.append(marker.stat().st_mtime)
         if metadata:
+            trimmed = True
             for path in metadata:
                 if path.is_symlink() or not path.is_file():
                     return 0.0, "invalid", ["build metadata is not a regular file"]
@@ -270,10 +272,11 @@ def _age(build: Path, now: float) -> tuple[float, str, list[str]]:
                     if (data.get("source_slice_id", build.parent.name) != build.parent.name
                             or data.get("build_plan_id", build.name) != build.name):
                         return 0.0, "invalid", ["build metadata identity disagrees with directory"]
+                    trimmed = trimmed and data.get("trimmed") is True
                     mtimes.append(path.stat().st_mtime)
                 except (OSError, ValueError) as exc:
                     return 0.0, "invalid", [f"unreadable build metadata: {exc}"]
-            return (now - max(mtimes)) / 86400, "present-unverified", []
+            return (now - max(mtimes)) / 86400, "trimmed" if trimmed else "present-unverified", []
         return (now - max(mtimes)) / 86400, "missing", []
     except OSError as exc:
         return 0.0, "untrusted", [f"cannot determine build age: {exc}"]
@@ -290,7 +293,7 @@ def _validate_policy(policy) -> None:
 def inspect(root: Path, *, policy, now: float | None = None,
             measure: bool = True, blocked: str | None = None,
             proc_root: Path = Path("/proc"), owned_lock: str | None = None,
-            active_root: Path | None = None) -> list[dict]:
+            active_root: Path | None = None, include_sources: bool = True) -> list[dict]:
     """Candidate/protected inventory. Non-build cache paths are read-only."""
     from . import retention
     from .retention import dir_size
@@ -307,7 +310,7 @@ def inspect(root: Path, *, policy, now: float | None = None,
         records.append({
             "kind": kind, "path": str(path), "metadata": metadata,
             "size_bytes": dir_size(path, allocated=True) if measure and path.is_dir() and not path.is_symlink() else None,
-            "age_days": round(age_days, 3) if age_days is not None else None,
+            "age_days": age_days,
             "action": "protected" if reasons else "candidate",
             "reasons": reasons or ["aged, unreferenced build; eligible for build GC"],
         })
@@ -403,6 +406,9 @@ def inspect(root: Path, *, policy, now: float | None = None,
                     item["reasons"] = [f"build listing incomplete: {exc}"]
             record(base, "build", "untrusted", [f"build listing incomplete: {exc}"])
 
+    if not include_sources:
+        return records
+
     source = root / "sources"
     if source.is_symlink() or (source.exists() and not source.is_dir()):
         record(source, "source", "untrusted", ["source cache is not a trusted directory"])
@@ -483,14 +489,122 @@ def _remove_build_tree(path: Path) -> str | None:
     return None
 
 
+GIB = 1024 ** 3
+
+
+def _trim(build: Path) -> int:
+    """Remove rebuildable products only. Preserve the original last-use timestamps."""
+    from .retention import dir_size
+
+    _single_device_tree(build)
+    records: dict[Path, dict] = {}
+    paths = list(build.glob("bigcherry-build-metadata-*.json"))
+    if not paths:
+        raise BuildGCError("build records disappeared")
+    before = dir_size(build, allocated=True)
+    original = build.stat()
+    keep = set()
+    for record in paths:
+        if record.is_symlink() or not record.is_file():
+            raise BuildGCError("unsafe metadata")
+        data = json.loads(record.read_text(encoding="utf-8"))
+        records[record] = data
+        keep.update(Path(key).name for key in data.get("runtime_artifacts", {}))
+        keep.add(record.stem.removeprefix("bigcherry-build-metadata-"))
+
+    def fail(error: OSError) -> None:
+        raise error
+
+    for directory, folders, files in os.walk(build, onerror=fail):
+        folders[:] = [name for name in folders if name not in {
+            "runtime-prefix", "radiance_home", "experimental_home", "generated-inputs",
+        }]
+        parts = Path(directory).relative_to(build).parts
+        fixture = any(name.startswith("bc-session-fixture-") for name in parts)
+        for name in files:
+            path = Path(directory) / name
+            if name in keep or path.is_symlink() or not path.is_file():
+                continue
+            test = re.fullmatch(r"(?:.+_test(?:_part[0-9]+)?|test_.+|bc_fake_engine)(?:[.]exe)?", name)
+            if (name.endswith((".o", ".a")) or (test and os.access(path, os.X_OK))
+                    or (fixture and not name.endswith((".log", ".txt")))):
+                path.unlink()
+    for record, data in records.items():
+        stamp = record.stat()
+        temp = build / f".trim-{uuid.uuid4().hex}"
+        with temp.open("x", encoding="utf-8") as out:
+            json.dump({**data, "trimmed": True}, out, indent=2, sort_keys=True)
+            out.write("\n")
+        os.utime(temp, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        temp.replace(record)
+
+    os.utime(build, ns=(original.st_atime_ns, original.st_mtime_ns))
+    return max(0, before - dir_size(build, allocated=True))
+
+
+def automatic(root: Path, *, blocked_check: Callable[[], str | None]) -> str:
+    """Best effort at build admission, before this build takes its activity lease."""
+    from . import environment, retention
+
+    try:
+        if not (root / "builds").is_dir() or blocked_check():
+            return ""
+        config = environment.default_path()
+        settings = tomllib.loads(config.read_text()).get("build-retention", {}) if config.exists() else {}
+        hours = settings.get("max-age-hours", 48)
+        ceiling = settings.get("max-gib", 200)
+        if type(hours) is not int or hours < 6 or type(ceiling) is not int or ceiling < 1:
+            raise ValueError("build-retention requires integer max-age-hours >= 6 and max-gib >= 1")
+        result = apply(root, policy=retention.Policy(min_age_days=0.25, newest_k=0),
+                       blocked_check=blocked_check, limits=(hours / 24, ceiling * GIB))
+        if not result:
+            return ""
+        left = result["remaining"]
+        warnings = result["warnings"]
+        if left > ceiling * GIB:
+            warnings.append(f"above {ceiling} GiB limit")
+        if result["skipped"]:
+            warnings.append(f'{len(result["skipped"])} skipped ({result["skipped"][0]["reason"]})')
+        summary = []
+        for action in ("removed", "trimmed"):
+            rows = result[action]
+            size = sum(row["size_bytes"] for row in rows)
+            summary.append(f"{action} {len(rows)} ({size / GIB:.2f} GiB)")
+        summary.append(f'{left / GIB:.2f} GiB in {result["count"]} builds')
+        return "build cache: " + ", ".join(summary) + ("; warning: " + ", ".join(warnings) if warnings else "")
+    except Exception as exc:
+        return f"build cache: warning: {exc}"
+
+
 def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
-          now: float | None = None) -> dict:
-    """Delete only freshly revalidated candidates, with an append-only audit."""
+          now: float | None = None, limits: tuple[float, int] | None = None) -> dict:
     _validate_policy(policy)
     root = Path(root).resolve()
     if not root.is_dir() or (root / "builds").is_symlink():
         raise BuildGCError("work root or build cache root is not a trusted directory")
-    initial = inspect(root, policy=policy, now=now, blocked=blocked_check())
+    if (root / "resource-locks").is_symlink():
+        raise BuildGCError("resource-locks is a symlink")
+    lock = ResourceLock(root / "resource-locks", "build-gc")
+    lock.reclaim_dead()
+    try:
+        lock.acquire(timeout_seconds=0)
+    except ResourceError as exc:
+        if limits is not None:
+            return {}
+        raise BuildGCError(str(exc)) from exc
+    try:
+        return _apply(root, policy=policy, blocked_check=blocked_check, now=now, limits=limits)
+    finally:
+        lock.release()
+
+
+def _apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
+           now: float | None, limits: tuple[float, int] | None) -> dict:
+    """Delete only freshly revalidated candidates, with an append-only audit."""
+    initial = inspect(root, policy=policy, now=now, blocked=blocked_check(), include_sources=limits is None)
+    builds = [e for e in initial if e["kind"] == "build"]
+    total = sum(e["size_bytes"] or 0 for e in builds)
+    trimmed: list[dict] = []
     candidates = sorted((e for e in initial
                          if e["kind"] == "build" and e["action"] == "candidate"),
                         key=lambda entry: (-(entry["age_days"] or 0), entry["path"]))
@@ -511,7 +625,17 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
             out.flush()
             os.fsync(out.fileno())
 
-    for entry in candidates:
+    # Expire first, then trim, then evict oldest first only while over budget.
+    expiry, ceiling = limits or (policy.min_age_days, 0)
+    actions = [("removed", e, expiry) for e in candidates if e["age_days"] >= expiry]
+    if limits:
+        actions.extend(("trimmed", e, 0.5) for e in candidates
+                       if 0.5 <= e["age_days"] < expiry and e["metadata"] == "present-unverified")
+        actions.extend(("pressure", e, policy.min_age_days) for e in candidates if e["age_days"] < expiry)
+
+    for action, entry, minimum in actions:
+        if action == "pressure" and total <= ceiling:
+            break
         path = Path(entry["path"])
         try:
             lock = ResourceLock(root / "resource-locks", f"build-{path.name}")
@@ -523,7 +647,7 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                     skipped.append({"path": str(path), "reason": "no longer a build directory"})
                     continue
                 age, _, errors = _age(path, time.time() if now is None else now)
-                if errors or age < policy.min_age_days or blocked_check():
+                if errors or age < minimum or blocked_check():
                     skipped.append({"path": str(path), "reason": "build changed or cleanup blocked"})
                     continue
                 # A process can start during the removal of earlier candidates.
@@ -536,6 +660,18 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                     "age_days": entry["age_days"], "reason": entry["reasons"][0],
                     "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 }
+                if action == "trimmed":
+                    record["reason"] = "unused for at least 12 hours"
+                    audit({**record, "state": "trim-pending"})
+                    freed = _trim(path)
+                    total -= freed
+                    entry["size_bytes"] -= freed
+                    record["size_bytes"] = freed
+                    audit({**record, "state": "trimmed"})
+                    trimmed.append(record)
+                    continue
+                if action == "pressure":
+                    record["reason"] = "build cache above ceiling"
                 audit({**record, "state": "pending"})
                 warning = _remove_build_tree(path)
                 if warning:
@@ -545,6 +681,7 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                 except OSError as exc:
                     record["warning"] = f"completion journal entry not written: {exc}"
                 removed.append(record)
+                total -= record["size_bytes"]
             finally:
                 lock.release()
         except (OSError, ResourceError, BuildGCError) as exc:
@@ -557,4 +694,8 @@ def apply(root: Path, *, policy, blocked_check: Callable[[], str | None],
                     recipe.rmdir()  # atomic, empty recipe directories only
                 except OSError:
                     pass
-    return {"removed": removed, "skipped": skipped, "record": str(journal) if journal else None}
+    result = {"removed": removed, "skipped": skipped, "record": str(journal) if journal else None}
+    if limits:
+        result.update(trimmed=trimmed, remaining=total, count=len(builds) - len(removed),
+                      warnings=[e["reasons"][0] for e in initial if e["kind"] == "warning"])
+    return result

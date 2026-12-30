@@ -90,10 +90,13 @@ class ExactCanonicalLaneSetTests(unittest.TestCase):
             captured["ids"] = {lane_id(lane) for lane in lanes}
             return {lane_id(lane): _FakeOkResult() for lane in lanes}
 
-        with patch("bigcherry.campaign.planner.run_campaign", side_effect=capturing_run_campaign):
+        (Path(_WORK_ROOT.name) / "builds").mkdir(exist_ok=True)
+        with (patch("bigcherry.campaign.planner.run_campaign", side_effect=capturing_run_campaign),
+              patch("bigcherry.core.build_gc.inspect", side_effect=OSError("cache unavailable")) as inspect):
             code = cli.cmd_build_new(args)
 
         self.assertEqual(code, 0)
+        inspect.assert_called_once()
         self.assertEqual(captured["ids"], expected)
 
 

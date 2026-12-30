@@ -539,6 +539,9 @@ def make_build_worker(
                 )
             reused = (
                 extras_present
+                and not (cached_metadata.get("trimmed") and (
+                    os.environ.get("BC_LANE_STAGE") or any("test" in name for name in cmake_targets)
+                ))
                 and cached_metadata.get("generated_compile_inputs_hash")
                 == compile_inputs_hash
             )
