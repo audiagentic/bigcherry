@@ -1,0 +1,23 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_034546_a-plan-to-build-releases-from_5493",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM92.md",
+    "docs/planning/active/patching-radiance-upstream/RUM82.md",
+    "docs/planning/active/run-serving-configuration/RSC69.md"
+  ],
+  "plan-item-ids": [
+    "RUM92",
+    "RUM82",
+    "RUM72",
+    "RUM84",
+    "RUM90",
+    "NCK23",
+    "ENG26",
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "New plan RUM92 for one build path from the generated public source; items that wait for a trigger are parked; the open plans have a new order.",
+  "timestamp-utc": "2026-12-30T03:45:46.951202Z",
+  "user-summary-candidate": "A plan to build releases from the same public source and script that users get."
+}

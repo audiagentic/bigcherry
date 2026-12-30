@@ -30,8 +30,9 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 2b. [x] Fit each rank with its own statics and resident experts. The card-free B2 test retained 6,156 MiB of common cache. C1 already held 1,395,116 tokens with all experts resident, so C2 and C3 were unnecessary.
 3. [x] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
 4. [x] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
-5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
-5b. [ ] Seven drafts alone and three from two clients on (D2): the one-line patch card-free, then one card run. After step 5 or together with it.
+5. [x] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
+5b. [ ] Seven drafts alone and three from two clients on (D2). Speed, 30 December: +2.9 % over eight cells (-3.5 to +9.3 %), five of eight faster. The output check asks for its one repeat; on hold until then.
+5c. [ ] Faster prompts, see "Prompt speed". One card run is queued: B3, overlap, coded exchange, low pieces, B3.
 6. [ ] Only if step 1 stops: the R9700 as an expert helper (E1), one start.
 
 ## Detailed Solution & Technical Design
@@ -213,6 +214,22 @@ The same patch serves the two-card layout, if seven drafts fit there.
 | 5 | all, timed; quality not timed | 7 | 75 min |
 
 About three hours if all goes well, and 30 minutes if step 1 stops it. These are estimates from the length of earlier runs.
+
+### Prompt speed
+
+Asked by the owner on 30 December: a cold prompt of 28,520 tokens takes 4.98 s on three cards against 4.46 s on two. Read from B3's start log and the 2.14.0 source:
+
+| Setting | B3 today | Effect here |
+|---|---|---|
+| `pipelined-prefill` | `auto`, not active | `on` alone changes nothing. Qwen4 overlaps computing and exchange only in steps wider than 2,048 tokens |
+| `max-num-batched-tokens` | 2,048 | 4,096 alone changes nothing; a step ends at each snapshot, every 2,048 tokens |
+| `prefill-span` | 1 | 2, with 4,096 above, turns the overlap on. Three cards can use it, two cards cannot |
+| `ts_coded_min` | off | Glimmer's lossless packing of large exchanges |
+| `ts_pieces_low` | 1 | the 27B's setting; acts on small steps, so on decode |
+
+Three arms, one change each, with B3 first and last: overlap, coded exchange, low pieces. Each start reads cold prompts of 2K and 28.5K tokens, the first token beside running replies, decode at 1 and 8 clients, and the cache size.
+
+The overlap needs a larger working area, by estimate 1.8 to 2.4 GiB a card. It comes out of the cache, which would fall to about the two-card size. A wider step can also change the output slightly, so a winner there needs the KL check. Winners are repeated in reverse order and then tried together.
 
 ## Code Samples & Guidance
 
