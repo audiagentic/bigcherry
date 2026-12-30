@@ -1,6 +1,6 @@
-# Building the parked llama.cpp lane
+# Building the deprecated llama.cpp lane
 
-Run commands from the repository root. Development on this lane is parked.
+Run commands from the repository root. Development on this lane is deprecated.
 
 ## Build from source
 

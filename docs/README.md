@@ -20,7 +20,7 @@ defines the section headings used by the generated catalogues.
 
 See [Radiance layouts and models](reference/engines/radiance/README.md#choose-a-layout)
 for the current starting points. [llama.cpp](reference/engines/llamacpp/README.md)
-is parked; its build notes and patches remain available in the technical reference.
+is deprecated. Its build notes and patches remain available in the technical reference.
 The [Radiance lab history](archive/radiance/LAB_HISTORY.md) is archived.
 
 Transient traces and large run outputs are stored separately under

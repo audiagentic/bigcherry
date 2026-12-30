@@ -5,7 +5,7 @@ Read this, then [the shared project rules](agents/WORKFLOW.md) for worktrees, pl
 ## What the project is
 
 BigCherry builds **BC Radiance**: the pinned upstream Radiance engine plus our patches and components, for AMD cards,
-released as tested bundles. Radiance is the active work. [llama.cpp](engines/llamacpp/README.md) is parked.
+released as tested bundles. Radiance is the active work. [llama.cpp](engines/llamacpp/README.md) is deprecated.
 
 | Where | What |
 |---|---|

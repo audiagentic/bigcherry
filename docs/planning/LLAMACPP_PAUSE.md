@@ -1,19 +1,15 @@
-# llama.cpp work is paused (2026-12-19)
+# llama.cpp work is deprecated
 
-Owner decision: BigCherry serves with Radiance only (since 2026-12-05). All llama.cpp planning is paused, not completed.
+On 30 December 2026 the owner retired all llama.cpp work. This supersedes the
+19 December pause and earlier instructions to resume individual items.
+Radiance is the only active engine.
 
-## What this means for old records
+Do not schedule llama.cpp reviews, implementation, pin bumps, tests, measurements
+or releases. Exclude engine-specific work from shared plans. Continue work on
+Radiance and shared platform code that serves it.
 
-- Items in `completed/` that read as live ("stays open", "PENDING", "REOPENED") and items whose notes say "dropped" (MET, FMTP, QFP, QFN) are paused. Their acceptance gates were not met or waived.
+## Historical records
+
+- [HI180](completed/tuning-hip-autotune/HI180.md) is deprecated. Older references to open gates, paused work or future reactivation carry no obligation. Historical outcomes remain as recorded.
 - The groups concerned: run-llamacpp-measurement, run-xtx27-prefill, run-hip-autotune, run-hip-collectives, run-gpu-collectives, patching-hip-autotune, patching-hip-collectives, patching-gpu-collectives, patching-fused-kernel-equivalence, patching-nasone-rdna-optimizations, patching-rdna-boost-experiments, patching-r9700-cross-rdna, patching-flash-next-mtp-pipeline, patching-qwen-flash-next, run-qwen-flash-next, amd-llm-review, and the Vulkan provider items (PRVP, TRVP, RRVP, BRVP03).
-- `engines/llamacpp/patches` (150 patches) stays unchanged; patches are archived, never deleted or moved.
-
-## How to resume
-
-1. Re-read the item in `completed/` and its closing note.
-2. Create a successor item (do not reopen history) against the then-current llama.cpp pin.
-3. Re-run the pin gates (`bump-llamacpp` skill) before any claim: old measurements do not carry over.
-
-## What stays live
-
-Radiance work (RUM, RCS, ENG, RAD, RSC and platform items). Where a live item named a llama.cpp or MEN05 gate, it was repointed: quality to RAD08, install health to Gate E.
+- Keep existing source, patches, release records and evidence for reference. Deprecation does not authorise deletion.

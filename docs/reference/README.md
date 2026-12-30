@@ -89,7 +89,7 @@ Historical originals are in [`docs/archive/`](../archive/) for provenance only;
 they are not current implementation or status guidance.
 
 
-## Parked work
+## Deprecated work
 
-[llama.cpp](engines/llamacpp/README.md) is parked. Its [build notes](engines/llamacpp/BUILD.md),
+[llama.cpp](engines/llamacpp/README.md) is deprecated. Its [build notes](engines/llamacpp/BUILD.md),
 [patch catalogue](engines/llamacpp/PATCHES.md) and [pin procedure](build/PIN_BUMP.md) remain available.
