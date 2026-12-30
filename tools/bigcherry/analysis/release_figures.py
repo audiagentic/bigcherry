@@ -69,7 +69,8 @@ def tested_settings(root: Path, line: str) -> dict[str, str]:
 def missing(root: Path, line: str) -> list[str]:
     """What the tables need and the line does not have."""
     _, found = result(root, line)
-    need = [*DECODE, "quick_prefill", "long_prefill", "kv_tokens"]
+    need = [*DECODE, "quick_prefill", "long_prefill", "long_prompt", "kv_tokens", "real1_ms_step", "real8_ms_step",
+            "mixed_first_s"]
     return [f"{model['layout']}: {key}" for model in public_pages.models(root)
             for key in need if key not in found.get(model["layout"], {})]
 
@@ -106,6 +107,25 @@ def cells(root: Path, model: dict, kept: dict) -> dict[str, str]:
     return row | {"decode": decode,
                   "prefill": f"{prefill:,.0f} (1 client, {prompt}-token prompt)",
                   "kv_tokens": f"{figures['kv_tokens']:,}"}
+
+
+def model_figures(root: Path, model: dict, kept: dict) -> str:
+    """The figures table of one model's public page."""
+    if kept["settings"].get(model["layout"]) != settings_key(root, model["layout"]):
+        return public_pages.NOT_MEASURED
+    release, found = result(root, kept["line"])
+    v = found[model["layout"]]
+    day = datetime.date.fromisoformat(kept["date"])
+    return (
+        "| Measured | One client | Eight clients together |\n| --- | ---: | ---: |\n"
+        f"| Everyday prompts, tokens a second | {v['real1_tps']:.0f} | {v['real8_tps']:.0f} |\n"
+        f"| Repetitive text, tokens a second | {v['easy1_tps']:.0f} | {v['easy8_tps']:.0f} |\n"
+        f"| Time for one decode step, everyday prompts | {v['real1_ms_step']:.1f} ms | {v['real8_ms_step']:.1f} ms |\n\n"
+        f"A prompt of {v['long_prompt'] / 1000:.0f}K tokens is read at {v['long_prefill']:,.0f} tokens a second. A new "
+        f"long prompt that joins four running replies gets its first token after {v['mixed_first_s']:.1f} s.\n\n"
+        f"Release test of BC Radiance {release}, {day.day} {day:%B %Y}, stock power. One run. Tokens a second include "
+        "drafting and depend on the text.\n"
+    )
 
 
 def caption(root: Path, kept: dict) -> str:
