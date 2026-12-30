@@ -72,14 +72,6 @@ on:
       - '!**/*.svg'
       - '!**/*.png'
       - '!**/*.jpg'
-      - '!**/*.jpeg'
-      - '!**/*.gif'
-      - '!**/*.webp'
-      - '!**/*.avif'
-      - '!**/*.ico'
-      - '!**/*.bmp'
-      - '!**/*.tif'
-      - '!**/*.tiff'
   workflow_dispatch:
     inputs:
       base:

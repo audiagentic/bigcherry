@@ -12,11 +12,11 @@ WORKFLOW = ROOT / ".github/workflows/pr-ci.yml"
 PUSH_WORKFLOW = ROOT / ".github/workflows/radiance-build.yml"
 
 
-def patterns() -> str:
+def patterns(area: str = 'radiance') -> str:
     source = WORKFLOW.read_text()
-    section = source.split("      - id: radiance\n", 1)[1]
+    section = source.split(f"      - id: {area}\n", 1)[1]
     match = re.search(r"<<'PATTERNS'\n(.*?)\n          PATTERNS", section, re.S)
-    assert match, "radiance PR gate must retain the documented changed_paths.py pattern list"
+    assert match, f"{area} PR gate must retain the documented changed_paths.py pattern list"
     return "\n".join(line.strip() for line in match.group(1).splitlines()) + "\n"
 
 
@@ -43,7 +43,7 @@ class ChangedPathsIntegration(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def check(self, files: dict[str, str], *, documentation: bool = False) -> str:
+    def check(self, files: dict[str, str], *, documentation: bool = False, area: str = "radiance") -> str:
         for name, content in files.items():
             dest = self.repo / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -53,7 +53,7 @@ class ChangedPathsIntegration(unittest.TestCase):
         head = git(self.repo, "rev-parse", "HEAD")
         args = ["--non-documentation"] if documentation else []
         p = subprocess.run([sys.executable, str(SELECTOR), self.base, head, *args],
-                           cwd=self.repo, input=patterns(), capture_output=True, text=True,
+                           cwd=self.repo, input=patterns(area), capture_output=True, text=True,
                            check=True)
         return p.stdout.strip()
 
@@ -79,6 +79,28 @@ class ChangedPathsIntegration(unittest.TestCase):
                                     documentation=True), "run=true")
         self.assertEqual(self.check({"tools/bigcherry/cli/main.py": "changed"},
                                     documentation=True), "run=true")
+
+    def test_serving_manifests_are_inputs_on_pr_and_main(self):
+        from runpy import run_path
+
+        matches = run_path(str(SELECTOR))["first_match"]
+        for version in ("1", "2"):
+            self.base = git(self.repo, "rev-parse", "HEAD")
+            fixture = f"docs/design/serving-manifest-v{version}/schema.json"
+            readme = f"docs/design/serving-manifest-v{version}/README.md"
+            self.assertEqual(self.check({readme: "notes"}, documentation=True), "run=false")
+            self.assertEqual(self.check({fixture: "{}"}, documentation=True), "run=true")
+            for area, workflow in (("core", "core-offline-validation.yml"), ("radiance", "radiance-build.yml")):
+                with self.subTest(version=version, area=area):
+                    self.assertEqual(self.check({fixture: area}, area=area), "run=true")
+                    self.assertEqual(matches([readme], patterns(area).splitlines()), None)
+                    source = (PUSH_WORKFLOW.parent / workflow).read_text()
+                    block = re.search(r"\n    paths:\n((?:      - '[^']+'\n)+)", source)
+                    paths = re.findall(r"      - '([^']+)'", block.group(1))
+                    self.assertIsNone(matches([readme], paths))
+                    self.assertEqual(matches([fixture], paths), fixture)
+                    vector_image = f"docs/design/serving-manifest-v{version}/vector.png"
+                    self.assertEqual(matches([vector_image], paths), vector_image)
 
     def test_code_renamed_into_docs_still_runs_tests(self):
         git(self.repo, "mv", "init", "guide.md")

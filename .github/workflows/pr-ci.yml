@@ -103,6 +103,8 @@ jobs:
           .github/workflows/core-offline-validation.yml
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
+          docs/design/serving-manifest-v*/**
+          !docs/design/serving-manifest-v*/**/*.md
           PATTERNS
       - id: patch
         env:
@@ -193,6 +195,7 @@ jobs:
           !engines/radiance/**/docs/**
           !engines/radiance/tests/**
           !engines/radiance/model_constant_guard.toml
+          # Layout YAML is checked against the published runtime. Only graphs.json is checked against newly built libraries.
           tools/bigcherry/campaign/**
           tools/bigcherry/bin/bc-ccache
           tools/bigcherry/core/**
@@ -300,19 +303,19 @@ jobs:
           !.github/**/*.mdx
           !.github/**/*.rst
           !.github/**/*.adoc
-          !**/*.svg
-          !**/*.png
-          !**/*.jpg
-          !**/*.jpeg
-          !**/*.gif
-          !**/*.webp
-          !**/*.avif
-          !**/*.ico
-          !**/*.bmp
-          !**/*.tif
-          !**/*.tiff
+          !engines/**/*.svg
+          !engines/**/*.png
+          !engines/**/*.jpg
+          !tools/**/*.svg
+          !tools/**/*.png
+          !tools/**/*.jpg
+          !.github/**/*.svg
+          !.github/**/*.png
+          !.github/**/*.jpg
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
+          docs/design/serving-manifest-v*/**
+          !docs/design/serving-manifest-v*/**/*.md
           PATTERNS
 
   # Always: repository hygiene scans.

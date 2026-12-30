@@ -10,6 +10,7 @@ A pattern line starting with `!` excludes: a changed file counts only if some in
 exclude pattern does (an exclude always wins, wherever it is listed). A list of only excludes matches nothing.
 
 Usage: changed_paths.py BASE_SHA HEAD_SHA < patterns (one glob a line; `**` crosses directories, `*` does not)
+       changed_paths.py BASE_SHA HEAD_SHA --non-documentation
 """
 import re
 import subprocess
@@ -44,7 +45,9 @@ def first_match(changed: list[str], patterns: list[str]) -> str | None:
 def is_documentation(name: str) -> bool:
     path = PurePosixPath(name)
     suffix = path.suffix.casefold()
-    if suffix in {".svg", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".bmp", ".tif", ".tiff"}:
+    if path.parts[:2] == ("docs", "design") and len(path.parts) > 3 and path.parts[2].startswith("serving-manifest-v"):
+        return suffix == ".md"
+    if suffix in {".svg", ".png", ".jpg"}:
         return True
     if path.parts[0] == "engines":
         # Engine summaries, patch evidence and the feature catalog are validation inputs.
@@ -62,7 +65,10 @@ def main() -> int:
             check=True, capture_output=True, text=True,
         ).stdout.split("\0")
         changed = [path for path in changed if path]
-        if sys.argv[3:] == ["--non-documentation"]:
+        mode = sys.argv[3:]
+        if mode and mode != ["--non-documentation"]:
+            raise ValueError("unknown changed-paths mode")
+        if mode:
             hit = next((path for path in changed if not is_documentation(path)), None)
         else:
             patterns = [p.strip() for p in sys.stdin if p.strip() and not p.strip().startswith("#")]
