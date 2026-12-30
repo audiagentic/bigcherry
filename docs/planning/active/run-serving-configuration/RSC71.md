@@ -77,6 +77,28 @@ On 30 December 2026 the original file and a new copy on the same drive were each
 
 The copy stayed below 4 GB/s and lost its lead on the last pass. Keep the original. Repeat on the same extents after 00:00:39 UTC on 31 December before closing step 2.
 
+### Where the remaining time goes
+
+The same three archived starts give the following intervals in seconds. The runtime identity check and helper startup come from the session phase record. The interval after planning and the canary use whole-second event timestamps.
+
+| Interval | First | Reuse 1 | Reuse 2 |
+|---|---:|---:|---:|
+| Runtime identity check | 1.710 | 0.002 | 0.002 |
+| Planned to first helper process (approximate) | 2 | 2 | 2 |
+| Starting the helper processes | 1.214 | 1.218 | 1.217 |
+| Engine start to healthy | 52.01 | 58.01 | 68.01 |
+| Within that interval, model load | 51.0 | 57.5 | 66.5 |
+| Engine interval left after helper load, table and weights | 5.4 | 5.0 | 6.2 |
+| Known-answer check after healthy, outside the start line | 3 | 2 | 2 |
+
+The engine rows overlap. Layer-map waits overlap helper loads too. The logs give no independent time for loading code or warming up. The line now names runtime identity and helper startup when each exceeds one second. This leaves about 7.8, 8.0 and 9.3 seconds in the remainder.
+
+### Shared n-gram table feasibility
+
+Step 3 remains open. Radiance subtracts bytes in a ready shared file when deciding what memory it must allocate. The serving plan records one full ngram_table per model, independent of rank count. The launcher still counts that table against current free memory. Its credit for retained conversation files does not cover a retained table. A matching shared table needs reuse accounting to avoid budgeting the same physical pages again, and the placement enum needs a shared directory option.
+
+The host's /tmp is a writable 95 GiB tmpfs with 94 GiB free at inspection. The 32 GiB /dev/shm cannot hold the 47.68 GiB table. Keeping it could save about 20 seconds per switch at the cost of about 48 GiB of RAM until released. No shared file was created.
+
 ## Effort & Risk
 
 Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from another model if its check is wrong.
@@ -100,3 +122,4 @@ Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from anot
 - 2026-12-29T18:38:05.110282+00:00 (created-by): Created by bigcherry-3
 - 2026-12-30T00:23:22.073332+00:00 (state-transition): State: pending → in_progress
 - 2026-12-30T00:27:16.812974+00:00 (updated-by): Updated: section:steps, section:validation
+- 2026-12-30T00:31:01.750510+00:00 (updated-by): Updated: section:validation

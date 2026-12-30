@@ -3684,7 +3684,9 @@ static void test_start_rates() {
     check(start_rates("", {faster, helper}, 30.0),
           "start 30.0 s; helpers 22.0 GB in 10.0 s (2.20 GB/s), 22.0 GB in 25.0 s (0.88 GB/s); "
           "helpers together 44.0 GB in 25.0 s (1.76 GB/s); rest 5.0 s");
-    check(start_rates("", {}, 30.0, 26.6), "start 30.0 s; measuring 26.6 s; rest 3.4 s");
+    check(start_rates("", {}, 30.0, 26.6, 1.7, 1.2),
+          "start 30.0 s; runtime identity 1.7 s; measuring 26.6 s; helper startup 1.2 s; rest 0.5 s");
+    check(start_rates("", {}, 30.0, 26.6, 0.002, 1.0), "start 30.0 s; measuring 26.6 s; rest 3.4 s");
     check(start_rates("", {helper, "no timing line"}, 30.0),
           "start 30.0 s; helpers 22.0 GB in 25.0 s (0.88 GB/s); rest 5.0 s");
     check(start_rates(engine, {}, 30.0, 1.5),

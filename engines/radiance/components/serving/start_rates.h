@@ -64,7 +64,8 @@ inline double reused_table_seconds(const std::string& engine_log) {
     return seconds;
 }
 
-inline std::string start_rates(const std::string& engine_log, const std::vector<std::string>& helper_logs, double total_s, double measure_s = 0) {
+inline std::string start_rates(const std::string& engine_log, const std::vector<std::string>& helper_logs, double total_s,
+                               double measure_s = 0, double identity_s = 0, double helper_start_s = 0) {
     static const std::regex table(R"(placement: n-gram table .*?, ([0-9.]+) (B|KiB|MiB|GiB)\b.* in ([0-9.]+) s)");
     static const std::regex weights(R"(load: one pass over the container, ([0-9.]+) (B|KiB|MiB|GiB) read in ([0-9.]+) s)");
     const auto say = [](const StartStage& s) {
@@ -86,15 +87,20 @@ inline std::string start_rates(const std::string& engine_log, const std::vector<
     }
     const StartStage t = engine_stage(engine_log, table), w = engine_stage(engine_log, weights);
     const double reused = reused_table_seconds(engine_log);
-    if (measure_s <= 0 && helpers.empty() && t.bytes <= 0 && w.bytes <= 0 && reused < 0) return {};
+    if (measure_s <= 0 && identity_s <= 1 && helper_start_s <= 1 && helpers.empty() && t.bytes <= 0 && w.bytes <= 0 && reused < 0) return {};
     char total[48];
     std::snprintf(total, sizeof total, "start %.1f s", total_s);
     std::string line = total;
-    if (measure_s > 0) {
-        char text[48];
-        std::snprintf(text, sizeof text, "; measuring %.1f s", measure_s);
+    double named = 0;
+    const auto phase = [&](const char* name, double seconds) {
+        char text[64];
+        std::snprintf(text, sizeof text, "; %s %.1f s", name, seconds);
         line += text;
-    }
+        named += seconds;
+    };
+    if (identity_s > 1) phase("runtime identity", identity_s);
+    if (measure_s > 0) phase("measuring", measure_s);
+    if (helper_start_s > 1) phase("helper startup", helper_start_s);
     line += helpers;
     if (reporting > 1 && reporting == helper_logs.size()) line += "; helpers together " + say(combined);
     if (t.bytes > 0) line += "; table " + say(t);
@@ -104,7 +110,7 @@ inline std::string start_rates(const std::string& engine_log, const std::vector<
         line += text;
     }
     if (w.bytes > 0) line += "; weights " + say(w);
-    const double rest = total_s - measure_s - combined.seconds - t.seconds - std::max(reused, 0.0) - w.seconds;
+    const double rest = total_s - named - combined.seconds - t.seconds - std::max(reused, 0.0) - w.seconds;
     if (rest >= 0) {   // negative means stages overlapped: then there is no remainder to state
         char text[32];
         std::snprintf(text, sizeof text, "; rest %.1f s", rest);
