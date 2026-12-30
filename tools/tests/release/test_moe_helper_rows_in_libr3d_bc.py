@@ -29,14 +29,13 @@ BC = RAD / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_moe_helper_rows.json"
 ROWS = ["moe_gemm_w4a8", "gated_had_quant_fp8"]
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
-HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR3D_BC_SO")
 FORM_RECEIPTS = Path(__file__).parent / "fixtures" / "libr4d_moe_form_receipts.json"
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
-    return {"rows": lr.pp_extract_r4d(lr.SRC, ROWS), **lr.lists(src, ROWS)}
+    src = lr.rows_file().read_text(encoding="utf-8")
+    return {"rows": lr.pp_extract_r4d(lr.source(), ROWS), **lr.lists(src, ROWS)}
 
 
 def functions(path):
@@ -82,7 +81,6 @@ class HelperRows(unittest.TestCase):
         self.assertEqual(self.fx["chained"], ["moe_gemm_w4a8"])
         self.assertIn("return k == &kRows[0] ? 2 : 0;", self.path.read_text(encoding="utf-8"))
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -255,7 +253,7 @@ def cases(rows, rows_of_t=(2, 8, 40, 384, 2048, 20480), experts=(8, 256)):
 def build_driver(td):
     src, exe = Path(td) / "drv.cpp", Path(td) / "drv"
     src.write_text(DRIVER, encoding="utf-8")
-    inc = [x for d in [RAD / "components/serving", RAD / "shim", *lr.r4d_include_dirs(lr.SRC)] for x in ("-I", str(d))]
+    inc = [x for d in [RAD / "components/serving", RAD / "shim", *lr.r4d_include_dirs(lr.source())] for x in ("-I", str(d))]
     build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", "-rdynamic", *inc, str(src), "-ldl", "-o", str(exe)], capture_output=True, text=True)
     assert build.returncode == 0, build.stderr[-2000:]
     return exe
@@ -299,7 +297,7 @@ def form_receipts(exe, so):
 class _Dispatch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (SO and Path(SO).is_file() and HAVE_SRC):
+        if not (SO and Path(SO).is_file()):
             if os.environ.get("BC_REQUIRE_BUILT") == "1":
                 raise AssertionError("BC_REQUIRE_BUILT is set but the built plugin or the libr4d source is missing")
             raise unittest.SkipTest("set BC_LIBR3D_BC_SO and BC_RADIANCE_SRC")
@@ -360,8 +358,7 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             FORM_RECEIPTS.write_text(json.dumps(form_receipts(build_driver(td), sys.argv[2]), indent=0) + "\n", encoding="utf-8")
     elif len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.R4D = Path(sys.argv[2]) / "libr4d" / "r4d_rows.cpp"
-        lr.SRC = Path(sys.argv[2])
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
     else:
         unittest.main()

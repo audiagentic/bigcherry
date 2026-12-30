@@ -32,7 +32,7 @@ ROWS = {'moe_gemm_iqr_bc': 'moe_gemm_iqr'}
 
 
 def extract():
-    return lr.extract(lr.R4D.read_text(encoding="utf-8"), ROWS.values())
+    return lr.extract(lr.rows_file().read_text(encoding="utf-8"), ROWS.values())
 
 
 class MoeIqrRows(unittest.TestCase):
@@ -56,7 +56,6 @@ class MoeIqrRows(unittest.TestCase):
         reached = {w for w, (old, _) in lr.MUTATIONS.items() if old in self.rows}
         self.assertEqual(reached, set(lr.MUTATIONS), "every field class has a negative case that applies to this table")
 
-    @unittest.skipUnless(lr.R4D.is_file(), "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -89,8 +88,7 @@ class MoeIqrRows(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

@@ -23,7 +23,6 @@ except ImportError:
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC, SHIM = ENGINE / "components" / "libr3d-bc", ENGINE / "shim"
 PRELUDE = SHIM / "bc_attn_fp8_f16.h"
-HAVE_SRC = lr.R4D.is_file()
 
 
 def specialisation_ok(text):
@@ -78,7 +77,7 @@ class Specialisation(unittest.TestCase):
     def callers():
         """Every file the plugin could compile that mentions fp8x8_to_16x4w: the pinned source tree (libr4d, kernelcommon, libquant, abi; recursive, every
         source or include extension), the managed patch directories that supply patch-provided headers, and the owned component and shim directories."""
-        roots = [lr.SRC / d for d in ("libr4d", "kernelcommon", "libquant", "abi")] + [ENGINE / "patches", BC, SHIM]
+        roots = [lr.source() / d for d in ("libr4d", "kernelcommon", "libquant", "abi")] + [ENGINE / "patches", BC, SHIM]
         exts = {".h", ".hpp", ".hh", ".hip", ".cpp", ".cc", ".cxx", ".cu", ".cuh", ".inc", ".inl", ".c"}
         found = set()
         for root in roots:
@@ -87,9 +86,8 @@ class Specialisation(unittest.TestCase):
                     found.add(p.relative_to(root.parent if root in (BC, SHIM) else root).as_posix() if root in (BC, SHIM) else p.name)
         return found
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_guard_patterns_and_callers_match_the_pinned_sources(self):
-        r4d = lr.SRC / "libr4d"
+        r4d = lr.source() / "libr4d"
         for u in ("r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_decode_h256_gqa6.hip"):
             self.assertRegex((r4d / u).read_text(encoding="utf-8"), r'#include "r4d_dt16.h"', u)
         self.assertRegex((r4d / "r4d_dt16.h").read_text(encoding="utf-8"), r"(?m)^__device__ __forceinline__ void fp8x8_to_16x4w\(uint2 raw, uint32_t\* w4\)")
@@ -144,7 +142,7 @@ def guard_script():
     return cm[a:b]
 
 
-@unittest.skipUnless(shutil.which("cmake") and HAVE_SRC, "needs cmake and the pinned libr4d source")
+@unittest.skipUnless(shutil.which("cmake"), "needs cmake and the pinned libr4d source")
 class ConfigureGuards(unittest.TestCase):
     FILES = ["r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_decode_h256_gqa6.hip", "r4d_dt16.h", "bc_b16_prefill_impl.h", "bc_b16_decode_impl.h"]
 
@@ -154,7 +152,7 @@ class ConfigureGuards(unittest.TestCase):
             r4d = td / "r4d"
             r4d.mkdir()
             for f in self.FILES:
-                (r4d / f).write_text((lr.SRC / "libr4d" / f).read_text(encoding="utf-8"), encoding="utf-8")
+                (r4d / f).write_text((lr.source() / "libr4d" / f).read_text(encoding="utf-8"), encoding="utf-8")
             if edit:
                 name, fn = edit
                 (r4d / name).write_text(fn((r4d / name).read_text(encoding="utf-8")), encoding="utf-8")

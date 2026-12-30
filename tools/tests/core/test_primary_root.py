@@ -43,7 +43,7 @@ class PrimaryRootTests(unittest.TestCase):
                 patch.dict(os.environ, {"BC_PRIMARY_ROOT": ""}),
             ):
                 self.assertEqual(paths.primary_root(), primary)
-                self.assertEqual(paths.llama_root(), primary / "vendor" / "llama.cpp")
+                self.assertEqual(paths.LLAMACPP.vendor_root(paths.primary_root()), primary / "vendor" / "llama.cpp")
 
     def test_context_keeps_slice_sources_but_shares_mutable_work(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

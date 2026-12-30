@@ -27,7 +27,8 @@ def cmd_doctor(args: Namespace) -> int:
 
 
 def cmd_status(args: Namespace) -> int:
-    root = paths.llama_root(args.llama_root)
+    from .engine_scope import checkout_root
+    root = checkout_root(args)
     revision, dirty = source_audit.git_revision(root)
     print(f"bigcherry {__version__}")
     print(f"  repo:     {paths.REPO_ROOT}")

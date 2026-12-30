@@ -8,11 +8,11 @@ import tomllib
 import unittest
 
 from bigcherry.core import paths
+from .libr4d_rows import source
 from bigcherry.core.component_coupling import component_build_text
 
 ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-exp"
-SRC = paths.REPO_ROOT / "vendor" / "radiance" / "libr4d"
 UNITS = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml", "r4d_ds41_ggml_mr", "r4d_ggml_wmma")
 ROW_FILES = ("r4d_ds41_elem", "r4d_ds41_sparse", "r4d_ds41_ggml")
 
@@ -45,9 +45,8 @@ class Ds41Rows(unittest.TestCase):
         self.assertIn("ds41_rows.cpp", self.cmake)
 
     def test_ggml_dispatcher_has_all_upstream_launchers(self):
-        if not (SRC / "CMakeLists.txt").is_file():
-            self.skipTest("no radiance source")
-        upstream = (SRC / "CMakeLists.txt").read_text(encoding="utf-8")
+        src = source() / "libr4d"
+        upstream = (src / "CMakeLists.txt").read_text(encoding="utf-8")
         units = set(re.findall(r'"(r4d_ds41_ggml\w*)\|', upstream))
         self.assertIn("r4d_ds41_ggml", units)
         files = tomllib.loads((BC / "component.toml").read_text(encoding="utf-8"))["coupling"]["upstream-files"]
@@ -71,11 +70,10 @@ class Ds41Rows(unittest.TestCase):
             self.assertNotIn(unit, production)
 
     def test_inc_files_define_the_expected_row_names(self):
-        if not (SRC / "r4d_ds41_elem.inc").is_file():
-            self.skipTest("no radiance source")
+        src = source() / "libr4d"
         names = set()
         for unit in ROW_FILES:
-            text = (SRC / f"{unit}.inc").read_text(encoding="utf-8")
+            text = (src / f"{unit}.inc").read_text(encoding="utf-8")
             rows = text[text.index("#elif defined(R4D_DS41_ROWS)"):]
             names |= set(re.findall(r'^(?:ROW_DEV(?:_NOTUNE)?\()?\{? ?"([a-z0-9_]+)"', rows, re.M))
         for expected in ("gemm_nt_ggml_qk256_gemv", "ds41_attn_sparse_sink_d512_bf16", "ds41_index_topk", "mhc_mix_bf16", "token_map_i32", "router_scored_topk_f32"):

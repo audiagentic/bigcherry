@@ -23,13 +23,12 @@ FIXTURE = Path(__file__).parent / "fixtures" / "libr4d_libr2d_moe_rows.json"
 ROWS = ["moe_gemm_w4a8", "moe_gemm_i8a8", "moe_gather_bf16", "gated_had_quant_fp8"]
 CHAINED = ["moe_gemm_w4a8", "moe_gemm_i8a8", "moe_gather_bf16"]   # the gated quantiser is not in libr4d's kChained
 ROW_MAP = {f"{n}_bc": n for n in ROWS}
-HAVE_SRC = lr.R4D.is_file()
 SO = os.environ.get("BC_LIBR2D_BC_SO")
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
-    return {"rows": lr.pp_extract_r4d(lr.SRC, ROWS), **lr.lists(src, ROWS)}
+    src = lr.rows_file().read_text(encoding="utf-8")
+    return {"rows": lr.pp_extract_r4d(lr.source(), ROWS), **lr.lists(src, ROWS)}
 
 
 class MoeRows(unittest.TestCase):
@@ -64,7 +63,6 @@ class MoeRows(unittest.TestCase):
         text = self.path.read_text(encoding="utf-8")
         self.assertNotIn("w4a8i8", text)
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -94,8 +92,7 @@ class BuiltPlugin(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.R4D = Path(sys.argv[2]) / "libr4d" / "r4d_rows.cpp"
-        lr.SRC = Path(sys.argv[2])
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
     else:
         unittest.main()

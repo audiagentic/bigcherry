@@ -160,9 +160,14 @@ def assert_focal_guards_unique(testcase, target: str) -> None:
 
 
 def radiance_checkout() -> Path | None:
-    candidates = [os.environ.get("RADIANCE_SRC")]
-    for parent in REPO.parents:
-        candidates.append(str(parent / "vendor" / "radiance"))
+    from bigcherry.core.context import ProjectContext
+    from bigcherry.source.pinned_tree import pinned_tree
+
+    explicit = os.environ.get("RADIANCE_SRC")
+    if not explicit:
+        pinned_tree("radiance")
+        return ProjectContext.resolve(engine="radiance").upstream_repo
+    candidates = [explicit]
     for c in candidates:
         if not c:
             continue

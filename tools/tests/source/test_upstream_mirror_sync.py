@@ -42,6 +42,13 @@ class SyncMirrorRefTests(unittest.TestCase):
             capture_output=True,
         ).returncode == 0
 
+    def test_prepare_pin_seeds_a_bare_mirror_without_a_checkout(self):
+        mirror = self.mirror.parent / "work/upstream/engine.git"
+        self.assertEqual(upstream.prepare_pin(mirror, "b101", self.origin.as_uri()), self.b101)
+        self.assertEqual(_git(mirror, "rev-parse", "--is-bare-repository"), "true")
+        self.assertEqual(_git(mirror, "rev-parse", f"refs/bigcherry/pins/{self.b101}"), self.b101)
+        self.assertEqual(upstream.prepare_pin(mirror, self.b101, "file:///absent"), self.b101)
+
     def test_fetches_a_new_release_tag_into_the_mirror(self):
         self.assertFalse(self._resolves("b101"))
         self.assertIsNone(upstream.sync_mirror_ref(self.mirror, "b101", self.b101))

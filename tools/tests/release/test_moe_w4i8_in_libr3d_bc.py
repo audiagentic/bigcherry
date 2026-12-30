@@ -34,12 +34,14 @@ ROWS = {"moe_gemm_w4a8i8_bc": "moe_gemm_w4a8i8",
 # its own, every other field is libr4d's.
 OWN_FORM = {"moe_gemm_i8a8_bc": {"layout": "bc_rad_layout_moe_i8_tile", "relayout": "bc_rad_relayout_moe_i8_tile",
                                  "unrelayout": "bc_rad_unrelayout_moe_i8_tile"}}
-HAVE_SRC = lr.R4D.is_file()
-UNIT = lr.SRC / "libr4d" / "r4d_moe.hip"
+
+
+def unit():
+    return lr.source() / "libr4d" / "r4d_moe.hip"
 
 
 def extract():
-    return lr.extract(lr.R4D.read_text(encoding="utf-8"), ROWS.values())
+    return lr.extract(lr.rows_file().read_text(encoding="utf-8"), ROWS.values())
 
 
 def blocks(path):
@@ -78,7 +80,6 @@ class MoeW4I8Rows(unittest.TestCase):
         reached = {w for w, (old, _) in lr.MUTATIONS.items() if old in self.rows}
         self.assertEqual(reached, set(lr.MUTATIONS), "every field class has a negative case that applies to this table")
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -106,13 +107,12 @@ class TheRewrite(unittest.TestCase):
     """libr3d-bc applies libr3's whole rewrite of the unit (the native E4M3 W4 form the gfx1100 helper serves, and the activation tile's extent); its text is
     pinned against libr3's by test_moe_helper_rows_in_libr3d_bc.py."""
 
-    @unittest.skipUnless(HAVE_SRC and UNIT.is_file(), "libr4d source not at hand")
     def test_rewrite_applies_to_the_pinned_unit_and_fails_closed(self):
         with tempfile.TemporaryDirectory() as td:
             td = Path(td)
             rules = td / "rules.txt"
             rules.write_text("# none\n")
-            run = lambda native, o: subprocess.run([sys.executable, str(REWRITE), "--source", str(UNIT.parent), "--out", str(o), "--rules", str(rules),
+            run = lambda native, o: subprocess.run([sys.executable, str(REWRITE), "--source", str(unit().parent), "--out", str(o), "--rules", str(rules),
                                                     "--native", str(native)], capture_output=True, text=True)
             r = run(BC / "native", td / "out")
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -155,7 +155,7 @@ int main() {
 
 
 class CfgGemm(unittest.TestCase):
-    @unittest.skipUnless(HAVE_SRC and shutil.which(lr.host_cxx()), "libr4d headers or a host compiler not at hand")
+    @unittest.skipUnless(shutil.which(lr.host_cxx()), "libr4d headers or a host compiler not at hand")
     def test_supplied_params_win_and_defaults_are_libr4ds(self):
         for unit in (BC / "r4d_cfg.cpp", COMPS / "libr4d-bc" / "r4d_cfg_gemm.cpp"):
             with self.subTest(unit=unit):
@@ -165,13 +165,13 @@ class CfgGemm(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:  # /tmp may be noexec
             td = Path(td)
             (td / "t.cpp").write_text(CFG_TEST)
-            inc = [f"-I{lr.SRC / 'abi'}", f"-I{lr.SRC / 'libr4d'}", f"-I{lr.SRC / 'kernelcommon'}"]
+            inc = [f"-I{lr.source() / 'abi'}", f"-I{lr.source() / 'libr4d'}", f"-I{lr.source() / 'kernelcommon'}"]
             r = subprocess.run([lr.host_cxx(), "-std=c++17", *inc, str(td / "t.cpp"), str(unit), "-o", str(td / "t")], capture_output=True, text=True)
             if r.returncode != 0:
                 self.skipTest("host build of the cfg test failed (headers need a HIP toolchain): " + r.stderr[-200:])
             out = subprocess.run([str(td / "t")], capture_output=True, text=True, check=True).stdout.split("\n")
             # libr4d's untuned point: tGemmSkinny defaults wv, sk, mb, npw, nt
-            src = lr.R4D.read_text(encoding="utf-8")
+            src = lr.rows_file().read_text(encoding="utf-8")
             table = re.search(r"static const RadTunable tGemmSkinny\[\] = \{(.*?)\n\};", src, re.S).group(1)
             deflt = [int(m) for m in re.findall(r'\{\s*"(?:wv|sk|mb|npw|nt)",\s*\w+,\s*NELEM\(\w+\),\s*(-?\d+),', table)]
             self.assertEqual(out[0], " ".join(map(str, deflt)))
@@ -190,8 +190,7 @@ class CfgGemm(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

@@ -149,6 +149,7 @@ jobs:
           tools/bigcherry/build/source_compile_check.py
           tools/tests/build/test_source_compile_check.py
           tools/bigcherry/source/upstream.py
+          tools/bigcherry/source/pinned_tree.py
           tools/bigcherry/source/workspace.py
           engines/llamacpp/dispositions/**
           config/recipes.toml
@@ -196,6 +197,7 @@ jobs:
           tools/bigcherry/cli/build.py
           tools/bigcherry/engine_adapters/base.py
           tools/bigcherry/source/identity.py
+          tools/bigcherry/source/pinned_tree.py
           tools/bigcherry/source/workspace.py
           tools/bigcherry/patch/apply.py
           tools/bigcherry/patch/patchset.py

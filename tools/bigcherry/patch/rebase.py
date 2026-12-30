@@ -5,12 +5,11 @@ The pin-consistency guard (``release/pin_status.py``, RE48) answers "is the
 vendor checkout at the revision the pin declares?" -- a pure revision-identity
 question. It says nothing about whether the anchored patches in the selected engine's patch registry
 still find their anchors in that revision's source. This module answers that
-second, orthogonal question: given the CURRENT vendor revision, which patches
+second, orthogonal question: given the declared pin or an explicit checkout, which patches
 still apply cleanly, which are legitimately not-applicable-by-design, and
 which need a human to reconcile a moved/renamed/restructured anchor.
 
-The probe runs in an isolated detached worktree (``source/workspace.py``'s
-existing machinery) and never mutates the real vendor checkout. It is
+The probe reads immutable pin files or an isolated worktree of an explicit checkout. It is
 observational: running it does not advance any release stage and does not
 rewrite a patch's catalog STATE -- a patch failing against ONE upstream
 revision is revision-specific evidence, not a global lifecycle judgment
@@ -48,6 +47,7 @@ from ..core import engines, paths
 from .apply import PATCH_APPLICATION_SEMANTICS_VERSION
 from .apply import PatchError
 from ..release import records as releases
+from ..source.pinned_tree import pinned_tree
 from ..source.workspace import UpstreamRepository, WorkspaceError, resolve_vendor_checkout_revision
 
 if TYPE_CHECKING:
@@ -1006,6 +1006,10 @@ def _recipes_path(engine: str) -> Path:
 
 def _vendor_revision(engine: str, root: Path, *, freshness: bool = False) -> str:
     """One pin-aware revision resolver for fresh and freshness checks."""
+    from ..core.context import resolve_work_root
+
+    if root.parent == resolve_work_root() / "pins" / engine:
+        return pinned_tree(engine).name
     try:
         return resolve_vendor_checkout_revision(engine, root, _recipes_path(engine))
     except WorkspaceError as exc:
@@ -1033,7 +1037,7 @@ def _probe_group(
     group_ids: tuple[str, ...],
     *,
     context_ids: frozenset[str],
-    repository: UpstreamRepository,
+    repository: UpstreamRepository | None,
     revision: str,
     context_lines: int,
     overlay_snapshot: dict[str, str],
@@ -1057,6 +1061,14 @@ def _probe_group(
         )
     except ValueError as exc:
         raise RebaseCheckError(f"patch-rebase-check: {exc}") from exc
+    if repository is None:
+        # The probe accumulates edits in memory, so all groups can read the same pin.
+        probes, known_good = quarantine_fixed_point(
+            engine, selection, pinned_tree(engine, revision), context_lines=context_lines,
+            previous_revision=_previous_upstream_revision(engine, revision),
+            revision=revision, overlay_texts=overlay_snapshot,
+        )
+        return list(selection.modules), probes, known_good
     with tempfile.TemporaryDirectory(prefix="bigcherry-rebase-check-") as tmp:
         worktree = Path(tmp) / "worktree"
         try:
@@ -1080,7 +1092,7 @@ def _probe_group(
 
 def run_rebase_check(
     engine: str,
-    root: Path,
+    root: Path | None = None,
     *,
     source_name: str | None = None,
     all_patches: bool = False,
@@ -1088,8 +1100,7 @@ def run_rebase_check(
     focal_overlay_patch_id: str | None = None,
     context_lines: int = 3,
 ) -> dict[str, Any]:
-    """The full PA16 probe: an isolated detached worktree at the CURRENT
-    vendor revision, every selected patch probed against it, quarantined to
+    """The full PA16 probe: the declared pin or an isolated worktree at an explicit revision, every selected patch probed against it, quarantined to
     a stable known-good fixed point. Returns the JSON-serializable report;
     never mutates ``root``.
 
@@ -1117,8 +1128,8 @@ def run_rebase_check(
         focal_overlay_patch_id=focal_overlay_patch_id,
     )
     identity = snapshot.identity
-    repository = UpstreamRepository(root)
-    revision = _vendor_revision(engine, root)
+    repository = UpstreamRepository(root) if root is not None else None
+    revision = _vendor_revision(engine, root) if root is not None else pinned_tree(engine).name
     # Snapshot the overlay ONCE, up front: every probe round and the report's
     # own overlay_digest are computed from these exact same in-memory bytes,
     # rather than each re-reading the overlay at its own moment -- a concurrent

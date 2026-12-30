@@ -26,13 +26,12 @@ BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_fused_quant_rows.json"
 ROWS = ["gate_had_quant_i8g", "gated_had_quant_iq8r", "gated_quant_fp8", "rmsnorm_had_quant_iq8r"]
 ROW_MAP = {n + "_bc": n for n in ROWS}
-HAVE_SRC = lr.R4D.is_file()
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
-    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
-    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    src = lr.rows_file().read_text(encoding="utf-8")
+    rows = lr.pp_extract_r4d(lr.source(), ROWS)
+    enum = (lr.source() / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
 
@@ -81,24 +80,15 @@ class FusedQuantRows(unittest.TestCase):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
         self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
 
-    def _need_source(self):
-        """The pinned libr4d source, or a skip with a reason; a failure under BC_REQUIRE_BUILT=1 (the lane's component-test step), where a missing source must not pass silently."""
-        if HAVE_SRC:
-            return
-        self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
-        self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
-
     def test_pinned_unit_has_only_the_gfx12_waits_the_rule_rewrites(self):
         """Pin-bump guard for the textual rule of rewrites.txt: the unit holds FIVE s_wait_storecnt (any spacing or operands), all in the rule's exact spelling (the rule rewrites every occurrence), and no other gfx12-only s_wait_*cnt form
         (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt). A site in another spelling, or another counter, would not be covered by the rule and would fail the gfx11 assembly."""
-        self._need_source()
-        text = (lr.SRC / "libr4d" / "r4d_fused_quant.hip").read_text(encoding="utf-8")
+        text = (lr.source() / "libr4d" / "r4d_fused_quant.hip").read_text(encoding="utf-8")
         self.assertEqual(len(re.findall(r"s_wait_storecnt\b", text)), 5)
         self.assertEqual(re.findall(r"s_wait_(?!storecnt\b)[a-z]*cnt\b", text), [])
         self.assertEqual(text.count('asm volatile("s_wait_storecnt 0x0" ::: "memory")'), 5)
 
     def test_fixture_matches_pinned_source(self):
-        self._need_source()
         want, have = self.fx, extract()
         if want != have:
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_fused_quant_rows_in_libr3d_bc.py --refresh <radiance source tree>"))
@@ -128,8 +118,7 @@ class FusedQuantRows(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

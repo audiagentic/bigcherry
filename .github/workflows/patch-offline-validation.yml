@@ -55,6 +55,7 @@ on:
       - 'tools/bigcherry/build/source_compile_check.py'
       - 'tools/tests/build/test_source_compile_check.py'
       - 'tools/bigcherry/source/upstream.py'
+      - 'tools/bigcherry/source/pinned_tree.py'
       - 'tools/bigcherry/source/workspace.py'
       - 'engines/llamacpp/dispositions/**'
       - 'config/recipes.toml'
@@ -77,6 +78,7 @@ concurrency:
 # Host settings are untracked; CI uses the tracked example host (it declares the rocm-sdks the recipes name).
 env:
   BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+  BC_WORK_ROOT: ${{ github.workspace }}/work
 
 jobs:
   offline-patch:
@@ -98,6 +100,27 @@ jobs:
       - name: Compile validation harness
         run: python -m py_compile tools/bigcherry/patch/offline_check.py
 
+      # The upstream host answers 5xx or not at all now and then. The release build already caches a bare clone of it
+      # per run (same path, so the same cache version); restore the newest mirror so the pull below
+      # needs the network only for a pin the cache has not seen.
+      - name: Restore the cached upstream Radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+
+      - name: Prepare pinned Radiance source
+        env:
+          PYTHONPATH: tools
+        run: python -m bigcherry --engine radiance pull --mirror-only --source radiance
+
+      - name: Prepare pinned llama.cpp source
+        env:
+          PYTHONPATH: tools
+        run: python -m bigcherry --engine llamacpp pull --mirror-only --source bigcherry
+
       - name: Run release orchestration tests
         env:
           PYTHONPATH: tools
@@ -117,34 +140,6 @@ jobs:
         env:
           PYTHONPATH: tools
         run: python -m unittest tools.tests.cli.test_slice_lab -v
-
-      # The upstream host answers 5xx or not at all now and then. The release build already caches a bare clone of it
-      # per run (same path, so the same cache version); restore the newest and seed the vendor checkout from it when it holds the pin, so the pull below
-      # needs the network only for a pin the cache has not seen.
-      - name: Restore the cached upstream Radiance clone
-        uses: actions/cache/restore@v4
-        with:
-          path: work/upstream
-          key: radiance-upstream-${{ github.run_id }}
-          restore-keys: |
-            radiance-upstream-
-
-      - name: Seed the vendor checkout from the cached clone
-        shell: bash
-        run: |
-          mirror="$GITHUB_WORKSPACE/work/upstream/radiance.git"
-          pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
-          if [ -d "$mirror" ] && git -C "$mirror" cat-file -e "$pin^{commit}" 2>/dev/null; then
-            git clone --quiet "$mirror" vendor/radiance
-            echo "seeded vendor/radiance from the cached clone at $pin"
-          else
-            echo "no cached clone holds $pin; the pull below clones from the upstream host"
-          fi
-
-      - name: Prepare pinned Radiance source
-        env:
-          PYTHONPATH: tools
-        run: python -m bigcherry --engine radiance pull --source radiance
 
       - name: Run patch lint
         shell: bash
@@ -201,11 +196,6 @@ jobs:
               raise SystemExit(1)
           print("patch-lint: no new problems relative to base")
           PY
-
-      - name: Prepare pinned llama.cpp source
-        env:
-          PYTHONPATH: tools
-        run: python -m bigcherry --engine llamacpp pull --source bigcherry
 
       - name: Run slice branch safety tests
         env:
@@ -280,26 +270,16 @@ jobs:
           restore-keys: |
             radiance-upstream-
 
-      - name: Seed the vendor checkout from the cached clone
-        shell: bash
-        run: |
-          mirror="$GITHUB_WORKSPACE/work/upstream/radiance.git"
-          pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1)
-          if [ -d "$mirror" ] && git -C "$mirror" cat-file -e "$pin^{commit}" 2>/dev/null; then
-            git clone --quiet "$mirror" vendor/radiance
-          fi
-
       - name: Prepare pinned Radiance and llama.cpp sources
         env:
           PYTHONPATH: tools
         run: |
-          python -m bigcherry --engine radiance pull --source radiance
-          python -m bigcherry --engine llamacpp pull --source bigcherry
+          python -m bigcherry --engine radiance pull --mirror-only --source radiance
+          python -m bigcherry --engine llamacpp pull --mirror-only --source bigcherry
 
       - name: Run patch tests
         env:
           PYTHONPATH: tools
-          RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
         # pytest, not unittest discover: several patch tests are plain `def test_` functions, which discover does not collect.
         # A patch keeps its own tests in engines/radiance/patches/<id>/tests (RUM56).
         run: python -m pytest -q -p no:cacheprovider tools/tests/patch engines/radiance/patches

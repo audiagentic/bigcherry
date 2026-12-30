@@ -106,15 +106,12 @@ def primary_root(override: str | os.PathLike[str] | None = None) -> Path:
 
 
 def llama_root(override: str | os.PathLike[str] | None = None) -> Path:
-    """Return the llama.cpp checkout patched and built by BigCherry.
-
-    A command-scoped explicit argument wins. Otherwise the vendor checkout
-    always belongs to the primary checkout so a slice worktree never creates
-    or uses a second vendor clone.
-    """
+    """Read the declared pin unless the caller explicitly supplies another source."""
     if override is not None:
         return Path(override).expanduser().resolve()
-    return LLAMACPP.vendor_root(primary_root())
+    from ..source.pinned_tree import pinned_tree
+
+    return pinned_tree("llamacpp")
 
 
 def cuda_dir(root: Path) -> Path:

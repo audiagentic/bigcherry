@@ -50,6 +50,7 @@ BUILD_INPUTS = (
     "tools/bigcherry/engine_adapters/radiance_resources.py",
     "tools/bigcherry/source/identity.py",
     "tools/bigcherry/source/sources.py",
+    "tools/bigcherry/source/pinned_tree.py",
     "tools/bigcherry/source/upstream.py",
     "tools/bigcherry/source/workspace.py",
     "tools/bigcherry/patch/apply.py",

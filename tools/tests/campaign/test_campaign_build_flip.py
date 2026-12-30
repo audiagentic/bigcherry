@@ -194,12 +194,12 @@ class NoLegacyTreeStateMechanicsTests(unittest.TestCase):
         self.assertNotIn("legacy-build", subparsers_action.choices)
 
     def test_new_campaign_work_root_never_overlaps_legacy_checkout_root(self):
-        # Legacy mutates paths.llama_root()'s default (REPO_ROOT/vendor/
+        # Legacy mutates paths.LLAMACPP.vendor_root(paths.primary_root())'s default (REPO_ROOT/vendor/
         # llama.cpp) in place. The new path only ever writes under
         # ProjectContext.resolve()'s work_root, which by construction (see
         # context.py) defaults to the project-local work/ -- never under
         # vendor/.
-        legacy_root = paths.llama_root().resolve()
+        legacy_root = paths.LLAMACPP.vendor_root(paths.primary_root()).resolve()
         context = context_module.ProjectContext.resolve(engine="llamacpp")
         new_work_root = context.work_root.resolve()
         self.assertNotEqual(legacy_root, new_work_root)

@@ -153,6 +153,15 @@ def cmd_pull(args: Namespace) -> int:
         print(str(exc), file=sys.stderr)
         return 1
 
+    if getattr(args, "mirror_only", False):
+        try:
+            commit = upstream.prepare_pin(context.upstream_repo, ref, context.upstream_url)
+        except upstream.UpstreamError as exc:
+            print(f"pull: {exc}", file=sys.stderr)
+            return 1
+        print(f"{args.engine} {commit} available in {context.upstream_repo}")
+        return 0
+
     if not (root / ".git").exists():
         root.parent.mkdir(parents=True, exist_ok=True)
         print(f"cloning {context.upstream_url} -> {root}")

@@ -133,17 +133,7 @@ class UnitSelectionTests(unittest.TestCase):
         self.assertIn("FAIL", cc.render(report).splitlines()[-1])
 
 
-def _have_toolchain() -> bool:
-    try:
-        engines.load(paths.REPO_ROOT, ENGINE).vendor_root(paths.primary_root()).is_dir()
-        from bigcherry.patch import pinned_source
-        pinned_source.pinned_checkout(ENGINE)
-    except Exception:
-        return False
-    return cc.compiler(ENGINE) is not None
-
-
-@unittest.skipUnless(_have_toolchain(), "needs the pinned radiance checkout and the ROCm compiler")
+@unittest.skipUnless(cc.compiler(ENGINE), "needs the ROCm compiler")
 class FixtureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
