@@ -89,7 +89,7 @@ class VendorPinGuardTests(unittest.TestCase):
                 rebase._require_fresh("radiance", report, self.checkout)
             self.assert_revisions_named(caught.exception)
 
-    def test_build_materialization_refuses_drift_before_cache_or_copy(self) -> None:
+    def test_build_materialization_reads_pin_despite_vendor_drift(self) -> None:
         context = ProjectContext.resolve(
             engine="radiance",
             project_root=paths.REPO_ROOT,
@@ -97,13 +97,13 @@ class VendorPinGuardTests(unittest.TestCase):
             work_root=self.root / "work",
             upstream_repo=self.checkout,
         )
-        plan = SourcePlan(upstream_revision="v1.17.0", overlay_enabled=False, patch_ids=())
+        plan = SourcePlan(upstream_revision=self.pinned_sha, overlay_enabled=False, patch_ids=())
         with patch.object(ProjectContext, "vendor_root", new_callable=PropertyMock) as vendor:
             vendor.return_value = self.checkout
-            with self.assertRaises(VendorPinMismatchError) as caught:
-                campaign_build.materialize_source(context, plan, allow_dirty_bigcherry=True)
-            self.assert_revisions_named(caught.exception)
-        self.assertFalse((self.root / "work" / "sources").exists())
+            campaign_build.materialize_source(context, plan, allow_dirty_bigcherry=True)
+            vendor.assert_not_called()
+        files = list((self.root / "work" / "sources").glob("*/source.txt"))
+        self.assertEqual([file.read_text() for file in files], ["pinned\n"])
 
 
 if __name__ == "__main__":

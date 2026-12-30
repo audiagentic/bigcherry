@@ -21,7 +21,7 @@ ENGINE = paths.REPO_ROOT / "engines" / "radiance"
 BC = ENGINE / "components" / "libr3d-bc"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_h128_gqa16_rows.json"
 def extract():
-    text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
+    text = lr.preprocess(lr.rows_file(), lr.r4d_include_dirs(lr.source()))
     return {"tunables": lr.pp_tunables(text)}
 
 
@@ -55,7 +55,6 @@ class Gqa16Rows(unittest.TestCase):
                 got = owned_tunables(p)
                 self.assertFalse(got == self.fx["tunables"] and all(t["count_matches"] for t in got), what)
 
-    @unittest.skipUnless(lr.R4D.is_file(), "libr4d source not at hand")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -134,8 +133,7 @@ class Gqa16Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

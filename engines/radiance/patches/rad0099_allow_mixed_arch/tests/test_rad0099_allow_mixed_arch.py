@@ -10,6 +10,7 @@ import tomllib
 import unittest
 
 from bigcherry.patcher import apply_all
+from bigcherry.source.pinned_tree import copy_writable
 from bigcherry.patch.pinned_source import pinned_checkout
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -35,7 +36,7 @@ class AllowMixedArchTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR'))
         self.addCleanup(temp.cleanup)
         root = Path(temp.name) / 'tree'
-        shutil.copytree(pinned_checkout('radiance'), root)
+        shutil.copytree(pinned_checkout('radiance'), root, copy_function=copy_writable)
         if base:
             for m in BASE:
                 self.assertTrue(all(r.ok for r in apply_all(m.PATCHES, root)))

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,10 +24,9 @@ _MARKER = "BIGCHERRY_PATCH_HIT patch=1263_prbe41 path=ssm_conv_channels_major_de
 
 
 def _pristine(path: str) -> bytes:
-    return subprocess.check_output(["git", "-C", str(_VENDOR), "show", f"HEAD:{path}"])
+    return (_VENDOR / path).read_bytes()
 
 
-@unittest.skipUnless((_VENDOR / ".git").exists(), "pinned vendor checkout required")
 class Patch1263Mechanics(unittest.TestCase):
     def _apply(self):
         td = tempfile.TemporaryDirectory()

@@ -2,7 +2,7 @@
 id: RUM83
 order: 6
 plan: patching-radiance-upstream
-state: pending
+state: in_progress
 created-at: '2026-12-29T11:02:52.222546+00:00'
 breadth: ''
 skill: intermediate
@@ -22,7 +22,7 @@ work: M
 ## Steps
 
 1. [x] List every reader and writer (bigcherry-5, 30 December).
-2. [ ] PR 1: one function that gives a source tree for a commit; the default readers use it; the version guard on the shared checkout goes; CI fills the mirror.
+2. [x] PR 1: one function that gives a source tree for a commit; the default readers use it; the version guard on the shared checkout goes; CI fills the mirror.
 3. [ ] PR 2: `pin-bump`, `source pull` and `apply` work in their own checkout; old trees are cleaned; `PIN_BUMP.md` follows.
 
 ## Detailed Solution & Technical Design
@@ -106,6 +106,10 @@ Medium. Risks: a reader that is missed and keeps following HEAD (step 1 and the 
 
 ## Notes
 
+Step 2. Readers use the local mirror, with one read-only tree per commit. The release row checks need the production patches (including the BigCherry KV rows), so they compose once in private scratch unless BC_RADIANCE_SRC supplies that tree. In a linked worktree without vendor/, 267 focused tests and 48 subtests passed. Ten checks require built plugins or a configured component build. The concurrency test requests one commit from eight processes and the interrupted unpack test checks that a partial tree cannot be published.
+
 ## Change Log
 
 - 2026-12-29T11:02:52.222546+00:00 (created-by): Created by bigcherry-2
+- 2026-12-30T04:42:22.429209+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T04:43:09.318454+00:00 (updated-by): Updated: section:steps, section:notes

@@ -22,7 +22,8 @@ def root() -> Path:
             raise unittest.SkipTest(f"no llama.cpp checkout at {upstream}: python -m bigcherry --engine llamacpp pull")
         made = Path(tempfile.mkdtemp(prefix="bc-overlaid-llama-"))
         atexit.register(_remove, made, os.getpid())
-        shutil.copytree(upstream, paths.cuda_dir(made))
+        from bigcherry.source.pinned_tree import copy_writable
+        shutil.copytree(upstream, paths.cuda_dir(made), copy_function=copy_writable)
         shutil.copytree(paths.LLAMACPP.overlay_root(paths.REPO_ROOT) / "ggml" / "src" / "ggml-cuda", paths.cuda_dir(made), dirs_exist_ok=True)
         _ROOT = made
     return _ROOT

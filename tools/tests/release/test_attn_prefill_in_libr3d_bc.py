@@ -32,15 +32,17 @@ PATCH = ENGINE / "patches" / "rad0056_b16i8_kv"
 FIXTURE = paths.REPO_ROOT / "tools" / "tests" / "release" / "fixtures" / "libr4d_attn_prefill_rows.json"
 ROWS = ['attn_prefill_h256_gqa6_bf16kv']
 ROW_MAP = {n + "_bc": n for n in ROWS}
-HAVE_SRC = lr.R4D.is_file()
-UNIT = lr.SRC / "libr4d" / "r4d_attn_paged_h256_gqa6.hip"
+
+
+def unit():
+    return lr.source() / "libr4d" / "r4d_attn_paged_h256_gqa6.hip"
 RULE = BC / "native" / "r4d_attn_paged_h256_gqa6.hip.rw"
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
-    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
-    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    src = lr.rows_file().read_text(encoding="utf-8")
+    rows = lr.pp_extract_r4d(lr.source(), ROWS)
+    enum = (lr.source() / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     return {"rows": rows, "priority_values": prio, **lr.lists(src, ROWS)}
 
@@ -113,18 +115,16 @@ class AttnPrefillRows(unittest.TestCase):
                 with self.assertRaises(AssertionError, msg=what):
                     lr.pp_compare(self, lr.owned_rows(p), self.rows_as_registered(), ROW_MAP)
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_attn_prefill_in_libr3d_bc.py --refresh <radiance source tree>"))
 
-    @unittest.skipUnless(HAVE_SRC, "abi headers not at hand")
     def test_macro_and_capability_definitions_match_the_abi_header(self):
-        types = (lr.SRC / "abi" / "rad_types.h").read_text(encoding="utf-8")
+        types = (lr.source() / "abi" / "rad_types.h").read_text(encoding="utf-8")
         for name, line in lr.ABI_MACRO_LINES.items():
             self.assertIn(re.sub(r"\s+", " ", line), re.sub(r"\s+", " ", types), name)
-        abi = (lr.SRC / "abi" / "rad_abi.h").read_text(encoding="utf-8")
+        abi = (lr.source() / "abi" / "rad_abi.h").read_text(encoding="utf-8")
         for name, value in lr.CAP_VALUES.items():
             self.assertIn(f"#define {name} {value}", abi)
 
@@ -158,19 +158,18 @@ class LaunchSiteBlocks(unittest.TestCase):
             self.assertNotIn("R3_ATTN_NATIVE", body)
         self.assertEqual(sorted(p.name for p in component_tables(BC) if "bc_engine_settings_snapshot" in p.read_text(encoding="utf-8")), [])
 
-    @unittest.skipUnless(HAVE_SRC and UNIT.is_file(), "libr4d source not at hand")
     def test_rule_applies_to_the_pinned_unit_and_fails_closed(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             td = Path(td)
             rules = td / "rules.txt"
             rules.write_text("# none\n")
-            run = lambda native, o: subprocess.run([sys.executable, str(REWRITE), "--source", str(UNIT.parent), "--out", str(o), "--rules", str(rules),
+            run = lambda native, o: subprocess.run([sys.executable, str(REWRITE), "--source", str(unit().parent), "--out", str(o), "--rules", str(rules),
                                                     "--native", str(native)], capture_output=True, text=True)
             r = run(BC / "native", td / "out")
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("r4d_attn_paged_h256_gqa6.hip: 16 block(s)", r.stdout + r.stderr)
-            before = UNIT.read_text(encoding="utf-8")
-            after = (td / "out" / UNIT.name).read_text(encoding="utf-8")
+            before = unit().read_text(encoding="utf-8")
+            after = (td / "out" / unit().name).read_text(encoding="utf-8")
             # The rule carries both launch signatures (`find 1 or 0`: the pinned unit has only the typed-layout one, so two of the four launch
             # blocks apply). Every prefill launch of the unit must be a rewritten one: a new launch site upstream, or a signature that stops
             # matching, leaves a plain launch behind and fails here rather than serving the original instantiation unnoticed.
@@ -203,9 +202,8 @@ class NativeDefines(unittest.TestCase):
         value = int(re.search(r"#define O_R3NATIVE (\d+)", (SHIM / "bc_attn_native.h").read_text(encoding="utf-8")).group(1))
         self.assertEqual(value & (value - 1), 0, "an option bit is a single bit")
         files = [PATCH / "bc_b16_prefill_impl.h"]
-        if HAVE_SRC:
-            # The prefill kernel's option space. The decode unit has its own (its O_V8 is the same number in another family's mask).
-            files += [lr.SRC / "libr4d" / n for n in ("r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_args.h", "r4d_b16_kv.h")]
+        # The prefill kernel's option space. The decode unit has its own (its O_V8 is the same number in another family's mask).
+        files += [lr.source() / "libr4d" / n for n in ("r4d_attn_prefill_h256_gqa6.hip", "r4d_attn_args.h", "r4d_b16_kv.h")]
         seen = {}
         for f in files:
             if f.is_file():
@@ -213,7 +211,7 @@ class NativeDefines(unittest.TestCase):
                     if name != "O_R3NATIVE":
                         seen.setdefault(int(num), name)
         self.assertNotIn(value, seen, f"O_R3NATIVE collides with {seen.get(value)}")
-        self.assertTrue(not HAVE_SRC or len(seen) > 8, "the option bits were found")
+        self.assertTrue(len(seen) > 8, "the option bits were found")
 
     def test_native_branch_is_enabled_in_the_preprocessed_impl_headers(self):
         """With only bc_attn_native.h's defines, the patch headers' native-only code (r3_acc_native_to_gfx12 in the prefill header, the r3_product11 lambda in the decode one) survives preprocessing; without them it does not.
@@ -241,8 +239,7 @@ class NativeDefines(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

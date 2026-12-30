@@ -141,7 +141,8 @@ def composed_source(patches_root: Path, patch_ids: list[str], pristine: Path, ou
 def _extract_tree(pristine: Path, out: Path) -> None:
     import shutil
 
-    shutil.copytree(pristine, out, symlinks=True, dirs_exist_ok=True)
+    from ..source.pinned_tree import copy_writable
+    shutil.copytree(pristine, out, symlinks=True, dirs_exist_ok=True, copy_function=copy_writable)
 
 
 def _is_payload(rel: str) -> bool:

@@ -15,7 +15,6 @@ from ..patch.apply import PatchError, resolve_contained_target
 from ..patch import patchset
 from ..patch import registry as patch_registry
 from ..core.context import ProjectContext
-from ..core import paths
 from .identity import describe
 
 
@@ -56,13 +55,6 @@ def resolve_vendor_checkout_revision(engine: str, root: Path, recipes_path: Path
             f"vendor HEAD {actual} != recipes pinned tag {pin!r} ({expected})"
         )
     return actual
-
-
-def require_production_vendor_pin(context: ProjectContext) -> None:
-    """Guard canonical builds that have a vendor working checkout, not synthetic fixture projects or CI,
-    which builds from the bare upstream cache at the pin."""
-    if context.project_root.resolve() == paths.REPO_ROOT.resolve() and (context.vendor_root / ".git").exists():
-        resolve_vendor_checkout_revision(context.engine, context.vendor_root, context.config_path)
 
 
 def _git(root: Path, *args: str) -> str:
@@ -220,7 +212,6 @@ def materialize(
 ) -> dict[str, object]:
     """Materialise one source plan and return external identity metadata."""
     require_clean_bigcherry(context, allow_dirty_bigcherry=allow_dirty_bigcherry)
-    require_production_vendor_pin(context)
     repository = UpstreamRepository(context.upstream_repo)
     repository.add_detached_worktree(plan.upstream_revision, destination)
     allowed_untracked: set[str] = set()

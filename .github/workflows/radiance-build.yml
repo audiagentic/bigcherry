@@ -50,6 +50,7 @@ on:
       - 'tools/bigcherry/cli/build.py'
       - 'tools/bigcherry/engine_adapters/base.py'
       - 'tools/bigcherry/source/identity.py'
+      - 'tools/bigcherry/source/pinned_tree.py'
       - 'tools/bigcherry/source/workspace.py'
       - 'tools/bigcherry/patch/apply.py'
       - 'tools/bigcherry/patch/patchset.py'
@@ -648,14 +649,7 @@ jobs:
             if [ "$CI_PARALLEL_VALIDATION" != true ]; then
               python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
               # The composition gates (patch/compose_check.py): every unit a patch affects is compiled by a plugin or listed as not built.
-              # The offline test jobs have neither the compiler nor the pinned source and skip these, so they run here.
-              # It composes from the pinned source as a checkout at vendor/radiance; CI only has the bare clone, so check the pin out here.
-              pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
-              git clone -q --shared --no-checkout work/upstream/radiance.git /tmp/compose-vendor
-              git -C /tmp/compose-vendor checkout -q --detach "$pin"
-              rm -rf vendor/radiance
-              mkdir -p vendor
-              mv /tmp/compose-vendor vendor/radiance
+              # The bare mirror already holds the pin. The offline jobs lack the ROCm compiler.
               python3 -m bigcherry --engine radiance patch-compose-check --require-compile
             else
               if [ -f .github/scripts/payload_identity.py ]; then

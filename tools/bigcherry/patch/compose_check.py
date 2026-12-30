@@ -78,7 +78,8 @@ def materialize_tree(engine: str, patch_ids: list[str], out: Path, *,
     from . import pinned_source
 
     pristine = pinned_source.pinned_checkout(engine, vendor_root=vendor_root)
-    shutil.copytree(pristine, out, symlinks=True, dirs_exist_ok=True)
+    from ..source.pinned_tree import copy_writable
+    shutil.copytree(pristine, out, symlinks=True, dirs_exist_ok=True, copy_function=copy_writable)
     return apply_to_tree(engine, patch_ids, out)
 
 

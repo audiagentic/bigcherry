@@ -8,11 +8,11 @@ from __future__ import annotations
 import difflib
 import importlib.util
 from pathlib import Path
-import shutil
 import tempfile
 
 REPO = Path(__file__).resolve().parents[5]
 from bigcherry.patcher import apply_all  # noqa: E402
+from bigcherry.source.pinned_tree import copy_writable
 from bigcherry.patch.pinned_source import pinned_checkout  # noqa: E402
 
 PATCHES = REPO / "engines/radiance/patches"
@@ -40,7 +40,7 @@ def _fixture(dst: Path) -> dict:
     paths = sorted({p.path for name in NAMES for p in _patches(name)})
     for rel in paths:
         (dst / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(pin / rel, dst / rel)
+        copy_writable(pin / rel, dst / rel)
     return {rel: (dst / rel).read_text(encoding="utf-8") for rel in paths}
 
 

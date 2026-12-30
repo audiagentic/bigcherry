@@ -104,8 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--llama-root",
         default=None,
-        help="checkout to read instead of the engine's vendor checkout (the primary checkout's vendor directory the "
-        "engine declares)",
+        help="explicit source checkout for this command",
     )
     parser.add_argument(
         "--engine",
@@ -133,6 +132,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="full clone instead of depth-1 (needed to check out "
         "arbitrary older revisions)",
     )
+    pull.add_argument("--mirror-only", action="store_true",
+                      help="make the requested revision available in the build mirror without a working checkout")
     pull.set_defaults(func=cmd_pull)
 
     audit = sub.add_parser("audit", help="verify upstream invariants")

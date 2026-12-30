@@ -102,7 +102,6 @@ OUR_AXES = [("ts_coded_min", [0, 524288, 1048576, 2097152, 4194304, 8388608], 0)
              ("ts_pieces_min", [0, 524288, 1048576, 2097152, 4194304, 8388608], 0),
              ("ts_fuse", [0, 1], 0),
              ("ts_duplex", [0, 1], 0)]
-HAVE_SRC = lr.R4D.is_file()
 REF = os.environ.get("BC_REFERENCE_SO")
 # The whole of libr4d's two derivation functions, as a digest of their tokens (comments and layout ignored). host_twin() above is a hand mirror of them: ANY change to either
 # body fails here, and is re-read against host_twin() before the digest is updated. Deliberately not part of the fixture, so a fixture refresh cannot absorb a rule change.
@@ -130,7 +129,7 @@ def host_twin(row):
 
 
 def derived_rows(src_root=None):
-    base = lr.pp_extract_r4d(src_root or lr.SRC, BASE)
+    base = lr.pp_extract_r4d(src_root or lr.source(), BASE)
     out = {}
     for n in BASE:
         t = host_twin(base[n])
@@ -142,7 +141,7 @@ def derived_rows(src_root=None):
 def chained_names(src_text=None):
     """The rows of ROWS libr4d answers chain 2 for, in ROWS order: named by its host twins' own list (kChainedHostTwins) OR by kChained / kBcChained (rad_kernel_chain matches a
     name against each)."""
-    src = src_text if src_text is not None else lr.R4D.read_text(encoding="utf-8")
+    src = src_text if src_text is not None else lr.rows_file().read_text(encoding="utf-8")
     host = re.search(r"kChainedHostTwins\[\] = \{(.*?)\};", lr._strip_comments(src), re.S).group(1)
     general = set(lr.lists(src, ROWS)["chained"])
     return [n for n in ROWS if f'"{n}"' in host or n in general]
@@ -185,11 +184,11 @@ def compiled_inputs(src_root, units):
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
+    src = lr.rows_file().read_text(encoding="utf-8")
     rows = derived_rows()
-    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    enum = (lr.source() / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({m for r in rows.values() for m in re.findall(r"R4D_PRIO_\w+", r["priority"])})}
-    text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
+    text = lr.preprocess(lr.rows_file(), lr.r4d_include_dirs(lr.source()))
     return {"rows": rows, "priority_values": prio, "tunables": {a: lr.pp_tunables(text, a) for a in ("tAr", "tArLane")}, "chained": chained_names(src),
             "stateful_prefixes": lr.lists(src, ROWS)["stateful_prefixes"], "host_init_map": host_init_map(src), "rank_contract": rank_contract()}
 
@@ -211,7 +210,7 @@ def exact_rows_at(rows, world):
 
 def rank_contract(src_root=None):
     """What a rank on libr4d does that a rank on libexchange_gfx11 has to match, from the pinned source."""
-    root = src_root or lr.SRC
+    root = src_root or lr.source()
     rows = list(lr.pp_rows(lr.preprocess(root / "libr4d" / "r4d_rows.cpp", lr.r4d_include_dirs(root)), "kKernels").values())
     twins = [h for h in map(host_twin, rows) if h]
     return {"exact_rows_at_3_ranks": exact_rows_at(twins, 3)}
@@ -268,10 +267,7 @@ class CollectiveRows(unittest.TestCase):
 
     def test_the_derivation_is_the_one_libr4d_applies(self):
         """host_twin() mirrors host_twins(): a changed rule would make the fixture rows wrong without any row changing, so the rule's own text is pinned in the source."""
-        if not HAVE_SRC:
-            self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
-            self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
-        src = lr.R4D.read_text(encoding="utf-8")
+        src = lr.rows_file().read_text(encoding="utf-8")
         self.assertEqual({k: v for k, v in host_init_map(src).items() if k in HOST_INIT}, HOST_INIT)
         for signature, want in DERIVATION.items():
             self.assertEqual(derivation_digest(src, signature), want, f"libr4d's {signature} changed: re-read it against host_twin(), then update DERIVATION")
@@ -285,8 +281,7 @@ class CollectiveRows(unittest.TestCase):
         self.assertEqual({k: v for k, v in self.fx["host_init_map"].items() if k in HOST_INIT}, HOST_INIT)
 
     def test_a_row_added_to_any_chain_list_is_seen(self):
-        self._need_source()
-        src = lr.R4D.read_text(encoding="utf-8")
+        src = lr.rows_file().read_text(encoding="utf-8")
         self.assertEqual(chained_names(src), self.fx["chained"])
         extra = "ar_gather_2rank_host"
         self.assertNotIn(extra, self.fx["chained"])
@@ -316,8 +311,7 @@ class CollectiveRows(unittest.TestCase):
 
     def test_three_rank_piece_floor(self):
         """Run the common entry's actual decision with the overlay's readers."""
-        self._need_source()
-        entry = exchange_source.generated(lr.SRC)["rad_ar_entry.h"]
+        entry = exchange_source.generated(lr.source())["rad_ar_entry.h"]
         start = entry.index("    const long ts_floor = RAD_AR_FN(cfg_ar_ts_pieces_min)")
         stop = entry.index(";", entry.index("    const long ts_fuse =", start)) + 1
         program = r"""
@@ -364,7 +358,7 @@ int main() {
 """
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             exe = Path(td) / "pieces"
-            inc = [f for d in [*lr.r4d_include_dirs(lr.SRC), BC] for f in ("-I", str(d))]
+            inc = [f for d in [*lr.r4d_include_dirs(lr.source()), BC] for f in ("-I", str(d))]
             subprocess.run([lr.host_cxx(), "-std=c++17", *inc, "-x", "c++", "-",
                             str(BC / "config.cpp"), "-o", str(exe)],
                            input=program, text=True, check=True)
@@ -374,14 +368,7 @@ int main() {
         owned = {m for d in lr.owned_rows(self.path).values() for m in re.findall(r"R4D_PRIO_\w+", d["priority"])}
         self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
 
-    def _need_source(self):
-        if HAVE_SRC:
-            return
-        self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source is not at hand")
-        self.skipTest("libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
-
     def test_fixture_matches_pinned_source(self):
-        self._need_source()
         want, have = self.fx, extract()
         if want != have:
             self.fail(lr.drift_failure(want, have, "PYTHONPATH=tools python tools/tests/release/test_collective_rows_in_libexchange.py --refresh <radiance source tree>"))
@@ -406,11 +393,10 @@ int main() {
     def test_pinned_units_have_only_the_gfx12_wait_the_rule_rewrites(self):
         """Pin-bump guard for the textual rule: every file the collective units and the fused quantiser compile (the CMake unit list plus their includes) uses s_wait_storecnt only
         in the exact form the rule rewrites, and no other gfx12-only s_wait_*cnt form (loadcnt, dscnt, kmcnt, samplecnt, bvhcnt)."""
-        self._need_source()
         cm = (PLUGIN / "CMakeLists.txt").read_text(encoding="utf-8")
         units = re.search(r"set\(units ([^)]*)\)", cm).group(1).split()
         self.assertEqual(sorted(units), sorted([*UNITS, "r4d_fused_quant", "r4d_quant_act_fp8"]))
-        files = compiled_inputs(lr.SRC, [*units, "r4d_fused_quant"])
+        files = compiled_inputs(lr.source(), [*units, "r4d_fused_quant"])
         self.assertGreater(len(files), len(units) + 1, "no include was followed")
         sites = 0
         for f in files:
@@ -521,13 +507,13 @@ class ArLaunchConfig(unittest.TestCase):
     the world size from the parameter or the launch, and the four-rank fence even with no tensor and below the old 131072-element threshold."""
 
     def test_owned_readers_equal_the_references(self):
-        if not (REF and Path(REF).is_file() and HAVE_SRC):
+        if not (REF and Path(REF).is_file()):
             self.assertFalse(os.environ.get("BC_REQUIRE_BUILT") == "1", "BC_REQUIRE_BUILT is set but the libr4d source or BC_REFERENCE_SO is not at hand")
             self.skipTest("needs the libr4d source and BC_REFERENCE_SO (a built libr4d.so)")
         with tempfile.TemporaryDirectory(dir=os.environ.get("BC_WORK_ROOT") or None) as td:
             drv, exe = Path(td) / "drv.cpp", Path(td) / "drv"
             drv.write_text(DRIVER, encoding="utf-8")
-            inc = [f for d in [*lr.r4d_include_dirs(lr.SRC), BC] for f in ("-I", str(d))]
+            inc = [f for d in [*lr.r4d_include_dirs(lr.source()), BC] for f in ("-I", str(d))]
             build = subprocess.run([lr.host_cxx(), "-std=c++17", "-O1", *inc, str(drv), str(BC / "config.cpp"), "-ldl", "-o", str(exe)], capture_output=True, text=True)
             self.assertEqual(build.returncode, 0, build.stderr[-1500:])
             run = subprocess.run([str(exe), REF], capture_output=True, text=True)
@@ -541,8 +527,7 @@ class ArLaunchConfig(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

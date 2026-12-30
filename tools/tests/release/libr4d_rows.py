@@ -4,7 +4,10 @@ A row is compared as a whole: every field of RadKernelInfo (the 22 initialiser p
 fields), the constraint list element by element with its count, and every string with its inner whitespace intact. libr4d's rows are written with
 the ROW_DEV_NOTUNE macro (kernelcommon/rad_row_macros.h), expanded here by position; the owned rows are plain brace initialisers.
 """
+import atexit
 import difflib
+import functools
+import tempfile
 import json
 import os
 import re
@@ -12,10 +15,34 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from bigcherry.core import paths
+from bigcherry.source.pinned_tree import pinned_tree
 
-SRC = Path(os.environ.get("BC_RADIANCE_SRC") or str(paths.REPO_ROOT / "vendor" / "radiance"))
-R4D = SRC / "libr4d" / "r4d_rows.cpp"
+
+def set_source(path: str) -> None:
+    """Select a supplied composed source for the standalone fixture refresh."""
+    os.environ["BC_RADIANCE_SRC"] = path
+
+
+def source() -> Path:
+    explicit = os.environ.get("BC_RADIANCE_SRC")
+    return Path(explicit) if explicit else _production(pinned_tree("radiance"))
+
+
+@functools.cache
+def _production(pin: Path) -> Path:
+    """Component rows include the production patches. Compose once per commit in private scratch."""
+    from bigcherry.patch.compose_check import materialize_tree, production_ids
+
+    folder = tempfile.TemporaryDirectory(prefix="release-rows-")
+    atexit.register(folder.cleanup)
+    root = Path(folder.name)
+    materialize_tree("radiance", production_ids("radiance", "radiance"), root)
+    return root
+
+
+def rows_file() -> Path:
+    return source() / "libr4d" / "r4d_rows.cpp"
+
 
 FIELDS = ["name", "op", "family", "computes", "shape", "dtypes", "domain", "priority", "constraints", "n_constraints", "tunables", "n_tunables",
           "tune_valid", "init", "fini", "launch", "scratch", "layout", "relayout", "opd_shape", "unrelayout", "replaces", "capabilities"]
@@ -389,10 +416,10 @@ def parse_bc_chain(text, expected=True):
 def bc_chained_names():
     """The rows BigCherry's own KV registry (bc_kv_rows.h, BC_KV_CHAIN) adds to libr4d's chain list in the pinned patched source: rad_kernel_chain answers 2 for them before the
     base list is asked. Read from the preprocessed r4d_rows.cpp, so the macro-generated names are expanded (parse_bc_chain)."""
-    key = str(R4D)
+    key = str(rows_file())
     if key not in _BC_CHAIN_CACHE:
-        text = preprocess(R4D, r4d_include_dirs(SRC))
-        _BC_CHAIN_CACHE[key] = parse_bc_chain(text, expected=(R4D.parent / "bc_kv_rows.h").is_file())
+        text = preprocess(rows_file(), r4d_include_dirs(source()))
+        _BC_CHAIN_CACHE[key] = parse_bc_chain(text, expected=(rows_file().parent / "bc_kv_rows.h").is_file())
     return _BC_CHAIN_CACHE[key]
 
 

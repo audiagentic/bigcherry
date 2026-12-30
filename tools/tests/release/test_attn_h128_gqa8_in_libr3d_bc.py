@@ -29,14 +29,13 @@ ROWS = ['attn_prefill_h128_gqa8_i8', 'attn_decode_h128_gqa8_i8',
         'attn_qrow_h128_gqa8_i8']
 QROW = [n for n in ROWS if 'qrow' in n]
 ROW_MAP = {n + "_bc": n for n in ROWS}
-HAVE_SRC = lr.R4D.is_file()
 
 
 def extract():
-    src = lr.R4D.read_text(encoding="utf-8")
-    text = lr.preprocess(lr.R4D, lr.r4d_include_dirs(lr.SRC))
-    rows = lr.pp_extract_r4d(lr.SRC, ROWS)
-    enum = (lr.SRC / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
+    src = lr.rows_file().read_text(encoding="utf-8")
+    text = lr.preprocess(lr.rows_file(), lr.r4d_include_dirs(lr.source()))
+    rows = lr.pp_extract_r4d(lr.source(), ROWS)
+    enum = (lr.source() / "libr4d" / "r4d_plugin.h").read_text(encoding="utf-8")
     prio = {i: int(re.search(rf"\b{i}\s*=\s*(\d+)", enum).group(1)) for i in sorted({r["priority"] for r in rows.values()})}
     gated = re.search(r"kGated\[\] = \{(.*?)\};", lr._strip_comments(src), re.S).group(1)
     return {"rows": rows, "priority_values": prio, "tunables": lr.pp_tunables(text), "gated": [n for n in ROWS if f'"{n}"' in gated], **lr.lists(src, ROWS)}
@@ -133,7 +132,6 @@ class Gqa8Rows(unittest.TestCase):
         owned = {d["priority"] for d in lr.owned_rows(self.path).values()}
         self.assertTrue(owned <= set(self.fx["priority_values"]), owned - set(self.fx["priority_values"]))
 
-    @unittest.skipUnless(HAVE_SRC, "libr4d source not at hand (set BC_RADIANCE_SRC or check out vendor/radiance)")
     def test_fixture_matches_pinned_source(self):
         want, have = self.fx, extract()
         if want != have:
@@ -181,8 +179,7 @@ class Gqa8Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--refresh":
-        lr.SRC = Path(sys.argv[2])
-        lr.R4D = lr.SRC / "libr4d" / "r4d_rows.cpp"
+        lr.set_source(sys.argv[2])
         FIXTURE.write_text(json.dumps(extract(), indent=1) + "\n", encoding="utf-8")
         print(f"wrote {FIXTURE}")
     else:

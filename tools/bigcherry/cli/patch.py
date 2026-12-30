@@ -28,6 +28,8 @@ from ..patch import selection as patch_selection
 from ..release import records as releases
 from ..source.workspace import UpstreamRepository, WorkspaceError
 from .engine_scope import checkout_root
+from ..core.context import resolve_work_root
+from ..source.pinned_tree import pinned_tree
 
 if TYPE_CHECKING:
     from ..patch.selection import CliPatchSelection
@@ -185,7 +187,10 @@ def _apply_exact_selection(
 
 
 def cmd_apply(args: Namespace) -> int:
-    root = paths.llama_root(args.llama_root)
+    root = checkout_root(args)
+    if root.resolve().is_relative_to(resolve_work_root() / "pins"):
+        print("apply: cannot edit a pinned source tree. Use a writable copy.", file=sys.stderr)
+        return 2
     report_path = getattr(args, "rebase_report", None)
     known_good = bool(getattr(args, "known_good", False))
 
@@ -248,7 +253,7 @@ def cmd_apply(args: Namespace) -> int:
 def cmd_patch_rebase_check(args: Namespace) -> int:
     """PA16: revision-specific patch compatibility report. Observational --
     never advances release stage, never mutates the vendor checkout."""
-    root = checkout_root(args)
+    root = checkout_root(args) if getattr(args, "llama_root", None) else None
     try:
         report = patch_rebase.run_rebase_check(
             args.engine,
@@ -658,10 +663,10 @@ def cmd_patch_gates(args: Namespace) -> int:
         print(f"patch-gates: cannot resolve composition: {exc}", file=sys.stderr)
         return 2
 
-    source_root = checkout_root(args)
+    explicit = getattr(args, "llama_root", None)
+    source_root = checkout_root(args) if explicit else pinned_tree(args.engine)
     try:
-        repository = UpstreamRepository(source_root)
-        target_revision = repository.resolve_ref("HEAD")
+        target_revision = UpstreamRepository(source_root).resolve_ref("HEAD") if explicit else source_root.name
     except (WorkspaceError, OSError, ValueError) as exc:
         print(
             f"patch-gates: cannot resolve the checkout revision: {exc}",
@@ -793,7 +798,7 @@ def cmd_patch_doc(args: Namespace) -> int:
     --all) so "what's in this doc" always matches "what's in this build" --
     no separate selection language to drift out of sync.
     """
-    root = checkout_root(args)
+    root = checkout_root(args) if getattr(args, "llama_root", None) else None
     source_name = getattr(args, "source", None)
     all_patches = bool(getattr(args, "all_patches", False))
     try:
@@ -807,7 +812,7 @@ def cmd_patch_doc(args: Namespace) -> int:
         return 2
 
     try:
-        upstream_revision = patch_rebase._git(root, "rev-parse", "HEAD")
+        upstream_revision = patch_rebase._git(root, "rev-parse", "HEAD") if root else pinned_tree(args.engine).name
     except patch_rebase.RebaseCheckError as exc:
         print(f"patch-doc: {args.engine} checkout {root} is not usable: {exc}", file=sys.stderr)
         return 2

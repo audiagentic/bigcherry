@@ -76,6 +76,7 @@ class PatchGatesCliTests(unittest.TestCase):
         self.composition = SimpleNamespace(modules=(self.module,))
         self.cfg = SimpleNamespace(pinned="b10901", sources={})
         self.registry = SimpleNamespace(get=mock.Mock(return_value=self.descriptor))
+        self.pinned = self.enterContext(mock.patch("bigcherry.cli.patch.pinned_tree", return_value=Path("pins") / ("b" * 40)))
         self.repo = mock.Mock()
         self.repo.resolve_ref.return_value = "b" * 40
 
@@ -198,6 +199,7 @@ class PatchGatesCliTests(unittest.TestCase):
                     _args(
                         intent="build",
                         source="bigcherry",
+                        llama_root="/explicit",
                         rebase_report="rebase.json",
                         all_report="all.json",
                         no_legacy_grandfather=True,

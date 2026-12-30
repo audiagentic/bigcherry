@@ -654,6 +654,9 @@ def git_revision(root: Path, *, check_dirty: bool = True) -> tuple[str, bool]:
     a dirty tree makes the build unreproducible and that must be recorded --
     but not on every incidental call, hence ``check_dirty``.
     """
+    from ..core.context import resolve_work_root
+    if root.parent.parent == resolve_work_root() / "pins":
+        return root.name, False
     revision = _git(root, "rev-parse", "HEAD") or "unknown"
     if not check_dirty:
         return revision, False

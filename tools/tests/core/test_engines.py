@@ -46,7 +46,7 @@ class EngineDeclarations(unittest.TestCase):
         layout = engines.load(_REPO, engines.LLAMACPP)
         self.assertEqual(paths.PATCHES, _REPO / layout.patches)
         self.assertEqual(paths.SRC_OVERLAY, _REPO / layout.overlay)
-        self.assertEqual(paths.llama_root(), paths.primary_root() / layout.vendor)
+        self.assertEqual(paths.LLAMACPP.vendor_root(paths.primary_root()), paths.primary_root() / layout.vendor)
         # the declared locations are the ones in use: at least one patch package and the overlay exist
         self.assertTrue(any(paths.PATCHES.glob("*/patch.toml")))
         self.assertTrue(paths.SRC_OVERLAY.is_dir())

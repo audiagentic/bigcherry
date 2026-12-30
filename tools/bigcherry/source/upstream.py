@@ -137,3 +137,14 @@ def sync_mirror_ref(mirror: Path, ref: str, revision: str | None = None, *, remo
     if revision and resolved != revision:
         return f"campaign mirror {mirror} resolves {ref!r} to {resolved}, expected {revision}"
     return None
+
+
+def prepare_pin(mirror: Path, ref: str, remote: str) -> str:
+    """Fetch only an absent pin and retain its objects independently of FETCH_HEAD."""
+    if not mirror.exists():
+        _git(None, "init", "--bare", str(mirror))
+        _git(mirror, "remote", "add", "origin", remote)
+    resolved = ensure_ref(mirror, ref, deepen=False, remote=remote)
+    commit = _git(mirror, "rev-parse", "--verify", f"{resolved}^{{commit}}").strip()
+    _git(mirror, "update-ref", f"refs/bigcherry/pins/{commit}", commit)
+    return commit
