@@ -28,8 +28,8 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
 2. [x] Measure B1 without `kv-cache-tokens` (C1 on 86/86/84). The engine sized 1,395,116 cache tokens while holding every expert on the cards.
 2b. [x] Fit each rank with its own statics and resident experts. The card-free B2 test retained 6,156 MiB of common cache. C1 already held 1,395,116 tokens with all experts resident, so C2 and C3 were unnecessary.
-3. [ ] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
-4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
+3. [x] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
+4. [x] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
 5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
 5b. [ ] Seven drafts alone and three from two clients on (D2): the one-line patch card-free, then one card run. After step 5 or together with it.
 6. [ ] Only if step 1 stops: the R9700 as an expert helper (E1), one start.
@@ -143,6 +143,14 @@ The recorded plan and its startup check must describe the same per-rank
 split. Without per-card budgets the result stays byte-identical. Check B2's
 20.64/20.64/28.59 GiB claimable, 2.42/2.42/2.38 GiB static and
 7.62/7.62/15.23 GiB expert budgets against the expected 6.01 GiB cache.
+
+### Result of steps 3 to 5, 30 December
+
+B3 (86/86/84 with the three-card exchange setting) against production: 33 % more cache with every expert on
+a card, 3 to 14 % more tokens/s, the cold 32K prompt 12 % slower, every known answer right with three
+sessions of 400,000 tokens, and quality passed against a control. Figures: the
+[evidence page](../../../evidence/2026-12-30-qwen4-three-cards/README.md). Open in step 5: the
+recommendation to the owner.
 
 ### Arms
 
