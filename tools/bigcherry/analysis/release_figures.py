@@ -8,9 +8,12 @@ import datetime
 import json
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
-from . import public_pages
+import yaml
+
+from . import model_diagrams, public_pages
 
 DATA = Path("tools/bigcherry/analysis/release_figures.json")
 RECORD = Path("docs/evidence/2026-11-24-gate-e-runs/README.md")
@@ -109,6 +112,78 @@ def cells(root: Path, model: dict, kept: dict) -> dict[str, str]:
                   "kv_tokens": f"{figures['kv_tokens']:,}"}
 
 
+def longest(root: Path, model: dict, kv: int) -> int:
+    """The longest session the production layout allows: the model's window (YaRN and a stated length included), or
+    what the whole cache holds."""
+    doc = yaml.safe_load(public_pages.layout_path(root, model["layout"]).read_text(encoding="utf-8"))
+    labels = tomllib.loads((model_diagrams.DATA / f"{model['slug']}.toml").read_text(encoding="utf-8"))
+    return min(int(model_diagrams.facts(doc, labels)["window"].replace(",", "")), kv)
+
+
+def reference_block(root: Path, model: dict, kept: dict) -> str:
+    """The release test of one model, on its page in the repository's own documents."""
+    if kept["settings"].get(model["layout"]) != settings_key(root, model["layout"]):
+        return public_pages.NOT_MEASURED
+    release, found = result(root, kept["line"])
+    v = found[model["layout"]]
+    day = datetime.date.fromisoformat(kept["date"])
+    kv = v["kv_tokens"]
+    return (
+        f"[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance "
+        f"[{release}]({public_pages.feature_page.TAGS}bc-radiance-{release}), {day.day} {day:%B %Y}, stock power, "
+        f"production layout.\n\n"
+        f"Shared KV cache: {kv:,} tokens. Longest session: {longest(root, model, kv):,} tokens.\n\n"
+        "| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |\n"
+        "| ---: | ---: | ---: | ---: |\n"
+        f"| {v['quick_decode']:.1f} | {v['quick_prefill']:.0f} | {v['long_prefill']:.0f} | {v['long_prompt']:,} |\n\n"
+        "| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | "
+        "Mixed first token (s) |\n| ---: | ---: | ---: | ---: | ---: |\n"
+        f"| {v['real1_tps']:.1f} | {v['real8_tps']:.1f} | {v['easy1_tps']:.1f} | {v['easy8_tps']:.1f} | "
+        f"{v['mixed_first_s']:.2f} |\n\n"
+        "Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client "
+        "output. The test does not check output quality or how many full-length sessions run at once.\n"
+    )
+
+
+def sizes_block(root: Path, kept: dict) -> str:
+    """Cache and longest session of every production layout, for the models index."""
+    found = result(root, kept["line"])[1]
+    release = result(root, kept["line"])[0]
+    rows = []
+    for model in public_pages.models(root):
+        current = kept["settings"].get(model["layout"]) == settings_key(root, model["layout"])
+        kv = found[model["layout"]]["kv_tokens"] if current else 0
+        rows.append(f"| [{model['title']}]({model['slug']}.md) | {kv:,} | {longest(root, model, kv):,} |"
+                    if current else f"| [{model['title']}]({model['slug']}.md) | not measured | not measured |")
+    return (f"Production layouts in the release test of {release}. Eight sessions share the cache.\n\n"
+            "| Model | Shared KV cache (tokens) | Longest session (tokens) |\n| --- | ---: | ---: |\n"
+            + "\n".join(rows) + "\n")
+
+
+def reference_pages(root: Path) -> dict[Path, str]:
+    """The repository's model pages with their release blocks written. A tree without them has none."""
+    kept = data(root)
+    folder = root / public_pages.REFERENCE
+    if kept is None or not folder.is_dir():
+        return {}
+    out = {}
+    blocks = {f"{m['slug']}.md": ("release", lambda m=m: reference_block(root, m, kept))
+              for m in public_pages.models(root)}
+    blocks["README.md"] = ("sizes", lambda: sizes_block(root, kept))
+    for name, (block, body) in blocks.items():
+        path = folder / name
+        if path.exists():
+            pattern = re.compile(rf"(<!-- generated:{block} -->\n)(.*?)(<!-- /generated -->)", re.S)
+            text = path.read_text(encoding="utf-8")
+            out[public_pages.REFERENCE / name] = pattern.sub(lambda m: m[1] + body() + m[3], text)
+    return out
+
+
+def stale_reference_pages(root: Path) -> dict[Path, str]:
+    return {path: text for path, text in reference_pages(root).items()
+            if (root / path).read_text(encoding="utf-8") != text}
+
+
 def model_figures(root: Path, model: dict, kept: dict) -> str:
     """The figures table of one model's public page."""
     if kept["settings"].get(model["layout"]) != settings_key(root, model["layout"]):
@@ -124,7 +199,9 @@ def model_figures(root: Path, model: dict, kept: dict) -> str:
         f"A prompt of {v['long_prompt'] / 1000:.0f}K tokens is read at {v['long_prefill']:,.0f} tokens a second. A new "
         f"long prompt that joins four running replies gets its first token after {v['mixed_first_s']:.1f} s.\n\n"
         f"Release test of BC Radiance {release}, {day.day} {day:%B %Y}, stock power. One run. Tokens a second include "
-        "drafting and depend on the text.\n"
+        "drafting and depend on the text.\n\n"
+        f"Shared KV cache: {v['kv_tokens']:,} tokens. One session can use up to "
+        f"{longest(root, model, v['kv_tokens']):,} tokens.\n"
     )
 
 
@@ -155,9 +232,11 @@ def readme_table(root: Path, kept: dict) -> str:
     rows = []
     for model in public_pages.models(root):
         c = cells(root, model, kept)
+        kv = c["kv_tokens"].replace(",", "")
+        session = f"{longest(root, model, int(kv)):,}" if kv.isdigit() else "-"
         rows.append([f"[{model['title']}](docs/reference/engines/radiance/models/{model['slug']}.md)<br>"
                      f"`{model['layout']}`", c["cards"], c["decode"], c["prefill"], c["kv_tokens"],
-                     model["longest"], c["weights"], c["kv_type"]])
+                     session, c["weights"], c["kv_type"]])
     head = ["Model and layout", "Cards", "Decode, t/s", "Prefill, t/s", "Shared KV cache, tokens",
             "Longest session, tokens", "Weights", "KV cache type"]
     return table(head, rows, {4, 5}) + f"\n{caption(root, kept)}\n"
@@ -181,6 +260,8 @@ def check(root: Path) -> list[str]:
     if passed_rows(root)[-1] != kept["line"]:
         errors.append(f"{DATA}: not the newest PASS row of {RECORD}; "
                       "run feature-report --release-figures --from RESULT")
+    errors += [f"{path.as_posix()}: the release figures are out of date; run feature-report --release-figures"
+               for path in stale_reference_pages(root)]
     if readme(root)[1]:
         errors.append(f"{README}: the peaks block is out of date; run feature-report --release-figures")
     return errors
@@ -193,6 +274,9 @@ def write(root: Path) -> list[str]:
     if changed:
         (root / README).write_text(text, encoding="utf-8")
         written.append(str(README))
+    for path, text in stale_reference_pages(root).items():
+        (root / path).write_text(text, encoding="utf-8")
+        written.append(path.as_posix())
     return written + public_pages.write(root)
 
 

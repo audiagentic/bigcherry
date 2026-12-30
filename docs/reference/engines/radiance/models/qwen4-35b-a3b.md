@@ -31,17 +31,21 @@ Available and off: helper cards (they make this model slower), draft depth 4 (no
 
 ## Performance
 
-Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
+<!-- generated:release -->
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
 
-| Preset | Quick decode (t/s) | Quick prefill (t/s) |
-| --- | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 279.7 | 6487 |
+Shared KV cache: 1,048,688 tokens. Longest session: 1,048,576 tokens.
 
-| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen4-tp2-xtx-iq8r | 237.0 | 727.6 | 332.0 | 995.7 | 1.37 |
+| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
+| ---: | ---: | ---: | ---: |
+| 294.7 | 6452 | 6435 | 35,141 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 238.1 | 723.7 | 332.8 | 1050.0 | 1.34 |
+
+Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
+<!-- /generated -->
 
 See [detailed metrics](metrics/qwen4-35b-a3b.md). The packed GQA8 cache on R9700 remains separate from this INT8 layout; see the [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md).
 

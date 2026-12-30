@@ -1,6 +1,6 @@
 # Qwen3.8-27B
 
-A dense model with int8 weights and a built-in drafter, shared by three unequal cards. One session can use about 930,000 tokens.
+A dense model with int8 weights and a built-in drafter, shared by three unequal cards.
 
 ![Qwen3.8-27B: what each card holds and how one step flows](qwen3.8-27b.svg)
 
@@ -16,13 +16,15 @@ All three cards work on every layer. The R9700 has the most memory and the slowe
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 162 | 570 |
-| Repetitive text, tokens a second | 271 | 800 |
-| Time for one decode step, everyday prompts | 21.1 ms | 30.8 ms |
+| Everyday prompts, tokens a second | 163 | 571 |
+| Repetitive text, tokens a second | 271 | 783 |
+| Time for one decode step, everyday prompts | 21.1 ms | 30.6 ms |
 
-A prompt of 35K tokens is read at 2,506 tokens a second. A new long prompt that joins four running replies gets its first token after 2.9 s.
+A prompt of 35K tokens is read at 2,521 tokens a second. A new long prompt that joins four running replies gets its first token after 2.8 s.
 
-Release test of BC Radiance 2140.4.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+Release test of BC Radiance 2140.5.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+
+Shared KV cache: 931,504 tokens. One session can use up to 931,504 tokens.
 <!-- /generated -->
 
 ## Why this layout
