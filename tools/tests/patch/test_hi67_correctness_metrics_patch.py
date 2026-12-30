@@ -4,7 +4,6 @@ idempotently to the real vendored test-backend-ops.cpp."""
 
 import importlib.util
 from pathlib import Path
-import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -31,8 +30,7 @@ def _apply_to_copy(tmp_path: Path) -> Path:
     vendor = paths.llama_root()
     target = tmp_path / "tests" / "test-backend-ops.cpp"
     target.parent.mkdir(parents=True, exist_ok=True)
-    # Pristine pinned bytes from git: the working vendor tree may already carry applied patches.
-    target.write_bytes(subprocess.check_output(["git", "-C", str(vendor), "show", "HEAD:tests/test-backend-ops.cpp"]))
+    target.write_bytes((vendor / "tests" / "test-backend-ops.cpp").read_bytes())
     return target
 
 
