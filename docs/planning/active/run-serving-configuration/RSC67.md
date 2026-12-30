@@ -19,13 +19,13 @@ Which cache rule is best can only be answered from real traffic (owner approved 
 
 ## Steps
 
-1. [x] Recorder and its options `kv-trace` and `kv-trace-max-mib` ([#4005](https://github.com/audiagentic/bigcherry/pull/4005), rad0147). Off by default, not yet run on a card.
+1. [x] Recorder and its options `kv-trace` and `kv-trace-max-mib` ([#4005](https://github.com/audiagentic/bigcherry/pull/4005), rad0147). Off by default. The 27B pair below exercised this on cards.
 2. [x] Replay, without cards. The command uses the shared carousel cache rig. The recorder headers and exact fixtures are part of the native host suite.
    - a. Two more facts in the trace's first lines: the snapshot retention rule and the copies planned per step.
    - b. Move the class `Carousel` out of `carousel.cpp` into a header that both programs use. The carousel's printed results must stay the same, byte for byte.
    - c. `bc_kv_cache_replay TRACE [options]`: reader, block table, scheduling, snapshots, output.
    - d. The exact proof described below, as a test in CI.
-3. [ ] One card pair on the 27B with the request sequence of RSC44's run Q27C: recording off, then on. It gives the cost of recording and the first real trace. Then replay that trace with the method it was recorded with.
+3. [x] One card pair on the 27B with the request sequence of RSC44's run Q27C: recording off, then on. It gives the cost of recording and the first real trace. Then replay that trace with the method it was recorded with.
 4. [ ] Recording in production, with the owner's word. Two days of traffic, then the questions in the table below.
 
 ## Detailed Solution & Technical Design
@@ -50,6 +50,7 @@ Version 1 headers now include the checkpoint retention policy (`checkpoint_polic
 ### Reading it back
 
 - **Blocks to tokens.** Keep one array `parent[block]`. The first new block's parent is P, each further one's is the block before it. The chain of a request is the walk from its last block to 0, reversed. Give block n the tokens `(n, 0, 0, ...)`: equal blocks get equal hashes and different ones do not. Tokens past the last whole block get a value unique to the request.
+- **Prefill order.** Use the engine’s governor key and the replayed prompt remainder. The engine records the effective governor for future traces. Use `--prefill-governor SPEC` for an older trace. Preserve recorded admissions and evaluate the predicted first-token step against the recorded `T` event.
 - **Sizes.** Build the pool from `block_tokens`, `vram_entries` and the host size in entries (`host_mib` divided by `entry_bytes`). Stop if the pool the engine code builds differs from the recorded one by more than 1 %.
 - **Refuse** a file with an unknown version. A file with `D` lines (lost events) is replayed, but is no proof. A `Z` line ends it. Requests still open at the end are released there.
 
@@ -127,6 +128,8 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 
 Step 2's Recorder fixtures reproduce copy-all and overlap counters, including the smaller beside-step budget. Both carousel workloads preserve all deterministic output, and 100,000 requests replayed on one CPU in 3.254 seconds. The host suite is a merge gate. See [the card-free evidence](../../../evidence/2026-12-30-rsc67-cache-replay/README.md) and `artifacts/RSC67`.
 
+Step 3 on 30 December matched 455,616 recorded resume tokens across all 73 requests, with zero unfinished and no request-level reuse differences. The recording pair kept 24.67 ms decode steps and measured 119.110 s off versus 119.587 s on for the 210,862-token cold prompt. The offline follow-up uses the 27B governor’s running-work order (RV9903). See [the card and replay evidence](../../../evidence/2026-12-30-rsc67-cache-replay/README.md#first-on-card-trace).
+
 ## Change Log
 
 - 2026-12-28T10:33:31.579051+00:00 (created-by): Created by bigcherry-2
@@ -136,3 +139,9 @@ Step 2's Recorder fixtures reproduce copy-all and overlap counters, including th
 - 2026-12-29T23:35:36.644806+00:00 (state-transition): State: pending → in_progress
 - 2026-12-30T00:02:48.910987+00:00 (updated-by): Updated: section:detailed_solution, section:files
 - 2026-12-30T00:17:15.556590+00:00 (updated-by): Updated: section:steps, section:notes
+
+## Reviews
+
+- RV9903
+- 2026-12-30T01:20:19.978148+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-30T01:20:49.411837+00:00 (updated-by): Updated: section:notes
