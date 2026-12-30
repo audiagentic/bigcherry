@@ -13,6 +13,17 @@ on:
       - 'tools/bigcherry/build/source_compile_check.py'
       - 'tools/tests/build/test_source_compile_check.py'
       - '.github/workflows/patch-compile-validation.yml'
+      - '!**/*.svg'
+      - '!**/*.png'
+      - '!**/*.jpg'
+      - '!**/*.jpeg'
+      - '!**/*.gif'
+      - '!**/*.webp'
+      - '!**/*.avif'
+      - '!**/*.ico'
+      - '!**/*.bmp'
+      - '!**/*.tif'
+      - '!**/*.tiff'
   workflow_dispatch:
 
 permissions:
