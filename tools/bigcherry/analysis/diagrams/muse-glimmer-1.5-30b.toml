@@ -1,0 +1,29 @@
+# What the layout cannot say. Every {name} is filled from the layout file; a name the layout lacks stops the build.
+# Short labels only: the page text explains.
+native_context = 1048576         # the model's trained length (docs: models/README.md); no YaRN
+summary = "3 cards share every layer · image input · {sessions} sessions · up to {window} tokens each"
+steps = [
+  { n = 1, label = "Compute shares" },
+  { n = 2, label = "Parts to memory" },
+  { n = 3, label = "Shares added" },
+  { n = 4, label = "Sums back" },
+]
+
+[cards.rank]
+blocks = [
+  { label = "KV cache", value = "{kv_share}", kind = "cache", fraction = true, grow = true },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+]
+
+[host]
+cpu = "schedules steps"
+blocks = [
+  { label = "Exchange", value = "{pieces} pieces{coded}", kind = "flow", step = 3 },
+  { label = "Image encoder", kind = "image", needs = "vision_ram" },
+  { label = "Conversations", value = "saved", kind = "cache" },
+]
+
+[arrows]
+out = "each card's part"
+back = "finished sums"
+cache = "conversation cache"

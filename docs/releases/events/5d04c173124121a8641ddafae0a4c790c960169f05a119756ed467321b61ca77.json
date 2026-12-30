@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_014030_each-model-page-has-a-diagram_6251",
+  "files": [
+    "tools/bigcherry/analysis/model_diagrams.py",
+    "tools/bigcherry/analysis/public_pages.py",
+    "tools/bigcherry/release/engine_fork_pages.py",
+    "docs/public/radiance"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Public model pages show a card-and-memory diagram generated from the production layout; the pages check reports stale ones and the publisher ships SVG files.",
+  "timestamp-utc": "2026-12-30T01:40:30.428082Z",
+  "user-summary-candidate": "Each model page has a diagram of what every card holds and how one step flows."
+}

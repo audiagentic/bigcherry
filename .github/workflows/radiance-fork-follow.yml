@@ -25,6 +25,8 @@ on:
       - tools/lab/radiance/comparison_gate.jsonl
       - tools/bigcherry/release/engine_fork*.py
       - tools/bigcherry/analysis/public_pages.*
+      - tools/bigcherry/analysis/model_diagrams.py
+      - tools/bigcherry/analysis/diagrams/**
       - tools/bigcherry/analysis/feature_page.py
       - .github/workflows/radiance-fork-follow.yml
   workflow_dispatch:

@@ -86,3 +86,19 @@ def test_every_model_page_names_the_file_it_loads_at_a_fixed_revision():
         assert len(file["revision"]) == 40
         page = (REPO_ROOT / public_pages.PAGES / "models" / f"{model['slug']}.md").read_text()
         assert f"https://huggingface.co/{file['repo']}/blob/{file['revision']}/{file['name']}" in page
+
+
+def test_a_changed_layout_makes_its_diagram_out_of_date(tree):
+    layout = public_pages.layout_path(tree, "qwen27b-tp3-long-q8")
+    layout.write_text(layout.read_text(encoding="utf-8").replace("max-num-seqs: 8", "max-num-seqs: 6"), encoding="utf-8")
+    assert any("qwen3.8-27b.svg: the diagram block" in line for line in public_pages.check(tree)[0])
+    public_pages.write(tree)
+    drawn = (tree / public_pages.PAGES / "models/qwen3.8-27b.svg").read_text(encoding="utf-8")
+    assert "6 sessions" in drawn
+    assert not any("diagram" in line for line in public_pages.check(tree)[0])
+
+
+def test_every_model_page_shows_its_diagram_once():
+    for model in public_pages.models():
+        page = (REPO_ROOT / public_pages.PAGES / "models" / f"{model['slug']}.md").read_text(encoding="utf-8")
+        assert page.count(f"]({model['slug']}.svg)") == 1 and "```mermaid" not in page

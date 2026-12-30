@@ -34,7 +34,7 @@ def build(git, root, release, engine, fork, tag, upstream_tag, scratch):
                        cwd=source, env=env, check=True, timeout=600)
         folder = source / pages_folder
         pages = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
-                 for path in sorted(folder.rglob("*.md"))}
+                 for path in sorted(folder.rglob("*")) if path.suffix in (".md", ".svg")}
     values = {"UPSTREAM_DOCS": fork["upstream-docs"].format(tag=upstream_tag),
               "UPSTREAM_VERSION": upstream_tag.removeprefix("v"), "RELEASE": tag.rsplit("-", 1)[1]}
     for name, value in values.items():

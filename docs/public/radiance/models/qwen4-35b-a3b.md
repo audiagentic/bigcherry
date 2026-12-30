@@ -2,19 +2,7 @@
 
 A mixture-of-experts model with int8 weights on two equal cards. The fastest of our five for everyday prompts.
 
-```mermaid
-flowchart LR
-  classDef engine fill:#dbeafe,stroke:#2563eb,color:#111
-  classDef helper fill:#ffedd5,stroke:#c2410c,color:#111
-  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  A["<b>RX 7900 XTX</b><br/>half of each layer<br/>128 experts a layer"]
-  B["<b>RX 7900 XTX</b><br/>half of each layer<br/>128 experts a layer"]
-  H[("<b>Main memory</b><br/>card-to-card exchange<br/>n-gram table<br/>saved conversations<br/>experts that do not fit")]
-  A <--> H
-  B <--> H
-  class A,B engine
-  class H memory
-```
+![Qwen4-35B-A3B: what each card holds and how one step flows](qwen4-35b-a3b.svg)
 
 Each card holds whole experts, 128 of the 256 in each layer. The n-gram table stays in main memory to leave room on the cards.
 
