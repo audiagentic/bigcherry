@@ -27,7 +27,7 @@ Standing rules: all experts on the cards first, the cache takes the rest; sessio
 1b. [x] Repair the drafter at three ranks (experimental rad0153, card-free and one smoke start). See "The fault".
 1c. [x] A, B1, B2, A on the repaired build. B1 was faster at eight clients and both B arms recovered first-guess acceptance. Proceed to step 2.
 2. [x] Measure B1 without `kv-cache-tokens` (C1 on 86/86/84). The engine sized 1,395,116 cache tokens while holding every expert on the cards.
-2b. [ ] Repair the per-card refit without cards, then start C2 and C3 only if C1 is well below their target cache. Keep every expert on a card.
+2b. [x] Fit each rank with its own statics and resident experts. The card-free B2 test retained 6,156 MiB of common cache. C1 already held 1,395,116 tokens with all experts resident, so C2 and C3 were unnecessary.
 3. [ ] Compare B1 with the exchange setting (B3), aimed at the slower prompts, and with longer drafts (D1).
 4. [ ] The case that needs the cache: running sessions above and below 1 million tokens, winner against production.
 5. [ ] Winner only: quality, known answers in a long prompt, three pairs of the speed run. Then one recommendation to the owner.
@@ -256,3 +256,4 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 - 2026-12-29T17:26:12.471349+00:00 (created-by): Created by bigcherry-3
 - 2026-12-29T18:35:27.580777+00:00 (state-transition): State: pending → in_progress
 - 2026-12-29T20:01:56.566677+00:00 (updated-by): Updated: section:steps, section:detailed_solution
+- 2026-12-29T23:35:52.080845+00:00 (updated-by): Updated: section:steps
