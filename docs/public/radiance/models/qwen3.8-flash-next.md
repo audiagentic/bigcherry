@@ -16,13 +16,13 @@ The helpers do not join the split. For each layer they receive the rows for thei
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 140 | 388 |
-| Repetitive text, tokens a second | 170 | 391 |
-| Time for one decode step, everyday prompts | 18.8 ms | 40.7 ms |
+| Everyday prompts, tokens a second | 140 | 384 |
+| Repetitive text, tokens a second | 170 | 413 |
+| Time for one decode step, everyday prompts | 18.9 ms | 40.8 ms |
 
-A prompt of 35K tokens is read at 3,075 tokens a second. A new long prompt that joins four running replies gets its first token after 2.3 s.
+A prompt of 35K tokens is read at 3,340 tokens a second. A new long prompt that joins four running replies gets its first token after 2.2 s.
 
-Release test of BC Radiance 2140.2.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+Release test of BC Radiance 2140.4.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout
