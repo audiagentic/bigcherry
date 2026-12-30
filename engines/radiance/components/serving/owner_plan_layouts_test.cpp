@@ -155,19 +155,22 @@ int main() {
         } else {
             const auto& spec = full->document.at("spec");
             const size_t engines = spec.at("processes").at("engine").at("device").at("gpus").size();
-            check(plan->placement.size() == engines + n, layout + ": one projection per card");
+            check(plan->placement.size() == engines + n + 1, layout + ": one projection per card and for RAM");
+            check(plan->placement.back().at("planned").is_null(), layout + ": RAM is unknown before measurement");
             check(plan->placement.at(0).at("from") == "estimated, measured at the first start",
                   layout + ": estimated engine provenance");
-            uint64_t total = plan->placement.at(0).at("planned").get<uint64_t>();
+            uint64_t total = plan->placement.at(0).at("planned").is_null() ? 0
+                             : plan->placement.at(0).at("planned").get<uint64_t>();
             for (size_t i = 0; i < n; ++i) {
                 const auto& helper = plan->placement.at(engines + i);
                 const auto& expert_set = want.at("helpers").at(i);
                 check(helper.at("planned") == expert_set.at("count") && helper.at("bytes") == expert_set.at("bytes"),
                       layout + ": exact helper ownership and device bytes");
                 check(helper.at("traffic_pct").is_null(), layout + ": a hot-first ranking has no raw traffic share");
+                check(helper.at("ranking") == "", layout + ": the estimate leaves ranking ranges open");
                 total += helper.at("planned").get<uint64_t>();
             }
-            check(total == 4 * experts, layout + ": every fixture expert assigned");
+            if (engines == 1) check(total == 4 * experts, layout + ": every fixture expert assigned");
             auto projected = plan->placement;
             const auto& first = projected.at(engines);
             const auto held = first.at("planned").get<uint64_t>() - 1;
@@ -203,14 +206,25 @@ int main() {
                 for (const char* part : {"lanes_bytes", "pointer_banks_bytes", "slot_map_bytes", "incoming_slot_bytes", "total_bytes"})
                     card[part] = 0;
             measured.calibration_cache = store;
+            measured.engine_resident_units = 4;
             const auto stored_spec = sv::build_manifest(measured).document.at("spec");
             const auto stored = sv::expert_placement(stored_spec);
             check(stored.at(0).at("from") == "stored plan", "measured engine provenance is stored");
+            uint64_t assigned = 0;
+            for (const auto& row : stored) assigned += row.at("planned").get<uint64_t>();
+            check(assigned == 4 * experts, "stored plan covers all standard experts across cards and RAM");
+            auto two_rank_spec = stored_spec;
+            two_rank_spec["processes"]["engine"]["device"]["gpus"].push_back("0000:04:00.0");
+            const auto two_rank = sv::expert_placement(two_rank_spec);
+            for (size_t rank = 0; rank < 2; ++rank)
+                check(two_rank.at(rank).at("planned").is_null() && two_rank.at(rank).at("traffic_pct").is_null(),
+                      "engine ranks without individual planned counts have no estimate");
             auto counter_spec = stored_spec;
             counter_spec["handoff"]["placement"]["heat_form"] = "counts";
             const auto counted = sv::expert_placement(counter_spec);
             double total_share = 0;
-            for (const auto& row : counted) total_share += row.at("traffic_pct").get<double>();
+            for (const auto& row : counted)
+                if (row.at("traffic_pct").is_number()) total_share += row.at("traffic_pct").get<double>();
             check(total_share > 99.999 && total_share < 100.001, "raw count traffic shares cover the expert set");
             const auto placement = [&](const char* moves) {
                 measured.resolved.values["handoff"]["live_moves"] = moves;

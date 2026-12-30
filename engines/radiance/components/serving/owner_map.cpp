@@ -205,20 +205,24 @@ nlohmann::json expert_placement(const nlohmann::json& spec) {
         return traffic_total ? json(100.0 * static_cast<double>(traffic) / static_cast<double>(traffic_total)) : json();
     };
     const auto& engine_cards = processes.at("engine").at("device").at("gpus");
+    const bool single_engine = engine_cards.size() == 1;
     const auto unit_cards = measured ? plan.at("engine_memory").at("expected").at("vram").value("cards", json::array())
                                      : json::array();
     const uint64_t ranked = reservation > local_units ? reservation - local_units : 0;
     std::string engine_rank = local_units ? "local layers" : "";
     if (ranked) engine_rank += (local_units ? " + " : "") + std::string("first ") + std::to_string(ranked);
+    const uint64_t reserved = std::min(reservation, engine_total);
     for (size_t i = 0; i < engine_cards.size(); ++i) {
         const auto bdf = engine_cards.at(i).get<std::string>();
         const auto unit = i < unit_cards.size() ? unit_cards.at(i).value("expert_unit_max", uint64_t{0}) : uint64_t{0};
-        const auto experts = reservation ? reservation : engine_total;
-        const json bytes = unit ? json(unit * experts)
-                                : (!measured && engine_cards.size() == 1 ? json(engine_bytes) : json());
+        const json experts = single_engine ? json(measured ? reserved : engine_total) : json();
+        const json bytes = !single_engine ? json()
+                         : !measured ? json(engine_bytes)
+                         : unit || reserved == 0 ? json(unit * reserved) : json();
         rows.push_back({{"card", card_name(bdf)}, {"bdf", bdf}, {"role", "engine"},
                         {"planned", experts}, {"bytes", bytes}, {"unit_bytes", unit},
-                        {"ranking", engine_rank}, {"traffic_pct", share(engine_traffic)},
+                        {"ranking", measured && single_engine ? engine_rank : ""},
+                        {"traffic_pct", single_engine ? share(engine_traffic) : json()},
                         {"from", measured ? "stored plan" : "estimated, measured at the first start"}});
     }
     for (size_t i = 0; i < helpers.size(); ++i) {
@@ -227,9 +231,18 @@ nlohmann::json expert_placement(const nlohmann::json& spec) {
         const auto role = helper.at("tier").get<std::string>();
         rows.push_back({{"card", card_name(bdf)}, {"bdf", bdf}, {"role", role},
                         {"planned", owned.at(i).at("count")}, {"bytes", owned.at(i).at("bytes")},
-                        {"ranking", role == "tail" ? "last" : "shared from " + std::to_string(ranked + 1)},
+                        {"ranking", !measured ? "" : role == "tail" ? "last" : "shared from " + std::to_string(ranked + 1)},
                         {"traffic_pct", share(helper_traffic[i])}, {"from", measured ? "stored plan" : "budget"}});
     }
+    // Only the measured reservation fixes how much of the engine's share fits on card.
+    const bool ram_known = measured && single_engine;
+    const auto ram = engine_total - reserved;
+    const auto unit = rows.at(0).at("unit_bytes").get<uint64_t>();
+    rows.push_back({{"card", "RAM"}, {"role", ""}, {"planned", ram_known ? json(ram) : json()},
+                    {"bytes", ram_known && (unit || ram == 0) ? json(ram * unit) : json()},
+                    {"ranking", ""}, {"traffic_pct", nullptr},
+                    {"from", ram_known ? "outside engine reservation"
+                                       : measured ? "count unavailable" : "not known before the first start"}});
     return rows;
 }
 
@@ -243,6 +256,7 @@ void apply_held_experts(nlohmann::json& rows, const nlohmann::json& effective) {
     bool resident_known = true;
     size_t helper = 0;
     for (auto& row : rows) {
+        if (row.at("card") == "RAM") continue;
         if (row.at("role") != "engine") {
             if (helper < helpers.size() && helpers.at(helper).contains("experts") && helpers.at(helper).contains("bytes")) {
                 row["held"] = helpers.at(helper).at("experts");
@@ -271,9 +285,12 @@ void apply_held_experts(nlohmann::json& rows, const nlohmann::json& effective) {
         spill_count = std::max(spill_count, rank->at("experts_owned").get<uint64_t>() - held);
         spill_bytes = std::max(spill_bytes, rank->at("host_weight_bytes").get<uint64_t>());
     }
-    if (resident_known)
-        rows.push_back({{"card", "RAM"}, {"role", ""}, {"planned", nullptr}, {"held", spill_count},
-                        {"bytes", spill_bytes}, {"ranking", ""}, {"traffic_pct", nullptr}, {"from", "fullest rank"}});
+    if (resident_known) {
+        auto& ram = rows.back();
+        ram["held"] = spill_count;
+        ram["bytes"] = spill_bytes;
+        ram["from"] = "fullest rank";
+    }
 }
 
 std::string expert_placement_table(const nlohmann::json& rows) {

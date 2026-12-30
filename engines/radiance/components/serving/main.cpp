@@ -773,15 +773,15 @@ int explain_command(int argc, char** argv) {
         preflight.native_preflight = true;
         preflight.work_root = work_root;
         if (rekey) preflight.rekey_dry_run = dry_run;
-        // The planner's scratch directory: nothing persistent is written, no child outlives the inspector.
-        char scratch[] = "/tmp/bc-explain-XXXXXX";
-        if (!::mkdtemp(scratch))
-            throw std::runtime_error("explain: cannot create a scratch directory");
-        struct Cleanup {
-            fs::path path;
-            ~Cleanup() { std::error_code ignored; fs::remove_all(path, ignored); }
-        } cleanup{scratch};
         try {
+            // The planner's scratch directory is removed at the end of inspection.
+            char scratch[] = "/tmp/bc-explain-XXXXXX";
+            if (!::mkdtemp(scratch))
+                throw std::runtime_error("explain: cannot create a scratch directory");
+            struct Cleanup {
+                fs::path path;
+                ~Cleanup() { std::error_code ignored; fs::remove_all(path, ignored); }
+            } cleanup{scratch};
             const ss::EngineStart plan = ss::plan_engine_only(preflight, scratch, reading);
             const Json& report = plan.native_preflight_receipt;
             if (rekey) {
@@ -816,6 +816,9 @@ int explain_command(int argc, char** argv) {
                 std::cout << "native admission preflight: REFUSED\n  config " << name << "\n  " << error.what() << '\n';
                 return 1;
             }
+            placement_error = error.what();
+        } catch (const std::exception& error) {
+            if (explicit_native) throw;
             placement_error = error.what();
         }
     }
