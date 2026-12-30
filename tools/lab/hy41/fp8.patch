@@ -1,0 +1,22 @@
+--- a/libr3d/r3d_gemm_fp8a8_tiled.hip
++++ b/libr3d/r3d_gemm_fp8a8_tiled.hip
+@@ -673,7 +673,9 @@
+     const void* bsv = nullptr;
+     long long b_row = 0, bs_row = 0;
+     int sdt = 0, cdt = 0;
+-    const RadPlanesHeader* ph = (const RadPlanesHeader*)rad_planes_header(bvc);
++    // HY01 supplies separate device tensors. A device address cannot be probed for a host header.
++    if (!BS || !r3d_p(BS) || (B->dtype != RAD_F8E4M3 && B->dtype != RAD_I8)) return R3D_NO(RAD_E_DTYPE);
++    const RadPlanesHeader* ph = nullptr;
+     if (ph) {
+         /* rad_planes_find points into the container; nothing is copied. */
+         const RadPlanesEntry* ce = nullptr;
+@@ -715,7 +717,7 @@
+          * write). The header is read on the host; the kernel gets the scale plane's bytes and the
+          * entry's row pitch, the same as the two-tensor spelling. A `zero` plane is refused: fp8a8
+          * is symmetric and the reference defines no law for it here. */
+-        const RadPlanesHeader* sph = (const RadPlanesHeader*)rad_planes_header(r3d_p(BS));
++        const RadPlanesHeader* sph = nullptr;
+         if (sph) {
+             if (rad_planes_find(r3d_p(BS), "zero", nullptr))
+                 return R3D_NO(RAD_E_DTYPE);   /* codes + scale + zero: the zero-point grid */

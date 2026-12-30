@@ -16,9 +16,9 @@ def test_engine_reference_pins_match_sources() -> None:
 
     assert f"**v{radiance['pinned-version']}**" in (
         engines / "radiance/README.md").read_text(encoding="utf-8")
-    parked = (engines / "llamacpp/README.md").read_text(encoding="utf-8")
-    assert f"`{llama['pinned']}`" in parked
-    assert "parked" in parked.splitlines()[0].lower()
+    deprecated = (engines / "llamacpp/README.md").read_text(encoding="utf-8")
+    assert f"`{llama['pinned']}`" in deprecated
+    assert "deprecated" in deprecated.splitlines()[0].lower()
 
 
 def test_current_entry_page_links() -> None:

@@ -1,0 +1,4 @@
+table 1 rows 164994380 relative_l2 0.0257675 max_abs 0.1289062
+table 2 rows 164999008 relative_l2 0.0259205 max_abs 0.1308594
+table 3 rows 165004086 relative_l2 0.0259661 max_abs 0.1445312
+table 4 rows 165008942 relative_l2 0.0259726 max_abs 0.1308594

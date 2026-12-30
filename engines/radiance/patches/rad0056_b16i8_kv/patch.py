@@ -443,7 +443,9 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
     FilePatch(path="core/runtime/kvbind.cpp", language="none", edits=(
         _replace("b16-bind-row",
                  r"""            b.shape[3] = rad_kv_group_row_elems(&d);""",
-                 r"""            b.shape[3] = bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);"""),
+                 r"""            b.shape[3] = d.kv_layout == RAD_KVQ_NONE
+                             ? rad_kv_group_row_elems(&d)
+                             : bc_kv_group_row_elems(d.kv_layout, d.dtype, d.head_dim);"""),
     )),
     FilePatch(path="kernelcommon/rad_gpu_shapes.h", language="none", edits=(
         Edit(id="b16-shapes-token-row",

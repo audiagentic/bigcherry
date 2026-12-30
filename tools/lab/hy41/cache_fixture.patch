@@ -1,0 +1,34 @@
+--- a/tools/rad_kbench.cpp
++++ b/tools/rad_kbench.cpp
+@@ -3168,7 +3168,7 @@
+     }
+     if (ctx.max_enc_patches > 0)
+         RAD_INFO("  encoder pass %lld patches (--mm-max-patches)", (long long)ctx.max_enc_patches);
+-    ctx.max_seqs = 8;
++    ctx.max_seqs = 1;
+     ctx.max_ctx = max_ctx_flag > 0 ? max_ctx_flag : meta.n_ctx_train;
+     ctx.kv_dtype = kv_dtype;
+     ctx.scope = "";
+@@ -3740,6 +3740,22 @@
+                          * share. */
+                         kf_draw(kop, k, M, kf_vocab_rows(kop), kf_operand_seed(case_seed, (int)k),
+                                 &bufs[k]);
++                    // HY01. The i8 MLA cache holds codes, four f32 scales and 64 bf16 rotary values.
++                    if (k == 2 && kop[k].dtype == RAD_I8 &&
++                        (o.op == "mla_attn_paged_sink" || o.op == "mla_attn_sel_sink")) {
++                        if (bufs[k].size() % 656) std::abort();
++                        for (size_t off = 0; off < bufs[k].size(); off += 656) {
++                            auto* p = bufs[k].data() + off;
++                            for (int j = 0; j < 4; ++j) {
++                                float scale = (1+j) * .001f;
++                                std::memcpy(p+512+j*4, &scale, 4);
++                            }
++                            for (int j = 0; j < 64; ++j) {
++                                auto value = rad_f32_to_bf16(float(int8_t(p[528+j*2])) / 128.f);
++                                std::memcpy(p+528+j*2, &value, 2);
++                            }
++                        }
++                    }
+                     }
+
+                     ref_out[k] = bufs[k];   /* same inputs, separate outputs */

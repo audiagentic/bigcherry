@@ -1,0 +1,28 @@
+diff --git a/engines/radiance/components/serving/manifest_writer.cpp b/engines/radiance/components/serving/manifest_writer.cpp
+index 6174eeb9e..9172c953d 100644
+--- a/engines/radiance/components/serving/manifest_writer.cpp
++++ b/engines/radiance/components/serving/manifest_writer.cpp
+@@ -1084,13 +1084,22 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
+                 throw HostPoolShortage(room.error().message);
+             }
+             if (room.value() < *want) limit = room.value();
++            // Keep the RAM lookup tables resident. Size the pinned expert pool for
++            // the spill plus staging headroom, then measure and admit it normally.
++            if (request.settings.ngram_placement == "ram" &&
++                std::any_of(plan->plan.host.begin(), plan->plan.host.end(),
++                            [](const auto& c) { return c.name == "ngram_table"; })) {
++                const auto floor = v2::minimum_host_pool_mib(plan->plan, *want);
++                if (!floor) throw std::runtime_error("invalid measured expert bytes for host pool");
++                limit = std::min(room.value(), *floor + 1536);
++            }
+         }
+         if (limit && *limit < *want) {
+             outcome.host_pool_limit_mib = limit;
+             measured_inputs.host_pool_limit_mib = limit;
+             s10.p1_record["resource_inputs"]["host_pool_limit_mib"] = *limit;
+             outcome.notes += "host pool: " + std::to_string(*limit) + " MiB per rank of " +
+-                             std::to_string(*want) + " MiB preferred, limited by available host memory\n";
++                             std::to_string(*want) + " MiB preferred, limited by host budget or measured expert spill\n";
+         }
+         const auto derived = v2::derived_host_pool_mib(measured_inputs, ranks);
+         if (!derived) throw std::runtime_error("the derived host pool overflows");
