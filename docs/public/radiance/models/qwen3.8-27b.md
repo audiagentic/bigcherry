@@ -130,3 +130,13 @@ Some other features are on by default; the features page says which.
 ## Limits
 
 The window beyond 262,144 tokens uses static YaRN (factor 4). Eight sessions share the cache, so not all can be at the longest length at once.
+
+## Test layouts
+
+Layouts we try settings with. They are not the recommended one.
+
+<!-- generated:tests -->
+- [Qwen3.8-27B on 2 x RX 7900 XTX](test/qwen3.8-27b-on-2-x-rx-7900-xtx.md)
+- [Qwen3.8-27B on 2 x RX 7900 XTX, Radeon AI PRO R9700 (bf16 cache)](test/qwen3.8-27b-on-2-x-rx-7900-xtx-radeon-ai-pro-r9700-bf16-cache.md)
+- [Qwen3.8-27B on 2 x RX 7900 XTX, Radeon AI PRO R9700 (bf16_i8 cache)](test/qwen3.8-27b-on-2-x-rx-7900-xtx-radeon-ai-pro-r9700-bf16-i8-cache.md)
+<!-- /generated -->

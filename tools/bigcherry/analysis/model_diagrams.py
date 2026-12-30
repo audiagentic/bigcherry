@@ -472,6 +472,7 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
     cards = [Card(i, c["name"], c["memory"], c["arch"], c["link"]) for i, c in enumerate(hardware["card"])]
     assign(cards, doc)
     f = facts(doc, model)
+    f["shape"] = shape(doc)[1]
     if any(c.role.startswith("helper") for c in cards):
         f["helpers"] = "on"
     if sum(c.role == "rank" for c in cards) > 1:
