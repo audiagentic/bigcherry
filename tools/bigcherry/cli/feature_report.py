@@ -146,7 +146,7 @@ def public_pages_command(args):
 
     if not args.check:
         for name in public_pages.write():
-            print(public_pages.PAGES / name)
+            print(name)
     errors, notes = public_pages.check()
     for line in notes:
         print("note:", line)

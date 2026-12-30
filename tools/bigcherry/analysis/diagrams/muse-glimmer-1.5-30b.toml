@@ -18,7 +18,7 @@ blocks = [
 [host]
 cpu = "schedules steps"
 blocks = [
-  { label = "Exchange", value = "{pieces} pieces{coded}", kind = "flow", step = 3 },
+  { label = "Exchange", value = "{pieces} pieces{coded}", kind = "flow", step = 3, needs = "split" },
   { label = "Image encoder", kind = "image", needs = "vision_ram" },
   { label = "Conversations", value = "saved", kind = "cache" },
 ]

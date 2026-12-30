@@ -34,11 +34,11 @@ blocks = [
 [host]
 cpu = "schedules steps"
 blocks = [
-  { label = "Mailbox", value = "rows & results", kind = "flow" },
+  { label = "Mailbox", value = "rows & results", kind = "flow", needs = "helpers" },
   { label = "Spare experts", kind = "experts" },
   { label = "Conversations", value = "saved", kind = "cache" },
   { label = "Checkpoints", value = "every {checkpoint}", kind = "cache" },
-  { label = "Expert use", value = "every {histogram_s} s", kind = "plain" },
+  { label = "Expert use", value = "every {histogram_s} s", kind = "plain", needs = "helpers" },
 ]
 
 [arrows]

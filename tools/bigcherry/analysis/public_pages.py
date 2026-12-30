@@ -24,6 +24,8 @@ MODELS = Path(__file__).with_name("public_pages.toml")
 LAYOUTS = Path("layouts/radiance")
 RECORDS = Path("tools/lab/radiance/comparison_gate.jsonl")
 FEATURES = "BIGCHERRY_FEATURES.md"
+# The repository's own model pages show the same drawings: each production layout and each config page that shows one.
+REFERENCE = Path("docs/reference/engines/radiance/models")
 BLOCK = re.compile(r"(<!-- generated:(\w+) -->\n)(.*?)(<!-- /generated -->)", re.S)
 NOT_MEASURED = "Not measured yet with today's settings.\n"
 FRONT_DROPPED = ("description", "variant-of", "differs", "recommended", "min-release", "power")
@@ -118,6 +120,32 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
     return out
 
 
+def reference_images(root: Path = REPO_ROOT) -> dict[Path, str]:
+    """images/<layout>.svg of the reference model pages. A tree without those pages has none."""
+    if not (root / REFERENCE).is_dir():
+        return {}
+
+    def model_key(path: Path) -> str:
+        return next(iter(yaml.safe_load(path.read_text(encoding="utf-8"))["models"]))
+
+    entries = {model_key(root / layout_path(Path(), m["layout"])): m for m in models(root)}
+    production = {m["layout"] for m in entries.values()}
+    out = {}
+    shown = {page.stem for page in (root / REFERENCE / "configs").glob("*.md")
+             if f"images/{page.stem}.svg" in page.read_text(encoding="utf-8")}
+    for name in sorted(production | shown):
+        found = [p for p in (root / LAYOUTS).rglob(f"{name}.yaml")]
+        if found:
+            out[REFERENCE / "images" / f"{name}.svg"] = model_diagrams.svg(
+                root, entries[model_key(found[0])], found[0].relative_to(root), None if name in production else name)
+    return out
+
+
+def stale_reference_images(root: Path) -> dict[Path, str]:
+    return {path: drawn for path, drawn in reference_images(root).items()
+            if not (root / path).exists() or (root / path).read_text(encoding="utf-8") != drawn}
+
+
 def private_names(root: Path = REPO_ROOT) -> re.Pattern:
     """Layout, plan and patch names and our paths. The private-term scan of the publisher comes on top."""
     layouts = {path.stem for path in (root / LAYOUTS).rglob("*.yaml")}
@@ -161,6 +189,8 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
         if kept and kept["settings"].get(model["layout"]) != release_figures.settings_key(root, model["layout"]):
             notes.append(f"models/{model['slug']}.md: no figures with today's settings; they need a release test")
     errors += release_figures.check(root)
+    errors += [f"{path.as_posix()}: the diagram is out of date; run feature-report --public-pages"
+               for path in stale_reference_images(root)]
     private = private_names(root)
     for name, (_, changed) in rendered.items():
         path = root / PAGES / name
@@ -175,9 +205,13 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
 
 
 def write(root: Path = REPO_ROOT) -> list[str]:
+    """Write what is stale. -> the files written, from the root."""
     written = []
     for name, (text, changed) in render(root).items():
         if changed:
             (root / PAGES / name).write_text(text, encoding="utf-8")
-            written.append(name)
+            written.append((PAGES / name).as_posix())
+    for path, drawn in stale_reference_images(root).items():
+        (root / path).write_text(drawn, encoding="utf-8")
+        written.append(path.as_posix())
     return written

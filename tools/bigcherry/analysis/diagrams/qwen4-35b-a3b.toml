@@ -20,9 +20,9 @@ blocks = [
 [host]
 cpu = "schedules steps"
 blocks = [
-  { label = "Exchange", kind = "flow", step = 3 },
+  { label = "Exchange", kind = "flow", step = 3, needs = "split" },
   { label = "N-gram table", kind = "table", needs = "ngram_ram" },
-  { label = "Spare experts", value = "at full window", kind = "experts" },
+  { label = "Spare experts", value = "at full window", kind = "experts", production_only = true },
   { label = "Conversations", value = "saved", kind = "cache" },
 ]
 

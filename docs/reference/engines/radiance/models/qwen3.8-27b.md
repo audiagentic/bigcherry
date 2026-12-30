@@ -6,6 +6,8 @@ Radeon AI PRO R9700 with an uneven split. See the [GPU layout guide](../LAYOUTS.
 [release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
+![Qwen3.8-27B: what each card holds and how one step flows](images/qwen27b-tp3-long-q8.svg)
+
 ## Features enabled
 
 The production layout [qwen27b-tp3-long-q8](../../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.

@@ -3,6 +3,8 @@
 Use [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml). It uses the host's default power profile, on trial
 since 29 December 2026 (`power: {profile: stock}` goes back); earlier layout experiments used stock power. Two RX 7900 XTX cards each own half the dense feed-forward rows. The Radeon AI PRO R9700 owns sparse attention, the index and the KV pool. All three run experts. The split is 214/214/84 experts per layer; the RX 6900 XT stays free.
 
+![NemoChonk Nano 95B-A7B: what each card holds and how one step flows](images/nemochonk-tp3-xtx.svg)
+
 ## Features enabled
 
 The production layout [nemochonk-tp3-xtx](../../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
