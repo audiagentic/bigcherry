@@ -153,6 +153,13 @@ sessions of 400,000 tokens, and quality passed against a control. Figures: the
 [evidence page](../../../evidence/2026-12-30-qwen4-three-cards/README.md). Open in step 5: the
 recommendation to the owner.
 
+### Owner decision, 30 December
+
+B3 goes to production as `qwen4-tp3-iq8r` (the two-XTX layout is removed), with rad0153 in the production
+recipe. One session may use the whole cache: `max-model-len` 2,097,152 with `yarn:2`; beyond 1,048,576 is
+stretched and not quality-measured. D2 stays out (its sampled-output check ended in HOLD). Open: a start
+that accepts the session length, and Gate E on the release that carries the patch.
+
 ### Arms
 
 Each arm is the production file on the installed release with only these changes. All nine files passed `bc-serve explain` on 2140.0.0 without cards; that proves the settings are accepted, not that they start.

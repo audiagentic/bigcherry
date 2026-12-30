@@ -15,7 +15,7 @@ PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 
 ```sh
 # Waits for the release's three assets, installs into a fresh root, verifies, starts flashnext-4gpu, qwen27b-tp3-long-q8 and
-# qwen4-tp2-xtx-iq8r, Glimmer and NemoChonk. Each short lease covers the canary, load and restore check. Prints one
+# qwen4-tp3-iq8r, Glimmer and NemoChonk. Each short lease covers the canary, load and restore check. Prints one
 # result line. --discard deletes its temp files after a pass; --from DIR tests locally packed assets.
 # The layouts and heat files are those of this checkout's layouts/radiance (a release carries none), so run it from main.
 bash tools/lab/radiance/gate-e.sh bc-radiance-2020.11.2 --wait --result gate-e-result.txt

@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_045323_qwen4-now-runs-on-three-cards_9442",
+  "files": [
+    "layouts/radiance/production/qwen4-tp3-iq8r.yaml",
+    "layouts/radiance/index.toml",
+    "engines/radiance/recipes.toml",
+    "tools/lab/radiance/gate-e.sh",
+    "tools/lab/radiance/comparison_gate.toml"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Production Qwen4 moves to qwen4-tp3-iq8r: XTX, XTX, R9700, whole experts 86/86/84, the engine sizes the cache, max-model-len 2,097,152 with yarn:2; rad0153 joins the production recipe; the two-XTX production layout is removed.",
+  "timestamp-utc": "2026-12-30T04:53:23.830632Z",
+  "user-summary-candidate": "Qwen4 now runs on three cards with about a third more conversation cache, no experts in host memory, and one session may use the whole cache."
+}

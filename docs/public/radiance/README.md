@@ -15,7 +15,7 @@ Our best tested setup for each model. Each page has a diagram, settings and limi
 | --- | --- | --- | --- | ---: | --- | --- |
 | [Qwen3.8-27B](bigcherry/docs/models/qwen3.8-27b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 800 (8 clients, repetitive text); everyday prompts 570 | 2,569 (1 client, 1K-token prompt) | 931,504 | IQ8R | bf16 keys, int8 values |
 | [Qwen3.8-Flash-Next](bigcherry/docs/models/qwen3.8-flash-next.md) | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 413 (8 clients, repetitive text); everyday prompts 384 | 3,340 (1 client, 35K-token prompt) | 947,836 | FP8, IQ4R experts | int8 |
-| [Qwen4-35B-A3B](bigcherry/docs/models/qwen4-35b-a3b.md) | 2 x RX 7900 XTX | 1,002 (8 clients, repetitive text); everyday prompts 729 | 6,467 (1 client, 35K-token prompt) | 1,048,688 | IQ8R | int8 |
+| [Qwen4-35B-A3B](bigcherry/docs/models/qwen4-35b-a3b.md) | 2 x RX 7900 XTX and Radeon AI PRO R9700 | not measured yet with today's settings | - | - | IQ8R | int8 |
 | [Muse Glimmer 1.5 30B](bigcherry/docs/models/muse-glimmer-1.5-30b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 704 (8 clients, repetitive text); everyday prompts 484 | 2,543 (1 client, 32K-token prompt) | 2,499,040 | IQ8R | bf16 keys, int8 values |
 | [NemoChonk Nano 95B-A7B](bigcherry/docs/models/nemochonk-nano-95b-a7b.md) | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 1,115 (8 clients, repetitive text); everyday prompts 612 | 3,859 (1 client, 34K-token prompt) | 2,674,912 | IQ8R, INT8 head, MXFP4 experts | bf16 keys, int8 values |
 

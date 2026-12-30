@@ -37,7 +37,7 @@ def _edit(tree, name, old, new):
 
 
 def test_a_changed_layout_makes_its_page_out_of_date(tree):
-    layout = public_pages.layout_path(tree, "qwen4-tp2-xtx-iq8r")
+    layout = public_pages.layout_path(tree, "qwen4-tp3-iq8r")
     layout.write_text(layout.read_text(encoding="utf-8").replace("max-num-seqs: 8", "max-num-seqs: 6"), encoding="utf-8")
     layout.write_text(layout.read_text(encoding="utf-8").replace("kv-cache-dtype: i8", "kv-cache-dtype: bf16"),
                       encoding="utf-8")
@@ -51,11 +51,11 @@ def test_a_changed_layout_makes_its_page_out_of_date(tree):
 
 
 def test_figures_changed_by_hand_fail(tree):
-    _edit(tree, "models/qwen4-35b-a3b.md", "| Everyday prompts, tokens a second |", "| Old figures |")
-    assert any("qwen4-35b-a3b.md: the figures block" in line for line in public_pages.check(tree)[0])
+    _edit(tree, "models/muse-glimmer-1.5-30b.md", "| Everyday prompts, tokens a second |", "| Old figures |")
+    assert any("muse-glimmer-1.5-30b.md: the figures block" in line for line in public_pages.check(tree)[0])
 
 
-@pytest.mark.parametrize("planted", ["qwen4-tp2-xtx-iq8r", "ABC12", "rad0114", "see /work/bigcherry"])
+@pytest.mark.parametrize("planted", ["qwen4-tp3-iq8r", "ABC12", "rad0114", "see /work/bigcherry"])
 def test_a_private_name_fails(tree, planted):
     _edit(tree, "without-p2p.md", "## Our cards", f"{planted}\n\n## Our cards")
     assert any("private name" in line for line in public_pages.check(tree)[0])

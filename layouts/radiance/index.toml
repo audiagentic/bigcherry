@@ -7,7 +7,7 @@ flashnext = { layout = "flashnext-4gpu", ordered = "2026-12-25" }
 glimmer = { layout = "glimmer15-tp3-iq8r-bf16i8", ordered = "2026-12-27" }
 nemochonk = { layout = "nemochonk-tp3-xtx", ordered = "2026-12-25" }
 qwen27b = { layout = "qwen27b-tp3-long-q8", ordered = "2026-12-25" }
-qwen4 = { layout = "qwen4-tp2-xtx-iq8r", ordered = "2026-12-25" }
+qwen4 = { layout = "qwen4-tp3-iq8r", ordered = "2026-12-30" }
 
 [test.flashnext-2xtx-combine]
 question = "flashnext-2xtx with the helper-row combine"

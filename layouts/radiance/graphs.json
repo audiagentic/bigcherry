@@ -6953,7 +6953,7 @@
    "var": "M"
   }
  ],
- "qwen4-tp2-xtx-iq8r": [
+ "qwen4-tp3-iq8r": [
   {
    "geometry": "n=256 group=128 dtype=bf16 act=sigmoid",
    "hi": 16384,

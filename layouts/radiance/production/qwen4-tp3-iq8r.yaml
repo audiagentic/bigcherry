@@ -1,0 +1,40 @@
+cards: [0, 1, 2]
+server:
+  host: 127.0.0.1
+  port: 36080
+models:
+  qwen4:
+    model: qwen4-35B-A3B/rad/qwen4-35b-a3b-iq8r-df2.rad
+    tp: 3
+    tp-wire: exact
+    max-num-seqs: 8
+    # No kv-cache-tokens: with every expert on a card the engine gives the cache the rest, about 1.4 million tokens (RSC69).
+    # The model is trained to 1,048,576 positions; yarn:2 allows a session of 2,097,152, so the cache is the limit (owner,
+    # 2026-12-30). Beyond 1,048,576 is stretched and not quality-measured.
+    max-model-len: 2097152
+    placement: expert_tiered
+    kv-cache-dtype: i8
+    num-speculative-tokens: 3
+    # Retain the DFlash2 head on repeated text so the next step can issue ahead (RUM64).
+    draft-hybrid: "off"
+    ngram-placement: ram
+    prefix-resume: nearest
+    # The drafter's own window KV rides in the checkpoint slots; with the RAM cache a long chat comes back whole
+    # (RSC59 trial 1).
+    checkpoint-draft-window: true
+    rope-scaling: yarn:2
+    reasoning-effort-map: high=xhigh,max=xhigh
+    p2p: "off"
+    # Whole routed experts per rank: 86 on each XTX and 84 on the R9700, which holds no cache (RSC69 B3).
+    expert-split: "86,86,84"
+x-bigcherry:
+  tuning:
+    # The all-reduce grid for the three-card exchange (RSC69 step 3: the cold 32K prompt 6.0 -> 5.0 s).
+    tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
+  schema: 1
+  min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
+  description: "Qwen4-35B-A3B IQ8R + DFlash2 over XTX, XTX, R9700 with whole experts on the cards (86/86/84), about 1.4 million cache tokens that one session may use (stretched by yarn:2 beyond 1,048,576), n-gram table in host RAM. Draft depth 4 does not plan"
+  ranks:
+    - {arch: "gfx1100", count: 2}
+    - {arch: "gfx1201", count: 1}
+  memory: {host-kv-mib: auto}
