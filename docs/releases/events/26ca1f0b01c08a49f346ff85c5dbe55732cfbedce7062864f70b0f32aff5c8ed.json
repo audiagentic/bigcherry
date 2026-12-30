@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_002716_the-startup-report-separates-l_3399",
+  "files": [
+    "engines/radiance/components/serving/start_rates.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "RSC71"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Read the measuring phase from the session record and count simultaneous helper loads once using the slowest duration. Show combined throughput when every helper reports.",
+  "timestamp-utc": "2026-12-30T00:27:16.893564Z",
+  "user-summary-candidate": "The startup report separates layout measurement from other work and shows how fast the helper cards loaded together."
+}

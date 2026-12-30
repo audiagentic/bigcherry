@@ -2,7 +2,7 @@
 id: RSC71
 order: 4
 plan: run-serving-configuration
-state: pending
+state: in_progress
 created-at: '2026-12-29T18:38:05.110282+00:00'
 breadth: ''
 skill: intermediate
@@ -38,7 +38,7 @@ What remains is to read less, to read a faster copy, or to skip the measuring.
 
 ## Steps
 
-1. [ ] **Say it in the start line.** Split "rest" into measuring and the remainder, and add the total read rate of the helpers. Card-free (about 40 lines in `start_rates.h`). This would have answered the question at once.
+1. [x] **Say it in the start line.** Split "rest" into measuring and the remainder, and add the total read rate of the helpers. Card-free (about 40 lines in `start_rates.h`). This would have answered the question at once.
 2. [ ] **Is it this copy of the file?** Copy the model file to a new place on the same drive and compare the raw read rate of both, three times each, in turn, with nothing else reading. The drive keeps new data in a fast area for a while, so repeat it a day later. No cards; 114 GiB of space, deleted afterwards. If the copy still reads at 4 GB/s or more after a day, replacing the file saves about 13 s a start.
 3. [ ] **Keep the n-gram table between starts.** It is 42 % of what is read. Radiance can hold it as a shared file in memory (`ngram-placement: ram=DIR`), and a start that finds it there needs 0.5 s instead of 20. But the last engine to leave deletes it. `bc-serve front` can stay as a reader, as it already keeps the RAM cache over a model switch. Cost: 48 GiB of RAM stay used while another model runs. So keep it only while the next model has room for its own RAM needs, and give it back otherwise. First check: does the memory plan count the shared file once, and is there a memory file system of that size (the container's `/dev/shm` holds 32 GiB)?
 4. [ ] **Shorter measuring on a first start.** 26.6 s for two rounds. The second round corrects the first one's guess of how many experts the engine keeps. A stored result of the same model and cards with another cache size could give a better first guess. Read the code first; only if one round can go without weakening the check.
@@ -48,9 +48,42 @@ Order: 1 and 2 now, 3 if the owner switches models often or restarts often, 4 la
 
 **For the owner to know:** a second or faster drive for the models is the only thing that shortens every start a lot. At 7 GB/s the reading takes 17 s instead of 44. That is hardware, not a step here.
 
+## Detailed Solution & Technical Design
+
+
+
+## Code Samples & Guidance
+
+
+
+## Files
+
+
+
 ## Validation
 
 Step 1: tests with this start's logs, with a replayed plan (no measuring), without helpers and with a reused table. Step 2: rates in a table. Step 3: a start after a switch away and back finds the table, gives the same answers, and RAM is free again after `front` stops; a model that needs the room gets it. Known answers after every changed start.
+
+### Start report and initial read comparison
+
+Replaying saved 2140.0.0 Flash-Next logs gave 24.9 s measuring and 49.1 GB across three helpers in 18.7 s (2.63 GB/s together) on an 82.2 s start. Two stored-plan starts took 62.2 and 72.3 s and showed no measuring phase. The remainders were 10.8, 9.2 and 10.5 s, so the 95% target is still open.
+
+On 30 December 2026 the original file and a new copy on the same drive were each read in full three times, alternating original then copy. Each read used eight threads with direct 4 MiB reads over 121,969,901,568 bytes. The drive recorded no other reads in the first five passes and 4 KiB extra on the last.
+
+| File | Pass 1 (GB/s) | Pass 2 (GB/s) | Pass 3 (GB/s) | Median (GB/s) |
+|---|---:|---:|---:|---:|
+| Original | 1.98 | 2.79 | 2.57 | 2.57 |
+| Fresh copy | 3.54 | 3.26 | 2.53 | 3.26 |
+
+The copy stayed below 4 GB/s and lost its lead on the last pass. Keep the original. Repeat on the same extents after 00:00:39 UTC on 31 December before closing step 2.
+
+## Effort & Risk
+
+Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from another model if its check is wrong.
+
+## Standards
+
+
 
 ## Acceptance Criteria
 
@@ -58,10 +91,12 @@ Step 1: tests with this start's logs, with a replayed plan (no measuring), witho
 - [ ] Each of steps 2 to 4 is done or closed with its number.
 - [ ] No start is slower, no answer changes, and no RAM stays used after the last process stops.
 
-## Effort & Risk
+## Notes
 
-Medium. Steps 1 and 2 are small and need no cards. Step 3 can take RAM from another model if its check is wrong.
+
 
 ## Change Log
 
 - 2026-12-29T18:38:05.110282+00:00 (created-by): Created by bigcherry-3
+- 2026-12-30T00:23:22.073332+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T00:27:16.812974+00:00 (updated-by): Updated: section:steps, section:validation
