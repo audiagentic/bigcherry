@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
+      tests: ${{ steps.docs.outputs.run }}
       core: ${{ steps.core.outputs.run }}
       patch: ${{ steps.patch.outputs.run }}
       compile: ${{ steps.compile.outputs.run }}
@@ -31,6 +32,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - id: docs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" --non-documentation >> "$GITHUB_OUTPUT"
       - id: layouts
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -90,11 +96,15 @@ jobs:
           engines/**
           layouts/**
           config/**
-          docs/reference/**
-          docs/design/serving-manifest-v1/**
+          tools/docs/**
+          tools/tests/test_docs_catalog.py
+          tools/tests/test_settings_page.py
+          tools/tests/release/test_config_pages.py
           .github/workflows/core-offline-validation.yml
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
+          docs/design/serving-manifest-v*/**
+          !docs/design/serving-manifest-v*/**/*.md
           PATTERNS
       - id: patch
         env:
@@ -178,15 +188,14 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 .github/scripts/changed_paths.py "$BASE" "$HEAD" >> "$GITHUB_OUTPUT" <<'PATTERNS'
-          # what the lane build and the component tests read; the same list as radiance-build.yml's push paths
+          # Same Radiance inputs as radiance-build.yml, plus this selector and its workflow.
           engines/radiance/**
           !engines/radiance/**/*.md
           !engines/radiance/**/*.mdx
           !engines/radiance/**/docs/**
           !engines/radiance/tests/**
           !engines/radiance/model_constant_guard.toml
-          # layouts/radiance is not here (RSC52): a layout change runs the layout check. Only graphs.json, below, is read
-          # against built kernel libraries.
+          # Layout YAML is checked against the published runtime. Only graphs.json is checked against newly built libraries.
           tools/bigcherry/campaign/**
           tools/bigcherry/bin/bc-ccache
           tools/bigcherry/core/**
@@ -285,8 +294,29 @@ jobs:
           .github/scripts/radiance-validation.sh
           .github/workflows/radiance-build-image.yml
           .github/docker/radiance-build/**
+          !tools/**/README
+          !tools/**/*.md
+          !tools/**/*.mdx
+          !tools/**/*.rst
+          !tools/**/*.adoc
+          !.github/**/README
+          !.github/**/*.md
+          !.github/**/*.mdx
+          !.github/**/*.rst
+          !.github/**/*.adoc
+          !engines/**/*.svg
+          !engines/**/*.png
+          !engines/**/*.jpg
+          !tools/**/*.svg
+          !tools/**/*.png
+          !tools/**/*.jpg
+          !.github/**/*.svg
+          !.github/**/*.png
+          !.github/**/*.jpg
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
+          docs/design/serving-manifest-v*/**
+          !docs/design/serving-manifest-v*/**/*.md
           PATTERNS
 
   # Always: repository hygiene scans.
@@ -300,22 +330,22 @@ jobs:
   # Per area: run only when the PR touches its paths (changed_paths.py fails safe to "run").
   core-offline:
     needs: changes
-    if: ${{ needs.changes.outputs.core != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.core != 'false' }}
     uses: ./.github/workflows/core-offline-validation.yml
 
   offline-patch:
     needs: changes
-    if: ${{ needs.changes.outputs.patch != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.patch != 'false' }}
     uses: ./.github/workflows/patch-offline-validation.yml
 
   compile-only:
     needs: changes
-    if: ${{ needs.changes.outputs.compile != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.compile != 'false' }}
     uses: ./.github/workflows/patch-compile-validation.yml
 
   radiance:
     needs: changes
-    if: ${{ needs.changes.outputs.radiance != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.radiance != 'false' }}
     permissions:
       contents: read
       packages: write
@@ -323,7 +353,7 @@ jobs:
 
   layouts:
     needs: changes
-    if: ${{ needs.changes.outputs.layouts != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.layouts != 'false' }}
     permissions:
       contents: read
       packages: write
@@ -331,7 +361,7 @@ jobs:
 
   fork-preview:
     needs: changes
-    if: ${{ needs.changes.outputs.fork != 'false' }}
+    if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.fork != 'false' }}
     permissions:
       contents: read
     uses: ./.github/workflows/radiance-fork-preview.yml

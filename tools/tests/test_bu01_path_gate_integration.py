@@ -12,11 +12,11 @@ WORKFLOW = ROOT / ".github/workflows/pr-ci.yml"
 PUSH_WORKFLOW = ROOT / ".github/workflows/radiance-build.yml"
 
 
-def patterns() -> str:
+def patterns(area: str = 'radiance') -> str:
     source = WORKFLOW.read_text()
-    section = source.split("      - id: radiance\n", 1)[1]
+    section = source.split(f"      - id: {area}\n", 1)[1]
     match = re.search(r"<<'PATTERNS'\n(.*?)\n          PATTERNS", section, re.S)
-    assert match, "radiance PR gate must retain the documented changed_paths.py pattern list"
+    assert match, f"{area} PR gate must retain the documented changed_paths.py pattern list"
     return "\n".join(line.strip() for line in match.group(1).splitlines()) + "\n"
 
 
@@ -43,7 +43,7 @@ class ChangedPathsIntegration(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def check(self, files: dict[str, str]) -> str:
+    def check(self, files: dict[str, str], *, documentation: bool = False, area: str = "radiance") -> str:
         for name, content in files.items():
             dest = self.repo / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -51,8 +51,9 @@ class ChangedPathsIntegration(unittest.TestCase):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-q", "-m", "updated")
         head = git(self.repo, "rev-parse", "HEAD")
-        p = subprocess.run([sys.executable, str(SELECTOR), self.base, head],
-                           cwd=self.repo, input=patterns(), capture_output=True, text=True,
+        args = ["--non-documentation"] if documentation else []
+        p = subprocess.run([sys.executable, str(SELECTOR), self.base, head, *args],
+                           cwd=self.repo, input=patterns(area), capture_output=True, text=True,
                            check=True)
         return p.stdout.strip()
 
@@ -61,6 +62,62 @@ class ChangedPathsIntegration(unittest.TestCase):
             "engines/radiance/components/moe-remote/README.md": "docs",
             "engines/radiance/docs/planning/BU01.md": "plan",
         }), "run=false")
+
+    def test_docs_only_skips_all_expensive_areas(self):
+        self.assertEqual(self.check({
+            "README.md": "readme",
+            "docs/reference/guide with spaces/intro.md": "guide",
+            "docs/evidence/rsc72/receipt.json": "{}",
+            "docs/planning/NEW.md": "plan",
+            "tools/bigcherry/campaign/README": "readme",
+            "layouts/radiance/guide.svg": "<svg/>",
+            "engines/radiance/fork/example.png": "image",
+        }, documentation=True), "run=false")
+
+    def test_mixed_prs_and_engine_metadata_run_tests(self):
+        self.assertEqual(self.check({"docs/guide.md": "guide", "engines/radiance/SUMMARY.md": "notes"},
+                                    documentation=True), "run=true")
+        self.assertEqual(self.check({"tools/bigcherry/cli/main.py": "changed"},
+                                    documentation=True), "run=true")
+
+    def test_serving_manifests_are_inputs_on_pr_and_main(self):
+        from runpy import run_path
+
+        matches = run_path(str(SELECTOR))["first_match"]
+        for version in ("1", "2"):
+            self.base = git(self.repo, "rev-parse", "HEAD")
+            fixture = f"docs/design/serving-manifest-v{version}/schema.json"
+            readme = f"docs/design/serving-manifest-v{version}/README.md"
+            self.assertEqual(self.check({readme: "notes"}, documentation=True), "run=false")
+            self.assertEqual(self.check({fixture: "{}"}, documentation=True), "run=true")
+            for area, workflow in (("core", "core-offline-validation.yml"), ("radiance", "radiance-build.yml")):
+                with self.subTest(version=version, area=area):
+                    self.assertEqual(self.check({fixture: area}, area=area), "run=true")
+                    self.assertEqual(matches([readme], patterns(area).splitlines()), None)
+                    source = (PUSH_WORKFLOW.parent / workflow).read_text()
+                    block = re.search(r"\n    paths:\n((?:      - '[^']+'\n)+)", source)
+                    paths = re.findall(r"      - '([^']+)'", block.group(1))
+                    self.assertIsNone(matches([readme], paths))
+                    self.assertEqual(matches([fixture], paths), fixture)
+                    vector_image = f"docs/design/serving-manifest-v{version}/vector.png"
+                    self.assertEqual(matches([vector_image], paths), vector_image)
+
+    def test_code_renamed_into_docs_still_runs_tests(self):
+        git(self.repo, "mv", "init", "guide.md")
+        git(self.repo, "commit", "-qm", "move source")
+        head = git(self.repo, "rev-parse", "HEAD")
+        result = subprocess.check_output(
+            [sys.executable, str(SELECTOR), self.base, head, "--non-documentation"],
+            cwd=self.repo, text=True,
+        )
+        self.assertEqual(result.strip(), "run=true")
+
+    def test_docs_classifier_failure_runs_tests(self):
+        result = subprocess.check_output(
+            [sys.executable, str(SELECTOR), "invalid_base", self.base, "--non-documentation"],
+            cwd=self.repo, text=True,
+        )
+        self.assertEqual(result.strip(), "run=true")
 
     def test_kernel_edits_still_build(self):
         self.assertEqual(self.check({
@@ -117,6 +174,27 @@ class ChangedPathsIntegration(unittest.TestCase):
         # the PR check also reruns when its own workflow or the matcher changes
         self.assertEqual(sorted(push), sorted(set(pr) - {".github/workflows/pr-ci.yml",
                                                          ".github/scripts/changed_paths.py"}))
+
+    def test_main_push_build_and_test_filters_skip_documentation(self):
+        from runpy import run_path
+
+        matches = run_path(str(SELECTOR))["first_match"]
+        workflows = PUSH_WORKFLOW.parent
+        for filename, code in (
+            ("core-offline-validation.yml", "tools/docs/generate.py"),
+            ("patch-offline-validation.yml", "engines/radiance/patches/a/SUMMARY.md"),
+            ("patch-compile-validation.yml", "engines/llamacpp/patches/a/patch.py"),
+            ("radiance-build.yml", "tools/bigcherry/campaign/workers.py"),
+        ):
+            with self.subTest(workflow=filename):
+                source = (workflows / filename).read_text()
+                block = re.search(r"\n    paths:\n((?:      - '[^']+'\n)+)", source)
+                paths = re.findall(r"      - '([^']+)'", block.group(1))
+                docs = ["README.md", "docs/reference/models.md", "docs/public/figure.svg",
+                        "tools/bigcherry/campaign/README.md", "layouts/radiance/guide.svg",
+                        "engines/llamacpp/patches/a/figure.png"]
+                self.assertIsNone(matches(docs, paths))
+                self.assertEqual(matches([*docs, code], paths), code)
 
     def test_diff_failure_runs_checks(self):
         p = subprocess.run([sys.executable, str(SELECTOR), "not_a_sha", "also_bad"],
