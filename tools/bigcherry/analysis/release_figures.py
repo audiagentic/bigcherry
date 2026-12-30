@@ -193,7 +193,7 @@ def write(root: Path) -> list[str]:
     if changed:
         (root / README).write_text(text, encoding="utf-8")
         written.append(str(README))
-    return written + [str(public_pages.PAGES / name) for name in public_pages.write(root)]
+    return written + public_pages.write(root)
 
 
 def record(root: Path, source: Path, date: str) -> list[str]:

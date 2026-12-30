@@ -102,3 +102,24 @@ def test_every_model_page_shows_its_diagram_once():
     for model in public_pages.models():
         page = (REPO_ROOT / public_pages.PAGES / "models" / f"{model['slug']}.md").read_text(encoding="utf-8")
         assert page.count(f"]({model['slug']}.svg)") == 1 and "```mermaid" not in page
+
+
+def test_the_reference_model_pages_show_a_drawing_of_every_config_and_production_layout():
+    drawn = public_pages.reference_images(REPO_ROOT)
+    images = REPO_ROOT / public_pages.REFERENCE / "images"
+    assert sorted(path.name for path in drawn) == sorted(path.name for path in images.glob("*.svg"))
+    for model in public_pages.models():
+        page = (REPO_ROOT / public_pages.REFERENCE / f"{model['slug']}.md").read_text(encoding="utf-8")
+        assert page.count(f"](images/{model['layout']}.svg)") == 1
+    single = drawn[public_pages.REFERENCE / "images/qwen4-r9700-iq4r.svg"]
+    assert "1 card runs every layer" in single and "Shares added" not in single
+
+
+def test_the_drawings_of_test_layouts_say_only_what_their_shape_does():
+    drawn = {path.stem: text for path, text in public_pages.reference_images(REPO_ROOT).items()}
+    for name in ("flashnext-r9700", "qwen4-r9700-iq4r"):
+        assert "Run all layers" in drawn[name] and "Read the prompt" not in drawn[name]
+    for name in ("flashnext-tp2xtx", "flashnext-tp2xtx-r9700"):
+        assert "Exchange" in drawn[name] and ">All layers<" not in drawn[name]
+        assert "2 engine cards share every layer" in drawn[name]
+    assert "Exchange" in drawn["qwen27b-2xtx"]
