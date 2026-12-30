@@ -25,7 +25,6 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 10 | [RSC72](../run-serving-configuration/RSC72.md) | See which card holds how many experts before a start, and state the engine card's share (codex-eng22) |
 | 11 | [RSC44](../run-serving-configuration/RSC44.md) | The remaining proofs of the conversation cache: replay of the 27B trace and of made-up traffic, no cards (bigcherry-3) |
 | 12 | [ENG27](ENG27.md) | Drafts copied from text already seen: up to 6 to 20 % on repeated text such as code edits |
-| 13 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 | 13 | [RSC48](../run-serving-configuration/RSC48.md) | Long prompts on Qwen4 with a full cache: about 1 s less. Loses most of its use if Qwen4 moves to three cards; decide after RSC69 |
 | 14 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once with two XTX as engine: an estimated 3,700 to 4,050 tok/s |
 | 15 | [NCK23](../run-nemochonk-tp3/NCK23.md) | NemoChonk replies: time one step again, then decide on the joined exchange |
@@ -68,6 +67,7 @@ See the [27 configurations, historical baselines and test criteria](../../../evi
 | 1 | Qwen4 TP2 IQ4R full fills at 393216 × 4 then 1048576 × 2 | Done: Glimmer pipelined prefill, [GLM10](../../completed/run-glimmer-tp3/GLM10.md) |
 | 2 | Qwen27B long eviction and restore under pressure with [RSC31](../../completed/run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](../../completed/tuning-radiance-engine/ENG21.md) helper wait attribution |
 | 3 | Flash-Next equal-slot i8 vs BF16/I8 | Glimmer and Qwen4 DFlash2 policy only where live acceptance warrants it |
+| 4 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
 NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. Critical-path attribution moved from ENG01 to ENG21, VTP36 and GLM15. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
 
