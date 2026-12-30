@@ -8,6 +8,8 @@ share of the coldest). See the [GPU layout guide](../LAYOUTS.md) for setup, and
 [release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
+![Qwen3.8-Flash-Next: what each card holds and how one step flows](images/flashnext-4gpu.svg)
+
 ## Features enabled
 
 The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.

@@ -68,6 +68,7 @@ jobs:
           tools/bigcherry/analysis/public_pages.*
           tools/bigcherry/analysis/model_diagrams.py
           tools/bigcherry/analysis/diagrams/**
+          docs/reference/engines/radiance/models/**
           tools/bigcherry/analysis/feature_page.py
           .github/workflows/radiance-fork-preview.yml
           .github/workflows/pr-ci.yml

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.4.0...bc-radiance-2140.5.0) (2026-12-30)
+
+
+### New and changed
+
+* **serving:** show planned and held expert placement ([#4134](https://github.com/audiagentic/bigcherry/issues/4134)) ([d87117a](https://github.com/audiagentic/bigcherry/commit/d87117a960cf4a87887d255fa97f6b478c49011c))
+
 ## [2140.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.3.0...bc-radiance-2140.4.0) (2026-12-30)
 
 

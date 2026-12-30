@@ -5,6 +5,8 @@ in its containers. Production is the IQ8R container tensor-parallel on two RX 79
 The IQ4R-V4 container on the same two cards or on one Radeon AI PRO R9700 is a test layout. Two IQ8R layouts with helper
 cards are [tests](../../../../../layouts/radiance/test/README.md) too: they are slower than the two XTX alone ([record](../../../../evidence/2026-12-23-qwen4-helper-layouts/README.md)). See [GPU layouts](../LAYOUTS.md), and [context length](README.md) for the window.
 
+![Qwen4-35B-A3B: what each card holds and how one step flows](images/qwen4-tp2-xtx-iq8r.svg)
+
 ## Features enabled
 
 The production layout [qwen4-tp2-xtx-iq8r](../../../../../layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
