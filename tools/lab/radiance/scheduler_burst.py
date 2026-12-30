@@ -48,7 +48,8 @@ WAKE_CASES = ("a_returning_waiter_retries_when_a_runner_leaves_cache_blocks",
               "a_declined_restore_that_frees_blocks_retries_once",
               "a_prefilling_neighbour_does_not_retry_the_waiter")
 TESTS = tuple("bc_host_" + case for case in CASES + CONFIG_CASES + FLEET_CASES + WAKE_CASES)
-KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_cache_trace_test", "bc_kv_conversation_order_test")
+KV_CACHE_TESTS = ("bc_kv_cache_contract_test", "bc_kv_cache_trace_test", "bc_kv_conversation_order_test",
+                  "bc_kv_cache_replay_test")
 
 
 def digest(p: Path) -> str:

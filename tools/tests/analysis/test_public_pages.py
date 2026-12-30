@@ -6,7 +6,7 @@ import shutil
 import pytest
 import yaml
 
-from bigcherry.analysis import public_pages
+from bigcherry.analysis import public_pages, release_figures
 from bigcherry.core.paths import REPO_ROOT
 
 
@@ -19,11 +19,12 @@ def test_the_committed_pages_match_and_name_nothing_private():
 def tree(tmp_path):
     for folder in (public_pages.PAGES, public_pages.LAYOUTS):
         shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
-    for name in ("comparison_records.py", "comparison_gate.toml", "comparison_gate.jsonl"):
-        target = tmp_path / public_pages.RECORDS.with_name(name)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(REPO_ROOT / public_pages.RECORDS.with_name(name), target)
-    (tmp_path / "docs/planning").mkdir()
+    for name in (public_pages.RECORDS.with_name("comparison_records.py"),
+                 public_pages.RECORDS.with_name("comparison_gate.toml"), release_figures.DATA,
+                 release_figures.RECORD, release_figures.README):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / name, tmp_path / name)
+    (tmp_path / "docs/planning").mkdir(exist_ok=True)
     (tmp_path / "docs/planning/ABC12.md").write_text("", encoding="utf-8")
     return tmp_path
 
@@ -38,18 +39,20 @@ def _edit(tree, name, old, new):
 def test_a_changed_layout_makes_its_page_out_of_date(tree):
     layout = public_pages.layout_path(tree, "qwen4-tp2-xtx-iq8r")
     layout.write_text(layout.read_text(encoding="utf-8").replace("max-num-seqs: 8", "max-num-seqs: 6"), encoding="utf-8")
+    layout.write_text(layout.read_text(encoding="utf-8").replace("kv-cache-dtype: i8", "kv-cache-dtype: bf16"),
+                      encoding="utf-8")
     errors, notes = public_pages.check(tree)
     assert any("qwen4-35b-a3b.md: the settings block" in line for line in errors)
-    assert any("qwen4-35b-a3b.md: no record" in line for line in notes)
-    public_pages.write(tree)
+    assert any("qwen4-35b-a3b.md: no figures" in line for line in notes)
+    release_figures.write(tree)
     assert public_pages.check(tree)[0] == []
+    page = (tree / public_pages.PAGES / "models/qwen4-35b-a3b.md").read_text(encoding="utf-8")
+    assert public_pages.NOT_MEASURED in page
 
 
-def test_stale_figures_are_reported_and_do_not_fail(tree):
+def test_figures_changed_by_hand_fail(tree):
     _edit(tree, "models/qwen4-35b-a3b.md", "| Everyday prompts, tokens a second |", "| Old figures |")
-    errors, notes = public_pages.check(tree)
-    assert errors == []
-    assert any("qwen4-35b-a3b.md: the figures block" in line for line in notes)
+    assert any("qwen4-35b-a3b.md: the figures block" in line for line in public_pages.check(tree)[0])
 
 
 @pytest.mark.parametrize("planted", ["qwen4-tp2-xtx-iq8r", "ABC12", "rad0114", "see /work/bigcherry"])
