@@ -6,8 +6,8 @@ A mixture-of-experts model that is larger than any of our cards. One card runs i
 
 The helpers do not join the split. For each layer they receive the rows for their experts, compute them and send the results back. While a prompt is being read, each helper adds its results up first and returns one sum; on the few rows of a reply step it does not.
 
-- For each layer the engine card puts the rows of helper-held experts in main memory. Each helper reads its own, computes them and writes the results back, and queues its next rows ahead.
-- Which experts go where follows a ranking of earlier use, counted every second. The INT8 KV cache takes the memory the experts leave; experts that fit on no card stay in main memory.
+- Each helper queues its next rows ahead.
+- Which experts go where is decided at the start from a saved record of earlier use. Use is recorded every second, for a later ranking. The INT8 KV cache takes the memory the experts leave; experts that fit on no card stay in main memory.
 - The drafter guesses up to 4 tokens a step, fewer when guesses miss or the load is high. A waiting prompt is read without reply steps between its pieces.
 - Conversations that leave the card are kept in main memory and come back without being read again. A repeated beginning resumes at the nearest checkpoint, one every 4,096 tokens.
 
