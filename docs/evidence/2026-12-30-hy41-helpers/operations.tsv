@@ -1,0 +1,476 @@
+layout	gpu	sample	lane_capacity	site	operator	weight_or_phase	calls	total_ms	us_per_call	mean_wait_us	ms_per_step_118_steps_only
+TP3	R9700	decode		dev	all_reduce	-	9912	2147.988	216.706	3.292	18.20329
+TP3	XTX B	decode		dev	moe_gemm_q	gate_up	4838	886.225	183.18	3.931	7.51038
+TP3	XTX A	decode		dev	moe_gemm_q	gate_up	4838	801.917	165.754	3.884	6.79591
+TP3	XTX A	decode		dev	mla_attn_paged_sink	attn_sinks.weight	4956	443.211	89.429	3.119	3.75603
+TP3	XTX B	decode		dev	mla_attn_paged_sink	attn_sinks.weight	4956	439.379	88.656	3.272	3.72355
+TP3	XTX B	decode		dev	moe_gemm_q	down	4838	374.963	77.504	3.825	3.17765
+TP3	XTX A	decode		dev	moe_gemm_q	down	4838	364.986	75.442	3.814	3.0931
+TP3	XTX A	decode		dev	all_reduce	-	9912	282.143	28.465	3.088	2.39104
+TP3	R9700	decode		dev	gemm_nt_q	attn_output.weight	4838	226.225	46.76	3.277	1.91716
+TP3	XTX A	decode		dev	gemm_nt_q	attn_output.weight	4838	215.765	44.598	3.018	1.82852
+TP3	XTX B	decode		dev	gemm_nt_q	attn_output.weight	4838	214.4	44.316	3.037	1.81695
+TP3	XTX B	decode		dev	mla_project_kv	attn_kv_b.weight	9912	210.76	21.263	3.266	1.7861
+TP3	XTX A	decode		dev	mla_project_kv	attn_kv_b.weight	9912	210.698	21.257	3.139	1.78558
+TP3	R9700	decode		dev	gemm_nt_q	attn_gate.weight	4838	206.987	42.784	3.293	1.75413
+TP3	XTX A	decode		dev	gemm_nt_q	attn_gate.weight	4838	201.847	41.721	3.029	1.71057
+TP3	XTX B	decode		dev	gemm_nt_q	attn_gate.weight	4838	200.408	41.424	3.069	1.69837
+TP3	XTX B	decode		dev	all_reduce	-	9912	157.393	15.879	3.165	1.33384
+TP3	XTX A	decode		dev	gemm_nt_bias	engram_key.weight	472	154.694	327.742	7.649	1.31097
+TP3	XTX B	decode		dev	gemm_nt_bias	engram_key.weight	472	153.612	325.449	9.759	1.3018
+TP3	XTX A	decode		dev	quant_act_fp8	-	19352	152.647	7.888	3.052	1.29362
+TP3	XTX B	decode		dev	quant_act_fp8	-	19352	152.398	7.875	3.091	1.29151
+TP3	R9700	decode		dev	mla_attn_paged_sink	attn_sinks.weight	4956	144.029	29.062	3.325	1.22058
+TP3	R9700	decode		dev	moe_gemm_q	gate_up	4838	140.235	28.986	3.297	1.18843
+TP3	R9700	decode		dev	mla_expand_gate	attn_kv_b.weight	4956	138.106	27.866	3.28	1.17039
+TP3	R9700	decode		dev	quant_act_fp8	-	19352	131.412	6.791	3.283	1.11366
+TP3	XTX A	decode		dev	gemm_nt	ffn_latent_out.weight	4838	125.228	25.884	3.172	1.06125
+TP3	XTX B	decode		dev	gemm_nt	ffn_latent_out.weight	4838	124.992	25.835	3.174	1.05925
+TP3	R9700	decode		dev	gemm_nt	ffn_latent_in.weight	4838	120.116	24.828	3.294	1.01793
+TP3	R9700	decode		dev	gemm_nt	ffn_latent_out.weight	4838	117.504	24.288	3.295	0.9958
+TP3	XTX A	decode		dev	gemm_nt	ffn_latent_in.weight	4838	114.514	23.67	3.005	0.97046
+TP3	XTX B	decode		dev	gemm_nt	ffn_latent_in.weight	4838	113.153	23.388	3.046	0.95892
+TP3	XTX A	decode		dev	gemm_nt_q	attn_q_b.weight	4838	104.932	21.689	3.032	0.88925
+TP3	XTX B	decode		dev	gemm_nt_q	attn_q_b.weight	4838	104.441	21.588	3.289	0.88509
+TP3	R9700	decode		dev	gemm_nt	attn_q_a.weight	4956	94.474	19.063	3.365	0.80063
+TP3	R9700	decode		dev	gemm_nt_q	attn_q_b.weight	4838	92.991	19.221	3.287	0.78806
+TP3	R9700	decode		dev	gemm_nt	ffn_gate_up_shexp.weight	4838	92.779	19.177	3.296	0.78626
+TP3	XTX A	decode		dev	router_sigmoid_topk_scatter	glm_router.correction	4838	91.73	18.96	3.006	0.77737
+TP3	XTX B	decode		dev	router_sigmoid_topk_scatter	glm_router.correction	4838	90.899	18.789	3.059	0.77033
+TP3	R9700	decode		dev	moe_gemm_q	down	4838	88.096	18.209	3.295	0.74658
+TP3	R9700	decode		dev	rmsnorm_ihc_junction	attn_post_norm.weight	4956	82.44	16.634	3.323	0.69864
+TP3	XTX A	decode		dev	gemm_nt	ffn_gate_up_shexp.weight	4838	77.822	16.086	2.997	0.65951
+TP3	XTX B	decode		dev	gemm_nt	ffn_gate_up_shexp.weight	4838	77.521	16.023	3.018	0.65696
+TP3	R9700	decode		dev	rmsnorm_ihc_junction	ffn_post_norm.weight	4956	77.328	15.603	3.331	0.65532
+TP3	XTX B	decode		dev	gemm_nt	attn_q_a.weight	4956	77.304	15.598	3.355	0.65512
+TP3	XTX A	decode		dev	gemm_nt	ffn_down_shexp.weight	4838	76.98	15.912	3.001	0.65237
+TP3	XTX A	decode		dev	gemm_nt	attn_q_a.weight	4956	76.671	15.47	3.198	0.64975
+TP3	XTX B	decode		dev	gemm_nt	ffn_down_shexp.weight	4838	76.598	15.833	3.012	0.64914
+TP3	R9700	decode		dev	mla_project_kv	attn_kv_b.weight	4956	75.692	15.273	3.297	0.64146
+TP3	R9700	decode		dev	router_sigmoid_gemm_topk_scatter	glm_router.weight	4838	70.229	14.516	3.279	0.59516
+TP3	R9700	decode		dev	gemm_nt	ffn_down_shexp.weight	4838	70.03	14.475	3.302	0.59347
+TP3	XTX B	decode		dev	ihc_post	-	9912	65.758	6.634	3.212	0.55727
+TP3	XTX A	decode		dev	ihc_post	-	9912	64.841	6.542	3.1	0.5495
+TP3	XTX A	decode		dev	gemm_nt_bias	engram_value.weight	472	63.074	133.631	3.368	0.53453
+TP3	XTX B	decode		dev	gemm_nt_bias	engram_value.weight	472	62.461	132.333	3.804	0.52933
+TP3	R9700	decode		dev	gemm_nt	attn_kv_a.weight	4956	61.715	12.453	3.346	0.52301
+TP3	R9700	decode		dev	cast	-	9676	61.123	6.317	3.279	0.51799
+TP3	XTX B	decode		dev	cast	-	9676	60.412	6.243	3.061	0.51197
+TP3	XTX A	decode		dev	cast	-	9676	60.06	6.207	3.027	0.50898
+TP3	XTX A	decode		dev	gemm_nt_f32	glm_router.weight	4838	59.907	12.383	3.033	0.50769
+TP3	XTX B	decode		dev	gemm_nt_f32	glm_router.weight	4838	59.768	12.354	3.072	0.50651
+TP3	XTX B	decode		dev	gemm_nt	attn_kv_a.weight	4956	59.192	11.944	3.294	0.50163
+TP3	XTX A	decode		dev	gemm_nt	attn_kv_a.weight	4956	58.759	11.856	3.149	0.49796
+TP3	XTX B	decode		dev	ihc_pre	hc_attn.fn	4956	53.618	10.819	3.317	0.45439
+TP3	XTX A	decode		dev	ihc_pre	hc_attn.fn	4956	53.073	10.709	3.19	0.44977
+TP3	XTX B	decode		dev	ihc_pre	hc_ffn.fn	4956	52.421	10.577	3.183	0.44425
+TP3	XTX A	decode		dev	ihc_pre	hc_ffn.fn	4956	52.29	10.551	3.098	0.44314
+TP3	XTX A	decode		dev	swiglu_clamped_quant_fp8	-	4838	47.916	9.904	2.996	0.40607
+TP3	XTX B	decode		dev	swiglu_clamped_quant_fp8	-	4838	47.7	9.859	3.015	0.40424
+TP3	R9700	decode		dev	logits_gemm	output.weight	118	46.435	393.517	3.14	0.39352
+TP3	XTX B	decode		dev	rope	-	4956	45.741	9.229	3.287	0.38764
+TP3	XTX A	decode		dev	rope	-	4956	45.215	9.123	3.154	0.38318
+TP3	XTX B	decode		dev	rmsnorm	attn_post_norm.weight	4956	44.312	8.941	3.247	0.37553
+TP3	XTX A	decode		dev	moe_gather_inv	-	4838	43.888	9.072	2.993	0.37193
+TP3	XTX B	decode		dev	rmsnorm	ffn_post_norm.weight	4956	43.71	8.82	3.208	0.37042
+TP3	XTX A	decode		dev	rmsnorm	attn_post_norm.weight	4956	43.62	8.801	3.099	0.36966
+TP3	XTX B	decode		dev	moe_gather_inv	-	4838	43.613	9.015	3.006	0.3696
+TP3	XTX A	decode		dev	rmsnorm	ffn_post_norm.weight	4956	43.329	8.743	3.101	0.36719
+TP3	XTX B	decode		dev	rmsnorm	attn_norm.weight	4956	43.262	8.729	3.333	0.36663
+TP3	XTX A	decode		dev	rmsnorm	attn_norm.weight	4956	42.472	8.57	3.188	0.35993
+TP3	XTX B	decode		dev	rmsnorm	ffn_norm.weight	4956	41.971	8.469	3.16	0.35569
+TP3	XTX A	decode		dev	rmsnorm	ffn_norm.weight	4956	41.787	8.432	3.089	0.35413
+TP3	XTX B	decode		dev	rmsnorm	attn_q_a_norm.weight	4956	39.384	7.947	3.396	0.33376
+TP3	XTX A	decode		dev	rmsnorm	attn_q_a_norm.weight	4956	38.516	7.772	3.16	0.32641
+TP3	R9700	decode		dev	rmsnorm	attn_q_a_norm.weight	4956	38.502	7.769	3.3	0.32629
+TP3	XTX B	decode		dev	kv_store	-	4956	38.435	7.755	3.281	0.32572
+TP3	XTX B	decode		dev	rmsnorm	attn_kv_a_norm.weight	4956	38.121	7.692	3.29	0.32306
+TP3	R9700	decode		dev	rope	-	4956	37.768	7.621	3.308	0.32007
+TP3	XTX A	decode		dev	kv_store	-	4956	37.764	7.62	3.146	0.32003
+TP3	XTX A	decode		dev	rmsnorm	attn_kv_a_norm.weight	4956	37.456	7.558	3.138	0.31742
+TP3	R9700	decode		dev	gemm_nt_bias	engram_key.weight	472	37.352	79.136	7.06	0.31654
+TP3	R9700	decode		dev	swiglu_clamped_quant_fp8	-	4838	36.418	7.527	3.277	0.30863
+TP3	R9700	decode		dev	rmsnorm	attn_kv_a_norm.weight	4956	35.889	7.242	3.314	0.30414
+TP3	R9700	decode		dev	kv_store	-	4956	35.776	7.219	3.333	0.30319
+TP3	R9700	decode		dev	moe_gather_inv	-	4838	35.66	7.371	3.288	0.3022
+TP3	XTX B	decode		dev	silu_mul	-	4956	35.035	7.069	3.211	0.29691
+TP3	XTX A	decode		dev	silu_mul	-	4956	34.699	7.001	3.062	0.29406
+TP3	XTX A	decode		dev	add	-	4838	34.122	7.053	3.15	0.28917
+TP3	XTX B	decode		dev	add	-	4838	34.008	7.029	3.147	0.2882
+TP3	XTX B	decode		dev	gate_mul	-	4956	33.78	6.816	3.197	0.28627
+TP3	XTX A	decode		dev	gate_mul	-	4956	33.531	6.766	3.092	0.28416
+TP3	R9700	decode		dev	add	-	4838	32.734	6.766	3.307	0.27741
+TP3	R9700	decode		dev	silu_mul	-	4956	32.505	6.559	3.312	0.27547
+TP3	XTX B	decode		dev	logits_gemm	output.weight	118	32.107	272.093	2.841	0.27209
+TP3	XTX A	decode		dev	logits_gemm	output.weight	118	32.087	271.924	2.883	0.27192
+TP3	R9700	decode		dev	qsa_norm_work_pool_tail	index_pool_value.weight	1416	15.404	10.879	3.319	0.13054
+TP3	XTX B	decode		dev	gemm_nt	index_key.weight	1416	14.267	10.076	3.946	0.12091
+TP3	XTX B	decode		dev	idx_pool_gated	index_pool_value.weight	1416	13.605	9.608	3.745	0.1153
+TP3	XTX A	decode		dev	gemm_nt	index_key.weight	1416	13.518	9.547	3.498	0.11456
+TP3	XTX A	decode		dev	idx_pool_gated	index_pool_value.weight	1416	13.202	9.323	3.463	0.11188
+TP3	XTX B	decode		dev	qsa_work	-	1416	12.562	8.871	3.831	0.10646
+TP3	R9700	decode		dev	gemm_nt	ffn_gate_up.weight	118	12.419	105.246	3.391	0.10525
+TP3	XTX A	decode		dev	qsa_work	-	1416	12.12	8.559	3.493	0.10271
+TP3	XTX B	decode		dev	rmsnorm	index_key_norm.weight	1416	11.906	8.408	3.862	0.1009
+TP3	R9700	decode		dev	gemm_nt	index_key.weight	1416	11.884	8.393	3.278	0.10071
+TP3	XTX B	decode		dev	qsa_tail_store	-	1416	11.729	8.283	3.764	0.0994
+TP3	XTX B	decode		dev	engram_gate	engram_key_norm.weight	472	11.387	24.125	4.049	0.0965
+TP3	XTX A	decode		dev	rmsnorm	index_key_norm.weight	1416	11.282	7.968	3.472	0.09561
+TP3	XTX A	decode		dev	engram_gate	engram_key_norm.weight	472	11.26	23.856	3.301	0.09542
+TP3	XTX A	decode		dev	qsa_tail_store	-	1416	11.206	7.914	3.395	0.09497
+TP3	R9700	decode		dev	gemm_nt_bias	engram_value.weight	472	10.42	22.076	3.312	0.08831
+TP3	XTX B	decode		dev	gemm_nt	ffn_gate_up.weight	118	9.601	81.364	8.47	0.08136
+TP3	R9700	decode		dev	engram_gate_ihc_attn	engram_key_norm.weight	472	9.568	20.271	3.312	0.08108
+TP3	XTX A	decode		dev	gemm_nt	ffn_gate_up.weight	118	9.283	78.669	5.782	0.07867
+TP3	R9700	decode		dev	gemm_nt	ffn_down.weight	118	6.398	54.22	3.398	0.05422
+TP3	R9700	decode		dev	gemm_nt	attn_output.weight	118	6.219	52.703	3.237	0.0527
+TP3	R9700	decode		dev	gemm_nt	attn_gate.weight	118	6.043	51.212	5.431	0.05121
+TP3	XTX B	decode		dev	embed_lookup_q	engram_table.weight	472	6.014	12.742	6.268	0.05097
+TP3	XTX B	decode		dev	engram_norm	engram_head_norm.weight	472	5.897	12.494	9.115	0.04997
+TP3	XTX B	decode		dev	gemm_nt	ffn_down.weight	118	5.606	47.508	8.185	0.04751
+TP3	XTX A	decode		dev	embed_lookup_q	engram_table.weight	472	5.515	11.684	5.03	0.04674
+TP3	XTX A	decode		dev	gemm_nt	ffn_down.weight	118	5.447	46.161	6.703	0.04616
+TP3	XTX A	decode		dev	engram_norm	engram_head_norm.weight	472	5.119	10.845	7.748	0.04338
+TP3	R9700	decode		dev	embed_lookup_q	engram_table.weight	472	4.751	10.066	4.291	0.04026
+TP3	XTX B	decode		dev	gemm_nt	attn_gate.weight	118	3.934	33.339	10.821	0.03334
+TP3	XTX B	decode		dev	gemm_nt	attn_output.weight	118	3.933	33.331	8.314	0.03333
+TP3	XTX A	decode		dev	gemm_nt	attn_output.weight	118	3.81	32.288	6.807	0.03229
+TP3	R9700	decode		dev	engram_norm	engram_head_norm.weight	472	3.556	7.534	7.29	0.03014
+TP3	XTX A	decode		dev	gemm_nt	attn_gate.weight	118	3.452	29.254	8.259	0.02925
+TP3	XTX B	decode		dev	engram_ids_multi	engram_token_map	118	2.721	23.059	7.729	0.02306
+TP3	R9700	decode		dev	gemm_nt	attn_q_nope.weight	118	2.501	21.195	3.657	0.02119
+TP3	XTX B	decode		dev	gemm_nt	attn_q_nope.weight	118	2.432	20.61	11.765	0.02061
+TP3	XTX A	decode		dev	engram_ids_multi	engram_token_map	118	2.408	20.407	6.297	0.02041
+TP3	XTX B	decode		dev	embed_lookup	token_embd.weight	118	2.378	20.153	0.0	0.02015
+TP3	XTX B	decode		dev	gemm_nt	attn_q_rope.weight	118	2.248	19.051	11.701	0.01905
+TP3	XTX B	decode		dev	hc_enter	-	118	2.159	18.297	12.905	0.0183
+TP3	XTX A	decode		dev	gemm_nt	attn_q_nope.weight	118	2.1	17.797	7.612	0.0178
+TP3	XTX A	decode		dev	embed_lookup	token_embd.weight	118	2.029	17.195	0.0	0.01719
+TP3	R9700	decode		dev	ihc_pre	hc_attn.fn	118	1.986	16.831	7.087	0.01683
+TP3	XTX A	decode		dev	hc_enter	-	118	1.84	15.593	9.301	0.01559
+TP3	XTX A	decode		dev	gemm_nt	attn_q_rope.weight	118	1.806	15.305	7.78	0.01531
+TP3	R9700	decode		dev	gemm_nt	attn_q_rope.weight	118	1.689	14.314	3.8	0.01431
+TP3	R9700	decode		dev	embed_lookup	token_embd.weight	118	1.518	12.864	0.0	0.01286
+TP3	R9700	decode		dev	rmsnorm	attn_norm.weight	118	1.43	12.119	4.547	0.01212
+TP3	R9700	decode		dev	hc_enter	-	118	1.405	11.907	7.431	0.01191
+TP3	R9700	decode		dev	engram_ids_multi	engram_token_map	118	1.33	11.271	3.389	0.01127
+TP3	XTX B	decode		dev	ihc_pre	hc_head.fn	118	1.214	10.288	2.946	0.01029
+TP3	XTX A	decode		dev	ihc_pre	hc_head.fn	118	1.207	10.229	2.957	0.01023
+TP3	XTX A	decode		dev	rmsnorm	output_norm.weight	118	0.989	8.381	2.857	0.00838
+TP3	XTX B	decode		dev	rmsnorm	output_norm.weight	118	0.979	8.297	2.861	0.0083
+helpers	R9700	decode		dev	moe_mailbox_add	-	4838	2137.563	441.828	3.164	18.11494
+helpers	R9700	decode		dev	gemm_nt_q	attn_gate.weight	4838	385.114	79.602	3.17	3.26368
+helpers	R9700	decode		dev	gemm_nt_q	attn_output.weight	4838	384.363	79.447	3.169	3.25731
+helpers	R9700	decode		dev	gemm_nt	ffn_gate_up_shexp.weight	4838	191.843	39.653	3.178	1.62579
+helpers	R9700	decode		dev	mla_expand_gate	attn_kv_b.weight	4956	176.569	35.627	3.168	1.49635
+helpers	R9700	decode		dev	gemm_nt_q	attn_q_b.weight	4838	151.363	31.286	3.17	1.28274
+helpers	R9700	decode		dev	mla_attn_paged_sink	attn_sinks.weight	4956	140.27	28.303	3.166	1.18873
+helpers	R9700	decode		dev	logits_gemm	output.weight	118	139.22	1179.831	3.027	1.17983
+helpers	R9700	decode		dev	quant_act_fp8	-	19352	137.321	7.096	3.17	1.16374
+helpers	R9700	decode		dev	gemm_nt	ffn_latent_in.weight	4838	119.681	24.738	3.172	1.01425
+helpers	R9700	decode		dev	mla_project_kv	attn_kv_b.weight	4956	117.382	23.685	3.171	0.99476
+helpers	R9700	decode		dev	gemm_nt	ffn_down_shexp.weight	4838	117.049	24.194	3.175	0.99194
+helpers	R9700	decode		dev	gemm_nt	ffn_latent_out.weight	4838	117.008	24.185	3.167	0.99159
+helpers	R9700	decode		dev	moe_mailbox_publish	-	4838	115.523	23.878	3.169	0.97901
+helpers	R9700	decode		dev	moe_gemm_q	gate_up	4838	103.129	21.316	3.174	0.87397
+helpers	R9700	decode		dev	gemm_nt	attn_q_a.weight	4956	92.519	18.668	3.171	0.78406
+helpers	R9700	decode		dev	rmsnorm_ihc_junction	attn_post_norm.weight	4956	83.101	16.768	3.165	0.70425
+helpers	R9700	decode		dev	moe_gemm_q	down	4838	78.246	16.173	3.166	0.6631
+helpers	R9700	decode		dev	router_sigmoid_gemm_topk_scatter	glm_router.weight	4838	69.384	14.341	3.17	0.588
+helpers	R9700	decode		dev	cast	-	9676	60.351	6.237	3.171	0.51145
+helpers	R9700	decode		dev	gemm_nt	attn_kv_a.weight	4956	60.088	12.124	3.17	0.50922
+helpers	R9700	decode		dev	rmsnorm_ihc_junction	ffn_post_norm.weight	4956	54.489	10.995	3.169	0.46177
+helpers	R9700	decode		dev	swiglu_clamped_quant_fp8	-	4838	40.749	8.423	3.171	0.34533
+helpers	R9700	decode		dev	gemm_nt	ffn_gate_up.weight	118	39.101	331.364	3.1	0.33136
+helpers	R9700	decode		dev	rmsnorm	attn_q_a_norm.weight	4956	37.5	7.567	3.173	0.3178
+helpers	R9700	decode		dev	gemm_nt_bias	engram_key.weight	472	37.266	78.953	6.702	0.31581
+helpers	R9700	decode		dev	rope	-	4956	36.201	7.304	3.168	0.30679
+helpers	R9700	decode		dev	rmsnorm	attn_kv_a_norm.weight	4956	34.977	7.058	3.167	0.29642
+helpers	R9700	decode		dev	kv_store	-	4956	34.37	6.935	3.169	0.29127
+helpers	R9700	decode		dev	silu_mul	-	4956	32.876	6.634	3.171	0.27861
+helpers	R9700	decode		dev	moe_scatter_inv	-	4838	31.556	6.523	3.171	0.26742
+helpers	R9700	decode		dev	gemm_nt	ffn_down.weight	118	16.812	142.475	3.092	0.14247
+helpers	R9700	decode		dev	qsa_norm_work_pool_tail	index_pool_value.weight	1416	14.679	10.367	3.167	0.1244
+helpers	R9700	decode		dev	gemm_nt	attn_output.weight	118	12.969	109.907	3.102	0.10991
+helpers	R9700	decode		dev	gemm_nt	index_key.weight	1416	11.566	8.168	3.159	0.09802
+helpers	R9700	decode		dev	gemm_nt	attn_gate.weight	118	11.006	93.271	3.128	0.09327
+helpers	R9700	decode		dev	gemm_nt_bias	engram_value.weight	472	10.307	21.837	3.148	0.08735
+helpers	R9700	decode		dev	engram_gate_ihc_attn	engram_key_norm.weight	472	9.429	19.977	3.146	0.07991
+helpers	R9700	decode		dev	embed_lookup_q	engram_table.weight	472	4.59	9.725	4.052	0.0389
+helpers	R9700	decode		dev	gemm_nt	attn_q_nope.weight	118	3.744	31.729	3.142	0.03173
+helpers	R9700	decode		dev	engram_norm	engram_head_norm.weight	472	3.428	7.263	6.921	0.02905
+helpers	R9700	decode		dev	gemm_nt	attn_q_rope.weight	118	1.772	15.017	3.129	0.01502
+helpers	R9700	decode		dev	engram_ids_multi	engram_token_map	118	1.249	10.585	3.093	0.01058
+helpers	R9700	decode		dev	ihc_pre	hc_attn.fn	118	1.101	9.331	3.132	0.00933
+helpers	R9700	decode		dev	rmsnorm	attn_norm.weight	118	0.982	8.322	3.135	0.00832
+helpers	R9700	decode		dev	embed_lookup	token_embd.weight	118	0.824	6.983	0.0	0.00698
+helpers	R9700	decode		dev	hc_enter	-	118	0.757	6.415	3.099	0.00642
+helpers	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	4310.436	10513.259	83.7	NA
+helpers	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	1971.141	4807.661	73.24	NA
+helpers	XTX A	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	6143	1574.473	256.304	0.0	NA
+helpers	XTX A	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	6143	919.575	149.695	81.18	NA
+helpers	XTX A	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	93.732	228.615	3.13	NA
+helpers	XTX A	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	6143	79.472	12.937	3.53	NA
+helpers	XTX A	no prequeue by lane incl warmup	1	dev	moe_gather	-	6143	78.538	12.785	6.64	NA
+helpers	XTX A	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	27.437	669.195	82.07	NA
+helpers	XTX A	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	18.137	442.366	82.01	NA
+helpers	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	10.801	26.344	14.81	NA
+helpers	XTX A	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	9.587	23.383	0.0	NA
+helpers	XTX A	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.535	13.049	3.52	NA
+helpers	XTX A	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.459	11.195	7.62	NA
+helpers	XTX A	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.414	10.098	0.0	NA
+helpers	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	4273.378	10422.873	83.63	NA
+helpers	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	2002.917	4885.163	73.3	NA
+helpers	XTX B	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	6138	1560.289	254.202	0.0	NA
+helpers	XTX B	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	6138	912.204	148.616	80.89	NA
+helpers	XTX B	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	93.374	227.741	3.16	NA
+helpers	XTX B	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	6138	79.013	12.873	3.55	NA
+helpers	XTX B	no prequeue by lane incl warmup	1	dev	moe_gather	-	6138	78.143	12.731	6.63	NA
+helpers	XTX B	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	28.623	698.122	84.07	NA
+helpers	XTX B	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	17.152	418.341	83.52	NA
+helpers	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	10.856	26.478	14.85	NA
+helpers	XTX B	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	9.658	23.556	0.0	NA
+helpers	XTX B	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.547	13.341	3.59	NA
+helpers	XTX B	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.473	11.537	7.57	NA
+helpers	XTX B	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.434	10.585	0.0	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	1202.283	2932.398	232.03	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	2113	659.638	312.181	0.0	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	537.533	1311.056	79.99	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	2113	514.299	243.398	89.87	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	98.291	239.734	5.06	NA
+helpers	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	37.194	907.171	221.09	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	2113	29.474	13.949	6.15	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gather	-	2113	25.195	11.924	13.8	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	12.592	30.712	0.0	NA
+helpers	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	11.633	283.732	80.41	NA
+helpers	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	7.898	19.263	13.2	NA
+helpers	6900 XT	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.58	14.146	0.0	NA
+helpers	6900 XT	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.513	12.512	5.32	NA
+helpers	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.401	9.78	13.32	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	moe_mailbox_add	-	1353	5959.094	4404.356	3.32	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	mla_attn_paged_sink	attn_sinks.weight	1218	587.928	482.7	3.328	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	moe_gemm_q	gate_up	1353	433.926	320.714	4.074	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	mla_attn_sel_sink	attn_sinks.weight	84	342.229	4074.155	4.329	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_q	attn_output.weight	1353	264.666	195.614	3.307	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_q	attn_gate.weight	1353	244.754	180.897	3.304	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	moe_gemm_q	down	1353	223.984	165.546	3.976	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	moe_mailbox_publish	-	1353	141.304	104.438	3.308	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	mla_expand_gate	attn_kv_b.weight	1302	137.429	105.552	3.335	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_gate_up_shexp.weight	1353	102.082	75.449	3.271	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_q	attn_q_b.weight	1353	96.445	71.282	3.331	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	cast	-	3126	92.637	29.634	3.358	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	swiglu_clamped_quant_fp8	-	1353	85.325	63.064	3.275	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	mla_project_kv	attn_kv_b.weight	1302	84.882	65.194	3.441	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	quant_act_fp8	-	5412	63.615	11.754	3.309	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_latent_in.weight	1353	60.758	44.906	3.322	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_latent_out.weight	1353	58.574	43.292	3.285	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_down_shexp.weight	1353	57.941	42.824	3.294	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rmsnorm_ihc_junction	attn_post_norm.weight	1386	57.215	41.281	3.348	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rmsnorm_ihc_junction	ffn_post_norm.weight	1386	48.351	34.885	3.321	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_q_a.weight	1386	47.78	34.473	3.373	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_kv_a.weight	1386	31.53	22.749	3.416	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	logits_gemm	output.weight	25	29.54	1181.6	3.06	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	attn_kv_sink	attn_sinks.weight	84	22.573	268.726	3.209	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	moe_scatter_inv	-	1722	20.312	11.796	3.322	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_gate_up.weight	33	20.052	607.636	4.54	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_bias	engram_key.weight	132	18.545	140.492	8.263	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	router_sigmoid_gemm_topk_scatter	glm_router.weight	984	15.767	16.023	3.287	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rmsnorm	attn_q_a_norm.weight	1386	15.295	11.035	3.372	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_kv_b.weight	84	14.872	177.048	3.194	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	silu_mul	-	1386	14.546	10.495	3.338	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_f32	glm_router.weight	369	14.234	38.575	3.291	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	hc_enter	-	33	13.286	402.606	6.66	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	kv_store	-	1386	12.679	9.148	3.367	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rmsnorm	attn_kv_a_norm.weight	1386	12.166	8.778	3.396	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_output.weight	33	11.738	355.697	4.55	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rope	-	1386	11.722	8.457	3.335	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	embed_lookup_q	engram_table.weight	132	10.143	76.841	7.565	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	qsa_norm_work_pool_tail	index_pool_value.weight	396	9.657	24.386	3.747	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	ffn_down.weight	33	9.399	284.818	4.34	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	idx_score	-	84	9.366	111.5	4.12	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	engram_gate_ihc_attn	engram_key_norm.weight	132	9.19	69.621	3.652	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_gate.weight	33	6.687	202.636	6.13	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	mla_kv_split	-	84	6.071	72.274	3.243	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gate_mul	-	84	5.933	70.631	3.189	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	index_key.weight	396	5.565	14.053	3.78	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt_bias	engram_value.weight	132	5.181	39.25	3.675	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	qsa_select	-	84	5.069	60.345	4.319	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	router_sigmoid_topk	glm_router.correction	369	4.408	11.946	3.287	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	ihc_pre	hc_attn.fn	33	2.791	84.576	7.38	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	index_query_nope.weight	84	2.652	31.571	4.676	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	index_query_rope.weight	84	2.524	30.048	4.772	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_q_nope.weight	33	2.096	63.515	16.74	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rope_rows	-	168	2.076	12.357	3.778	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	engram_norm	engram_head_norm.weight	132	1.53	11.591	120.412	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	embed_lookup	token_embd.weight	33	1.469	44.515	0.0	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	engram_ids_multi	engram_token_map	33	1.38	41.818	5.992	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	index_head.weight	84	1.222	14.548	5.508	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gemm_nt	attn_q_rope.weight	33	1.064	32.242	9.12	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	rmsnorm	attn_norm.weight	33	0.842	25.515	7.71	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	sub_i32	-	10	0.307	30.7	7.46	NA
+helpers	R9700	24 startup + 9 prompt chunks		dev	gather_rows	-	2	0.015	7.5	3.0	NA
+direct	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	4326.743	10553.032	84.03	NA
+direct	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	1959.941	4780.344	73.04	NA
+direct	XTX A	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	6140	582.626	94.89	0.0	NA
+direct	XTX A	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	6140	409.98	66.772	105.52	NA
+direct	XTX A	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	87.18	212.634	3.17	NA
+direct	XTX A	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	6140	86.734	14.126	4.57	NA
+direct	XTX A	no prequeue by lane incl warmup	1	dev	moe_gather	-	6140	70.306	11.45	4.34	NA
+direct	XTX A	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	27.244	664.488	81.15	NA
+direct	XTX A	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	17.656	430.634	80.78	NA
+direct	XTX A	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	10.311	25.149	14.82	NA
+direct	XTX A	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	9.637	23.505	0.0	NA
+direct	XTX A	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.528	12.878	3.5	NA
+direct	XTX A	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.448	10.927	7.43	NA
+direct	XTX A	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.409	9.976	0.0	NA
+direct	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	4274.513	10425.641	84.36	NA
+direct	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	2003.744	4887.18	74.27	NA
+direct	XTX B	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	6137	584.956	95.316	0.0	NA
+direct	XTX B	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	6137	412.731	67.253	107.42	NA
+direct	XTX B	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	93.992	229.249	3.19	NA
+direct	XTX B	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	6137	87.605	14.275	4.67	NA
+direct	XTX B	no prequeue by lane incl warmup	1	dev	moe_gather	-	6137	70.117	11.425	4.46	NA
+direct	XTX B	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	27.6	673.171	82.83	NA
+direct	XTX B	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	16.167	394.317	82.57	NA
+direct	XTX B	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	10.997	26.822	14.89	NA
+direct	XTX B	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	9.736	23.746	0.0	NA
+direct	XTX B	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.794	19.366	3.55	NA
+direct	XTX B	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.461	11.244	7.36	NA
+direct	XTX B	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.427	10.415	0.0	NA
+direct	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	gate_up	410	1202.638	2933.263	231.94	NA
+direct	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gemm_q	down	410	536.179	1307.754	79.79	NA
+direct	6900 XT	no prequeue by lane incl warmup	1024	dev	swiglu_clamped_quant_fp8	-	410	98.154	239.4	5.05	NA
+direct	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gemm_q	gate_up	2090	86.299	41.291	0.0	NA
+direct	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gemm_q	down	2090	67.917	32.496	207.15	NA
+direct	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gemm_q	gate_up	41	35.33	861.707	213.09	NA
+direct	6900 XT	no prequeue by lane incl warmup	1	dev	swiglu_clamped_quant_fp8	-	2090	28.002	13.398	4.63	NA
+direct	6900 XT	no prequeue by lane incl warmup	1	dev	moe_gather	-	2090	21.653	10.36	11.19	NA
+direct	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_scatter	-	410	12.58	30.683	0.0	NA
+direct	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gemm_q	down	41	11.89	290.0	81.17	NA
+direct	6900 XT	no prequeue by lane incl warmup	1024	dev	moe_gather	-	410	7.874	19.205	13.13	NA
+direct	6900 XT	no prequeue by lane incl warmup	32	dev	moe_scatter	-	41	0.606	14.78	0.0	NA
+direct	6900 XT	no prequeue by lane incl warmup	32	dev	swiglu_clamped_quant_fp8	-	41	0.522	12.732	5.38	NA
+direct	6900 XT	no prequeue by lane incl warmup	32	dev	moe_gather	-	41	0.408	9.951	13.37	NA
+single-KV-TP3	XTX A	decode	NA	dev	all_reduce	-	9912	9842.811	993.02	2.985	83.4137
+single-KV-TP3	XTX B	decode	NA	dev	all_reduce	-	9912	9620.63	970.604	2.991	81.5308
+single-KV-TP3	R9700	decode	NA	dev	all_reduce	-	9912	5126.441	517.195	3.182	43.4444
+single-KV-TP3	R9700	decode	NA	dev	moe_mailbox_add	-	4838	4508.916	931.979	3.194	38.2112
+single-KV-TP3	XTX B	decode	NA	dev	moe_mailbox_add	-	4838	2693.643	556.768	2.915	22.8275
+single-KV-TP3	XTX A	decode	NA	dev	moe_mailbox_add	-	4838	2476.808	511.949	2.922	20.9899
+single-KV-TP3	R9700	decode	NA	dev	moe_gemm_q	gate_up	4838	843.605	174.371	3.545	7.14919
+single-KV-TP3	R9700	decode	NA	dev	moe_gemm_q	down	4838	417.577	86.312	3.501	3.53879
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt_q	attn_gate.weight	4838	385.351	79.651	3.183	3.26569
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt_q	attn_output.weight	4838	384.31	79.436	3.184	3.25686
+single-KV-TP3	XTX B	decode	NA	dev	moe_gemm_q	gate_up	4838	363.12	75.056	3.113	3.07729
+single-KV-TP3	XTX A	decode	NA	dev	moe_gemm_q	gate_up	4838	362.872	75.005	3.139	3.07519
+single-KV-TP3	XTX A	decode	NA	dev	moe_gemm_q	down	4838	218.471	45.157	3.134	1.85145
+single-KV-TP3	XTX B	decode	NA	dev	moe_gemm_q	down	4838	209.55	43.313	3.102	1.77585
+single-KV-TP3	R9700	decode	NA	dev	mla_expand_gate	attn_kv_b.weight	4956	176.053	35.523	3.189	1.49197
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt_bias	engram_key.weight	472	164.188	347.856	6.378	1.39142
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt_bias	engram_key.weight	472	163.11	345.572	6.336	1.38229
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt_q	attn_q_b.weight	4838	151.224	31.258	3.187	1.28156
+single-KV-TP3	R9700	decode	NA	dev	mla_attn_paged_sink	attn_sinks.weight	4956	142.045	28.661	3.19	1.20377
+single-KV-TP3	R9700	decode	NA	dev	quant_act_fp8	-	19352	137.754	7.118	3.184	1.16741
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_latent_out.weight	4838	126.554	26.158	2.961	1.07249
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_latent_in.weight	4838	126.256	26.097	2.913	1.06997
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_latent_out.weight	4838	125.511	25.943	2.962	1.06365
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_latent_in.weight	4838	124.982	25.833	2.918	1.05917
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_latent_in.weight	4838	119.609	24.723	3.203	1.01364
+single-KV-TP3	R9700	decode	NA	dev	mla_project_kv	attn_kv_b.weight	4956	117.646	23.738	3.187	0.997
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_latent_out.weight	4838	116.788	24.14	3.186	0.989729
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_q_a.weight	4956	100.99	20.377	4.383	0.855847
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_gate_up_shexp.weight	4838	93.109	19.245	3.188	0.789059
+single-KV-TP3	XTX B	decode	NA	dev	moe_mailbox_publish	-	4838	90.372	18.68	2.918	0.765864
+single-KV-TP3	XTX A	decode	NA	dev	moe_mailbox_publish	-	4838	89.729	18.547	2.927	0.760415
+single-KV-TP3	XTX A	decode	NA	dev	router_sigmoid_topk_scatter	glm_router.correction	4838	88.634	18.32	2.924	0.751136
+single-KV-TP3	XTX B	decode	NA	dev	router_sigmoid_topk_scatter	glm_router.correction	4838	87.278	18.04	2.921	0.739644
+single-KV-TP3	R9700	decode	NA	dev	rmsnorm_ihc_junction	attn_post_norm.weight	4956	82.931	16.733	3.215	0.702805
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_down_shexp.weight	4838	79.473	16.427	2.911	0.6735
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_down_shexp.weight	4838	78.553	16.237	2.918	0.665703
+single-KV-TP3	R9700	decode	NA	dev	moe_mailbox_publish	-	4838	76.328	15.777	3.181	0.646847
+single-KV-TP3	R9700	decode	NA	dev	rmsnorm_ihc_junction	ffn_post_norm.weight	4956	76.313	15.398	3.208	0.64672
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_gate_up_shexp.weight	4838	74.735	15.447	2.927	0.633347
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_gate_up_shexp.weight	4838	74.201	15.337	2.914	0.628822
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_down_shexp.weight	4838	69.323	14.329	3.187	0.587483
+single-KV-TP3	R9700	decode	NA	dev	router_sigmoid_gemm_topk_scatter	glm_router.weight	4838	65.494	13.537	3.195	0.555034
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_kv_a.weight	4956	62.202	12.551	3.363	0.527136
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt_bias	engram_value.weight	472	61.674	130.665	2.89	0.522661
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt_bias	engram_value.weight	472	61.188	129.636	2.902	0.518542
+single-KV-TP3	XTX A	decode	NA	dev	ihc_post	-	9912	60.762	6.13	2.931	0.514932
+single-KV-TP3	XTX B	decode	NA	dev	ihc_post	-	9912	60.672	6.121	3.692	0.514169
+single-KV-TP3	R9700	decode	NA	dev	cast	-	9676	60.473	6.25	3.182	0.512483
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt_f32	glm_router.weight	4838	57.03	11.788	2.935	0.483305
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt_f32	glm_router.weight	4838	56.842	11.749	2.931	0.481712
+single-KV-TP3	XTX A	decode	NA	dev	ihc_pre	hc_attn.fn	4956	51.776	10.447	3.075	0.43878
+single-KV-TP3	XTX B	decode	NA	dev	ihc_pre	hc_attn.fn	4956	51.491	10.39	3.087	0.436364
+single-KV-TP3	XTX A	decode	NA	dev	swiglu_clamped_quant_fp8	-	4838	48.331	9.99	2.967	0.409585
+single-KV-TP3	XTX B	decode	NA	dev	swiglu_clamped_quant_fp8	-	4838	47.778	9.876	2.957	0.404898
+single-KV-TP3	R9700	decode	NA	dev	logits_gemm	output.weight	118	46.41	393.305	3.046	0.393305
+single-KV-TP3	XTX A	decode	NA	dev	ihc_pre	hc_ffn.fn	4956	45.821	9.246	2.923	0.388314
+single-KV-TP3	XTX B	decode	NA	dev	ihc_pre	hc_ffn.fn	4956	45.681	9.217	2.93	0.387127
+single-KV-TP3	R9700	decode	NA	dev	rmsnorm	attn_q_a_norm.weight	4956	44.613	9.002	4.016	0.378076
+single-KV-TP3	XTX A	decode	NA	dev	rmsnorm	ffn_post_norm.weight	4956	41.946	8.464	2.946	0.355475
+single-KV-TP3	XTX B	decode	NA	dev	rmsnorm	ffn_post_norm.weight	4956	41.748	8.424	2.941	0.353797
+single-KV-TP3	XTX A	decode	NA	dev	rmsnorm	attn_norm.weight	4956	41.649	8.404	3.083	0.352958
+single-KV-TP3	XTX B	decode	NA	dev	rmsnorm	attn_norm.weight	4956	41.413	8.356	3.08	0.350958
+single-KV-TP3	XTX A	decode	NA	dev	rmsnorm	attn_post_norm.weight	4956	40.961	8.265	2.936	0.347127
+single-KV-TP3	XTX A	decode	NA	dev	rmsnorm	ffn_norm.weight	4956	40.897	8.252	2.931	0.346585
+single-KV-TP3	XTX B	decode	NA	dev	rmsnorm	attn_post_norm.weight	4956	40.787	8.23	2.949	0.345653
+single-KV-TP3	R9700	decode	NA	dev	swiglu_clamped_quant_fp8	-	4838	40.712	8.415	3.194	0.345017
+single-KV-TP3	XTX B	decode	NA	dev	rmsnorm	ffn_norm.weight	4956	40.678	8.208	2.929	0.344729
+single-KV-TP3	XTX A	decode	NA	dev	quant_act_fp8	-	4838	38.68	7.995	2.988	0.327797
+single-KV-TP3	XTX B	decode	NA	dev	quant_act_fp8	-	4838	38.494	7.957	2.999	0.32622
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt_bias	engram_key.weight	472	37.178	78.767	6.764	0.315068
+single-KV-TP3	R9700	decode	NA	dev	rope	-	4956	36.808	7.427	3.259	0.311932
+single-KV-TP3	R9700	decode	NA	dev	rmsnorm	attn_kv_a_norm.weight	4956	36.399	7.344	3.303	0.308466
+single-KV-TP3	R9700	decode	NA	dev	kv_store	-	4956	35.189	7.1	3.244	0.298212
+single-KV-TP3	XTX A	decode	NA	dev	silu_mul	-	4956	33.474	6.754	2.887	0.283678
+single-KV-TP3	XTX A	decode	NA	dev	add	-	4838	33.456	6.915	2.976	0.283525
+single-KV-TP3	XTX B	decode	NA	dev	add	-	4838	33.271	6.877	2.96	0.281958
+single-KV-TP3	XTX B	decode	NA	dev	silu_mul	-	4956	33.157	6.69	2.908	0.280992
+single-KV-TP3	R9700	decode	NA	dev	embed_lookup	token_embd.weight	118	32.882	278.661	0.0	0.278661
+single-KV-TP3	XTX A	decode	NA	dev	moe_scatter_inv	-	4838	32.504	6.718	2.926	0.275458
+single-KV-TP3	XTX B	decode	NA	dev	moe_scatter_inv	-	4838	32.291	6.674	2.92	0.273653
+single-KV-TP3	XTX A	decode	NA	dev	logits_gemm	output.weight	118	32.049	271.602	2.811	0.271602
+single-KV-TP3	XTX B	decode	NA	dev	logits_gemm	output.weight	118	32.019	271.347	2.798	0.271347
+single-KV-TP3	R9700	decode	NA	dev	add	-	4838	31.983	6.611	3.187	0.271042
+single-KV-TP3	R9700	decode	NA	dev	silu_mul	-	4956	31.656	6.387	3.187	0.268271
+single-KV-TP3	R9700	decode	NA	dev	moe_scatter_inv	-	4838	30.886	6.384	3.192	0.261746
+single-KV-TP3	XTX A	decode	NA	dev	fill	-	4956	30.694	6.193	3.082	0.260119
+single-KV-TP3	XTX B	decode	NA	dev	fill	-	4956	30.667	6.188	3.082	0.25989
+single-KV-TP3	R9700	decode	NA	dev	hc_enter	-	118	29.034	246.051	144.973	0.246051
+single-KV-TP3	R9700	decode	NA	dev	ihc_pre	hc_attn.fn	118	22.488	190.576	106.606	0.190576
+single-KV-TP3	R9700	decode	NA	dev	rmsnorm	attn_norm.weight	118	16.258	137.78	87.402	0.13778
+single-KV-TP3	R9700	decode	NA	dev	qsa_norm_work_pool_tail	index_pool_value.weight	1416	14.83	10.473	3.28	0.125678
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_output.weight	118	13.355	113.178	3.377	0.113178
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_gate_up.weight	118	12.334	104.525	3.132	0.104525
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	index_key.weight	1416	11.939	8.431	3.434	0.101178
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_gate.weight	118	11.374	96.39	5.112	0.0963898
+single-KV-TP3	XTX A	decode	NA	dev	engram_gate	engram_key_norm.weight	472	10.917	23.129	2.894	0.0925169
+single-KV-TP3	XTX B	decode	NA	dev	engram_gate	engram_key_norm.weight	472	10.893	23.078	2.922	0.0923136
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt_bias	engram_value.weight	472	10.333	21.892	3.183	0.0875678
+single-KV-TP3	R9700	decode	NA	dev	engram_gate_ihc_attn	engram_key_norm.weight	472	9.475	20.074	3.176	0.0802966
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_gate_up.weight	118	8.384	71.051	3.122	0.0710508
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_gate_up.weight	118	8.271	70.093	3.172	0.0700932
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_q_nope.weight	118	6.963	59.008	22.182	0.0590085
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	ffn_down.weight	118	6.353	53.839	3.138	0.053839
+single-KV-TP3	XTX B	decode	NA	dev	embed_lookup_q	engram_table.weight	472	4.878	10.335	3.868	0.041339
+single-KV-TP3	XTX A	decode	NA	dev	embed_lookup_q	engram_table.weight	472	4.863	10.303	3.832	0.0412119
+single-KV-TP3	XTX B	decode	NA	dev	gemm_nt	ffn_down.weight	118	4.773	40.449	3.072	0.0404492
+single-KV-TP3	XTX A	decode	NA	dev	gemm_nt	ffn_down.weight	118	4.734	40.119	3.038	0.0401186
+single-KV-TP3	XTX A	decode	NA	dev	engram_norm	engram_head_norm.weight	472	4.685	9.926	6.399	0.0397034
+single-KV-TP3	XTX B	decode	NA	dev	engram_norm	engram_head_norm.weight	472	4.663	9.879	6.433	0.0395169
+single-KV-TP3	R9700	decode	NA	dev	embed_lookup_q	engram_table.weight	472	4.612	9.771	4.093	0.0390847
+single-KV-TP3	R9700	decode	NA	dev	gemm_nt	attn_q_rope.weight	118	3.808	32.271	13.711	0.0322712
+single-KV-TP3	R9700	decode	NA	dev	engram_norm	engram_head_norm.weight	472	3.448	7.305	6.954	0.0292203
+single-KV-TP3	XTX B	decode	NA	dev	embed_lookup	token_embd.weight	118	2.873	24.347	0.0	0.0243475
+single-KV-TP3	XTX B	decode	NA	dev	hc_enter	-	118	2.426	20.559	16.434	0.0205593
+single-KV-TP3	XTX B	decode	NA	dev	engram_ids_multi	engram_token_map	118	1.904	16.136	3.15	0.0161356
+single-KV-TP3	XTX A	decode	NA	dev	engram_ids_multi	engram_token_map	118	1.89	16.017	3.029	0.0160169
+single-KV-TP3	XTX A	decode	NA	dev	embed_lookup	token_embd.weight	118	1.759	14.907	0.0	0.0149068
+single-KV-TP3	XTX A	decode	NA	dev	hc_enter	-	118	1.743	14.771	9.592	0.0147712
+single-KV-TP3	R9700	decode	NA	dev	engram_ids_multi	engram_token_map	118	1.275	10.805	3.149	0.0108051
+single-KV-TP3	XTX B	decode	NA	dev	ihc_pre	hc_head.fn	118	1.154	9.78	2.81	0.00977966
+single-KV-TP3	XTX A	decode	NA	dev	ihc_pre	hc_head.fn	118	1.152	9.763	2.821	0.00976271
+single-KV-TP3	XTX A	decode	NA	dev	rmsnorm	output_norm.weight	118	0.975	8.263	2.816	0.00826271
+single-KV-TP3	XTX B	decode	NA	dev	rmsnorm	output_norm.weight	118	0.966	8.186	2.8	0.00818644

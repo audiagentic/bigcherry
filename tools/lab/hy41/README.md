@@ -1,4 +1,4 @@
-# HY01 mixed three-card trial
+# HY01 three-card and four-card trial
 
 HY01 owns this temporary experiment. Can two RX 7900 XTX cards and a Radeon
 PRO R9700 serve Hy4.1-Flash with a million INT8 KV positions and RAM-resident
@@ -84,3 +84,119 @@ and pass the original followed by the converted file.
 c++ -std=c++20 -O2 -I"$composed/abi" "$lab/sample.cpp" -o "$out/sample"
 "$out/sample" "$model" "$out/hy41-ram.rad"
 ```
+
+## One R9700 with three expert helpers
+
+The four-card arm keeps all attention, the latent cache and shared layers
+on the R9700. Each card executes whole routed experts. Two XTXs take the
+head of the remaining order and the 6900 XT takes the tail. The
+`helper.patch` allows the worker and memory planner to describe the
+unrotated W4A8 planes and adds the unrotated quantisation path on gfx1030.
+The regular grouped kernel serves larger batches. For one token the
+`helper_w4.hip` kernel reads the same packed weights directly, with two
+half waves accumulating each output. Use this only with the HY01 layout
+and these per-expert pointer tables. The model, patched engine and
+patched helpers must stay together. A stock installation lacks this
+combination.
+
+After building in a separate directory, run the following under a lease
+covering all four cards. The baseline uses a layer-balanced seed.
+The launcher writes its own session and work directories under the lab
+output. Stop the launcher before changing any seed.
+
+```sh
+"$out/serve.sh" hy41-helpers
+```
+
+The trained arm uses a binary rank-0 routing histogram from a separate
+training session. The helper seed ranks experts within each layer and
+interleaves layers before cutting at the measured card budgets. Replace
+the cold seed reference in the private copy of the layout only.
+
+```sh
+python3 "$lab/helper_seed.py" "$out/heat/trained.bin" --histogram "$histogram"
+sed -i 's/cold.bin/trained.bin/' "$out/config/hy41-helpers.yaml"
+```
+
+Run each comparison on a fresh service, setting the same batch limit
+of 1,024 on the TP3 copy. Do not reuse a prompt across trials. Use
+`--held-out` on both workload calls for the coding check. For the
+capacity probe use a separate cold service. It fills 1,048,570 input
+tokens and reserves six for the answer.
+
+```sh
+for trial in 0 1 2; do
+  python3 "$lab/workload.py" decode --trial "$trial"
+  python3 "$lab/workload.py" prefill --trial "$trial"
+done
+python3 "$lab/quality.py" "$out/checks.jsonl"
+python3 "$lab/tool_probe.py"
+# After restarting
+python3 "$lab/capacity.py"
+```
+
+For the independent synthetic check, build with the same HIP toolchain
+and run the resulting binary once on each helper under the card lease.
+The scalar reference uses canonical signed codes, odd and even expert IDs,
+and both gate/up and down shapes. This check does not exercise the entire
+model or replace the upstream kernel qualification suite.
+
+```sh
+hipcc -O3 -std=c++17 --offload-arch=gfx1030 --offload-arch=gfx1100 \
+  -I"$out/src/libr4d" -I"$out/src/kernelcommon" -I"$out/src/abi" \
+  -I"$out/src/libquant" "$lab/helper_check.hip" -o "$out/check"
+ROCR_VISIBLE_DEVICES="$device" "$out/check"
+```
+
+For a separate timing build set `HY41_PROFILE_HELPERS=1` before running
+`rebuild.sh`. Turn prequeue off for this diagnostic because recording
+the pass prevents operation timing. Pass the final worker logs to
+`profile_report.py` after clean shutdown. For cumulative engine logs
+with an initial table and a final table, `--steady` subtracts the first
+table. The peak column remains the highest printed cumulative group
+average. Profile clocks add synchronisation and must be kept separate
+from the throughput measurements.
+
+## Verification widths and drafting
+
+The direct kernel covers 1–8 token rows on the helpers. For more than
+one row, gate/up reads the token from the sorted route index and down
+reads the intermediate by route. Shapes outside this contract use the
+grouped implementation. Use the same seed across the following trials.
+
+* For two draft tokens set `num-speculative-tokens: 2` and
+  `small-lanes: [3, 32]`. Verify the worker log shows both matrix
+  widths at three rows. The DFly2.1 head needs at least two positions.
+* For the smaller cache change both token limits to 917504. To reclaim
+  activation memory at full length, keep both limits at 1048576 and
+  change `max-num-batched-tokens` and `handoff.max-rows` together to 512.
+* For the BF16 control use the original checkpoint, the same two-token
+  settings and RAM placement. Allow for 118 GiB of pinned tables alone.
+  Compare `python3 "$lab/draft_probe.py"` on separate fresh sessions
+  using the same request order. It sends 40 greedy four-token requests
+  and prints the response and proposal counters as one JSON line per case.
+  Short requests and adaptive verification change the denominator.
+* For the adaptive arm set `draft-window: adaptive`, `draft-coupling: "on"`,
+  `draft-verify: traversal` and seven speculative tokens, with small
+  lanes of 3, 5, 8 and 32. Inspect the effective settings and check the
+  worker logs for the actual verifier widths before interpreting results.
+
+[Hardware comparisons and timing tables](../../../docs/evidence/2026-12-30-hy41-helpers/README.md)
+cover only the configurations explicitly recorded there.
+
+Set `HY41_PROFILE_PASSES=1` for the engine time split and enable
+`profile-ops: true` on the model. The `HY01 pass` lines give elapsed
+device time between the first and last recorded operations in a pass.
+Pass 1 proposes and pass 0 verifies. Exclude startup and prefill when
+comparing decode times. The profiling synchronisations affect scheduling.
+
+## Full-cache lab setting
+
+Once the trained histogram has produced `heat/trained.bin`, launch
+`"$out/serve.sh" hy41-1m-512` inside a four-card lease. This is the
+single-engine layout that passed the 1M retrieval probe. It uses two
+draft tokens, 512-row chunks, stock power, one client and no host KV.
+The two XTX helpers share the hottest helper-owned experts and the
+6900 XT takes the tail. The R9700 also executes local experts. Do not
+point this layout at the original BF16 checkpoint unless the host has
+room for its much larger tables.
