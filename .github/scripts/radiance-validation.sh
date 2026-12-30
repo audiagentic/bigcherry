@@ -35,14 +35,17 @@ case "$VALIDATION" in
             --expected-slice "${identity[1]}" --component-repo /src \
             --output /tmp/host-scheduler --jobs "$CMAKE_BUILD_PARALLEL_LEVEL" || status=$?
         if [ -d /tmp/host-scheduler ]; then
-            mkdir -p work/host-scheduler
+            mkdir -p work/validation-logs
             find /tmp/host-scheduler -maxdepth 1 -type f \( -name '*.log' -o -name '*.json' \) \
-                -exec cp -t work/host-scheduler {} +
+                -exec install -m 0644 -t work/validation-logs {} +
         fi
         if [ "$status" -ne 0 ]; then
-            tail -n 60 work/host-scheduler/*.log || true
+            tail -n 60 work/validation-logs/*.log || true
             exit "$status"
         fi
+        # Keep the recently used host objects without saving the restored HIP cache again.
+        CCACHE_MAXSIZE=256M ccache --cleanup
+        rm -rf "$CCACHE_DIR/tmp"
         ;;
     patch-compose)
         mkdir -p vendor
@@ -57,7 +60,13 @@ case "$VALIDATION" in
         builds=(work/builds/*/"$plan")
         [ "${#builds[@]}" -eq 1 ]
         [ -d "${builds[0]}" ]
-        python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite session
+        status=0
+        python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite session || status=$?
+        log="${builds[0]}/components/serving/ctest-component-tests.log"
+        if [ -f "$log" ]; then
+            install -Dm 0644 "$log" work/validation-logs/serving-session.log
+        fi
+        exit "$status"
         ;;
     *)
         echo "Unknown validation job: $VALIDATION" >&2

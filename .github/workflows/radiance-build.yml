@@ -396,7 +396,7 @@ jobs:
           key: radiance-validation-ccache-${{ matrix.check }}-${{ needs.probe.outputs.pin }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             radiance-validation-ccache-${{ matrix.check }}-${{ needs.probe.outputs.pin }}-
-            ${{ matrix.check == 'serving-session' && format('radiance-ccache-{0}-', needs.probe.outputs.pin) || '' }}
+            radiance-ccache-${{ needs.probe.outputs.pin }}-
       - name: Run the validation in the ROCm image
         env:
           IMAGE: ${{ needs.image.outputs.image }}
@@ -417,10 +417,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: radiance-validation-${{ matrix.check }}
-          path: |
-            work/host-scheduler/*.log
-            work/host-scheduler/*.json
-            work/builds/**/ctest-component-tests.log
+          path: work/validation-logs/
           retention-days: 7
           if-no-files-found: ignore
 
