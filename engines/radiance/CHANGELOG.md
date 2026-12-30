@@ -1,5 +1,18 @@
 # Changelog
 
+## [2140.2.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.1.0...bc-radiance-2140.2.0) (2026-12-29)
+
+
+### New and changed
+
+* **radiance:** use overlap by default and verify RAM restores in Gate E (RSC44) ([#4094](https://github.com/audiagentic/bigcherry/issues/4094)) ([604ca54](https://github.com/audiagentic/bigcherry/commit/604ca540a34961e6d4b958c97cda4fa9f06eb92d))
+
+
+### Fixes
+
+* **radiance:** give Glimmer's windowed attention row its wave slot back (RUM82) ([#4109](https://github.com/audiagentic/bigcherry/issues/4109)) ([8744404](https://github.com/audiagentic/bigcherry/commit/8744404406be54293df3f4797acc4174f6ddf528))
+* **serving:** fund mover spares for stated-cache helpers ([#4115](https://github.com/audiagentic/bigcherry/issues/4115)) ([6f0725f](https://github.com/audiagentic/bigcherry/commit/6f0725ffa37caf718fa04ab01da44665d7d8db47))
+
 ## [2140.1.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.0.0...bc-radiance-2140.1.0) (2026-12-29)
 
 
