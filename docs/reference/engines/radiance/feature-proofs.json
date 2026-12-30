@@ -38,24 +38,6 @@
   "evidence": "../../../evidence/2026-12-28-radiance-2130.8.0/README.md"
  },
  {
-  "feature_id": "power_profile",
-  "model": "glimmer",
-  "release": "bc-radiance-2130.9.0",
-  "answer": "acted",
-  "reason": "Applied efficient clocks and restored stock settings after shutdown.",
-  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md",
-  "measurement": "43 rounds in 30 min, profile restored"
- },
- {
-  "feature_id": "power_profile",
-  "model": "nemochonk",
-  "release": "bc-radiance-2130.9.0",
-  "answer": "acted",
-  "reason": "Applied efficient clocks and restored stock settings after shutdown.",
-  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md",
-  "measurement": "65 rounds in 30 min, profile restored"
- },
- {
   "feature_id": "collectives",
   "model": "glimmer",
   "release": "bc-radiance-2130.9.0",
@@ -87,7 +69,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "2.81 output tokens per decode step at one client, above one.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "2.81 tokens a step, one client"
  },
  {
   "feature_id": "mixed_prefill",
@@ -95,7 +78,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "observed",
   "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "4 of 4 replies kept going as a prompt arrived"
  },
  {
   "feature_id": "speculation",
@@ -103,7 +87,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "3.63 output tokens per decode step at one client, above one.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "3.63 tokens a step, one client"
  },
  {
   "feature_id": "mixed_prefill",
@@ -111,7 +96,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "observed",
   "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "4 of 4 replies kept going as a prompt arrived"
  },
  {
   "feature_id": "tensor_parallel",
@@ -135,7 +121,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "2.53 output tokens per decode step at one client, above one.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "2.53 tokens a step, one client"
  },
  {
   "feature_id": "mixed_prefill",
@@ -143,7 +130,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "observed",
   "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "4 of 4 replies kept going as a prompt arrived"
  },
  {
   "feature_id": "tensor_parallel",
@@ -167,7 +155,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "3.36 output tokens per decode step at one client, above one.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "3.36 tokens a step, one client"
  },
  {
   "feature_id": "mixed_prefill",
@@ -175,7 +164,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "observed",
   "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "4 of 4 replies kept going as a prompt arrived"
  },
  {
   "feature_id": "tensor_parallel",
@@ -199,7 +189,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "2.20 output tokens per decode step at one client, above one.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "2.20 tokens a step, one client"
  },
  {
   "feature_id": "mixed_prefill",
@@ -207,7 +198,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "observed",
   "reason": "4/4 replies active across prompt arrival. Mixed steps unverified.",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "4 of 4 replies kept going as a prompt arrived"
  },
  {
   "feature_id": "tensor_parallel",
@@ -231,7 +223,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "Gate E completed the load test with 8/8/16 query heads (layouts 8ef171a4f).",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "query heads split 8/8/16"
  },
  {
   "feature_id": "ownership",
@@ -239,7 +232,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "Gate E completed the load test with 10/10/4 linear key shares (layouts 8ef171a4f).",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "key shares split 10/10/4"
  },
  {
   "feature_id": "ownership",
@@ -247,7 +241,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "Gate E completed the load test with 1/1/2 KV shares (layouts 8ef171a4f).",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "cache shares split 1/1/2"
  },
  {
   "feature_id": "expert_split",
@@ -255,7 +250,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "Gate E completed the load test with 214/214/84 routed experts (layouts 8ef171a4f).",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "experts split 214/214/84"
  },
  {
   "feature_id": "expert_split",
@@ -263,7 +259,8 @@
   "release": "bc-radiance-2130.10.0",
   "answer": "acted",
   "reason": "Gate E completed the load test with 128/128 routed experts (layouts 8ef171a4f).",
-  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "measurement": "experts split 128/128"
  },
  {
   "feature_id": "expert_workers",
@@ -288,5 +285,221 @@
   "answer": "acted",
   "reason": "Gate E completed the load test with BF16 keys and INT8 values (layouts 8ef171a4f).",
   "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md"
+ },
+ {
+  "feature_id": "tensor_parallel",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "2.12.1 build 642ea665d",
+  "evidence": "../../../evidence/2026-12-25-flashnext-two-xtx/README.md",
+  "reason": "Recorded run in evidence/2026-12-25-flashnext-two-xtx/README.md.",
+  "measurement": "two XTX ranks: 2,757 and 2,821 tok/s on 32K prompts"
+ },
+ {
+  "feature_id": "pipelined_prefill",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "build ccdd65fa",
+  "evidence": "../../../planning/completed/run-dense-27b-virtual-tp/VTP37.md",
+  "reason": "Recorded run in planning/completed/run-dense-27b-virtual-tp/VTP37.md.",
+  "measurement": "12 runs, no faults"
+ },
+ {
+  "feature_id": "collectives",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "November 2026 build",
+  "evidence": "../../../planning/completed/patching-radiance-rdna3/RAD49.md",
+  "reason": "Recorded run in planning/completed/patching-radiance-rdna3/RAD49.md.",
+  "measurement": "about 22 % of two-rank prefill"
+ },
+ {
+  "feature_id": "capacity",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "bc-radiance-2140.0.0",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "reason": "Recorded run in evidence/2026-11-24-gate-e-runs/README.md.",
+  "measurement": "413 tok/s at 8 clients"
+ },
+ {
+  "feature_id": "capacity",
+  "model": "nemochonk",
+  "answer": "acted",
+  "release": "bc-radiance-2140.0.0",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "reason": "Recorded run in evidence/2026-11-24-gate-e-runs/README.md.",
+  "measurement": "1,086 tok/s at 8 clients"
+ },
+ {
+  "feature_id": "capacity",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "bc-radiance-2140.0.0",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "reason": "Recorded run in evidence/2026-11-24-gate-e-runs/README.md.",
+  "measurement": "778 tok/s at 8 clients"
+ },
+ {
+  "feature_id": "capacity",
+  "model": "qwen4",
+  "answer": "acted",
+  "release": "bc-radiance-2140.0.0",
+  "evidence": "../../../evidence/2026-11-24-gate-e-runs/README.md",
+  "reason": "Recorded run in evidence/2026-11-24-gate-e-runs/README.md.",
+  "measurement": "996 tok/s at 8 clients"
+ },
+ {
+  "feature_id": "kv_host_tier",
+  "model": "glimmer",
+  "answer": "acted",
+  "release": "private build 2a08d857",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "97,872 tokens restored, first token 658 ms"
+ },
+ {
+  "feature_id": "kv_host_tier",
+  "model": "nemochonk",
+  "answer": "acted",
+  "release": "private build 2a08d857",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "98,256 tokens restored, first token 577 ms"
+ },
+ {
+  "feature_id": "kv_host_tier",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "private build 2a08d857",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "3 x 38,336 tokens restored, no waits"
+ },
+ {
+  "feature_id": "kv_host_tier",
+  "model": "qwen4",
+  "answer": "acted",
+  "release": "private build 2a08d857",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "38,336 tokens restored in 63 ms"
+ },
+ {
+  "feature_id": "prefix_cache",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "private build e5dbf42e",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "38,336 of 38,355 tokens reused after reload"
+ },
+ {
+  "feature_id": "prefix_cache",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "bc-radiance-2030.12.4",
+  "evidence": "../../../evidence/2026-11-30-rsc21-short-resume/README.md",
+  "reason": "Recorded run in evidence/2026-11-30-rsc21-short-resume/README.md.",
+  "measurement": "48 to 81 % of prompts reused, turns 2 to 4"
+ },
+ {
+  "feature_id": "prefix_cache",
+  "model": "qwen4",
+  "answer": "acted",
+  "release": "private build 2a08d857",
+  "evidence": "../../../planning/active/run-serving-configuration/RSC44.md",
+  "reason": "Recorded run in planning/active/run-serving-configuration/RSC44.md.",
+  "measurement": "58 correct answers over 9 hit cases"
+ },
+ {
+  "feature_id": "mtp",
+  "model": "nemochonk",
+  "answer": "acted",
+  "release": "bc-radiance-2110.3.0",
+  "evidence": "../../../evidence/2026-12-21-nck02-tp1-control/README.md",
+  "reason": "Recorded run in evidence/2026-12-21-nck02-tp1-control/README.md.",
+  "measurement": "27 tok/s at one client on one R9700"
+ },
+ {
+  "feature_id": "adaptive_mtp",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "bc-radiance-2130.9.0",
+  "evidence": "../../../evidence/ENG22-law/README.md",
+  "reason": "Recorded run in evidence/ENG22-law/README.md.",
+  "measurement": "2.76 rounds a step"
+ },
+ {
+  "feature_id": "vision_tower_placement",
+  "model": "glimmer",
+  "answer": "acted",
+  "release": "2.12 test build",
+  "evidence": "../../../planning/completed/run-glimmer-tp3/GLM04.md",
+  "reason": "Recorded run in planning/completed/run-glimmer-tp3/GLM04.md.",
+  "measurement": "tower in host memory; placement only"
+ },
+ {
+  "feature_id": "vision_tower_placement",
+  "model": "nemochonk",
+  "answer": "acted",
+  "release": "test build",
+  "evidence": "../../../evidence/2026-12-27-nck27/README.md",
+  "reason": "Recorded run in evidence/2026-12-27-nck27/README.md.",
+  "measurement": "3 of 3 image questions right"
+ },
+ {
+  "feature_id": "output_framing",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "bc-radiance-2031.0.0",
+  "evidence": "../../../planning/completed/run-serving-configuration/RSC21.md",
+  "reason": "Recorded run in planning/completed/run-serving-configuration/RSC21.md.",
+  "measurement": "reasoning effort only; tool calls not tested"
+ },
+ {
+  "feature_id": "kernel_selection",
+  "model": "flashnext",
+  "answer": "acted",
+  "release": "build 19467248",
+  "evidence": "../../../evidence/2026-12-25-rsc46-flash-xtx/README.md",
+  "reason": "Recorded run in evidence/2026-12-25-rsc46-flash-xtx/README.md.",
+  "measurement": "same text on 3 requests with the new rows"
+ },
+ {
+  "feature_id": "kernel_selection",
+  "model": "glimmer",
+  "answer": "acted",
+  "release": "exact-rows test build",
+  "evidence": "../../../evidence/2026-12-21-glm11-exact-native-attention/README.md",
+  "reason": "Recorded run in evidence/2026-12-21-glm11-exact-native-attention/README.md.",
+  "measurement": "32K cold prefill 1,615 against 1,518 tok/s"
+ },
+ {
+  "feature_id": "kernel_selection",
+  "model": "nemochonk",
+  "answer": "acted",
+  "release": "trial library build",
+  "evidence": "../../../evidence/2026-12-28-glm11-upstream/README.md",
+  "reason": "Recorded run in evidence/2026-12-28-glm11-upstream/README.md.",
+  "measurement": "one client 245 against 246 tok/s; eight fell"
+ },
+ {
+  "feature_id": "kernel_selection",
+  "model": "qwen27b",
+  "answer": "acted",
+  "release": "trial library build",
+  "evidence": "../../../evidence/2026-12-28-glm11-upstream/README.md",
+  "reason": "Recorded run in evidence/2026-12-28-glm11-upstream/README.md.",
+  "measurement": "one client 112.7 against 109 tok/s with the trial library"
+ },
+ {
+  "feature_id": "kernel_selection",
+  "model": "qwen4",
+  "answer": "acted",
+  "release": "trial library build",
+  "evidence": "../../../evidence/2026-12-28-glm11-upstream/README.md",
+  "reason": "Recorded run in evidence/2026-12-28-glm11-upstream/README.md.",
+  "measurement": "one client 341 against 321 tok/s with the trial library"
  }
 ]
