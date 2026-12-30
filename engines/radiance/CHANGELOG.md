@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.6.0...bc-radiance-2140.7.0) (2026-12-30)
+
+
+### New and changed
+
+* **radiance:** run production Qwen4 on three cards as qwen4-tp3-iq8r (RSC69) ([#4151](https://github.com/audiagentic/bigcherry/issues/4151)) ([a766f0d](https://github.com/audiagentic/bigcherry/commit/a766f0d46108ec9da9ca279c144c2c553e59b192))
+
 ## [2140.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.5.0...bc-radiance-2140.6.0) (2026-12-30)
 
 
