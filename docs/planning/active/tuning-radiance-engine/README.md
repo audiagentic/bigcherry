@@ -33,6 +33,7 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 18 | [HY01](../run-hy41/HY01.md) | Hy4.1 on the R9700: the test layout is ready; one start shows whether it is worth more |
 | 19 | [RUM72](../patching-radiance-upstream/RUM72.md) | BigCherry as a container image: waits for a build machine |
 | 20 | [RUM84](../patching-radiance-upstream/RUM84.md) | One command for a new Radiance version: its first use is the next version |
+| 21 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
 **Open, but waiting; nobody works on these:**
 
@@ -67,7 +68,6 @@ See the [27 configurations, historical baselines and test criteria](../../../evi
 | 1 | Qwen4 TP2 IQ4R full fills at 393216 × 4 then 1048576 × 2 | Done: Glimmer pipelined prefill, [GLM10](../../completed/run-glimmer-tp3/GLM10.md) |
 | 2 | Qwen27B long eviction and restore under pressure with [RSC31](../../completed/run-serving-configuration/RSC31.md) | Flash-Next adaptive draft and [ENG21](../../completed/tuning-radiance-engine/ENG21.md) helper wait attribution |
 | 3 | Flash-Next equal-slot i8 vs BF16/I8 | Glimmer and Qwen4 DFlash2 policy only where live acceptance warrants it |
-| 4 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
 NCK13 quality gates Nano promotion independently. Use the existing leased trials and reuse the results for RUM66 where build and workload match. Critical-path attribution moved from ENG01 to ENG21, VTP36 and GLM15. Keep VTP55 tied to measured launch costs and RAD10 independent for correctness.
 
