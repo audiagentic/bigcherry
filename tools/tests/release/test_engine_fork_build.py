@@ -196,12 +196,11 @@ class ForkBuildWorkflow(unittest.TestCase):
         follow = yaml.safe_load((root / ".github/workflows/radiance-fork-follow.yml").read_text())
         self.assertEqual(sorted(follow[True]), ["push", "workflow_dispatch"])
         self.assertEqual(follow[True]["push"]["branches"], ["main"])
-        self.assertEqual(follow["jobs"]["push"]["needs"], ["source", "build"])
-        self.assertEqual(follow["jobs"]["push"]["if"].strip(),
-                         "!cancelled() && github.ref == 'refs/heads/main' && needs.source.result == 'success' && "
-                         "(needs.build.result == 'success' || needs.build.result == 'skipped' && "
-                         "needs.source.outputs.build == 'false')")
-        self.assertEqual(follow["jobs"]["build"]["if"], "needs.source.outputs.build == 'true'")
+        # nothing is compiled: one job, which generates, checks and publishes
+        self.assertEqual(list(follow["jobs"]), ["push"])
+        self.assertEqual(follow["jobs"]["push"]["if"],
+                         "github.repository == 'audiagentic/bigcherry' && github.ref == 'refs/heads/main'")
+        self.assertNotIn("build.sh", (root / ".github/workflows/radiance-fork-follow.yml").read_text())
         self.assertNotIn("BC_FORK_FILES:", text)
         # RUM78: the new host's token reaches the publish job on main only; the watch learns only whether it is set
         uses = {path.name: [line.strip() for line in path.read_text().splitlines() if "secrets.RADIANCE_HOST_TOKEN" in line]
