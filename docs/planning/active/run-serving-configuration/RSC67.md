@@ -45,7 +45,7 @@ The result of each is one table: tokens reused, tokens computed again, returns t
 
 Numbers only; the format is described in `trace_record.h`. `P N` means: the chain continues block P, then N new blocks follow, numbered on from the last new one anywhere in the file.
 
-Missing today, needed before the first real trace: the retention rule (`checkpoint_policy`) and the most copies one step may plan. Add them to the `H` lines; a reader ignores keys it does not know, so the version stays 1. If the scheduler cannot see the copy limit, leave it out and give the replay an option for it.
+Version 1 headers now include the checkpoint retention policy (`checkpoint_policy`), the maximum copy count (`copy_limit`) and the ordinary budget beside a step (`copy_beside`). The recorder gets the final values after the engine configures the expert prefetch. A reader ignores unfamiliar header keys. The replay uses the ordinary step budget beside mixed and decode steps, the existing prefill limiter on prompt-only steps, and the maximum for flushes. Older traces use the maximum beside each step, with a configurable fallback when neither limit was recorded.
 
 ### Reading it back
 
@@ -101,7 +101,7 @@ for (const Event& e : t.events) {
 ## Files
 
 - Done: `engines/radiance/components/kv-cache/trace_record.{h,cpp}`, `engine/trace_hooks.cpp`, rad0147.
-- Step 2: `tests/cache_rig.h` (from `carousel.cpp`), `tests/replay.cpp`, `tests/trace_replay_test.cpp`, `trace_hooks.cpp` (two header keys), `CMakeLists.txt`, the component's README.
+- Step 2: `tests/cache_rig.h` (from `carousel.cpp`), `tests/replay.cpp`, `tests/trace_replay_test.cpp`, `trace_hooks.cpp` and rad0147 (retention and copy budgets), `CMakeLists.txt`, the host CI runner and the component's README.
 
 ## Validation
 
@@ -132,3 +132,4 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 - 2026-12-28T23:40:35.823571+00:00 (updated-by): Updated: order=4
 - 2026-12-29T10:24:21.275982+00:00 (updated-by): Updated: order=8
 - 2026-12-29T23:35:36.644806+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T00:02:48.910987+00:00 (updated-by): Updated: section:detailed_solution, section:files
