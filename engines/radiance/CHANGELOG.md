@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.7.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.1...bc-radiance-2140.7.2) (2026-12-30)
+
+
+### Fixes
+
+* **radiance:** preserve latent INT8 rows and stage the Hy4.1 three-card trial (HY01) ([#4167](https://github.com/audiagentic/bigcherry/issues/4167)) ([497a6c2](https://github.com/audiagentic/bigcherry/commit/497a6c24889a9001aaacfba900178f19ad55f521))
+
 ## [2140.7.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.0...bc-radiance-2140.7.1) (2026-12-30)
 
 
