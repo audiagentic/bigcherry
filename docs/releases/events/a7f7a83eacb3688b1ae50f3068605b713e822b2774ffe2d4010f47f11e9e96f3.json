@@ -1,0 +1,14 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261230_100715_a-model-start-after-the-server_9686",
+  "files": [
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/power_transaction.cpp",
+    "engines/radiance/components/serving/power_transaction.h",
+    "engines/radiance/components/serving/power_transaction_acceptance_test.cpp"
+  ],
+  "status": "unreleased",
+  "technical-summary": "A start that finds the one unresolved power journal left by a killed owner restores its originals under the power owner lock, with no other process on the cards, then applies as usual. With other processes on the cards, or more than one journal, the start refuses as before.",
+  "timestamp-utc": "2026-12-30T10:07:15.246032Z",
+  "user-summary-candidate": "A model start after the server was killed now restores the card power settings itself instead of refusing until power-recover is run."
+}
