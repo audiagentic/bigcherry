@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from placement import plan
+from schedule import schedule
 
 
 def insert_once(code, old, new):
@@ -14,12 +15,12 @@ def insert_once(code, old, new):
     return code.replace(old, new)
 
 
-def build(source, output, split, speed, heat):
+def build(source, output, split, speed, heat, mode="native"):
     arch = source / "arch/qwen4exp_fp8"
     common = source / "arch/common"
     owner = Path(__file__).resolve().parents[3] / "engines/radiance/components/moe-remote/engine"
     orders = plan(split, speed, heat)
-    identity = dict(split=split, speed=speed, orders=orders)
+    identity = dict(schedule=mode, split=split, speed=speed, orders=orders)
     key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
     text = (arch / "qwen4exp_fp8.cpp").read_text()
     data = ",\n".join("{" + ",".join(map(str, row)) + "}" for row in orders)
@@ -52,7 +53,12 @@ static constexpr const char *integrated_key = "{key}";
             l.mlp.step(c, batch);
         }""")
     output.mkdir(parents=True, exist_ok=False)
-    (output / "arch").symlink_to(common, target_is_directory=True)
+    header = "rad_block_moe_q.h"
+    (output / "arch").mkdir()
+    for path in common.iterdir():
+        if path.name != header:
+            (output / "arch" / path.name).symlink_to(path)
+    (output / "arch" / header).write_text(schedule((common / header).read_text(), mode))
     cpp = output / "qwen4exp_fp8.cpp"
     cpp.write_text(text)
     includes = [owner, owner/"abi", owner/"core", owner/"core/place", owner/"arch/common",
@@ -71,5 +77,6 @@ if __name__ == "__main__":
     p.add_argument("--split", type=int, nargs="+", required=True)
     p.add_argument("--speed", type=int, nargs="+")
     p.add_argument("--heat", type=Path)
+    p.add_argument("--schedule", choices=("native", "early", "down", "parallel"), default="native")
     a = p.parse_args()
-    build(a.source.resolve(), a.output.resolve(), a.split, a.speed or [1]*len(a.split), a.heat)
+    build(a.source.resolve(), a.output.resolve(), a.split, a.speed or [1]*len(a.split), a.heat, a.schedule)

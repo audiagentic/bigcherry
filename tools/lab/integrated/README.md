@@ -31,3 +31,37 @@ status, actual expert counts and both stop codes. The front's helper-log
 summary cannot report integrated worker state. An unexpected worker exit
 terminates the lab engine. Restart with the stock prefix for fallback.
 No same-card sharing, restart guarantee, release packaging or production use.
+
+## Shared TP devices (ENG33)
+
+Use the same 32K TP2 control with no helper processes. The engine owns one
+copy of each expert, 128 per XTX per layer. Sorted routes, weight handles
+and the gather stay on the owning device. Both ranks execute whole experts
+and dense projections. No second allocation or host route handoff is needed.
+This uses the native rank execution graph, separate from the ENG32 experiment.
+
+Build each schedule into a fresh directory with `build.py SOURCE OUT --split
+128 128 --schedule MODE`. Use an independent work root and check both rank
+markers in the engine log. For small whole passes of up to eight rows:
+
+* `native` keeps the original interleaved dispatch.
+* `down` moves the shared up projection and activation before the routed
+  multiplications and keeps the shared down projection in its native position.
+* `early` issues the entire shared arm before the routed arm.
+* `parallel` puts that arm on lane 1 with GPU event dependencies from the
+  router and back to the gather. All reductions remain on the original lane.
+
+The runtime records rank-local passes for replay. No standalone helper prequeue
+or second set of expert tables is used. Leave wide and pipelined passes alone.
+To check concurrency on a separate eight-session service, enable DFlash2
+depth three, draft-hybrid off and checkpoint-draft-window true. Use
+`clients.py OUTPUT` with a fresh existing directory. Wall time includes prefill.
+Use distinct work roots for each runtime. The tests use synthetic prompts only.
+
+For device profiling set profile-ops true for a separate short run. Feed the
+engine log to `tools/lab/hy41/profile_report.py`, then its TSV to
+`sync_report.py`. The latter expects one engine per TSV and counts one hc_enter
+per step. Lane idle sums include issue delays and time on the other lane.
+Overlapping intervals cannot be added to estimate wall time. Use the unprofiled
+runs for speed decisions. Set ENG33_SOURCE to the composed tree when running
+the host tests to include the schedule ordering check.

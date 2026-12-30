@@ -1,0 +1,21 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261230_223312_test-qwen4-tensor-parallel-and_8179",
+  "files": [
+    "tools/lab/integrated/build.py",
+    "tools/lab/integrated/README.md",
+    "tools/lab/integrated/schedule.py",
+    "tools/lab/integrated/test_schedule.py",
+    "tools/lab/integrated/clients.py",
+    "tools/lab/integrated/sync_report.py",
+    "docs/evidence/2026-12-30-integrated-qwen/README.md",
+    "docs/evidence/2026-12-30-integrated-qwen/schedule.tsv"
+  ],
+  "plan-item-ids": [
+    "ENG33"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exercise three rank-local shared FFN schedules against the Qwen4 TP2 whole-expert execution path. Report per-rank collective and device idle intervals separately from unprofiled throughput, including synchronized multi-client traffic.",
+  "timestamp-utc": "2026-12-30T22:33:12.635424Z",
+  "user-summary-candidate": "Test Qwen4 tensor parallel and whole-expert execution on the same GPUs."
+}

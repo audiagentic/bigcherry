@@ -1,0 +1,5 @@
+arm	rank	steps	device_ms	lane_idle_ms	collective_ops_ms	expert_gemm_ms
+qref	0	536	12.111	2.23	1.341	2.781
+qref	1	536	12.13	2.222	1.49	2.733
+qside	0	536	12.394	13.396	1.422	2.822
+qside	1	536	12.391	13.397	1.553	2.77

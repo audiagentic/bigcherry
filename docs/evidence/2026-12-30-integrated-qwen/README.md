@@ -56,3 +56,41 @@ drafting those figures were 43.22 and 200.97 MiB. The extra rank helped
 code decode but lost on these writing prompts and cold long prefill.
 Prompt-dependent acceptance and different generated tokens limit inference
 about kernel speed. These are single-client diagnostic results.
+
+## Local execution on shared TP devices
+
+The second ENG32 run using the portable builder matched all 14 standalone
+choices at 103.58 writing and 103.48 code tokens/s. Retrieval took 6,872
+and 54 ms. Its log ends during shutdown after zero outstanding admissions.
+Only the first run logged both final worker return codes.
+
+ENG33 uses engine-local whole experts with the TP2 IQ8R split above. The
+same two XTXs perform dense and routed work. Both logged nonzero gate/up
+and down handles for their local expert spans, starting at 0 and 128. The
+engine owns its tables. No separate process or helper queue serves them.
+This differs from ENG32 which retains a mailbox with dedicated devices.
+
+Each row below uses a fresh service, drafting off, one client, 32K cache.
+All 14 choices per row matched stock. Timings are independent of profiling.
+
+| Local dispatch | Writing | Code | Cold | Repeat |
+|---|---:|---:|---:|---:|
+| Shared FFN on second lane | 131.03 | 130.83 | 5730 | 48 |
+| Shared up first, native down | 139.43 | 139.45 | 5721 | 47 |
+| Entire shared FFN first | 137.82 | 137.75 | 5718 | 53 |
+| Native order with TP3 exchange tuning | 140.27 | 140.15 | 5703 | 48 |
+
+The second lane adds two record/wait pairs per layer. The recorded pass
+grew from 941 to 1,101 records, while dispatches stayed at 938 and
+unordered dispatches fell from 231 to 111. Moving just the shared up
+stage forward on one lane restored the original counts. Moving the
+entire arm reduced unordered dispatches to 191. Keep the stock order.
+
+[Device profile](schedule.tsv) uses the first writing and code prompts
+twice each plus the startup check, 536 hc_enter calls per rank. Both
+arms matched the four unprofiled choices. qref uses stock ordering and
+qside uses the second lane. The collective column includes one all_reduce
+and 40 each of ar_hc_write and ar_gather_hc_write per step, including their
+local math. Idle sums per-lane gaps, including time while another lane
+is busy. Neither column isolates transfer time. Profiling changes execution,
+so use the unprofiled runs for the actual slowdown.
