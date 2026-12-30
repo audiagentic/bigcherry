@@ -206,14 +206,27 @@ int main() {
                 for (const char* part : {"lanes_bytes", "pointer_banks_bytes", "slot_map_bytes", "incoming_slot_bytes", "total_bytes"})
                     card[part] = 0;
             measured.calibration_cache = store;
-            measured.engine_resident_units = 4;
             const auto stored_spec = sv::build_manifest(measured).document.at("spec");
             const auto stored = sv::expert_placement(stored_spec);
             check(stored.at(0).at("from") == "stored plan", "measured engine provenance is stored");
             uint64_t assigned = 0;
             for (const auto& row : stored) assigned += row.at("planned").get<uint64_t>();
             check(assigned == 4 * experts, "stored plan covers all standard experts across cards and RAM");
-            auto two_rank_spec = stored_spec;
+            // Model a receipt with four experts left on the engine path, of
+            // which only three fit in the reservation. The real manifest
+            // fixture above keeps its authenticated owner-map scope.
+            auto partial_spec = stored_spec;
+            partial_spec["handoff"]["placement"]["engine_resident_units"] = 3;
+            auto& head = partial_spec["plan"]["owner_map"]["helpers"][0];
+            auto& head_experts = head.at("experts");
+            const auto original = head_experts.size();
+            head_experts.erase(head_experts.begin(), head_experts.begin() + 4);
+            head["count"] = head_experts.size();
+            head["bytes"] = head.at("bytes").get<uint64_t>() / original * head_experts.size();
+            const auto partial = sv::expert_placement(partial_spec);
+            check(partial.at(0).at("planned") == 3 && partial.back().at("planned") == 1,
+                  "the RAM row holds the expert outside the reservation");
+            auto two_rank_spec = partial_spec;
             two_rank_spec["processes"]["engine"]["device"]["gpus"].push_back("0000:04:00.0");
             const auto two_rank = sv::expert_placement(two_rank_spec);
             for (size_t rank = 0; rank < 2; ++rank)

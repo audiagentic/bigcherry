@@ -38,3 +38,32 @@ The replays use recorded rank measurements and a 2,535,424-byte expert unit. E c
 **Fresh stated-cache start.** The first rank measurement admitted 3,486 engine experts. The engine funded its mover by expanding the weights pool from 13,961 to 14,043 MiB beside the same stated cache, for 3,518 mover slots including 32 shadow slots. It held 3,486 of 3,486 experts, and the helpers held their planned 9,722 / 9,722 / 2,148. The pool held 1,048,588 KV tokens and no expert weights were in RAM. The built-in canary passed, the separate known answer was 42 and the server stopped cleanly.
 
 **Fresh automatic-cache production start.** The first measure reserved 4,086 engine experts. The engine held all 4,086 and the helpers held their planned 9,722 / 9,722 / 1,548. The cache held 941,800 KV tokens. It needed no mover top-up and no expert weights were in RAM. Both canaries passed, with a separate known answer of 42 and a clean stop.
+
+## Card-free placement table
+
+The new `bc-serve explain --work-root` used copies of the real production
+and stated-cache work roots from step 0c and the same native YAML as each
+start. The comparison used the owner map, startup helper counts and the
+engine's resident expert count from each saved start. The inspection
+did not start a server or measure cards.
+
+| Card role | Production explain | Production held | Stated-cache explain | Stated-cache held |
+| --- | ---: | ---: | ---: | ---: |
+| Engine | 4,086 | 4,086 | 3,486 | 3,486 |
+| First head | 9,722 | 9,722 | 9,722 | 9,722 |
+| Second head | 9,722 | 9,722 | 9,722 | 9,722 |
+| Tail | 1,548 | 1,548 | 2,148 | 2,148 |
+| RAM | 0 | 0 | 0 | 0 |
+| **Total** | **25,078** | **25,078** | **25,078** | **25,078** |
+
+The engine rows showed 9.65 GiB in production and 8.23 GiB with the
+stated cache. Each head showed 22.95 GiB. The tail showed 3.65 and 5.07
+GiB, respectively. The running resident counts match the stored
+reservations in both cases. The heat file supplies a hot-first ranking,
+so traffic shares are blank.
+
+Offline inspection without a stored plan passed for all five production
+layouts and `flashnext-4gpu-1m-cache`. Helper layouts showed a first-start
+estimate and an unknown RAM count. Engine-only layouts reported that
+they have no helpers. The raw inspect tables and recorded counts are
+under `artifacts/RSC72/placement-table`.
