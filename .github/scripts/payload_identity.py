@@ -61,7 +61,15 @@ def main() -> None:
         cwd=args.root, check=True,
     )
     if seals:
-        print(f"CI_VALIDATED_PAYLOAD tested={seals['tested']} packaged={seals['packaged']}", flush=True)
+        try:
+            finished = packed_members_key(runtime_assets.runtime_files(args.build, args.root))
+        except (OSError, ValueError, runtime_assets.BundleError) as exc:
+            print(f"No completed runtime payload proof: {exc}", flush=True)
+            return
+        if finished == seals["tested"]:
+            print(f"CI_VALIDATED_PAYLOAD tested={seals['tested']} packaged={seals['packaged']}", flush=True)
+        else:
+            print("Runtime files changed during validation. This run cannot provide payload reuse.", flush=True)
 
 
 if __name__ == "__main__":

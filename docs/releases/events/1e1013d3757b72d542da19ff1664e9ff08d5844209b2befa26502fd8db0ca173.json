@@ -1,0 +1,20 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261230_035701_documentation-only-changes-ski_4254",
+  "files": [
+    ".github/scripts/changed_paths.py",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/core-offline-validation.yml",
+    ".github/workflows/patch-offline-validation.yml",
+    ".github/workflows/patch-compile-validation.yml",
+    "tools/tests/test_bu01_path_gate_integration.py"
+  ],
+  "plan-item-ids": [
+    "BU09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Classify documentation-only PRs including docs, evidence, planning and image paths before build and test gates. Exclude documentation-only pushes from build and test path filters. Preserve repository hygiene checks, the required CI result and separate fork publication.",
+  "timestamp-utc": "2026-12-30T03:57:01.280765Z",
+  "user-summary-candidate": "Documentation-only changes skip build and test jobs while keeping the repository scans and automatic public fork updates."
+}
