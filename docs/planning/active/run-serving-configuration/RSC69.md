@@ -164,7 +164,7 @@ A start must show every expert on a card and nothing read from host memory. A st
 
 ### Longer drafts alone, short ones together (D2)
 
-Asked for by the owner on 30 December as "four drafts". Plan only, nothing queued.
+Asked for by the owner on 30 December as "four drafts". The card-free declaration checks passed and the B3 D2 D2 B3 comparison is queued.
 
 **Four drafts are not possible.** This drafter works on blocks of 2, 4, 8 or 16 rows, so it can draft 1, 3, 7 or 15 words. Radiance refuses any other number. That is also why "draft depth 4 does not plan" on two cards; it was never a lack of memory.
 
@@ -179,7 +179,7 @@ Asked for by the owner on 30 December as "four drafts". Plan only, nothing queue
 
 So: seven alone, three from two clients on, as the 27B and Glimmer do. The cache stays the same (1,393,792 against 1,395,104 tokens).
 
-**What is missing.** Radiance has the setting (`draft-short-from: 2`), but Qwen4's drafter does not declare a short block, so the setting would only give a warning. The repair is one line in `arch/qwen4exp_fp8/qwen4exp_fp8.cpp` (`o.short_block = true`), as an engine patch with its test. Check without cards: both blocks are declared at two and three ranks, every row has a kernel on both card types, and nothing changes without the setting.
+**D2 declaration check.** The experimental recipe `rsc69-short-block` adds rad0154 to the same rad0153 vocabulary split as B3. It enables the shared short block. The existing scheduler selects it from two decoding sequences and returns to the long block at one. B3's three-token graphs stayed identical with the experiment enabled. The recording builder passed verification, context and query passes at eight, four and eight rows on each of two and three ranks. Both the four-row and eight-row convolutions and selectors have device kernels on the XTX and R9700. Some optional fused operations have no XTX implementation in either arm and use the ordinary operations.
 
 **The card run.** B3 against D2 (B3 with `num-speculative-tokens: 7`, a fixed window and `draft-short-from: 2`), one start each: 1, 2, 4 and 8 clients, easy and real text. Expected: D1's gain at one client, B3's speed from two on. In reverse order again only on a signal. Before a recommendation, the output check of ENG22, since checking more rows changed the wording of this model's replies before.
 
@@ -257,3 +257,4 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 - 2026-12-29T18:35:27.580777+00:00 (state-transition): State: pending → in_progress
 - 2026-12-29T20:01:56.566677+00:00 (updated-by): Updated: section:steps, section:detailed_solution
 - 2026-12-29T23:35:52.080845+00:00 (updated-by): Updated: section:steps
+- 2026-12-30T00:39:39.664897+00:00 (updated-by): Updated: section:detailed_solution

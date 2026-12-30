@@ -1,0 +1,13 @@
+schema = 1
+id = "rad0154_rsc69_short_block"
+order = 154
+state = "untested"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["RSC69"]
+requires = ["rad0153_rsc69_draft_vocab_spans"]
+conflicts = []
+tags = ["speculative-decoding"]
+architectures = ["qwen4exp_fp8"]
+units = []
