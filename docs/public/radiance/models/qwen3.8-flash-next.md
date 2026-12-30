@@ -126,3 +126,20 @@ Some other features are on by default; the features page says which.
 ## Limits
 
 The window beyond 262,144 tokens uses static YaRN (factor 2). The ranking file is not shipped; the features page says how to make your own. Eight sessions share the cache, so not all can be at the longest length at once.
+
+## Test layouts
+
+Layouts we try settings with. They are not the recommended one.
+
+<!-- generated:tests -->
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX (helpers add results)](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-helpers-add-results.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-rx-6900-xt.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT (coldest experts) (i8 cache, 524,288-token cache, helpers add results)](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-rx-6900-xt-coldest-experts-i8-cache-524288-token-cache-helpers-add-results.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT (coldest experts) (i8 cache, 524,288-token cache)](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-rx-6900-xt-coldest-experts-i8-cache-524288-token-cache.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT (coldest experts) (i8 cache, 1,048,576-token cache, helpers add results)](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-rx-6900-xt-coldest-experts-i8-cache-1048576-token-cache-helpers-add-results.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT (coldest experts) (bf16_i8 cache, 524,288-token cache, helpers add results)](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700-helpers-2-x-rx-7900-xtx-rx-6900-xt-coldest-experts-bf16-i8-cache-524288-token-cache-helpers-add-results.md)
+- [Qwen3.8-Flash-Next on Radeon AI PRO R9700](test/qwen3.8-flash-next-on-radeon-ai-pro-r9700.md)
+- [Qwen3.8-Flash-Next on 2 x RX 7900 XTX; helpers: Radeon AI PRO R9700, HCBF16 weights](test/qwen3.8-flash-next-on-2-x-rx-7900-xtx-helpers-radeon-ai-pro-r9700-hcbf16-weights.md)
+- [Qwen3.8-Flash-Next on 2 x RX 7900 XTX; helpers: Radeon AI PRO R9700, RX 6900 XT (coldest experts), HCBF16 weights](test/qwen3.8-flash-next-on-2-x-rx-7900-xtx-helpers-radeon-ai-pro-r9700-rx-6900-xt-coldest-experts-hcbf16-weights.md)
+<!-- /generated -->
