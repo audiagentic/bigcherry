@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.6.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.5.0...bc-radiance-2140.6.0) (2026-12-30)
+
+
+### New and changed
+
+* **radiance:** retain up to 144 conversation snapshots on the 27B (RSC44) ([b7294ef](https://github.com/audiagentic/bigcherry/commit/b7294ef878b7dbbf9e1d685093ee90719167e3f6))
+
 ## [2140.5.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.4.0...bc-radiance-2140.5.0) (2026-12-30)
 
 
