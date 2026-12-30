@@ -4,7 +4,8 @@ preferred-targets:
   - instruction
 content:
   body: |
-    Read [the shared project rules](docs/reference/agents/WORKFLOW.md) before making changes.
+    New to the project: read [Start here](docs/reference/START_HERE.md). Then read
+    [the shared project rules](docs/reference/agents/WORKFLOW.md) before making changes.
     This is the same project policy for Claude, Codex and other agents.
 
     - Work in an isolated task worktree based on fresh origin/main; never edit the primary checkout.
