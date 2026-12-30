@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.4.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.3.0...bc-radiance-2140.4.0) (2026-12-30)
+
+
+### New and changed
+
+* **serving:** report layout measurement and combined helper read rates (RSC71) ([#4122](https://github.com/audiagentic/bigcherry/issues/4122)) ([3920507](https://github.com/audiagentic/bigcherry/commit/3920507e81b2c2720ffa5a78d95dbaa799fe249a))
+
 ## [2140.3.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.2.1...bc-radiance-2140.3.0) (2026-12-30)
 
 
