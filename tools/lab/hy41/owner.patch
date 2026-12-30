@@ -1,0 +1,150 @@
+--- a/hyv4flash.cpp
++++ b/hyv4flash.cpp
+@@ -77,7 +77,7 @@
+     int engram = -1;      /* index into Model::engrams, -1 for none */
+     Hyper hc_attn{}, hc_ffn{};
+     rad_weight attn_gain = 0, ffn_gain = 0;
+-    rad_op op_attn_norm = 0, op_ffn_norm = 0;
++    rad_op op_fill = 0, op_attn_norm = 0, op_ffn_norm = 0;
+     Attn attn{};
+     Indexer ix{};
+     Ffn ffn{};
+@@ -707,9 +707,9 @@
+     }
+     m.cu_prefill = decl_b(b, nm.f("cu_prefill"), RAD_I32, { g.max_seqs + 1 });
+     if (!m.cu_prefill) return RAD_E_INVAL;
+-    if (any_sparse)
++    if (any_sparse && !g.attn_zero)
+         RAD_ARCH_TRY(m.aw_sparse.declare(b, nm, s, s.sparse_r, T, m.cu_prefill, "sparse"));
+-    if (any_sliding)
++    if (any_sliding && !g.attn_zero)
+         RAD_ARCH_TRY(m.aw_sliding.declare(b, nm, s, s.sliding_r, T, m.cu_prefill, "sliding"));
+     if (any_sparse) RAD_ARCH_TRY(m.iw.declare(b, nm, s, g));
+     if (any_moe) RAD_ARCH_TRY(m.mw.declare(b, nm, s, g, m.arm));
+@@ -807,7 +807,32 @@
+     const ActQ* in_codes =
+         entered_j ? m.layers[(size_t)l - 1].j_end.codes_if()
+                   : (entered_eg ? m.engrams[(size_t)lay.engram].attn_codes_if() : nullptr);
+-    RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
++    auto empty_kv = [&](rad_kvgroup group, int64_t bs, bool first) -> int {
++        if (first) {
++            auto store = rw(b, RAD_OP(b, "kv_store",
++                RAD_PARAMS(RAD_RANGE("M", 1, T), RAD_INT("head_dim", 64),
++                RAD_INT("n_head_kv", 1), RAD_INT("block_size", bs), RAD_STR("kv_dtype", "bf16")),
++                RAD_NOWEIGHTS), {m.tr.xn}, {});
++            if (!store || rad_kv_block_size(b, group) != bs) return RAD_E_INVAL;
++            RAD_ARCH_TRY(rad_kv_group_zero(b, group));
++        }
++        return rad_bind_layer_kv(b, l, group);
++    };
++    if (g.attn_zero) {
++        RAD_ARCH_TRY(empty_kv(kv, block, first_kv));
++        auto& att = lay.attn;
++        att.w.o = decl_b(b, nm.f("blk.%d.empty_attn", l), RAD_BF16, {T,E});
++        lay.op_fill = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M",1,T),
++              RAD_INT("n",E), RAD_STR("dtype","bf16"),RAD_F64("value",0.0)), RAD_NOWEIGHTS),
++              {}, {att.w.o});
++        int rc = RAD_OK;
++        att.op_ar = decl_all_reduce(b,g,E,att.w.o,&rc);
++        RAD_ARCH_TRY(rc);
++        att.post_gain = decl_f32(b, nm.f("blk.%d.attn_post_norm.weight", l),
++                             nm.ckpt("%s.post_proj_norm.weight", ap), { E }, grp);
++        att.op_post_norm = decl_rmsnorm(b,T,E,s.eps,att.post_gain,att.w.o,m.tr.y);
++        HY4_NEED(lay.op_fill && att.op_post_norm && att.op_ar, "empty attention");
++    } else RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
+                                   lay.sliding ? m.aw_sliding : m.aw_sparse, m.tr.xn, m.tr.y, kv,
+                                   block, ap, first_kv, in_codes));
+     if (!lay.sliding) {
+@@ -841,11 +866,14 @@
+             /* The scorer reads every group of the history every step: resident. */
+             RAD_ARCH_TRY(rad_kv_group_dense_read(b, m.kv_index));
+         }
+-        RAD_ARCH_TRY(lay.ix.declare(b, nm, s, g, l, m.iw, m.tr.xn, lay.attn.w.qa, m.kv_index,
++        if (g.attn_zero) {
++            RAD_ARCH_TRY(rad_bind_layer_kv(b,l,m.kv_tail));
++            RAD_ARCH_TRY(empty_kv(m.kv_index, s.ix_pool, first_ix));
++        } else RAD_ARCH_TRY(lay.ix.declare(b, nm, s, g, l, m.iw, m.tr.xn, lay.attn.w.qa, m.kv_index,
+                                     m.kv_tail, kv, ap, first_ix));
+         RAD_ARCH_TRY(m.df.declare_snap(b, nm, s, g, l, m.iw));
+     }
+-    RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
++    if (!g.attn_zero) RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
+                                        lay.sliding ? 0 : m.iw.len, lay.sliding ? 0 : m.iw.nsel));
+     if (l + 1 == s.n_layer) {
+         m.pack_h = decl_copy(b, T, s.hc * E, RAD_BF16, m.tr.h, m.tr.h);
+@@ -993,6 +1021,10 @@
+         if (!g.tp_owned || s.sparse.heads != 32 || s.sliding.heads != 64 ||
+             g.n_head_all != 32 || g.n_ff != s.n_ff_r || g.n_head % 8)
+             return refuse("HY01 needs three whole eight-head groups or multiples, equal FFN shares");
++        g.attn_zero = s.rank != 0;
++        g.own_q_lo = g.own_kv_lo = g.kv_off = 0;
++        g.n_head = g.n_head_kv = g.attn_zero ? 0 : 32;
++        if (rad_ctx_draft_head(ctx)) return refuse("HY01 single attention rank prototype is trunk only");
+         s.sparse_r.heads = g.n_head;
+         s.sliding_r.heads = 2*g.n_head;
+     }
+@@ -1066,7 +1098,7 @@
+         }
+     /* bf16 experts and a calibration run whole a rank, quantised ones a slice of every expert's
+      * width (Ffn::place); the probe read layer l's first expert this rank maps either way. */
+-    RAD_ARCH_TRY(Ffn::place(s, calib || !any_quant));
++    RAD_ARCH_TRY(Ffn::place(s, calib || !any_quant || s.world == 3));
+     for (int l = 0; l < (int)s.n_layer; ++l)
+         if (s.is_moe[(size_t)l]) Ffn::apply(s, msrc[(size_t)l].cfg);
+
+@@ -1180,9 +1212,9 @@
+      * heads split) and pools the whole indexer keys, so the host tier keeps each paged group once
+      * a slot. The sliding window's latent is the same rows. The indexer's raw-key tail
+      * (LINEAR) and the Engram history (CONV) travel in the checkpoint store and stay per rank. */
+-    if (m.kv_sparse) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_sparse));
+-    if (m.kv_sliding) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_sliding));
+-    if (m.kv_index) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_index));
++    if (s.world != 3 && m.kv_sparse) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_sparse));
++    if (s.world != 3 && m.kv_sliding) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_sliding));
++    if (s.world != 3 && m.kv_index) RAD_ARCH_TRY(rad_kv_group_replicated(b, m.kv_index));
+
+     /* A container carries what the model can serve, so the drafter and the tower are declared
+      * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
+@@ -1428,6 +1460,15 @@
+         }
+         const bool jm = (bool)l.j_mid;
+         const bool je = (bool)l.j_end;
++        if (l.op_fill) {
++            if (!rows.n) return;
++            RAD_ISSUE_N(c,l.op_fill,rows.n,brows(l.attn.w.o,rows.n));
++            if (!jm) {
++                issue_all_reduce(c,l.attn.op_ar,l.attn.w.o,rows.n,E);
++                RAD_ISSUE_N(c,l.attn.op_post_norm,rows.n,brows(l.attn.w.o,rows.n),
++                            RAD_W(l.attn.post_gain),brows(m.tr.y,rows.n));
++            }
++        } else {
+         if (!l.attn.front(c, batch, queries, rows, lp)) return;
+         m.calib.after_front(c, (int)i, l.attn, T);
+         if (!l.sliding && !lp.select && l.attn.ring_bound(c, batch)) lp.select = true;
+@@ -1447,6 +1488,7 @@
+         l.attn.core(c, batch, lp, direct ? so.sel : m.iw.sel, m.iw.len,
+                     direct ? so.nsel : m.iw.nsel, jm, queries, rows,
+                     direct ? so.first : 0, direct ? so.first : 0);
++        }
+         if (rows.ids)
+             rows.spans([&](int64_t src, int64_t dst, int64_t n) {
+                 move_rows(c, m.pack_h, m.tr.h, s.hc * E, src, dst, n);
+--- a/hyv4flash_moe.h
++++ b/hyv4flash_moe.h
+@@ -305,7 +305,7 @@
+         const bool in_window = s.calib_hi > 0 ? l >= s.calib_lo && l < s.calib_hi : calib_layer_on(l);
+         c.calib = calib_dir() != nullptr && in_window ? 1 : 0;
+         /* The first expert this rank maps (whole experts; the probe reads its format). */
+-        c.probed_expert = (int64_t)s.rank * (s.n_expert / s.world);
++        c.probed_expert = s.world == 3 ? (s.rank ? 104 + 204 * (s.rank-1) : 0) : (int64_t)s.rank * (s.n_expert / s.world);
+         src->norm = nullptr;          /* the input is the latent, prepared here */
+         src->router = nm.ckpt("%s.gate.weight", mp);
+         src->router_bias = nm.ckpt("%s.gate.e_score_correction_bias", mp);
+@@ -329,6 +329,7 @@
+         s.experts_whole = true;
+         if (s.world <= 1) return RAD_OK;
+         if (whole) {
++            if (s.world == 3 && s.n_expert == 512) { s.n_expert_r = s.rank == 0 ? 104 : 204; s.expert_base = (s.rank ? 104 + 204 * (s.rank-1) : 0); return RAD_OK; }
+             if (s.n_expert % s.world) {
+                 fprintf(stderr, "radiance: hyv4flash: %lld routed experts do not split whole over "
+                                 "%d ranks\n", (long long)s.n_expert, s.world);

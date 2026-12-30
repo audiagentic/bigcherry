@@ -1,0 +1,25 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261230_225618_test-whether-concentrating-hy4_1593",
+  "files": [
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/helper_check.hip",
+    "tools/lab/hy41/helper_w4.hip",
+    "tools/lab/hy41/hy41-owner.yaml",
+    "tools/lab/hy41/owner.patch",
+    "tools/lab/hy41/owner_seed.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/serve.sh",
+    "tools/lab/hy41/test_owner_seed.py"
+  ],
+  "plan-item-ids": [
+    "ENG33",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Rebuild the Hy4.1 single-owner trunk with empty XTX KV groups and whole experts split 104/204/204 or 168/172/172. Specialize direct W4A8 kernels for XTX rank width, check them against scalar outputs, expose per-card budgets, test cold helper assignment and issue shared FFN before the routed join. Lab only. The four-card pilot remains slower than dedicated helpers.",
+  "timestamp-utc": "2026-12-30T22:56:18.304269Z",
+  "user-summary-candidate": "Test whether concentrating Hy4.1 attention on the R9700 can preserve memory while the XTXs run dense layers and whole experts."
+}
