@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_044212_measured-how-many-conversation_2294",
+  "files": [
+    "docs/planning/active/run-serving-configuration/RSC44.md",
+    "docs/evidence/2026-12-30-rsc44-snapshots/README.md",
+    "docs/evidence/2026-12-30-rsc44-snapshots/traffic.py",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC44"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Card-free replays of made-up traffic: 144 instead of 72 snapshots save 23 to 33 per cent of computed prompt tokens on the 27B for 12.2 GiB more RAM. A larger RAM cache gains less. No setting changed.",
+  "timestamp-utc": "2026-12-30T04:42:12.368861Z",
+  "user-summary-candidate": "Measured how many conversation snapshots the 27B needs; no setting changed."
+}
