@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "plan_item_ids": [
+    "HY01"
+  ],
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "base_revision": "497a6c24889a9001aaacfba900178f19ad55f521",
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "sha256": {
+    "multi3/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "multi3/dev/radiance_home/bin/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "multi3/dev/radiance_home/architectures/hyv4flash.so": "f8430bde25dedc57b16d89f7ee22d34979c18961e6989a7c9c5ab4012af0f4e6",
+    "multi3/dev/radiance_home/helpers/r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+    "multi3/dev/radiance_home/kernels/libr2d-bc.so": "0725c7d8099442f6bf2ad2f80ef5e2394e82ea64858fe6d7bf05b5aa35653a46",
+    "multi3/dev/radiance_home/kernels/libr3d-bc.so": "d971288fecf2f253d13421eb204393c58c6e5558b37925e7bdb4608e42c36e5b",
+    "wide3/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "wide3/dev/radiance_home/bin/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "wide3/dev/radiance_home/architectures/hyv4flash.so": "f8430bde25dedc57b16d89f7ee22d34979c18961e6989a7c9c5ab4012af0f4e6",
+    "wide3/dev/radiance_home/helpers/r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+    "wide3/dev/radiance_home/kernels/libr2d-bc.so": "151d25328c5d2a0ffb11539f20f8eed9fd11ec8191557f1dfd6c7f49115fe809",
+    "wide3/dev/radiance_home/kernels/libr3d-bc.so": "8b62926f27e2554587833a89222e1ea62c67203114ae25147d3eb76c5f51f448",
+    "whole/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "whole/dev/radiance_home/bin/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "whole/dev/radiance_home/architectures/hyv4flash.so": "9417678ae59302cf1d0c043adda790ab3cb05afcf1617aa07f2ba7690181b761",
+    "whole/dev/radiance_home/helpers/r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+    "whole/dev/radiance_home/kernels/libr2d-bc.so": "151d25328c5d2a0ffb11539f20f8eed9fd11ec8191557f1dfd6c7f49115fe809",
+    "whole/dev/radiance_home/kernels/libr3d-bc.so": "12780d5f0e4c5a80ec6f7ba21f2aa896720cc83593c6862a913af537ddf23068",
+    "balanced/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "balanced/dev/radiance_home/bin/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "balanced/dev/radiance_home/architectures/hyv4flash.so": "26124a203e5e900018c8b264e54cb5a539fb097a9ef208e6faf571d6e4bee9af",
+    "balanced/dev/radiance_home/helpers/r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+    "balanced/dev/radiance_home/kernels/libr2d-bc.so": "151d25328c5d2a0ffb11539f20f8eed9fd11ec8191557f1dfd6c7f49115fe809",
+    "balanced/dev/radiance_home/kernels/libr3d-bc.so": "f401a113bf33755bf8935be6781a4315a2ba47312d4262efeeabce2a0f4f3365",
+    "first/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "first/dev/radiance_home/bin/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "first/dev/radiance_home/architectures/hyv4flash.so": "973aa2eb2e4b4a690644a2a6fb6d69e1787f15d228b07401ff5fd9aaf57016b7",
+    "first/dev/radiance_home/helpers/r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+    "first/dev/radiance_home/kernels/libr2d-bc.so": "151d25328c5d2a0ffb11539f20f8eed9fd11ec8191557f1dfd6c7f49115fe809",
+    "first/dev/radiance_home/kernels/libr3d-bc.so": "f401a113bf33755bf8935be6781a4315a2ba47312d4262efeeabce2a0f4f3365",
+    "heat/trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868",
+    "timecore/radiance": "c45916becf813ab574303f6806c86f925afdd85ba08a5643a9f759136f8f25c7"
+  },
+  "verdict": "Lab measurements only. No production promotion.",
+  "observations": [
+    "comparison.tsv",
+    "operations.tsv",
+    "capacity.tsv",
+    "draft-operations.tsv",
+    "passes.tsv",
+    "README.md"
+  ]
+}

@@ -1,0 +1,20 @@
+arm	positions	batch	draft	shape	tables	prompt	decode_tps	prefill_tps	accepted	proposed	correct_out_of_20	tool	min_host_available_gib	system_swapout_mib
+tpbench	1048576	1024	0	TP3	FP8	writing	32.806	640.201	0	0	19	True	74.15	0.0
+hotoff	1048576	1024	0	grouped-no-prequeue	FP8	writing	17.172	972.492	0	0	20	True	113.34	0.0
+hotbalance	1048576	1024	0	grouped	FP8	writing	24.749	1025.319	0	0	20	True	113.31	0.0
+draft7	1048576	1024	7	grouped-initial	FP8	writing	15.874	722.742	159	1568	20	True	112.76	0.0
+hotd2	1048576	1024	2	grouped	FP8	writing	29.041	981.984	151	466	20	True	112.39	0.0
+fastall	1048576	1024	0	direct	FP8	writing	36.984	1022.09	0	0	19	True	113.5	0.0
+fit0	917504	1024	0	direct	FP8	writing	37.011	1061.196	0	0	20	True	113.86	0.0
+fit2	917504	1024	2	direct	FP8	writing	47.187	1024.873	151	464	20	True	113.4	0.0
+bf2	917504	1024	2	direct	BF16	writing	51.263	1024.01	162	440	20	True	56.09	563.51
+md2	1048576	1024	2	direct	FP8	writing	47.828	984.068	148	468	20	True	113.23	0.0
+m512	1048576	512	2	direct	FP8	writing	48.612	763.109	152	462	20	True	114.05	0.0
+adapt7	917504	1024	7	adaptive	FP8	writing	48.122	1024.756	166	835	20	True	113.68	0.0
+depth3	1048576	1024	3	direct	FP8	writing	48.444	982.895	156	678	20	True	112.43	0.0
+depth4	1048576	1024	4	direct	FP8	writing	48.148	985.416	159	892	20	True	113.06	0.0
+wholetrial	1048576	512	0	TP3-whole	FP8	writing	8.731	132.089	0	0	20	True	58.3	82.33
+firsttrial	1048576	512	0	TP3-first-rank	FP8	writing	10.728	171.638	0	0	20	True	58.67	0.13
+heldfinal	1048576	512	2	direct	FP8	code	64.126	664.873	209	350	20	True	114.26	0.0
+heldtp	1048576	1024	0	TP3	FP8	code	32.932	637.405	0	0			74.79	0.0
+heldhelpers	1048576	1024	0	direct	FP8	code	36.93	859.342	0	0			114.07	0.0

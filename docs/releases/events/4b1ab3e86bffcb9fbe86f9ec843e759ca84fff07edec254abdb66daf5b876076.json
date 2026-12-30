@@ -1,0 +1,40 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_165511_the-hy41-flash-lab-trial-retr_9502",
+  "files": [
+    "docs/evidence/2026-12-30-hy41-helpers/README.md",
+    "docs/evidence/2026-12-30-hy41-helpers/SHA256SUMS",
+    "docs/evidence/2026-12-30-hy41-helpers/capacity.tsv",
+    "docs/evidence/2026-12-30-hy41-helpers/comparison.tsv",
+    "docs/evidence/2026-12-30-hy41-helpers/draft-operations.tsv",
+    "docs/evidence/2026-12-30-hy41-helpers/manifest.json",
+    "docs/evidence/2026-12-30-hy41-helpers/operations.tsv",
+    "docs/evidence/2026-12-30-hy41-helpers/passes.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/capacity.py",
+    "tools/lab/hy41/draft_probe.py",
+    "tools/lab/hy41/helper.patch",
+    "tools/lab/hy41/helper_check.hip",
+    "tools/lab/hy41/helper_geometry.cpp",
+    "tools/lab/hy41/helper_profile.patch",
+    "tools/lab/hy41/helper_seed.py",
+    "tools/lab/hy41/helper_w4.hip",
+    "tools/lab/hy41/hy41-1m-512.yaml",
+    "tools/lab/hy41/hy41-helpers.yaml",
+    "tools/lab/hy41/pass_profile.patch",
+    "tools/lab/hy41/profile_report.py",
+    "tools/lab/hy41/quality.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/serve.sh",
+    "tools/lab/hy41/tool_probe.py",
+    "tools/lab/hy41/workload.py"
+  ],
+  "plan-item-ids": [
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add an isolated HY01 lab recipe for whole W4A8 expert helpers on gfx1100 and gfx1030, direct short verification kernels, heat ordering and opt-in profiling. Record single-client 1M INT8 KV cold retrieval with RAM Engram and compare against TP3. No production layout or installed runtime changes.",
+  "timestamp-utc": "2026-12-30T16:55:11.040886Z",
+  "user-summary-candidate": "The Hy4.1-Flash lab trial retrieved a key at 1,048,576 total tokens with one R9700 and three expert helpers. This remains a development build."
+}
