@@ -20,6 +20,12 @@ excluded = ["/golden/", "\\.inc$"]
 patch_roots = ["engines/radiance/patches"]
 architecture_key = "architectures"
 
+[[name_allow]]
+path = "tools/bigcherry/analysis/public_pages.toml"
+match = 'Qwen|qwen|Glimmer|NemoChonk|nemochonk'
+category = "B"
+reason = "published page data: the model files the public model pages link (RUM88); not an execution path"
+
 [[allow]]
 path = "engines/radiance/components/libr3moe/moe_mailbox_ops.hip"
 anchor = "x.shape = \"decode rows, hidden=2560, top_k=10\";"

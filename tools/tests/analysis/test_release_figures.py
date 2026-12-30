@@ -1,4 +1,5 @@
 """The front-page tables are written from the release test's result line (RUM88)."""
+import re
 import shutil
 from pathlib import Path
 
@@ -20,9 +21,10 @@ def tree(tmp_path: Path) -> Path:
 
 
 def line(tree: Path, release: str = "9999.0.0") -> str:
-    """The newest real row of the record, renamed and given the long-prompt clauses."""
+    """The newest real row of the record, renamed and given known long-prompt clauses."""
     row = release_figures.passed_rows(tree)[-1]
     row = release + " |" + row.split(" |", 1)[1]
+    row = re.sub(r"; long [\w.-]+: prefill=\d+ prompt=\d+ kv=\d+", "", row)
     long = "".join(f"; long {m['layout']}: prefill=7000 prompt=31900 kv=123456" for m in public_pages.models(tree))
     head, tail = row.rsplit(") payload", 1)
     return f"{head}{long}) payload{tail}"
