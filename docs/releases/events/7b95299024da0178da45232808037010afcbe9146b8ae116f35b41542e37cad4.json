@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_002258_the-feature-page-shows-each-mo_1858",
+  "files": [
+    "tools/bigcherry/analysis/feature_page.py",
+    "docs/reference/engines/radiance/BIGCHERRY_FEATURES.md",
+    "docs/reference/engines/radiance/BIGCHERRY_KERNELS.md",
+    "docs/reference/engines/radiance/feature-proofs.json",
+    "docs/reference/engines/radiance/power-summary.json"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Feature page tables list every model with links to tests and a measured figure; new test records; power summary from a data file; kernel detail on its own generated page.",
+  "timestamp-utc": "2026-12-30T00:22:58.883333Z",
+  "user-summary-candidate": "The feature page shows each model's tests and measured results, with a power comparison table."
+}
