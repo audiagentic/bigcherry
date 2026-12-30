@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_234545_add-a-flash-next-test-layout-w_6065",
+  "files": [
+    "layouts/radiance/test/flashnext-4gpu-1m-cache.yaml",
+    "layouts/radiance/index.toml",
+    "docs/reference/engines/radiance/models/configs/flashnext-4gpu-1m-cache.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md",
+    "docs/planning/active/run-serving-configuration/RSC70.md"
+  ],
+  "plan-item-ids": [
+    "RSC70"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add the unpacked test layout flashnext-4gpu-1m-cache (kv-cache-tokens 1048576) with its page and variant row, and record that production keeps the automatic cache size.",
+  "timestamp-utc": "2026-12-29T23:45:45.584565Z",
+  "user-summary-candidate": "Add a Flash-Next test layout with a cache of 1,048,576 tokens. The production layout keeps sizing its cache automatically."
+}

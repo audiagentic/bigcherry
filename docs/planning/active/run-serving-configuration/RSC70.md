@@ -31,7 +31,7 @@ Test layouts only. Production is the owner's decision.
 
 ## Steps
 
-0. [x] Done on 30 December, see "Cost of 1,048,576 tokens". **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Report the cost to the owner.
+0. [x] Done on 30 December, see "Cost of 1,048,576 tokens". **First (owner): arm E**, ahead of the other arms and of RSC69's next card work. One start for the size. If it holds 1,048,576 tokens with no expert in host memory: speed as A, E, E, A. Reported; the owner keeps the automatic size in production and 1,048,576 as a test layout.
 0b. [ ] **Then arm F**: production without the RX 6900 XT. One start for the size, then speed as A, F, F, A.
 1. [ ] Size, starts only: arm B, then D. Stop if B does not reach 524,288 tokens with every expert on a card.
 2. [ ] Speed: A, B, B, A.
@@ -115,6 +115,8 @@ The RX 6900 XT takes the experts used least, so B gives it the next least used o
 | First token with an image | 0.526 s | 0.549 s | +4 % |
 
 **So 107,000 more tokens cost about 1 to 2 % for one client and 1 to 4 % of the tokens at eight.** The two E starts differ by 7 % in the step at eight clients on easy text, so that value is uncertain. The follow-up of RSC72 brings the last experts back onto the card; after it one start shows whether the cost gets smaller.
+
+**Decision of the owner, 30 December:** production `flashnext-4gpu` keeps the automatic size (no `kv-cache-tokens`; the experts load first and the cache takes the rest). 1,048,576 tokens stays available as the test layout `flashnext-4gpu-1m-cache`: arm E's settings, image encoder on the card, release 2140.2.0 or newer. Arm E stated 8,340 MiB for the RX 6900 XT; the layout states none, because the limit on that card is recorded for `flashnext-4gpu` only. On the repaired planner it started with every expert on a card and 1,048,588 tokens.
 
 ### How far the cache can go
 
