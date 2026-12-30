@@ -1,6 +1,6 @@
 ---
 id: NCK23
-order: 15
+order: 23
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
@@ -15,7 +15,9 @@ work: L
 
 ## Description
 
-**Queued, 29 December 2026.** The placement spill is done (#3998). What is left is decode speed, starting with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. The next NemoChonk start also shows the `expert split` line.
+**Parked, 30 December 2026.** Every open step waits for step 1. Trigger: a free card window for one NemoChonk profile, or the owner's start signal.
+
+The placement spill is done (#3998). What is left is decode speed, starting with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. The next NemoChonk start also shows the `expert split` line.
 
 Since 28 December 2026 this item also holds, at the end of the notes: scoring and selection in long prompts.
 

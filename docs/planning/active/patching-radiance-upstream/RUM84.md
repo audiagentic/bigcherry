@@ -1,6 +1,6 @@
 ---
 id: RUM84
-order: 20
+order: 19
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T11:11:26.415592+00:00'
@@ -36,7 +36,7 @@ Implementer: codex-rum64-212. Review: bigcherry-3. One pull request for steps 1 
 6. [x] **`bump-run`**: phases 1 to 8 of the design below, resumable. `--dry-run` prints the phases, the lease of each and what is already done.
 7. [x] **Evidence written by the command** from the gate's results: tables, accepted losses, graph lists, model page figures, plan ticks, change event. Text by a person is optional, never a condition.
 8. [x] **Merge and release** through the existing `pin-release`, started from the bump branch, so that one merge brings the port and its release record. Gate E follows on its own.
-9. [ ] **First use** on the next bump; nothing to do before. The skill names the command. This item closes with that release.
+9. [ ] **Waiting: first use** on the next bump, which is the trigger; nothing to do before. The skill names the command. This item closes with that release.
 
 Steps 6 to 9 are a second pull request, by the same implementer and reviewer.
 

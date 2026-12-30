@@ -1,6 +1,6 @@
 ---
 id: ENG26
-order: 8
+order: 7
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-29T21:11:37.221143+00:00'
@@ -24,7 +24,7 @@ The 27B and Glimmer draft seven tokens with one client and three from two client
 ## Steps
 
 1. [x] **Replay, card-free**, 30 December, Glimmer: no gain on any stored text, see "What the stored rounds say". From stored runs of the 27B and Glimmer (acceptance at each position, step time by number of rows), work out what the rule below would have chosen and gained. Include predictable text: code, edits, tables. Stop here if the gain is inside the repeat spread for every kind of text.
-2. [ ] Missing: two and three clients, and text that copies (code edits). Collect both lengths there in a start that takes place anyway. **Steps 3 to 5 only if a cell shows a gain.** If only two clients gain, change `draft-short-from` to 3 and close this item.
+2. [ ] Missing: two and three clients, and text that copies (code edits). Queued 30 December: two Glimmer starts, short drafts from two clients (shipped) against from four, with four clients as the control. **Steps 3 to 5 only if a cell shows a gain.** If only two clients gain, change `draft-short-from` to 3 and close this item.
 3. [ ] The rule as an engine patch, off by default, with counters for the length chosen and the reason. Scheduler tests, no cards.
 4. [ ] One start of Glimmer, then of the 27B: 1, 2, 4 and 8 clients, ordinary and predictable text, against the shipped setting. Repeat in reverse order only on a signal.
 5. [ ] Output check as in ENG22 for a layout that gains, then one recommendation to the owner.
