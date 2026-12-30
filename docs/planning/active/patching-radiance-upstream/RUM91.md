@@ -1,6 +1,6 @@
 ---
 id: RUM91
-order: 9
+order: 8
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T18:41:47.415041+00:00'

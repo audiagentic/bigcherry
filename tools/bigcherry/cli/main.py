@@ -516,6 +516,7 @@ def build_parser() -> argparse.ArgumentParser:
     compose_cmd.add_argument("--touched", action="append", help="with --tree: a file the patches edit (relative to the source root)")
     compose_cmd.add_argument("--keep", action="store_true", help="keep the materialised tree")
     compose_cmd.add_argument("--require-compile", action="store_true", help="fail when gate 2 compiled nothing (no compiler or cmake), for CI")
+    compose_cmd.add_argument("--jobs", type=int, default=1, help="maximum concurrent compiler invocations")
     compose_cmd.add_argument("--json", action="store_true")
     compose_cmd.set_defaults(func=lambda args: __import__("bigcherry.patch.compose_check", fromlist=["main"]).main(args))
 
@@ -794,10 +795,6 @@ def build_parser() -> argparse.ArgumentParser:
     follow.add_argument("--commit", required=True, help="the BigCherry commit it was generated from")
     follow.add_argument("--dry-run", action="store_true")
     follow.set_defaults(func=engine_fork_follow.run)
-    needs = actions.add_parser("needs-build", help="say whether a generated commit changes more than the fork's pages")
-    needs.add_argument("--generated", required=True, help="the bare repository `generate` wrote")
-    needs.add_argument("--against", required=True, help="a local copy of the fork")
-    needs.set_defaults(func=engine_fork_follow.run_needs_build)
     mirror = actions.add_parser("sync-upstream", help="copy new upstream releases to each fork host")
     mirror.add_argument("--source", help="upstream copy to read (default: engine.toml's upstream)")
     mirror.add_argument("--upstream", help="full local Radiance clone")
@@ -927,6 +924,8 @@ def build_parser() -> argparse.ArgumentParser:
         "trees and run exactly those with ctest, one log per component (the run the pin-bump gate makes)",
     )
     component_tests_cmd.add_argument("--build", required=True, help="the lane's build directory (holds components/)")
+    component_tests_cmd.add_argument("--suite", choices=("all", "session", "without-session"), default="all",
+                                     help="select all tests or one side of the serving-session split")
     component_tests_cmd.set_defaults(func=cmd_component_tests)
 
     release_notes_cmd = sub.add_parser(

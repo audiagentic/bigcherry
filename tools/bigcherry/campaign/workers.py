@@ -346,6 +346,13 @@ def make_build_worker(
         # Covers both cache reuse and fresh publication before any build-tree
         # output keyed by source_slice_id is trusted.
         _verify_source(source_root, expected_source)
+        stage = os.environ.get("BC_LANE_STAGE", "")
+        if stage == "source":
+            marker = runtime_bundle.stage_marker(context.work_root, stage)
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text(json.dumps({"source": str(source_root), "source_slice_id": source_slice_id}) + "\n",
+                              encoding="utf-8")
+            raise runtime_bundle.LaneStageComplete(stage)
         # Computed unconditionally (a cheap Path join): the post-compile
         # re-verify below needs it typed as a plain Path rather than
         # Path | None, and for a non-generated build it is never read.
@@ -539,6 +546,9 @@ def make_build_worker(
                 )
             reused = (
                 extras_present
+                and not (cached_metadata.get("trimmed") and (
+                    os.environ.get("BC_LANE_STAGE") or any("test" in name for name in cmake_targets)
+                ))
                 and cached_metadata.get("generated_compile_inputs_hash")
                 == compile_inputs_hash
             )
@@ -606,7 +616,6 @@ def make_build_worker(
             # targets, "component:NAME[,NAME]" compiles those components against a header-only prefix laid out from the
             # configured engine. Either stops with LaneStageComplete before any metadata or provenance is written; the
             # unstaged lane build that follows (on the merged compiler cache) is the only one that records a build.
-            stage = os.environ.get("BC_LANE_STAGE", "")
             if stage and stage != "engine" and not stage.startswith("component:"):
                 raise campaign_build.CampaignBuildError(f"unknown BC_LANE_STAGE {stage!r}")
             with ccache_paths.stable_paths(context.work_root, source_root, build_dir,

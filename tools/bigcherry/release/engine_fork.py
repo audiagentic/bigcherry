@@ -558,7 +558,7 @@ these GPU targets: `{built_for}`. `--targets` takes a shorter semicolon
 list and compiles much faster. Each BigCherry kernel library builds for the
 cards in its own declaration, whatever the list says. BigCherry's own release
 bundle and its tests cover gfx1201, gfx1100 and gfx1030; the other targets are
-upstream's kernels, compiled here and not tested by BigCherry.
+upstream's kernels, which BigCherry does not test.
 
 {features}[Source at this tag]({url})
 

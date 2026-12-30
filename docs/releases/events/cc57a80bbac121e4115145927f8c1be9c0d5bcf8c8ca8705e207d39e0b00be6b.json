@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261230_035107_builds-now-reclaim-unused-buil_8806",
+  "files": [
+    "docs/planning/active/patching-radiance-upstream/RUM90.md",
+    "docs/reference/build/BUILD_CACHE_GC.md",
+    "tools/bigcherry/campaign/workers.py",
+    "tools/bigcherry/cli/build.py",
+    "tools/bigcherry/core/build_gc.py",
+    "tools/tests/campaign/test_campaign_build_flip.py",
+    "tools/tests/campaign/test_campaign_workers_build.py",
+    "tools/tests/core/test_cache_inventory.py"
+  ],
+  "plan-item-ids": [
+    "RUM90"
+  ],
+  "status": "unreleased",
+  "technical-summary": "At build admission, expire old unlocked builds, trim idle build products, then evict oldest builds over the configured size limit with a six-hour floor. Preserve runtime reuse and recompile test targets and staged components.",
+  "timestamp-utc": "2026-12-30T03:51:07.822080Z",
+  "user-summary-candidate": "Builds now reclaim unused build cache space automatically, with a default limit of 200 GiB."
+}

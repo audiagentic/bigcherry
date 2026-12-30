@@ -10,6 +10,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
@@ -32,8 +33,9 @@ class UnitSelectionTests(unittest.TestCase):
         units = [("wrapper.hip", ["clang", "-x", "hip", "--offload-arch=gfx1030"])]
         with (patch.object(cc, "composed_units", return_value=units) as configure,
               patch.object(cc, "_dependencies", return_value={(tree / MOE).resolve()}),
-              patch.object(cc.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run):
-            cc._compile_composed(ENGINE, arch, Path("clang"), tree, [MOE], "syntax", Path("scratch"), report)
+              patch.object(cc.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run,
+              ThreadPoolExecutor(max_workers=1) as executor):
+            cc._compile_composed(ENGINE, arch, Path("clang"), tree, [MOE], "syntax", Path("scratch"), report, executor)
         self.assertEqual([(c.args[1], c.args[-1]) for c in configure.call_args_list],
                          [("libr2d", "gfx1030"), ("libr2d-bc", "gfx1030")])
         self.assertEqual(len(report.checked), 4)
@@ -45,9 +47,9 @@ class UnitSelectionTests(unittest.TestCase):
         units = [("host.cpp", []), ("entry.hip", ["--offload-arch=gfx1201"]),
                  ("wrapper.hip", ["--offload-arch=gfx1100"]),
                  ("shared.hip", ["--offload-arch=gfx1201", "--offload-arch=gfx1100"])]
-        with patch.object(cc, "_dependencies", return_value=set()) as deps:
+        with patch.object(cc, "_dependencies", return_value=set()) as deps, ThreadPoolExecutor(max_workers=1) as executor:
             cc._compile_units(cc.ARCHES["gfx1100"], "libexchange", units, Path("."), set(),
-                              "syntax", Path("."), cc.Report(), set())
+                              "syntax", Path("."), cc.Report(), set(), executor)
         self.assertEqual([call.args[:2] for call in deps.call_args_list],
                          [("host.cpp", []), ("wrapper.hip", ["--offload-arch=gfx1100"]),
                           ("shared.hip", ["--offload-arch=gfx1100"])])
@@ -91,11 +93,37 @@ class UnitSelectionTests(unittest.TestCase):
                 self.assertIsNone(cc.compiler(ENGINE))
 
     def test_require_compile_fails_a_run_that_compiled_nothing(self):
-        args = dict(engine=ENGINE, tree="unused", touched=[], arch="gfx1100", compile="syntax", json=False, keep=False)
+        args = dict(engine=ENGINE, tree="unused", touched=[], arch="gfx1100", compile="syntax", json=False, keep=False, jobs=1)
         skipped = cc.Report(skipped="no ROCm clang++ found")
         with patch.object(cc, "run", return_value=skipped), patch("builtins.print"):
             self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=False)), 0)
             self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=True)), 1)
+
+    def test_parallel_compile_preserves_order_and_diagnostics(self):
+        tree = Path("source")
+        direct = {"r4d_a": "", "r4d_b": ""}
+        composed = [("first.hip", ["-x", "hip"]), ("second.hip", ["-x", "hip"])]
+
+        def error(argv, **_):
+            if Path(argv[-1]).stem in {"r4d_a", "first"} and "--cuda-device-only" in argv:
+                return "error: broken fixture"
+            return None
+
+        reports = []
+        with (patch.object(cc, "compiler", return_value=Path("clang")),
+              patch.object(cc, "units", return_value=direct),
+              patch.object(cc, "affected_units", return_value=list(direct)),
+              patch.object(cc, "composed_units", return_value=composed),
+              patch.object(cc, "_dependencies", return_value={(tree / MOE).resolve()}),
+              patch.object(cc, "compile_error", side_effect=error)):
+            for jobs in (1, 2):
+                report = cc.Report()
+                cc.compile_gate(ENGINE, tree, [MOE], ["gfx1201", "gfx1030"], "syntax", report, jobs=jobs)
+                reports.append(report)
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(len(reports[1].checked), 12)
+        self.assertEqual(len(reports[1].compile_failures), 3)
+        self.assertTrue(all("device pass" in line for line in reports[1].compile_failures))
 
     def test_render_names_each_gate(self):
         report = cc.Report(gate1={"libr3d-bc/r4d_x.h.rw": ["block 3 expected 1 time(s) occurs 0 time(s)"]})

@@ -4,6 +4,7 @@ its own tree beside the existing one, and never touch (let alone wipe) the tree 
 
 import hashlib
 import os
+import re
 from dataclasses import replace
 import tempfile
 import unittest
@@ -161,6 +162,38 @@ class BuildRuntimeTests(unittest.TestCase):
             with mock.patch.object(rb.components, "load_all", return_value={name: comp, "duplicate": duplicate}):
                 with self.assertRaisesRegex(rb.RuntimeBundleError, "both declare"):
                     rb.build_runtime("radiance", source_root=root, build_dir=build, platform=platform, runner=lambda *_: None)
+
+    def test_session_and_remaining_suites_partition_all_component_tests(self) -> None:
+        declared = components.load_all(paths.REPO_ROOT, "radiance")
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            registered: dict[Path, dict[str, list[str]]] = {}
+            for name, comp in declared.items():
+                if comp.test_targets:
+                    build = rb.component_build_dir(tree, name, comp.root, in_engine_tree=bool(comp.engine_targets))
+                    registered.setdefault(build, {}).update({target: [f"component-{name}"] for target in comp.test_targets})
+
+            def selected(suite: str) -> set[tuple[Path, str]]:
+                tests = set()
+
+                def runner(argv: list[str], _cwd: Path) -> None:
+                    if argv[0] == "ctest":
+                        build = Path(argv[2])
+                        pattern = argv[argv.index("-R") + 1]
+                        tests.update((build, target) for target in registered[build] if re.fullmatch(pattern, target))
+
+                self.assertEqual([], rb.run_component_tests(
+                    "radiance", source_root=tree, build_dir=tree, runner=runner,
+                    lister=lambda build, _: registered[build], suite=suite))
+                return tests
+
+            session, remaining = selected("session"), selected("without-session")
+            self.assertTrue(session)
+            self.assertTrue(remaining)
+            self.assertFalse(session & remaining)
+            self.assertEqual(session | remaining, selected("all"))
+            with self.assertRaisesRegex(ValueError, "unknown component test suite"):
+                selected("unknown")
 
     def test_native_component_tests_enforce_only_their_own_registered_namespace(self) -> None:
         comp = replace(components.load_all(paths.REPO_ROOT, "radiance")["moe-remote"],

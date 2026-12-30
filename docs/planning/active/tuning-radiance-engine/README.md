@@ -23,7 +23,7 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | Order | Item | What is next |
 |---:|---|---|
 | 10 | [RSC72](../run-serving-configuration/RSC72.md) | See which card holds how many experts before a start, and state the engine card's share (codex-eng22) |
-| 11 | [RSC44](../run-serving-configuration/RSC44.md) | The remaining proofs of the conversation cache: replay of the 27B trace and of made-up traffic, no cards (bigcherry-3) |
+| 11 | [RSC44](../run-serving-configuration/RSC44.md) | Replays done: the 27B should hold twice as many snapshots, 12 GiB more RAM; waits for the owner |
 | 12 | [ENG27](ENG27.md) | Drafts copied from text already seen: up to 6 to 20 % on repeated text such as code edits |
 | 13 | [RSC48](../run-serving-configuration/RSC48.md) | Long prompts on Qwen4 with a full cache: about 1 s less. Loses most of its use if Qwen4 moves to three cards; decide after RSC69 |
 | 14 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once with two XTX as engine: an estimated 3,700 to 4,050 tok/s |
@@ -33,6 +33,7 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 18 | [HY01](../run-hy41/HY01.md) | Hy4.1 on the R9700: the test layout is ready; one start shows whether it is worth more |
 | 19 | [RUM72](../patching-radiance-upstream/RUM72.md) | BigCherry as a container image: waits for a build machine |
 | 20 | [RUM84](../patching-radiance-upstream/RUM84.md) | One command for a new Radiance version: its first use is the next version |
+| 21 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
 **Open, but waiting; nobody works on these:**
 

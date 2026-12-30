@@ -8,7 +8,7 @@ on:
   workflow_call:
     outputs:
       image:
-        description: the image reference for this Dockerfile
+        description: the digest-pinned image for this Dockerfile
         value: ${{ jobs.image.outputs.image }}
   push:
     branches: [main]
@@ -25,7 +25,7 @@ jobs:
   image:
     runs-on: ubuntu-24.04
     outputs:
-      image: ${{ steps.tag.outputs.image }}
+      image: ${{ steps.digest.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
@@ -48,3 +48,12 @@ jobs:
           docker build -t "$image" .github/docker/radiance-build
           docker image ls "$image"
           docker push "$image"
+
+      - name: Pin the build image digest
+        id: digest
+        run: |
+          set -euo pipefail
+          image='${{ steps.tag.outputs.image }}'
+          digest=$(docker buildx imagetools inspect "$image" | awk '$1 == "Digest:" && !found { print $2; found=1 }')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "image=${image%:*}@$digest" >> "$GITHUB_OUTPUT"

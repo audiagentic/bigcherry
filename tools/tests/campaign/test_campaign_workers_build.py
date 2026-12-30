@@ -466,6 +466,8 @@ class ReuseTests(unittest.TestCase):
                 harness.worker()(harness.generate_inputs())
             self.assertEqual(len(harness.calls), 2)
 
+            from bigcherry.core import build_gc
+            build_gc._trim(build_directory(harness.context, harness.source_slice_id, harness.build_plan))
             # A second, independent worker call -- as if a different
             # process/run_id encountered the same content-addressed
             # build_directory(). subprocess.run is patched to always raise,
@@ -481,6 +483,21 @@ class ReuseTests(unittest.TestCase):
             self.assertEqual(len(refs), 2)
             self.assertEqual(refs[0].kind, "binary")
             self.assertEqual(refs[1].kind, "runtime-bundle")
+
+    def test_trimmed_runtime_reuses_but_test_target_recompiles(self):
+        from bigcherry.core import build_gc
+
+        with tempfile.TemporaryDirectory() as directory:
+            harness = _Harness(Path(directory))
+            tree = build_directory(harness.context, harness.source_slice_id, harness.build_plan)
+            inputs = harness.generate_inputs()
+            targets = ("test_runner",)
+            with patch("bigcherry.campaign.workers.subprocess.run", harness.fake_compiler(extra_binary_names=targets)):
+                harness.worker(extra_binary_names=targets)(inputs)
+                build_gc._trim(tree)
+                harness.worker(extra_binary_names=targets)(inputs)
+                self.assertEqual(len(harness.calls), 4)
+                self.assertNotIn("trimmed", json.loads(next(tree.glob("bigcherry-build-metadata-*.json")).read_text()))
 
     def test_metadata_present_but_binary_tampered_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:

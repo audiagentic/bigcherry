@@ -196,6 +196,10 @@ anyone typing it twice.
 
 ## Notes
 
+30 December 2026, later: the owner turned off compiling the forks until there is a single build path. The follow run
+generates, checks and publishes; step 9's build and its page-only skip are removed. "Radiance fork build" remains as a
+manual check.
+
 30 December 2026, closed. Both hosts stand on the same commit of `bc/v2.14.0`, with the same About text and default branch. The front page links to the five model pages, the grouped features and the page on work without P2P; each model page has its diagram and its figures with release, date and power. No link inside the pages is broken and no plan id or path of ours is in them. The branch follows main; with many merges in a row it can be up to about an hour and a half behind, because one build runs at a time.
 
 Handed over: the hand-drawn SVG files and `models/features.md` go with [RUM89](../../active/patching-radiance-upstream/RUM89.md) step 2. The look of the diagrams in light and dark themes is judged there too, with the new drawings the lead is preparing. Records written by the runs themselves are [RUM88](../../active/patching-radiance-upstream/RUM88.md) step 7.

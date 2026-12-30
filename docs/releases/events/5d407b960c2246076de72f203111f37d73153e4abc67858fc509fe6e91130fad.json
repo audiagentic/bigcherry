@@ -1,0 +1,20 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261230_034832_radiance-ci-runs-independent-v_6324",
+  "files": [
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-build-image.yml",
+    ".github/scripts/radiance-validation.sh",
+    "engines/radiance/components/serving/session_test.cpp",
+    "tools/bigcherry/campaign/runtime_bundle.py",
+    "tools/bigcherry/patch/compose_check.py"
+  ],
+  "plan-item-ids": [
+    "BU08"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Move Radiance host scheduler, compiled composition and serving session checks into parallel jobs, balance the session shards, and keep the packaged runtime's component checks required.",
+  "timestamp-utc": "2026-12-30T03:48:32.329192Z",
+  "user-summary-candidate": "Radiance CI runs independent validation checks concurrently while preserving release bundle verification."
+}

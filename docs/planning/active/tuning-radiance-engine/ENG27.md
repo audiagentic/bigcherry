@@ -1,6 +1,6 @@
 ---
 id: ENG27
-order: 12
+order: 11
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-29T21:11:37.352321+00:00'
@@ -81,6 +81,13 @@ The model still checks every draft, so the output rule is unchanged. All cards m
 - With `draft-short-from`, a copy may still use only the length of the current step. [ENG26](ENG26.md) can lift that, since copied text has a high acceptance.
 - Flash-Next checks a tree of drafts, so it is left out. NemoChonk follows only if the block drafters gain.
 - `draft-suffix`, a related setting of Radiance, also builds its step after the last one was read. It has the same wait.
+
+### The setting others use (added 30 December)
+
+A published two-card setup drafts from its own history with `draft-suffix: on` and reports 88 to 98 % correct words on repeated text. This item already lists that setting under Limits: it also waits for the last step to be read back, so it has the same cost with several clients. Two additions:
+
+- In step 4, add one arm with `draft-suffix: on` for NemoChonk, whose drafter works word by word. It needs no code.
+- If the patch works, `draft-suffix` should use the same path, so that both ways of finding repeated text stop delaying the next step.
 
 ## Code Samples & Guidance
 

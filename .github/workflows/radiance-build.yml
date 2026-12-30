@@ -132,8 +132,30 @@ on:
       - 'tools/tests/release/fixtures/libr4d_moe_native_text.json'
       - '.github/workflows/radiance-build.yml'
       - '.github/scripts/ci_sdk_identity.py'
+      - '.github/scripts/radiance-validation.sh'
       - '.github/workflows/radiance-build-image.yml'
       - '.github/docker/radiance-build/**'
+      - '!tools/**/README'
+      - '!tools/**/*.md'
+      - '!tools/**/*.mdx'
+      - '!tools/**/*.rst'
+      - '!tools/**/*.adoc'
+      - '!.github/**/README'
+      - '!.github/**/*.md'
+      - '!.github/**/*.mdx'
+      - '!.github/**/*.rst'
+      - '!.github/**/*.adoc'
+      - '!engines/**/*.svg'
+      - '!engines/**/*.png'
+      - '!engines/**/*.jpg'
+      - '!tools/**/*.svg'
+      - '!tools/**/*.png'
+      - '!tools/**/*.jpg'
+      - '!.github/**/*.svg'
+      - '!.github/**/*.png'
+      - '!.github/**/*.jpg'
+      - 'docs/design/serving-manifest-v*/**'
+      - '!docs/design/serving-manifest-v*/**/*.md'
   workflow_dispatch:
     inputs:
       compile_jobs:
@@ -202,11 +224,14 @@ jobs:
     outputs:
       pin: ${{ steps.pin.outputs.pin }}
       fan_out: ${{ steps.decide.outputs.fan_out }}
+      parallel_validation: ${{ steps.decide.outputs.parallel_validation }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
-          sparse-checkout: engines/radiance/recipes.toml
+          sparse-checkout: |
+            engines/radiance/recipes.toml
+            .github/scripts/radiance-validation.sh
           sparse-checkout-cone-mode: false
       - id: pin
         run: echo "pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1 | cut -c1-12)" >> "$GITHUB_OUTPUT"
@@ -257,6 +282,12 @@ jobs:
           if [ "$FORCE" = "true" ] || { [ "$COLD" != "true" ] && { [ -z "$MATCHED" ] || [ "$ENGINE_CHANGED" = "true" ]; }; }; then fan_out=true; else fan_out=false; fi
           echo "cache for this pin: ${MATCHED:-none}; fan out: $fan_out"
           echo "fan_out=$fan_out" >> "$GITHUB_OUTPUT"
+          # Preserve the sequential checks for older release tags and manual cold trials.
+          if [ "$COLD" != true ] && [ -f .github/scripts/radiance-validation.sh ]; then
+            echo parallel_validation=true >> "$GITHUB_OUTPUT"
+          else
+            echo parallel_validation=false >> "$GITHUB_OUTPUT"
+          fi
 
   stages:
     needs: [image, probe]
@@ -349,6 +380,68 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+  validation:
+    needs: [image, probe]
+    if: needs.probe.outputs.parallel_validation == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [host-scheduler, patch-compose, serving-session]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Pull the build image
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+      - name: Restore the upstream Radiance clone
+        uses: actions/cache/restore@v4
+        with:
+          path: work/upstream
+          key: radiance-upstream-${{ github.run_id }}
+          restore-keys: |
+            radiance-upstream-
+      - name: Restore the validation compiler cache
+        if: matrix.check != 'patch-compose'
+        uses: actions/cache/restore@v4
+        with:
+          path: work/.ccache
+          key: radiance-validation-ccache-${{ matrix.check }}-${{ needs.probe.outputs.pin }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            radiance-validation-ccache-${{ matrix.check }}-${{ needs.probe.outputs.pin }}-
+            radiance-ccache-${{ needs.probe.outputs.pin }}-
+      - name: Run the validation in the ROCm image
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
+          VALIDATION: ${{ matrix.check }}
+        run: |
+          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e VALIDATION \
+            -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src "$IMAGE" \
+            bash .github/scripts/radiance-validation.sh
+      - name: Save the validation compiler cache
+        if: matrix.check == 'host-scheduler' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: work/.ccache
+          key: radiance-validation-ccache-${{ matrix.check }}-${{ needs.probe.outputs.pin }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Keep validation logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: radiance-validation-${{ matrix.check }}
+          path: work/validation-logs/
+          retention-days: 7
+          if-no-files-found: ignore
+
   build:
     needs: [image, probe, stages]
     if: ${{ !cancelled() && needs.image.result == 'success' && needs.probe.result == 'success' && (needs.stages.result == 'success' || needs.stages.result == 'skipped') }}
@@ -425,11 +518,12 @@ jobs:
         timeout-minutes: ${{ inputs.cold && 150 || 60 }}
         env:
           BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
+          CI_PARALLEL_VALIDATION: ${{ needs.probe.outputs.parallel_validation }}
           CI_COMPILE_JOBS: ${{ inputs.compile_jobs || 'default' }}
           # after a fan-out the build is warm by construction: never disable the cache the stages filled
           CI_FORCE_COLD: ${{ needs.probe.outputs.fan_out == 'true' && 'false' || inputs.cold || 'false' }}
         run: |
-          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
+          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e CI_PARALLEL_VALIDATION -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
             git config --global --add safe.directory /src
             git config --global --add safe.directory /src/work/upstream/radiance.git
             export RADIANCE_HOST_CC=gcc-14 RADIANCE_HOST_CXX=g++-14 PYTHONPATH=tools
@@ -489,29 +583,35 @@ jobs:
               echo "component-tests: want exactly one build directory for plan $plan, found: ${builds[*]}" >&2
               exit 1
             fi
-            python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
-            # The composition gates (patch/compose_check.py): every unit a patch affects is compiled by a plugin or listed as not built.
-            # The offline test jobs have neither the compiler nor the pinned source and skip these, so they run here.
-            # It composes from the pinned source as a checkout at vendor/radiance; CI only has the bare clone, so check the pin out here.
-            pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
-            git clone -q --shared --no-checkout work/upstream/radiance.git /tmp/compose-vendor
-            git -C /tmp/compose-vendor checkout -q --detach "$pin"
-            rm -rf vendor/radiance
-            mkdir -p vendor
-            mv /tmp/compose-vendor vendor/radiance
-            python3 -m bigcherry --engine radiance patch-compose-check --require-compile
+            if [ "$CI_PARALLEL_VALIDATION" != true ]; then
+              python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}"
+              # The composition gates (patch/compose_check.py): every unit a patch affects is compiled by a plugin or listed as not built.
+              # The offline test jobs have neither the compiler nor the pinned source and skip these, so they run here.
+              # It composes from the pinned source as a checkout at vendor/radiance; CI only has the bare clone, so check the pin out here.
+              pin=$(sed -n "s/^pinned = \"\(.*\)\"/\1/p" engines/radiance/recipes.toml | head -1)
+              git clone -q --shared --no-checkout work/upstream/radiance.git /tmp/compose-vendor
+              git -C /tmp/compose-vendor checkout -q --detach "$pin"
+              rm -rf vendor/radiance
+              mkdir -p vendor
+              mv /tmp/compose-vendor vendor/radiance
+              python3 -m bigcherry --engine radiance patch-compose-check --require-compile
+            else
+              python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite without-session
+            fi
             # The engine keys the feature page names are options of this source (RUM72). The catalogue is not in this
             # workflows path filter: a wrong key from a catalogue-only change shows at the next engine pull request.
             engine_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" "${builds[0]}/CMakeCache.txt")
             python3 -m bigcherry.analysis.feature_keys "$engine_source"
             # KSR05: the list bc-serve composes for a config without server.kernels chooses the rows each layout states.
             python3 -m bigcherry.analysis.kernel_lists "${builds[0]}/radiance_home"
-            # Host-only upstream scheduler cases on a private copy of this build source: the managed build sets
-            # RAD_BUILD_TESTS=OFF, so nothing else runs them (VTP60 burst and interleave-default cases, RSC18/rad0073).
-            engine_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" "${builds[0]}/CMakeCache.txt")
-            python3 tools/lab/radiance/scheduler_burst.py --source "$engine_source" \
-              --expected-slice "$(basename "$(dirname "${builds[0]}")")" --component-repo /src \
-              --output /tmp/host-scheduler --jobs "$(nproc)" || { tail -n 60 /tmp/host-scheduler/*.log; exit 1; }
+            if [ "$CI_PARALLEL_VALIDATION" != true ]; then
+              # Host-only upstream scheduler cases on a private copy of this build source: the managed build sets
+              # RAD_BUILD_TESTS=OFF, so nothing else runs them (VTP60 burst and interleave-default cases, RSC18/rad0073).
+              engine_source=$(sed -n "s/^CMAKE_HOME_DIRECTORY:INTERNAL=//p" "${builds[0]}/CMakeCache.txt")
+              python3 tools/lab/radiance/scheduler_burst.py --source "$engine_source" \
+                --expected-slice "$(basename "$(dirname "${builds[0]}")")" --component-repo /src \
+                --output /tmp/host-scheduler --jobs "$(nproc)" || { tail -n 60 /tmp/host-scheduler/*.log; exit 1; }
+            fi
             # Fingerprint the successful build inside the CI compiler image.
             python3 tools/lab/radiance/ci_ccache.py fingerprint --output work/ci-ccache-artifact/compiler.json
             # The saved cache is the restored one plus what this build wrote: entries it did not touch stay. Keeping only
@@ -655,3 +755,26 @@ jobs:
             work/builds/*/*/components/*/ctest-component-tests.log
             work/builds/*/*/components/serving/ctest-native-owner.log
           if-no-files-found: ignore
+
+  validation-result:
+    needs: [probe, validation, build, driver-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every validation
+        env:
+          PROBE: ${{ needs.probe.result }}
+          PARALLEL: ${{ needs.probe.outputs.parallel_validation }}
+          VALIDATION: ${{ needs.validation.result }}
+          BUILD: ${{ needs.build.result }}
+          DRIVERS: ${{ needs.driver-tests.result }}
+        run: |
+          set -euo pipefail
+          [ "$PROBE" = success ]
+          [ "$BUILD" = success ]
+          [ "$DRIVERS" = success ]
+          case "$PARALLEL:$VALIDATION" in
+            true:success | false:skipped) ;;
+            *) echo "::error::Unexpected Radiance validation state $PARALLEL:$VALIDATION"; exit 1 ;;
+          esac

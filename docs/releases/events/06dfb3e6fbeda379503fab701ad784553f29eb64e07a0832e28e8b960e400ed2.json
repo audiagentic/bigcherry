@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_043406_the-ci-reference-records-the-c_8186",
+  "files": [
+    "docs/reference/agents/CI_VALIDATION.md"
+  ],
+  "plan-item-ids": [
+    "BU08",
+    "BU09"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record the PR, main and tagged release validation inventory and observed hosted timing comparisons for BU08 and BU09.",
+  "timestamp-utc": "2026-12-30T04:34:06.265800Z",
+  "user-summary-candidate": "The CI reference records the checks each workflow runs and the measured build timing change."
+}

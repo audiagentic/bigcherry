@@ -1,6 +1,6 @@
 ---
 id: NCK23
-order: 15
+order: 23
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'
@@ -15,7 +15,9 @@ work: L
 
 ## Description
 
-**Queued, 29 December 2026.** The placement spill is done (#3998). What is left is decode speed, starting with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. The next NemoChonk start also shows the `expert split` line.
+**Parked, 30 December 2026.** Every open step waits for step 1. Trigger: a free card window for one NemoChonk profile, or the owner's start signal.
+
+The placement spill is done (#3998). What is left is decode speed, starting with step 1, the measurement of one step by exchange, launches and waiting; it decides whether the joined exchange is built. The next NemoChonk start also shows the `expert split` line.
 
 Since 28 December 2026 this item also holds, at the end of the notes: scoring and selection in long prompts.
 
@@ -41,7 +43,7 @@ Pending, **not started**. The owner took it up again on 27 December and says whe
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
 3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
-5. [ ] Afterwards, each only if step 1 still shows its cost: the short draft vocabulary, and the three-rank fused exchange (launches above 15 % of the untimed step).
+5. [ ] Afterwards, only if step 1 still shows its cost: the three-rank fused exchange (launches above 15 % of the untimed step). The short draft vocabulary is now [NCK29](NCK29.md).
 
 Not part of it: retuning the expert split or the GDP heads (owner, 26 December: features, not layouts).
 

@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261230_034338_public-fork-updates-arrive-wit_1225",
+  "files": [
+    ".github/workflows/radiance-fork-follow.yml",
+    "tools/bigcherry/release/engine_fork_follow.py",
+    "docs/reference/build/ENGINE_FORK.md"
+  ],
+  "plan-item-ids": [
+    "RUM81"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The fork follow run generates, checks and publishes without compiling; the build legs and needs-build are removed.",
+  "timestamp-utc": "2026-12-30T03:43:38.765095Z",
+  "user-summary-candidate": "Public fork updates arrive within minutes and are no longer compiled first."
+}

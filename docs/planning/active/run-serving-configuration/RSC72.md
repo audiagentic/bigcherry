@@ -1,6 +1,6 @@
 ---
 id: RSC72
-order: 10
+order: 9
 plan: run-serving-configuration
 state: in_progress
 created-at: '2026-12-29T18:38:05.214632+00:00'

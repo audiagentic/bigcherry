@@ -1,6 +1,6 @@
 ---
 id: RUM90
-order: 6
+order: 5
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T18:29:03.544843+00:00'
@@ -40,10 +40,11 @@ Another 248 folders are empty. A finished Radiance build takes about 6.8 GiB, an
 
 1. [x] Repair what the cleaner sees (the four gaps above), and remove empty folders.
 2. [x] Run it once by hand with a two-day limit, after the lead has seen the list. Expected: about 65 builds and 390 GiB, more if the 13 release builds go too. Done 30 December: 75 builds, 430 GiB, as listed and approved.
-3. [ ] Trim: 12 hours after its last use a build loses what only a rebuild needs.
-4. [ ] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
-5. [ ] Update `docs/reference/build/BUILD_CACHE_GC.md`, and remove its rule to compare the list by hand.
-6. [ ] Read bigcherry-5's disk audit. The source copies (63 GiB) and the artifacts (95 GiB) get the same treatment if it shows they can go; that is a separate decision.
+3. [x] Trim: 12 hours after its last use a build loses what only a rebuild needs.
+4. [x] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
+5. [x] Update `docs/reference/build/BUILD_CACHE_GC.md`, and remove its rule to compare the list by hand.
+6. [x] Write bigcherry-5's disk audit into this item as a short list: path, size, why kept. It covers the source copies and the artifacts. Deleting any of them needs the owner's yes.
+7. [ ] After steps 3 to 5 have merged: check on 6 January 2027 and record the size of `builds/`. Below 200 GiB closes this item.
 
 ## Detailed Solution & Technical Design
 
@@ -109,6 +110,17 @@ Medium; about 200 lines and tests. The risk is removing a build somebody still n
 
 30 December, step 1. The targeted tests passed (69 tests and 8 subtests). The two-day read-only trial measured 688.91 GiB in 125 canonical builds, matching the same directories in du. It listed 71 candidates (408.29 GiB), protected 54 builds and found nine builds with fresh links. The full builds root occupied 697.55 GiB including unmanaged paths. No removal ran on the shared root. Review a fresh list with the lead before step 2.
 
+**Waiting for the week of normal builds ending 6 January 2027.** On that date, record allocated GiB under `builds/`, compare canonical directories with `bigcherry clean --builds --json`, and check the journals for protected paths. Close if under 200 GiB and the reference and size checks hold. If over, separate protected and unmanaged bytes before changing any limit.
+
+30 December, 03:52 UTC. Allocated sizes under the work root after the approved removal of the 58.80 GiB native13 conversion and the separate 55.15 GiB RSC45 IQ8R copy. Keep all four paths below. No further deletions are proposed.
+
+| Path | GiB allocated | Why kept |
+|---|---:|---|
+| `sources/` | 64.20 | Build inputs with possible local edits, overlays, receipts and live links. |
+| `artifacts/` | 149.51 | The fresh Flash-Next copy for RSC71 accounts for 113.59 GiB, manual run records for 31.66 GiB and RUM57-screen for 3.97 GiB. These remain with their task owners. |
+| `artifacts-store/` | 21.28 | Build and campaign receipts need a separate retention decision. |
+| `.ccache/` | 18.66 | Shared compiler cache used for rebuilds. |
+
 ## Dependencies
 
 None. The disk audit adds detail to step 6 only.
@@ -117,3 +129,7 @@ None. The disk audit adds detail to step 6 only.
 
 - 2026-12-29T21:06:09.046974+00:00 (state-transition): State: pending → in_progress
 - 2026-12-29T21:06:21.760235+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T03:49:25.882128+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T03:51:47.252599+00:00 (updated-by): Updated: section:steps
+- 2026-12-30T03:53:18.519388+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T03:53:35.493849+00:00 (updated-by): Updated: section:notes
