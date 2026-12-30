@@ -1,6 +1,6 @@
 ---
 id: RUM90
-order: 6
+order: 5
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T18:29:03.544843+00:00'
@@ -43,7 +43,8 @@ Another 248 folders are empty. A finished Radiance build takes about 6.8 GiB, an
 3. [x] Trim: 12 hours after its last use a build loses what only a rebuild needs.
 4. [x] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
 5. [x] Update `docs/reference/build/BUILD_CACHE_GC.md`, and remove its rule to compare the list by hand.
-6. [x] Read bigcherry-5's disk audit. The source copies (63 GiB) and the artifacts (95 GiB) get the same treatment if it shows they can go; that is a separate decision.
+6. [x] Write bigcherry-5's disk audit into this item as a short list: path, size, why kept. It covers the source copies (63 GiB) and the artifacts (95 GiB). Deleting any of them needs the owner's yes.
+7. [ ] After steps 3 to 5 have merged: check on 6 January 2027 and record the size of `builds/`. Below 200 GiB closes this item.
 
 ## Detailed Solution & Technical Design
 
@@ -129,3 +130,4 @@ None. The disk audit adds detail to step 6 only.
 - 2026-12-29T21:06:09.046974+00:00 (state-transition): State: pending → in_progress
 - 2026-12-29T21:06:21.760235+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-30T03:49:25.882128+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T03:51:47.252599+00:00 (updated-by): Updated: section:steps

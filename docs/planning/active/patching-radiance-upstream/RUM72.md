@@ -1,6 +1,6 @@
 ---
 id: RUM72
-order: 19
+order: 24
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
@@ -14,6 +14,8 @@ priority: P1
 # Run BC Radiance the way upstream is run, with every BigCherry feature available and documented
 
 ## Description
+
+**Parked, 30 December 2026.** The owner said to publish nothing new for now, and no container builder is available here. Trigger: either of the two changes. The build script it needs comes from [RUM92](RUM92.md).
 
 Owner, 2026-12-24:
 
