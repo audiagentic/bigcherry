@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261230_131218_fix-the-latent-int8-cache-row_1231",
+  "files": [
+    "engines/radiance/patches/rad0056_b16i8_kv/patch.py",
+    "engines/radiance/patches/rad0056_b16i8_kv/bc_b16_kv_runtime_test.cpp",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/hy41-tp3.yaml",
+    "docs/evidence/2026-12-30-hy41-tp3/README.md"
+  ],
+  "plan-item-ids": [
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Preserve explicit upstream row widths for KV groups with RAD_KVQ_NONE. Exercise the 656-byte latent INT8 row and provide an isolated mixed gfx1100 and gfx1201 Hy4.1-Flash trial with RAM-resident E4M3 Engram tables.",
+  "timestamp-utc": "2026-12-30T13:12:18.678338Z",
+  "user-summary-candidate": "Fix the latent INT8 cache row width used by Hy4.1-Flash. The experimental three-card layout requires a separate lab build."
+}

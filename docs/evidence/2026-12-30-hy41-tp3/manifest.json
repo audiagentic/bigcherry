@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "plan_item_ids": [
+    "HY01"
+  ],
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700"
+  ],
+  "base_revision": "7e19d7c4b0370d928d51870a51fad35a1cfda7e8",
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "sha256": {
+    "dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "dev/radiance_home/bin/bc-serve": "70a5ab426e845d322ea67f585a295bfeea00da013e25e4987a7600b9952655c5",
+    "dev/radiance_home/kernels/libr3d.so": "c76a5bc35442c6d2dc056b664bbd5f175c6c395d175984ad9febc9d4a6bf18af",
+    "dev/radiance_home/kernels/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "dev/radiance_home/architectures/hyv4flash.so": "f8430bde25dedc57b16d89f7ee22d34979c18961e6989a7c9c5ab4012af0f4e6",
+    "config/hy41-tp3.yaml": "f1d212e8dbdf93a9497a29af38a77e16207d8604177615d3004f4ec0f2e56ead"
+  },
+  "verdict": "Lab retrieval only. Full context and production quality remain open.",
+  "observations": [
+    {
+      "utc": "2026-12-30T12:59:03+00:00",
+      "answer": "LEMON-7193",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 9649,
+        "prompt_ms": 25663.793095999998,
+        "prompt_per_token_ms": 2.6597360447714786,
+        "prompt_per_second": 375.9771583220841,
+        "predicted_n": 6,
+        "predicted_ms": 192.022021,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 38.4044042,
+        "predicted_per_second": 26.03868021991082,
+        "ttft_ms": 25665.222015,
+        "total_ms": 25857.244036
+      },
+      "termination": "stopped",
+      "ranks": [
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 14280,
+          "total": 20992,
+          "ram_bytes": 8165228544,
+          "pool_bytes": 8705277952,
+          "kv_bytes": 9087979016
+        }
+      ],
+      "startup_min_available_kib": 80748148
+    },
+    {
+      "utc": "2026-12-30T13:02:55+00:00",
+      "answer": "LEMON-7193",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 32808,
+        "prompt_ms": 81418.403106,
+        "prompt_per_token_ms": 2.481663103694221,
+        "prompt_per_second": 402.9555818883688,
+        "predicted_n": 6,
+        "predicted_ms": 177.409977,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 35.4819954,
+        "predicted_per_second": 28.18330786435985,
+        "ttft_ms": 81421.42042699999,
+        "total_ms": 81598.830404
+      },
+      "termination": "stopped",
+      "ranks": [
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 14280,
+          "total": 20992,
+          "ram_bytes": 8165228544,
+          "pool_bytes": 8705277952,
+          "kv_bytes": 9087979016
+        }
+      ],
+      "startup_min_available_kib": 79677244
+    },
+    {
+      "utc": "2026-12-30T13:08:05+00:00",
+      "answer": "LEMON-7193",
+      "timings": {
+        "cache_n": 0,
+        "prompt_n": 131209,
+        "prompt_ms": 327119.33086499997,
+        "prompt_per_token_ms": 2.4931165610971804,
+        "prompt_per_second": 401.10439102771676,
+        "predicted_n": 6,
+        "predicted_ms": 195.37190999999999,
+        "preempted_ms": 0.0,
+        "predicted_per_token_ms": 39.074382,
+        "predicted_per_second": 25.592215380399363,
+        "ttft_ms": 327129.73970499996,
+        "total_ms": 327325.111615
+      },
+      "termination": "stopped",
+      "ranks": [
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 8429,
+          "total": 20992,
+          "ram_bytes": 15283040256,
+          "pool_bytes": 15821963264,
+          "kv_bytes": 9087979016
+        },
+        {
+          "resident": 14280,
+          "total": 20992,
+          "ram_bytes": 8165228544,
+          "pool_bytes": 8705277952,
+          "kv_bytes": 9087979016
+        }
+      ],
+      "startup_min_available_kib": 80586320
+    }
+  ]
+}
