@@ -1,0 +1,47 @@
+# What the layout cannot say. Every {name} is filled from the layout file; a name the layout lacks stops the build.
+# Short labels only: the page text explains.
+native_context = 262144          # the model's trained length (docs: models/README.md)
+summary = "1 engine card · 3 expert helpers · {sessions} sessions · up to {window} tokens each"
+steps = [
+  { n = 1, label = "Engine routes rows" },
+  { n = 2, label = "Rows to helpers" },
+  { n = 3, label = "Helpers compute" },
+  { n = 4, label = "Results back" },
+]
+
+[cards.engine]
+blocks = [
+  { label = "All layers", kind = "layers", step = 1 },
+  { label = "Draft head", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Experts that fit", kind = "experts", heat = "mid" },
+  { label = "KV cache", value = "{kv_short}", kind = "cache", grow = true },
+]
+
+[cards.helper-head]
+blocks = [
+  { label = "Hot experts", kind = "experts", heat = "hot", step = 3, grow = true },
+  { label = "Queue ahead", value = "{lanes}", kind = "plain" },
+  { label = "Sums on prompts", kind = "sum", needs = "combine" },
+]
+
+[cards.helper-tail]
+blocks = [
+  { label = "Cold experts", value = "¼ of card", kind = "experts", heat = "cold", step = 3, grow = true },
+  { label = "Queue ahead", value = "{lanes}", kind = "plain" },
+  { label = "Sums on prompts", kind = "sum", needs = "combine" },
+]
+
+[host]
+cpu = "schedules steps"
+blocks = [
+  { label = "Mailbox", value = "rows & results", kind = "flow" },
+  { label = "Spare experts", kind = "experts" },
+  { label = "Conversations", value = "saved", kind = "cache" },
+  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache" },
+  { label = "Expert use", value = "every {histogram_s} s", kind = "plain" },
+]
+
+[arrows]
+out = "rows to experts"
+back = "expert results"
+cache = "conversation cache"

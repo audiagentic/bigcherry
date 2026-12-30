@@ -27,6 +27,7 @@ class Pages(unittest.TestCase):
         for token in ("UPSTREAM_", "release RELEASE"):
             self.assertNotIn(token, front)
         self.assertIn("models/qwen3.8-27b.md", pages)
+        self.assertIn("<svg ", pages["models/qwen3.8-27b.svg"])
         self.assertIn("without-p2p.md", pages)
 
     def test_no_token_of_the_publish_job_reaches_the_releases_code(self):
