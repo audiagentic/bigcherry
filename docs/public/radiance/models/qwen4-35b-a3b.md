@@ -18,6 +18,8 @@ Each card holds whole experts, 128 of the 256 in each layer. The n-gram table st
 A prompt of 35K tokens is read at 6,447 tokens a second. A new long prompt that joins four running replies gets its first token after 1.3 s.
 
 Release test of BC Radiance 2140.2.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+
+Shared KV cache: 1,048,688 tokens. One session can use up to 1,048,576 tokens.
 <!-- /generated -->
 
 ## Why this layout

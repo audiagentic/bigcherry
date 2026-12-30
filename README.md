@@ -25,7 +25,7 @@ Availability depends on the model, hardware and selected build. See the [patch a
 <!-- generated:peaks -->
 | Model and layout | Cards | Decode, t/s | Prefill, t/s | Shared KV cache, tokens | Longest session, tokens | Weights | KV cache type |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md)<br>`qwen27b-tp3-long-q8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 802 (8 clients, repetitive text); everyday prompts 566 | 2,594 (1 client, 1K-token prompt) | 931,504 | 930,752 | IQ8R | bf16 keys, int8 values |
+| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md)<br>`qwen27b-tp3-long-q8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 802 (8 clients, repetitive text); everyday prompts 566 | 2,594 (1 client, 1K-token prompt) | 931,504 | 931,504 | IQ8R | bf16 keys, int8 values |
 | [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md)<br>`flashnext-4gpu` | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 391 (8 clients, repetitive text); everyday prompts 388 | 3,236 (1 client, 1K-token prompt) | 947,836 | 524,288 | FP8, IQ4R experts | int8 |
 | [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md)<br>`qwen4-tp2-xtx-iq8r` | 2 x RX 7900 XTX | 1,002 (8 clients, repetitive text); everyday prompts 734 | 6,463 (1 client, 1K-token prompt) | 1,048,688 | 1,048,576 | IQ8R | int8 |
 | [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md)<br>`glimmer15-tp3-iq8r-bf16i8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 710 (8 clients, repetitive text); everyday prompts 486 | 2,613 (1 client, 32K-token prompt) | 2,499,040 | 1,048,576 | IQ8R | bf16 keys, int8 values |
