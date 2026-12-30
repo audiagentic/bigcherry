@@ -1,0 +1,22 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261230_220312_compare-qwen4-expert-placement_1623",
+  "files": [
+    "tools/lab/integrated/README.md",
+    "tools/lab/integrated/inventory.py",
+    "tools/lab/integrated/placement.py",
+    "tools/lab/integrated/build.py",
+    "tools/lab/integrated/test_placement.py",
+    "tools/lab/integrated/workload.py",
+    "docs/evidence/2026-12-30-integrated-qwen/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG29",
+    "ENG30",
+    "ENG31"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add a Qwen4 whole-expert control and split-phase lab experiment, a routing histogram partitioner, a CPU routing oracle and catalogue coverage check. Compare TP3 and dedicated helper runs with drafting off. The reordered TP2 arm changed 12 of 14 outputs and is excluded pending numerical comparison.",
+  "timestamp-utc": "2026-12-30T22:03:12.499009Z",
+  "user-summary-candidate": "Compare Qwen4 expert placement on three cards and preserve the production settings."
+}

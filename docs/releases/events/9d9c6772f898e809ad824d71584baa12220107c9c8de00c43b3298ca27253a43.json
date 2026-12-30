@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261230_221100_compare-single-engine-and-stan_3032",
+  "files": [
+    "tools/lab/integrated/embed.py",
+    "tools/lab/integrated/actor.h",
+    "tools/lab/integrated/start.inc",
+    "tools/lab/integrated/README.md",
+    "docs/evidence/2026-12-30-integrated-qwen/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG30",
+    "ENG32"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Relink an isolated Qwen4 control with native worker threads on two dedicated expert devices. Test output parity with the standalone control and compare TP2 and TP3 with DFlash2. Keep the stock mailbox and distinct devices.",
+  "timestamp-utc": "2026-12-30T22:11:00.648513Z",
+  "user-summary-candidate": "Compare single-engine and standalone Qwen4 expert execution in the lab."
+}

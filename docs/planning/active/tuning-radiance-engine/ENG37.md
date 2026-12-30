@@ -55,6 +55,14 @@ Publish the supported-layout matrix, feature evidence, trade-offs, remaining blo
 
 ## Notes
 
+Capacity pilot before qualification. Do not infer completion of ENG33 to ENG36. Single attention owner, two XTX ranks and a prequeued 6900 XT fit every expert at 32K with per-card budgeting. The no-helper screen was much faster at decode even with host weights. See docs/evidence/2026-12-30-integrated-hy41. Trunk only. Retain the prior dedicated helper build.
+
+Capacity pilot before qualification. Do not infer completion of ENG33 to ENG36. Single attention owner, two XTX ranks and a prequeued 6900 XT fit every expert at 32K with per-card budgeting. The no-helper screen was much faster at decode even with host weights. See docs/evidence/2026-12-30-integrated-hy41. Trunk only. Retain the prior dedicated helper build.
+
+In the separate 1M reservation trial with 168/172/172, per-card budgeting and no helper, the median writing rate was 37.81 and prefill 567.08 tokens/s. Initial weights in RAM were 20.18 GiB but pools reserved 61.32 GiB. System swap writes rose by 597.84 MiB and the tighter reserve was refused. Reconcile the admission floor against the actual post-KV spill and leave the RAM guard on. No full traversal or drafting on this arm. Retain the dedicated helper winner.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
+- 2026-12-30T22:53:52.588398+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T23:20:31.810306+00:00 (updated-by): Updated: section:notes

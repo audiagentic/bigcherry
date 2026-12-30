@@ -1,0 +1,12 @@
+arm	ref	writing	code	cold_ms	cached_ms	matches	quality	answer_matches	first_ID_matches	top5_ID_matches	max_abs_logprob_delta_same_ID_position
+b-off	b1	69.823	69.947	9032	76	14	19	-	-	-	-
+actor-off	b-off	69.381	69.377	9042	77	14	19	20	20	20	0.0
+trinative1	a1	147.056	146.566	6269	46	14	19	-	-	-	-
+tridown1	trinative1	143.799	143.466	6262	47	14	19	20	20	20	0.0
+triparallel1	trinative1	142.139	141.782	6278	41	14	19	20	20	20	0.0
+lane2	plain	124.846	125.024	5732	38	14	19	-	-	-	-
+lane3	trinative1	134.637	134.263	6262	38	14	19	20	20	20	0.0
+rank112	trinative1	148.538	148.125	6388	47	2	19	20	20	0	3.1790618896484375
+rank160	trinative1	151.242	150.553	6653	43	2	19	20	20	2	2.745349884033203
+inlined2	lane2	139.951	139.9	5725	48	14	19	20	20	20	0.0
+inlined3	lane3	147.073	146.502	6314	48	14	19	20	20	20	0.0

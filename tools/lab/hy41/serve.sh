@@ -7,9 +7,14 @@ test -s "$root/hy41-ram.rad" || { echo "Missing hy41-ram.rad in $root" >&2; exit
 mkdir -p "$root/runs"
 run=$(mktemp -d "$root/runs/session.XXXXXXXX")
 echo "HY01 session in $run"
+if [[ -f "$root/config/hy41-owner.yaml" ]]; then
+  [[ ${1:-hy41-owner} == hy41-owner ]] || exit 2
+  test -s "$root/heat/trained.bin" || { echo "Missing trained heat file" >&2; exit 1; }
+  set -- hy41-owner
+fi
 layout=${1:-hy41-tp3}
 case "$layout" in
-  hy41-tp3|hy41-helpers|hy41-1m-512) ;;
+  hy41-tp3|hy41-helpers|hy41-1m-512|hy41-owner) ;;
   *) echo "Choose hy41-tp3, hy41-helpers or hy41-1m-512" >&2; exit 2 ;;
 esac
 exec "$RADIANCE_HOME/bin/bc-serve" serve "$layout" \

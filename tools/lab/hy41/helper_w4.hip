@@ -7,7 +7,14 @@
 #include "r4d_emit.h"
 #include <cstring>
 
+// Full helper table by default. A TP rank instead sees a compact, even
+// number of experts split between two alternating pointer tables.
+#ifndef HY41_LOCAL_EXPERTS
+#define HY41_LOCAL_EXPERTS 512
+#endif
 namespace {
+constexpr int local_experts = HY41_LOCAL_EXPERTS;
+static_assert(local_experts == 512 || local_experts == 204 || local_experts == 172);
 struct Planes {
     const uint4* const* codes;
     const unsigned short* const* scales;
@@ -22,14 +29,14 @@ __global__ void direct(const unsigned* x, const float* scale, Planes even, Plane
     const unsigned row = blockIdx.y, lane = threadIdx.x;
     const unsigned tile = blockIdx.x;
     const unsigned col = tile * 16 + (lane % 16);
-    if (row >= unsigned(offsets[512])) {
+    if (row >= unsigned(offsets[local_experts])) {
         if (lane < 16) y[row * width + col] = 0;
         return;
     }
     unsigned lo = 0;
 #pragma unroll
-    for (unsigned bit = 256; bit; bit >>= 1)
-        if (unsigned(offsets[lo + bit]) <= row) lo += bit;
+    for (unsigned bit = local_experts == 512 ? 256 : 128; bit; bit >>= 1)
+        if (lo + bit < local_experts && unsigned(offsets[lo + bit]) <= row) lo += bit;
     const Planes p = (lo & 1) ? odd : even;
     const uint4* w = p.codes[lo / 2] + tile * 24 * 32 + lane;
     const unsigned short* ws = p.scales[lo / 2] + col * 12;
@@ -73,12 +80,12 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
     const char* dt = r4d_gets(a, "dtype");
     const char* order = r4d_gets(a, "a_order");
     bool ok = dt && !strcmp(dt, "w4a8") && get("K") == 1536 &&
-              (n == 3072 || down) && get("n_expert") == 512 && get("top_k") == 16 &&
+              (n == 3072 || down) && get("n_expert") == local_experts && get("top_k") == 16 &&
               get("group") == 128 && order && !strcmp(order, down ? "sorted" : "token") &&
               a->n_t >= 9 && t[0].dtype == RAD_F8E4M3 && t[1].dtype == RAD_F32 &&
               t[5].dtype == RAD_I32 && t[8].dtype == RAD_BF16 &&
               get("N_odd") == n && get("K_odd") == 1536 &&
-              get("parts") == (down ? 1 : 2) && r4d_numel(&t[5]) >= 513;
+              get("parts") == (down ? 1 : 2) && r4d_numel(&t[5]) >= local_experts + 1;
     long long rows = 0, routes = 0;
     ok = ok && r4d_rows_pitch(&t[8], n, &routes) == n &&
          (routes >= 16 && routes <= 128 && routes % 16 == 0) &&
@@ -91,7 +98,7 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
         const bool scales = i & 1;
         const int width = scales ? 12 : 1536;
         ok = ok && t[i].rank == 3 && t[i].dtype == (scales ? unsigned(RAD_BF16) : unsigned(R4D_DT_MOEW4)) &&
-             t[i].shape[0] >= 256 && t[i].shape[1] >= n && t[i].shape[2] >= width &&
+             t[i].shape[0] >= local_experts / 2 && t[i].shape[1] >= n && t[i].shape[2] >= width &&
              t[i].stride[0] == 0 && t[i].stride[1] == width && t[i].stride[2] == 1;
     }
     if (!ok) return r4d_rad_moe_gemm_w4a8(a, stream);

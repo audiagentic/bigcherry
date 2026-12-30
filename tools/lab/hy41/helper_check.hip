@@ -33,16 +33,16 @@ int main() {
         for (auto& v : a) v = rng() % 127 + 128*(rng()%2);
         std::vector<float> scale(m*16*12);
         for (auto& v : scale) v = float(1+(rng()%8))/128;
-        std::vector<int> off(513), sorted(m*16);
+        std::vector<int> off(local_experts + 1), sorted(m*16);
         for (unsigned i=0; i<sorted.size(); ++i) sorted[i]=(17*i+3)%(m*16);
         std::vector<unsigned short> y(m*16*n,65535);
         std::vector<const uint4*> ptrs[2];
         std::vector<const unsigned short*> scales[2];
-        for (int c = 0; c < 2; ++c) { ptrs[c].resize(256); scales[c].resize(256); }
+        for (int c = 0; c < 2; ++c) { ptrs[c].resize(local_experts / 2); scales[c].resize(local_experts / 2); }
         std::vector<double> ref(m*16*n);
-        for (int id : {0,3,14,401,511}) {
+        for (int id : {0,3,14,local_experts == 512 ? 401 : 99,local_experts - 1}) {
             unsigned row = off[id]++;
-            for (int j=id+1;j<=512;++j) off[j]++;
+            for (int j=id+1;j<=local_experts;++j) off[j]++;
             off[id]--;
             std::vector<unsigned char> packed(n*k/2);
             std::vector<unsigned short> ws(n*12);

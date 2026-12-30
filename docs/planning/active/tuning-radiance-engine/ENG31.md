@@ -2,7 +2,7 @@
 id: ENG31
 order: 38
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:04.764399+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,15 @@ Recorded oracle and paired TP3/helper baselines exist, with active options prove
 
 ## Notes
 
+30 December. [Dedicated helper controls](../../../evidence/2026-12-30-integrated-qwen/README.md) passed cold and repeated retrieval. The complete TP1 route histogram counts (1,158 training positions plus 28 canary positions) × 8 routes per layer. The CPU replay is synthetic. Native tensor capture, lane and fault tests are still required.
+
+30 December. [Dedicated helper controls](../../../evidence/2026-12-30-integrated-qwen/README.md) passed cold and repeated retrieval. The complete TP1 route histogram counts (1,158 training positions plus 28 canary positions) × 8 routes per layer. The CPU replay is synthetic. Native tensor capture, lane and fault tests are still required.
+
+Standalone helper prequeue off yielded 69.82 writing and 69.95 code tokens/s with the 14 texts unchanged. Both XTXs recorded zero prepared lanes. The corresponding auto runs delivered 104.43 and 104.27. See docs/evidence/2026-12-30-integrated-hy41. Eighteen host protocol tests and both GPU component tests on all four devices passed. Native intermediate replay and additional transport variants remain open.
+
 ## Change Log
 
 - 2026-12-30T21:37:04.764399+00:00 (created-by): Created by agent
+- 2026-12-30T21:51:35.501234+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T22:03:21.496995+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T23:20:31.462202+00:00 (updated-by): Updated: section:notes

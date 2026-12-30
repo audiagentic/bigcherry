@@ -2,7 +2,7 @@
 id: ENG33
 order: 40
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:39.493702+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,24 @@ Both XTXs execute dense and integrated expert work safely. No duplicated expert 
 
 ## Notes
 
+30 December. Built and ran the native whole-expert shared-device graph on two XTXs. Both dense ranks use engine weight handles and a single resident set of 128 whole experts per layer. No separate worker allocation. A second stream cost ~9 tokens/s, the single-stream interleaved schedule recovered to within 1 token/s of stock, all 14 choices matched on four arms. See docs/evidence/2026-12-30-integrated-qwen and tools/lab/integrated. Testing draft concurrency and porting a single-queue schedule to Hy4.1 as an early diagnostic. Still open: numerical comparison of intermediate tensors, strict independent table ownership, transfer and GPU fault cases. No production change.
+
+30 December. Built and ran the native whole-expert shared-device graph on two XTXs. Both dense ranks use engine weight handles and a single resident set of 128 whole experts per layer. No separate worker allocation. A second stream cost ~9 tokens/s, the single-stream interleaved schedule recovered to within 1 token/s of stock, all 14 choices matched on four arms. See docs/evidence/2026-12-30-integrated-qwen and tools/lab/integrated. Testing draft concurrency and porting a single-queue schedule to Hy4.1 as an early diagnostic. Still open: numerical comparison of intermediate tensors, strict independent table ownership, transfer and GPU fault cases. No production change.
+
+Three-token drafted concurrent requests at one, four and eight clients give no clear TP2 schedule gain. The unchanged reference itself varied under concurrency, matching 2/2, 3/8 and 2/16 messages across two runs. See docs/evidence/2026-12-30-integrated-hy41/qwen-clients.tsv. Concurrent equality cannot settle the intermediate numerical check.
+
+30 December. Built and ran the native whole-expert shared-device graph on two XTXs. Both dense ranks use engine weight handles and a single resident set of 128 whole experts per layer. No separate worker allocation. A second stream cost ~9 tokens/s, the single-stream interleaved schedule recovered to within 1 token/s of stock, all 14 choices matched on four arms. See docs/evidence/2026-12-30-integrated-qwen and tools/lab/integrated. Testing draft concurrency and porting a single-queue schedule to Hy4.1 as an early diagnostic. Still open: numerical comparison of intermediate tensors, strict independent table ownership, transfer and GPU fault cases. No production change.
+
+30 December. Built and ran the native whole-expert shared-device graph on two XTXs. Both dense ranks use engine weight handles and a single resident set of 128 whole experts per layer. No separate worker allocation. A second stream cost ~9 tokens/s, the single-stream interleaved schedule recovered to within 1 token/s of stock, all 14 choices matched on four arms. See docs/evidence/2026-12-30-integrated-qwen and tools/lab/integrated. Testing draft concurrency and porting a single-queue schedule to Hy4.1 as an early diagnostic. Still open: numerical comparison of intermediate tensors, strict independent table ownership, transfer and GPU fault cases. No production change.
+
+Three-token drafted concurrent requests at one, four and eight clients give no clear TP2 schedule gain. The unchanged reference itself varied under concurrency, matching 2/2, 3/8 and 2/16 messages across two runs. See docs/evidence/2026-12-30-integrated-hy41/qwen-clients.tsv. Concurrent equality cannot settle the intermediate numerical check.
+
+The engine now transfers all four handle vectors to graph-local tables. Inlined TP2 recovered 139.95 writing versus 124.85 when routed products cross queues. Both matched the 14 texts, each other on 20 short answers and all top-five scores. Same dispatches, 160 fewer recorded events. Physical allocation and promotion stay with the engine. Keep independent allocation and live-fault parity gates open.
+
 ## Change Log
 
 - 2026-12-30T21:37:39.493702+00:00 (created-by): Created by agent
+- 2026-12-30T22:19:08.614809+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T22:33:12.583863+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T22:53:52.411769+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T23:23:34.276762+00:00 (updated-by): Updated: section:notes

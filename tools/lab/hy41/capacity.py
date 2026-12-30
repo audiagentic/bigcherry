@@ -7,12 +7,12 @@ import time
 import urllib.error
 import urllib.request
 
-URL = "http://127.0.0.1:18441/v1/chat/completions"
 
-
-def post(data, suffix=""):
+def post(data, suffix="", *, port=18441):
     request = urllib.request.Request(
-        URL + suffix, json.dumps(data).encode(), {"Content-Type": "application/json"}
+        f"http://127.0.0.1:{port}/v1/chat/completions" + suffix,
+        json.dumps(data).encode(),
+        {"Content-Type": "application/json"},
     )
     try:
         return urllib.request.urlopen(request, timeout=10800)

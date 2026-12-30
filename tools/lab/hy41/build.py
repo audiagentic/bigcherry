@@ -55,7 +55,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     )
 
 
-def build(src, out, jobs):
+def build(src, out, jobs, owner=0, overlap=False):
     if (
         not (src / "abi/rad_builder.h").is_file()
         or "rad_weight_shard_span" not in (src / "abi/rad_builder.h").read_text()
@@ -81,9 +81,42 @@ def build(src, out, jobs):
 
     # Keep all patched sources and products outside the shared composed tree.
     arch = src / "arch/hyv4flash"
-    for name in ("hyv4flash.cpp", "hyv4flash_attn.h"):
+    for name in ("hyv4flash.cpp", "hyv4flash_attn.h", "hyv4flash_moe.h"):
         (out / name).write_bytes((arch / name).read_bytes())
     run("git", "apply", "-p3", HERE / "tp3.patch")
+    if owner:
+        run("git", "apply", HERE / "owner.patch")
+        header = out / "hyv4flash_moe.h"
+        code = header.read_text()
+        # Change only the ownership expressions in the owner patch.
+        for anchor, replacement, expected in (
+            ("104 + 204 * (s.rank-1)", f"{512 - 2 * owner} + {owner} * (s.rank-1)", 2),
+            ("s.rank == 0 ? 104 : 204", f"s.rank == 0 ? {512 - 2 * owner} : {owner}", 1),
+        ):
+            if code.count(anchor) != expected:
+                raise ValueError("expert ownership anchor drift")
+            code = code.replace(anchor, replacement)
+        if overlap:
+            old = "                moe.step(c, batch);\n                shared.step(c, xf, w.sout, T);"
+            if code.count(old) != 1:
+                raise ValueError("shared arm anchor drift")
+            code = code.replace(old, """                if (T <= moe.c.rows) {
+                    // Publish to the tail, enqueue independent dense work, then wait
+                    // only at the native gather. Shared scratch is marked concurrent.
+                    static std::atomic<unsigned> started{0};
+                    const unsigned bit = 1u << moe.g.rank;
+                    if (!(started.load(std::memory_order_relaxed) & bit) &&
+                        !(started.fetch_or(bit) & bit))
+                        std::fprintf(stderr, "ENG33 shared before merge rank=%d layer=%d rows=%lld\\n",
+                                     moe.g.rank, layer, (long long)T);
+                    moe.step_route(c, batch);
+                    shared.step(c, xf, w.sout, T);
+                    moe.step_experts(c, batch);
+                } else {
+                    moe.step(c, batch);
+                    shared.step(c, xf, w.sout, T);
+                }""")
+        header.write_text(code)
     (out / "arch").symlink_to(src / "arch/common", target_is_directory=True)
     moe = ENGINE / "components/moe-remote/engine"
     arch_includes = [
@@ -168,5 +201,10 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, choices=range(9), default=6)
+    parser.add_argument("--owner", type=int, choices=(172, 204), default=0,
+                        help="Single-owner TP3 trunk, experts per XTX")
+    parser.add_argument("--overlap", action="store_true")
     args = parser.parse_args()
-    build(args.source.resolve(), args.output.resolve(), args.jobs)
+    if args.overlap and not args.owner:
+        parser.error("--overlap requires --owner")
+    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap)

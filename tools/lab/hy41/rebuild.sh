@@ -5,6 +5,17 @@ if [[ $# != 4 ]]; then
   echo "usage: $0 COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
   exit 2
 fi
+owner=${HY41_OWNER:-0}
+plugin_args=()
+case "$owner" in
+  0) ;;
+  172|204) plugin_args+=(--owner "$owner") ;;
+  *) echo "HY41_OWNER must be 0, 172 or 204" >&2; exit 2 ;;
+esac
+if [[ ${HY41_OVERLAP:-0} == 1 ]]; then
+  [[ $owner != 0 ]] || { echo "HY41_OVERLAP requires HY41_OWNER" >&2; exit 2; }
+  plugin_args+=(--overlap)
+fi
 lab=$(cd "$(dirname "$0")" && pwd)
 src=$(realpath "$1")
 sdk=$(realpath "$2")
@@ -42,6 +53,9 @@ for card in 2 3; do
   if [[ $card == 3 ]]; then
     arch=gfx1100
     rows=moe/moe_helper_rows.cpp
+    if [[ $owner != 0 ]]; then
+      echo "target_compile_definitions(libr3d-bc PRIVATE HY41_LOCAL_EXPERTS=$owner)" >>"$dir/CMakeLists.txt"
+    fi
   fi
   cp "$lab/helper_w4.hip" "$dir/"
   sed -i '/^namespace {/i extern "C" int hy_w4(const RadArgs*, RadStream);
@@ -58,7 +72,7 @@ cmake -G Ninja -S components/serving -B front -DCMAKE_PREFIX_PATH="$sdk" \
   -DRAD_HIP_RUNTIME="$ROCM_PATH/lib/libamdhip64.so" \
   -DRAD_HSA_RUNTIME="$ROCM_PATH/lib/libhsa-runtime64.so"
 cmake --build front -j6 --target bc-serve
-python3 "$lab/build.py" src plugin
+python3 "$lab/build.py" src plugin "${plugin_args[@]}"
 "$CXX" -O3 -march=native -std=c++20 -fopenmp -Isrc/abi "$lab/engram.cpp" -lcrypto -o engram
 mkdir -p dev/bin config heat
 cp -R "$base/radiance_home" "$base/data" dev/
@@ -70,9 +84,12 @@ cp archs.yaml dev/data/
 install engine/radiance_home/helpers/r3_moe_worker "$home/helpers/"
 install r2/radiance_home/kernels/libr2d-bc.so r3/radiance_home/kernels/libr3d-bc.so "$home/kernels/"
 python3 "$lab/helper_seed.py" heat/cold.bin
-cp "$lab/hy41-helpers.yaml" "$lab/hy41-1m-512.yaml" config/
+if [[ $owner == 0 ]]; then
+  cp "$lab/"{hy41-helpers,hy41-1m-512,hy41-tp3}.yaml config/
+else
+  cp "$lab/hy41-owner.yaml" config/
+fi
 install front/bin/bc-serve "$home/bin/"
 install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/kernels/"
 install plugin/hyv4flash.so "$home/architectures/"
 cp "$lab"/{serve.sh,retrieve.py} .
-cp "$lab/hy41-tp3.yaml" config/

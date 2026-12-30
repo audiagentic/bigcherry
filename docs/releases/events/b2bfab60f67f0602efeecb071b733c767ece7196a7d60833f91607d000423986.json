@@ -1,0 +1,36 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261230_232334_measure-shared-gpu-execution-f_5342",
+  "files": [
+    "docs/evidence/2026-12-30-integrated-hy41/README.md",
+    "docs/evidence/2026-12-30-integrated-hy41/SHA256SUMS",
+    "docs/evidence/2026-12-30-integrated-hy41/coverage.md",
+    "docs/evidence/2026-12-30-integrated-hy41/hy-ranks.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/manifest.json",
+    "docs/evidence/2026-12-30-integrated-hy41/qwen-arms.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/qwen-clients.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/qwen-receipts.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/qwen-sync.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/scalar.tsv",
+    "docs/evidence/2026-12-30-integrated-hy41/trials.tsv",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/capacity.py",
+    "tools/lab/hy41/quality.py",
+    "tools/lab/integrated/README.md",
+    "tools/lab/integrated/build.py",
+    "tools/lab/integrated/schedule.py",
+    "tools/lab/integrated/test_schedule.py"
+  ],
+  "plan-item-ids": [
+    "ENG31",
+    "ENG32",
+    "ENG33",
+    "ENG34",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Test rank-local transfer of Qwen4 IQ8R expert and scale handle tables. Compare two queues with main-queue ordering on TP2 and TP3. Include device profiles, replay tests, placement, prequeue, short answer and concurrency evidence. Record the Hy4.1 1M host pressure and three-card controls. Keep production layouts unchanged.",
+  "timestamp-utc": "2026-12-30T23:23:34.631848Z",
+  "user-summary-candidate": "Measure shared GPU execution for Qwen4 and Hy4.1. Main-queue ordering removes 160 Qwen4 replay records per step and recovers stock throughput."
+}

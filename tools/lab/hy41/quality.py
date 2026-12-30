@@ -1,4 +1,4 @@
-"""Small deterministic text checks for the HY01 table conversion, loopback only."""
+"""Small deterministic text checks for Hy4.1 and Qwen4 scheduling trials, loopback only."""
 
 import argparse
 import json
@@ -52,9 +52,9 @@ CASES = {
 }
 
 
-def check(name, question, expected):
+def check(name, question, expected, model="hy41"):
     body = {
-        "model": "hy41",
+        "model": model,
         "messages": [
             {
                 "role": "user",
@@ -68,7 +68,8 @@ def check(name, question, expected):
         "top_logprobs": 5,
         "chat_template_kwargs": {"enable_thinking": False},
     }
-    with post(body) as response:
+    port = 36080 if model == "qwen4" else 18441
+    with post(body, port=port) as response:
         data = json.load(response)
     choice = data["choices"][0]
     actual = choice["message"]["content"].strip()
@@ -87,12 +88,13 @@ def check(name, question, expected):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
+    parser.add_argument("--model", choices=("hy41", "qwen4"), default="hy41")
     args = parser.parse_args()
     passed = 0
     start = time.monotonic()
     with args.results.open("x") as out:
         for name, pair in CASES.items():
-            row = check(name, *pair)
+            row = check(name, *pair, model=args.model)
             print(json.dumps(row, ensure_ascii=False), file=out, flush=True)
             passed += row["pass"]
     print(f"{passed}/{len(CASES)} in {time.monotonic() - start:.2f} s")

@@ -200,3 +200,53 @@ The two XTX helpers share the hottest helper-owned experts and the
 6900 XT takes the tail. The R9700 also executes local experts. Do not
 point this layout at the original BF16 checkpoint unless the host has
 room for its much larger tables.
+
+## One attention owner and shared TP devices (experimental)
+
+Use a new, private build directory. For the trunk-only 32K comparison set
+`HY41_OWNER=172` when calling rebuild.sh. Both XTXs get 172 whole expert
+slots per layer before helper assignment. The R9700 gets 168 and owns
+all attention heads and paged KV. For the previous 104/204/204 control
+use 204. The layout gives the nominal TP widths needed by the stock
+parser. The owner plugin overrides both attention splits. Keep the R9700
+first because the checkpoint scheduler uses rank zero's window pages.
+The helper remains the 6900 XT. Do not install this experimental plugin
+or use it for another configuration. The drafter is unsupported here.
+
+The XTX W4A8 kernel uses the same HY41_LOCAL_EXPERTS count as the local
+weight tables. The 6900 XT still sees the full 512. When following the
+scalar check above, compile the XTX check with the corresponding
+`-DHY41_LOCAL_EXPERTS=172` or 204. Run it on each XTX before serving.
+The default build and its scalar check still use 512.
+
+Put the converted model in the lab root. Use a training histogram from
+the full router to generate heat/trained.bin as above. For the 172 case
+`owner_seed.py HISTOGRAM OUTPUT` gives the single helper the coldest
+experts of each rank and layer. Use this as a distinct experiment with a
+fresh work root. With HY41_OVERLAP=1 the builder issues shared FFN after
+publishing the routes, ahead of the routed multiplies and mailbox wait,
+only when the shared arm owns its scratch and the step fits one pass.
+Check each rank's log for "shared before merge". A compiled option alone
+does not prove the arm ran. Keep power at stock and Engram in host RAM.
+
+Keep `per-card-budget: "on"` for the 32K resident arm. Check all three
+rank logs for actual slab counts and host-resident weights. The common
+budget caps the R9700 at XTX capacity even though it owns attention.
+Remove the field for the spill control and the matched overlap trial.
+
+To measure the three engine ranks alone, use the 172 build. In a copy
+of the lab layout remove x-bigcherry.helpers, handoff and helper. Keep
+the per-card budget enabled. Start with a fresh work directory, recording
+the weight spill per rank, the available host memory and system swap
+writes. For a 1M capacity screen set both kv-cache-tokens and max-model-len
+to 1048576. Verify the actual KV bytes on all three ranks. Alternate three
+decode and prefill trials of workload.py before quality.py and tool_probe.py.
+Run a separate full-length retrieval before claiming 1M correctness.
+An isolated series of short requests benefits from heat learned on earlier
+requests and can give much higher decode rates than mixed workloads.
+
+The 1M test with the 172 build initially refused automatic host sizing.
+Starting measurement with host-pool-mib 14336 admitted a 20932 MiB pool
+per rank on the test machine, but the system wrote to swap. Raising the
+reserve to 37 percent refused the layout. Treat these as diagnostics,
+not safe memory defaults. Keep the dedicated layout for full-length use.
