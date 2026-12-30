@@ -98,3 +98,117 @@ engine sized a pool of 1,395,116 tokens, 33% more than the two-card control.
 The session limit stayed at 1,048,576 tokens. All three ranks reported zero
 expert weights in RAM. The canary and clean stop passed. The C1 receipt is
 in the raw evidence directory alongside the four timed starts.
+
+## Exchange setting and longer drafts (step 3)
+
+Stock power, one start per arm, on the repaired bundle, order A1, C1, B3, D1, A2. All B arms here split
+86/86/84 and let the engine size the cache. C1 has no exchange setting. B3 adds NemoChonk's `tune-pin` for
+the three-card all-reduce. D1 drafts seven tokens with an adaptive window and has no exchange setting.
+
+| Measure | A1 | C1 | B3 | D1 | A2 |
+|---|---:|---:|---:|---:|---:|
+| Easy, 8 clients, ms/step | 22.45 | 20.61 | 19.97 | 25.13 | 22.15 |
+| Easy, 8 clients, tokens/s | 994 | 1,129 | 1,176 | 1,094 | 1,022 |
+| Real, 8 clients, ms/step | 23.95 | 21.13 | 20.31 | 22.09 | 23.52 |
+| Real, 8 clients, tokens/s | 727 | 771 | 766 | 745 | 749 |
+| Easy and real, 1 client, tokens/s | 334, 237 | 365, 242 | 367, 243 | 473, 261 | 333, 237 |
+| Cold 28,520-token prompt (s) | 4.46 | 5.99 | 5.04 | 6.00 | 4.48 |
+| Mixed load, first token (s) | 1.37 | 1.79 | 1.52 | 1.76 | 1.37 |
+| First guess accepted | 76.9% | 75.7% | 75.8% | 75.1% | 76.3% |
+| Cache (tokens) | 1,048,688 | 1,395,104 | 1,395,104 | 1,393,792 | 1,048,688 |
+
+The exchange setting took most of the prompt loss back. B3 is the arm taken further.
+
+## Two more pairs, A against B3 (step 4)
+
+Same bundle, order A, B3, B3, A, host load under 2 at each start.
+
+| Measure | A | B3 | B3 | A |
+|---|---:|---:|---:|---:|
+| Cold 28,520-token prompt (s) | 4.48 | 4.95 | 5.02 | 4.44 |
+| Easy, 1 client, tokens/s | 334 | 366 | 367 | 333 |
+| Easy, 8 clients, tokens/s | 988 | 1,085 | 1,179 | 1,001 |
+| Real, 1 client, tokens/s | 237 | 244 | 243 | 237 |
+| Real, 8 clients, tokens/s | 735 | 765 | 792 | 737 |
+| First guess accepted | 75.9% | 74.8% | 75.8% | 76.3% |
+
+No sign differs from step 3. Against A, B3 is about 10% faster with one client on easy text and 14% with
+eight, 3% and 6% on real text, and 12% slower on the cold prompt. It holds 33% more cache with no expert in
+host memory, where A keeps 3.83 GiB of experts a card there.
+
+## Three long sessions (step 4)
+
+Three sessions of about 400,000 tokens (397,690, 406,466 and 400,597), each with a secret code at five
+depths, then back to the first. Together they are above A's cache and below B3's. Installed 2140.1.0, which
+does not carry the drafter repair, so B3's step figures from this run are not used.
+
+| | A | B3 |
+|---|---:|---:|
+| Cache (tokens) | 1,048,688 | 1,378,668 |
+| New prompt, first token (s) | 72 to 80 | 76 to 78 |
+| Return to the first session, first token (s) | 0.76 | 0.22 |
+| Tokens restored from host memory on that return | 397,632 (all) | 170,688 |
+| Later returns, first token (s) | 0.51 to 0.58 | 0.20 to 0.23 |
+| Preemptions | 0 | 0 |
+
+Every answer was right in both arms, the depth questions and the usual known-answer set included.
+
+One reply on each of the three at once, on a repaired build: B3 took 17.72 then 17.99 ms a step at 6.45
+tokens a step (in the D2 run below). A, in the run above, took 20.41 then 14.78 ms at about 3.5 tokens a
+step. A has two cards and no drafter fault to repair.
+
+## Quality (step 5)
+
+The comparison gate's KL reference for this layout is production's own output, so it can only say that
+production repeats itself. B3 computes a third of the model with the R9700's kernels. The figure it is
+judged against is therefore a control: production's layout with only `max-num-batched-tokens` halved
+(2048 to 1024). Both runs use the repaired bundle, 8,240 positions of four documents.
+
+| | Control | B3 |
+|---|---:|---:|
+| Perplexity (reference 7.3113) | 7.3303 | 7.3148 |
+| Mean KL | 1.59e-2 | 1.94e-2 |
+| p99 KL | 0.157 | 0.177 |
+| Largest KL at one position | 1.52 | 3.29 |
+| First choice agrees | 94.56% | 93.76% |
+
+| Document | Control: mean KL | B3: mean KL | Control: perplexity | B3: perplexity | Reference |
+|---|---:|---:|---:|---:|---:|
+| 00 | 1.71e-2 | 1.79e-2 | 8.308 | 8.270 | 8.265 |
+| 01 | 2.10e-2 | 1.93e-2 | 7.281 | 7.247 | 7.246 |
+| 02 | 2.03e-2 | 2.08e-2 | 7.292 | 7.277 | 7.314 |
+| 03 | 4.11e-3 | 1.93e-2 | 6.554 | 6.575 | 6.530 |
+
+The worst window of 64 positions in each document has a mean KL of 0.088, 0.047, 0.076 and 0.062 for B3 and
+0.062, 0.046, 0.070 and 0.024 for the control, without a raised loss there. The reviewer read the rows and
+passed B3: the loss difference to the reference is inside the noise in all four documents, and in document 03
+it is the control that is unusually close to the reference.
+
+## Seven drafts alone, three from two clients (D2)
+
+B3, D2, D2, B3 on a test build with the repair and the short draft block, stock power, no faults. D2 is B3
+with a fixed seven-token window and `draft-short-from: 2`. **Measured and on hold:** its first reply differs
+from B3's in both repeats, so it needs the output check first, and the gain on real text with one client
+depends on the text.
+
+| Tokens/s | B3, first and last | D2, first and second |
+|---|---|---|
+| Easy, 1 client | 353, 352 | 450, 451 |
+| Easy, 2 clients | 567, 567 | 587, 594 |
+| Easy, 4 clients | 946, 955 | 918, 951 |
+| Easy, 8 clients | 1,256, 1,255 | 1,306, 1,302 |
+| Real, 1 client | 236, 235 | 354, 356 |
+| Real, 2 clients | 389, 411 | 380, 385 |
+| Real, 4 clients | 592, 604 | 602, 608 |
+| Real, 8 clients | 779, 781 | 762, 791 |
+| **Real, 1 client, the Gate E load in the same starts** | **244, 244** | **252, 253** |
+| Easy, 1 client, the Gate E load | 367, 367 | 475, 478 |
+
+The table's sweep reads one real prompt with one client and gains 50%. The Gate E load reads another and
+gains 4%. With one client a step is longer (9.7 to 11.4 ms easy, 9.6 to 11.5 ms real) and takes more tokens;
+from two clients on the steps are level. The cold 28,520-token prompt is level (B3 4.95 and 5.09 s, D2 4.98
+and 4.91 s), the first guess is accepted slightly less often (75.9 and 76.0% against 74.1 and 75.4%), and the
+cache is 1,395,104 against 1,393,792 tokens.
+
+Receipts of steps 3 to 5 are under `<work-root>/artifacts/RSC69/steps3-5/`.
+
