@@ -75,7 +75,10 @@ The first-token step comparison measures replayed prompt completion
 against the trace. The replay reports reused and
 recomputed prompt tokens, full history returns, copy waits, delayed requests,
 and tokens copied in both directions. It uses the engine cache and checkpoint
-policy with synthetic token chains and memory pools. It omits idle-gap
+policy with synthetic token chains and memory pools. The trace omits
+request priority, and under `order=remaining` the engine can reserve one
+shared chunk for other prefills while the replay gives the first prompt
+the whole available step. It omits idle-gap
 copies, loans to the expert mover and graceful-stop saves. It does not
 predict serving latency or how different prefill times would move arrivals.
 
