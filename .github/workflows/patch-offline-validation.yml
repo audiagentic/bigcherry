@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/scripts/ci_offline_check.py'
+      - '.github/scripts/ci_validation_reuse.py'
       - 'engines/llamacpp/patches/**'
       - 'engines/radiance/patches/**'
       - 'engines/radiance/tests/**'
@@ -30,8 +32,6 @@ on:
       - 'tools/lab/flash-next/queue-env-ab.sh'
       - 'tools/tests/cli/test_slice_prune.py'
       - 'tools/tests/cli/test_slice_commands.py'
-      - 'tools/tests/core/test_primary_root.py'
-      - 'tools/tests/core/test_context.py'
       - 'tools/tests/cli/test_slice_prune.py'
       - 'tools/tests/cli/test_slice_commands.py'
       - 'tools/bigcherry/patch/**'
@@ -53,7 +53,6 @@ on:
       - 'tools/bigcherry/bin/bc-ccache'
       - 'tools/tests/release/**'
       - 'tools/bigcherry/build/source_compile_check.py'
-      - 'tools/tests/build/test_source_compile_check.py'
       - 'tools/bigcherry/source/upstream.py'
       - 'tools/bigcherry/source/workspace.py'
       - 'engines/llamacpp/dispositions/**'
@@ -80,6 +79,8 @@ on:
         type: string
 
 permissions:
+  actions: read
+  pull-requests: read
   contents: read
 
 concurrency:
@@ -89,6 +90,8 @@ concurrency:
 
 # Host settings are untracked; CI uses the tracked example host (it declares the rocm-sdks the recipes name).
 env:
+  CI_PUSH_PARENT: ${{ github.event.before }}
+  GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
   BIGCHERRY_ENVIRONMENT: config/environment.example.toml
 
 jobs:
@@ -114,17 +117,7 @@ jobs:
       - name: Run release orchestration tests
         env:
           PYTHONPATH: tools
-        run: python -m unittest discover -s tools/tests/release -t .
-
-      - name: Run source compile check tests
-        env:
-          PYTHONPATH: tools
-        run: python -m unittest tools.tests.build.test_source_compile_check
-
-      - name: Run primary-root worktree tests
-        env:
-          PYTHONPATH: tools
-        run: python -m unittest tools.tests.core.test_primary_root tools.tests.core.test_context -v
+        run: python .github/scripts/ci_offline_check.py release-unit python -m unittest discover -s tools/tests/release -t .
 
       - name: Test slice lab command construction
         env:
@@ -315,7 +308,7 @@ jobs:
           RADIANCE_SRC: ${{ github.workspace }}/vendor/radiance
         # pytest, not unittest discover: several patch tests are plain `def test_` functions, which discover does not collect.
         # A patch keeps its own tests in engines/radiance/patches/<id>/tests (RUM56).
-        run: python -m pytest -q -p no:cacheprovider tools/tests/patch engines/radiance/patches
+        run: python .github/scripts/ci_offline_check.py patch-unit python -m pytest -q -p no:cacheprovider tools/tests/patch engines/radiance/patches
 
       - name: Run tuning and catalog tests
         env:

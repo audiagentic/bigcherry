@@ -105,6 +105,8 @@ jobs:
           .github/scripts/changed_paths.py
           docs/design/serving-manifest-v*/**
           !docs/design/serving-manifest-v*/**/*.md
+          .github/scripts/ci_validation_reuse.py
+          .github/scripts/ci_offline_check.py
           PATTERNS
       - id: patch
         env:
@@ -165,6 +167,8 @@ jobs:
           .github/workflows/patch-offline-validation.yml
           .github/workflows/pr-ci.yml
           .github/scripts/changed_paths.py
+          .github/scripts/ci_validation_reuse.py
+          .github/scripts/ci_offline_check.py
           PATTERNS
       - id: compile
         env:
@@ -292,6 +296,12 @@ jobs:
           .github/workflows/radiance-build.yml
           .github/scripts/ci_sdk_identity.py
           .github/scripts/radiance-validation.sh
+          .github/scripts/ci_validation_reuse.py
+          .github/scripts/ci_prior_checks.py
+          .github/scripts/ci_offline_check.py
+          .github/scripts/check_catalog.py
+          .github/scripts/payload_identity.py
+          tools/tests/core/test_ci_validation_reuse.py
           .github/workflows/radiance-build-image.yml
           .github/docker/radiance-build/**
           !tools/**/README
@@ -331,11 +341,19 @@ jobs:
   core-offline:
     needs: changes
     if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.core != 'false' }}
+    permissions:
+      actions: read
+      pull-requests: read
+      contents: read
     uses: ./.github/workflows/core-offline-validation.yml
 
   offline-patch:
     needs: changes
     if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.patch != 'false' }}
+    permissions:
+      actions: read
+      pull-requests: read
+      contents: read
     uses: ./.github/workflows/patch-offline-validation.yml
 
   compile-only:
@@ -347,6 +365,8 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.tests != 'false' && needs.changes.outputs.radiance != 'false' }}
     permissions:
+      actions: read
+      pull-requests: read
       contents: read
       packages: write
     uses: ./.github/workflows/radiance-build.yml
