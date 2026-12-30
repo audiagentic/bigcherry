@@ -1,0 +1,24 @@
+{
+  "change-class": "config",
+  "event-id": "chg_20261230_043406_ci-reuses-successful-validatio_7467",
+  "files": [
+    ".github/scripts/ci_validation_reuse.py",
+    ".github/scripts/ci_prior_checks.py",
+    ".github/scripts/ci_offline_check.py",
+    ".github/scripts/check_catalog.py",
+    ".github/scripts/payload_identity.py",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/core-offline-validation.yml",
+    ".github/workflows/patch-offline-validation.yml",
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/radiance-release-bundle.yml",
+    "tools/tests/core/test_ci_validation_reuse.py"
+  ],
+  "plan-item-ids": [
+    "BU10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Verify previously executed same-repository PR and protected-main validation by Actions run provenance and recomputed per-check Git inputs. Match immutable SDK or hosted toolchain identity and both unstripped and packed runtime bytes where relevant. Keep fresh execution on any missing proof.",
+  "timestamp-utc": "2026-12-30T04:34:06.496896Z",
+  "user-summary-candidate": "CI reuses successful validation only when it can verify the same test inputs and, for release components, identical runtime payload bytes."
+}

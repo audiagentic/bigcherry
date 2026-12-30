@@ -2,7 +2,7 @@
 id: RUM82
 order: 21
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-29T10:13:32.658488+00:00'
 breadth: ''
 skill: advanced
@@ -34,7 +34,7 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 4. [x] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged. Done 30 December: the fused gate does not explain the 45 ms ([record](../../../evidence/2026-12-30-rum82.md#glimmer-cold-prompt-without-profiling)).
 5. [x] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss. Dropped: eight clients and the mixed load, which use these widths, showed no loss.
 6. [x] One check on the cards, 30 December: NemoChonk with one client, 2130.9.0 against 2140.2.0, three alternated pairs. Easy prompts: +0.4 % ms a step, 0.5 % fewer tok/s. Real prompts: 11.48 to 11.75 ms a step (+2.3 %), but 2.21 to 2.42 accepted tokens a step, so 6 % more tok/s.
-7. [ ] **Parked, 30 December.** Left is the longer step on real prompts. Likely cause, not proven: more draft rows a step. The logs of these starts hold no draft counts. Trigger: the next one-client NemoChonk start that is made anyway; save `/metrics` there. If the rows a step explain the time, close the item. If not, time the fused top-10 router and the R9700's rows.
+7. [-] **Closed without this check, 30 December.** The owner dropped tests that are not worth their time. NemoChonk's replies are 6 % faster in tokens a second on real prompts, so the longer step costs the user nothing. **Not run:** the count of draft rows a step that would prove the cause. Left was the longer step on real prompts. Likely cause, not proven: more draft rows a step. The logs of these starts hold no draft counts.
 
    Glimmer is done; this is its record.
    - The loss (about 43 ms, 1.3 to 1.7 %) is the same with pipelined prefill off, so it is most likely in work that both forms share. Next: per-operation profile of both releases with pipelining off, A B B A.
@@ -84,7 +84,7 @@ docs/standards/ARCHITECTURE_STANDARDS.md.
 - Glimmer's long prompt is level with 2130.9.0, or the remaining loss is recorded with its reason
 - No layout loses speed or quality
 
-- NemoChonk's one-client decode is level with 2130.9.0, or the remaining loss is recorded with its reason
+- NemoChonk's one-client decode is level with 2130.9.0, or the remaining loss is recorded with its reason. At close: 2.3 % more ms a step on real prompts with 6 % more tok/s; the likely reason, more draft rows, is not proven
 
 ## Notes
 
@@ -107,3 +107,4 @@ Gate E for 2140.0.0 is complete. The first four profiles used 2130.10.0 as the c
 
 - RV9899
 - 2026-12-29T16:14:05.329675+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:code_samples, section:notes
+- 2026-12-30T04:55:14.425432+00:00 (state-transition): State: pending → completed

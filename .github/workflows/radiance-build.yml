@@ -21,6 +21,10 @@ on:
         description: Build lane selected by the immutable release recipe
         type: string
         default: 'radiance:stock:linux-radiance'
+      fresh_validation:
+        description: Require all validation checks to run even when exact proof exists
+        type: boolean
+        default: false
   # GitHub Actions scopes caches per branch (current branch, PR base branch, then the repo's default
   # branch) -- without this, every PR branch's upstream-clone and ccache caches start cold every time,
   # since this workflow never otherwise runs ON main itself to populate a cache later PR branches can
@@ -133,6 +137,12 @@ on:
       - '.github/workflows/radiance-build.yml'
       - '.github/scripts/ci_sdk_identity.py'
       - '.github/scripts/radiance-validation.sh'
+      - '.github/scripts/ci_validation_reuse.py'
+      - '.github/scripts/ci_prior_checks.py'
+      - '.github/scripts/ci_offline_check.py'
+      - '.github/scripts/check_catalog.py'
+      - '.github/scripts/payload_identity.py'
+      - 'tools/tests/core/test_ci_validation_reuse.py'
       - '.github/workflows/radiance-build-image.yml'
       - '.github/docker/radiance-build/**'
       - '!tools/**/README'
@@ -170,12 +180,18 @@ on:
         description: Disable ccache to benchmark an identical cold source build
         type: boolean
         default: false
+      fresh_validation:
+        description: Require all validation checks to run even when exact proof exists
+        type: boolean
+        default: false
       fan_out:
         description: Build through the parallel stage jobs even when a cache for this pin exists (with cold, the stages start empty)
         type: boolean
         default: false
 
 permissions:
+  actions: read
+  pull-requests: read
   contents: read
   packages: write
 
@@ -196,7 +212,8 @@ jobs:
   # (>= 1.13) the concurrent path needs: the real-ninja tests are skipped where there is none, so this job requires them
   # (BC_REQUIRE_PARALLEL_BUILD_TESTS=1 turns a skip into a failure: an image that falls back to an older ninja fails here instead of silently losing the coverage).
   driver-tests:
-    needs: [image]
+    needs: [image, prior]
+    if: ${{ !cancelled() && needs.image.result == 'success' && needs.prior.outputs.driver != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -206,7 +223,9 @@ jobs:
       - name: Pull the build image
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull '${{ needs.image.outputs.image }}'
+          image='${{ needs.image.outputs.image }}'
+          docker pull "$image"
+          printf 'CI_VALIDATION_IMAGE %s\n' "${image##*@}"
       # --init: the tests end process groups and then probe the pids; without an init as PID 1 a killed grandchild stays a zombie of the container and the probe still finds it.
       - name: Component build driver tests, the concurrent path required
         run: |
@@ -380,15 +399,54 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-  validation:
+  prior:
     needs: [image, probe]
-    if: needs.probe.outputs.parallel_validation == 'true'
+    if: needs.probe.outputs.parallel_validation == 'true' && inputs.fresh_validation != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      parallel: ${{ steps.resolve.outputs.parallel }}
+      driver: ${{ steps.resolve.outputs.driver }}
+      payload: ${{ steps.resolve.outputs.payload }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find exact validation already executed
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.image.outputs.image }}
+          BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
+          PARENT: ${{ github.event.before }}
+          BUNDLE_TAG: ${{ inputs.bundle_tag }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          if [ ! -f .github/scripts/ci_prior_checks.py ]; then
+            echo "Source predates proof lookup; running every check."
+            exit 0
+          fi
+          mode=fresh
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            mode=main
+          elif [ -n "$BUNDLE_TAG" ] && [ "$BUNDLE_TAG" = "$SOURCE_REF" ]; then
+            mode=release
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mode=pull-request
+          fi
+          python3 .github/scripts/ci_prior_checks.py --mode "$mode" --image "$IMAGE" --lane "$BUILD_LANE" --parent "$PARENT"
+
+  validation:
+    needs: [image, probe, prior]
+    if: ${{ !cancelled() && needs.probe.outputs.parallel_validation == 'true' && needs.prior.outputs.parallel != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        check: [host-scheduler, patch-compose, serving-session]
+        check: ${{ fromJSON(needs.prior.outputs.parallel || '["host-scheduler","patch-compose","serving-session"]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -402,6 +460,7 @@ jobs:
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker pull "$IMAGE"
+          printf 'CI_VALIDATION_IMAGE %s\n' "${IMAGE##*@}"
       - name: Restore the upstream Radiance clone
         uses: actions/cache/restore@v4
         with:
@@ -443,7 +502,7 @@ jobs:
           if-no-files-found: ignore
 
   build:
-    needs: [image, probe, stages]
+    needs: [image, probe, stages, prior]
     if: ${{ !cancelled() && needs.image.result == 'success' && needs.probe.result == 'success' && (needs.stages.result == 'success' || needs.stages.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
@@ -456,7 +515,9 @@ jobs:
       - name: Pull the build image
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull '${{ needs.image.outputs.image }}'
+          image='${{ needs.image.outputs.image }}'
+          docker pull "$image"
+          printf 'CI_VALIDATION_IMAGE %s\n' "${image##*@}"
           df -h /
 
       # The bare upstream clone is pure network/disk I/O with no computation (MEN24): cache it across runs and
@@ -519,11 +580,12 @@ jobs:
         env:
           BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
           CI_PARALLEL_VALIDATION: ${{ needs.probe.outputs.parallel_validation }}
+          CI_RUNTIME_PROOF: ${{ needs.prior.outputs.payload || '{}' }}
           CI_COMPILE_JOBS: ${{ inputs.compile_jobs || 'default' }}
           # after a fan-out the build is warm by construction: never disable the cache the stages filled
           CI_FORCE_COLD: ${{ needs.probe.outputs.fan_out == 'true' && 'false' || inputs.cold || 'false' }}
         run: |
-          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e CI_PARALLEL_VALIDATION -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
+          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e CI_PARALLEL_VALIDATION -e CI_RUNTIME_PROOF -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
             git config --global --add safe.directory /src
             git config --global --add safe.directory /src/work/upstream/radiance.git
             export RADIANCE_HOST_CC=gcc-14 RADIANCE_HOST_CXX=g++-14 PYTHONPATH=tools
@@ -596,7 +658,11 @@ jobs:
               mv /tmp/compose-vendor vendor/radiance
               python3 -m bigcherry --engine radiance patch-compose-check --require-compile
             else
-              python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite without-session
+              if [ -f .github/scripts/payload_identity.py ]; then
+                python3 .github/scripts/payload_identity.py --root /src --build "${builds[0]}" --scratch /tmp
+              else
+                python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite without-session
+              fi
             fi
             # The engine keys the feature page names are options of this source (RUM72). The catalogue is not in this
             # workflows path filter: a wrong key from a catalogue-only change shows at the next engine pull request.
@@ -757,7 +823,7 @@ jobs:
           if-no-files-found: ignore
 
   validation-result:
-    needs: [probe, validation, build, driver-tests]
+    needs: [probe, prior, validation, build, driver-tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -769,12 +835,19 @@ jobs:
           VALIDATION: ${{ needs.validation.result }}
           BUILD: ${{ needs.build.result }}
           DRIVERS: ${{ needs.driver-tests.result }}
+          DRIVER_REQUIRED: ${{ needs.prior.outputs.driver || 'true' }}
+          MATRIX: ${{ needs.prior.outputs.parallel }}
         run: |
           set -euo pipefail
           [ "$PROBE" = success ]
           [ "$BUILD" = success ]
-          [ "$DRIVERS" = success ]
-          case "$PARALLEL:$VALIDATION" in
+          case "$DRIVER_REQUIRED:$DRIVERS" in
             true:success | false:skipped) ;;
-            *) echo "::error::Unexpected Radiance validation state $PARALLEL:$VALIDATION"; exit 1 ;;
+            *) echo "::error::Unexpected Radiance driver result $DRIVERS"; exit 1 ;;
           esac
+          if [ "$PARALLEL" = true ] && [ "$MATRIX" != '[]' ]; then
+            [ "$VALIDATION" = success ]
+          else
+            [ "$PARALLEL" = false ] || [ "$MATRIX" = '[]' ]
+            [ "$VALIDATION" = skipped ]
+          fi

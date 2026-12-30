@@ -32,6 +32,13 @@ The question this answers: after a release passes Gate E, can one command bring 
 9. [ ] The feature page: kernel detail on its own generated page with one link; no "set in a shipped layout" column; status is the record links with a short measured figure; every table lists all models, "not used" where so.
 10. [ ] `bump-run` and the release run the one command; CI checks the pages.
 
+**Left, 30 December 2026 (parked, owner wind-down):**
+- Step 7: feature test records added from run folders (`feature-report --run --record`).
+- Step 10: the release flow runs `feature-report --release-figures`; today it is run by hand in a docs PR.
+- Engine, model and metrics pages under `docs/reference` still hold hand-written tables (the release block and
+  the size table are generated).
+- A layout changed without a Gate E shows "not measured" until the next one.
+
 ## Detailed Solution & Technical Design
 
 **Pages:** the home page, the engine page, the five model pages, the three metrics pages, the models overview, the fork pages under `docs/public/radiance/`, and the entries of `feature-proofs.json` that rest on a Gate E row. Entries with evidence of their own stay.

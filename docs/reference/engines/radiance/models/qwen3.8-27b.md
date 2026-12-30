@@ -24,7 +24,7 @@ The production layout [qwen27b-tp3-long-q8](../../../../../layouts/radiance/prod
 | Prefill governor (budget, shortest remaining first) | long prompts do not crowd out short ones |
 | `prefill-interleave: 2` | two decode steps between prompt chunks |
 | `bf16_i8` KV cache | BF16 keys and INT8 values |
-| Static YaRN (`yarn:4`) | one session may use the whole cache, about 930,000 tokens |
+| Static YaRN (`yarn:4`) | one session may use the whole cache (size under Performance) |
 | RAM cache with the `overlap` method, size `auto` | entries still in VRAM stay reusable from host copies |
 | Early prefix publication | a second request can reuse a prefix that is still being read |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
@@ -37,17 +37,21 @@ Available and off: the n-gram table (`ngram-placement: disk`; this model has non
 
 ## Performance
 
-Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
+<!-- generated:release -->
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
 
-| Preset | Quick decode (t/s) | Quick prefill (t/s) |
-| --- | ---: | ---: |
-| qwen27b-tp3-long-q8 | 192.7 | 2459 |
+Shared KV cache: 931,504 tokens. Longest session: 931,504 tokens.
 
-| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| qwen27b-tp3-long-q8 | 161.6 | 553.5 | 269.2 | 777.9 | 3.00 |
+| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
+| ---: | ---: | ---: | ---: |
+| 199.2 | 2656 | 2521 | 35,141 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 162.7 | 571.4 | 270.8 | 783.0 | 2.80 |
+
+Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
+<!-- /generated -->
 
 See [detailed metrics](metrics/qwen3.8-27b.md).
 
@@ -57,7 +61,7 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 
 | Config | Cards | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- |
-| [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md) | XTX, XTX, R9700 (TP3) | 930,752 x 8 (930,752) | bf16 keys / int8 values | Recommended, and the layout the release gate runs; YaRN ×4, prefill governor, host KV tier |
+| [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md) | XTX, XTX, R9700 (TP3) | the whole cache x 8 | bf16 keys / int8 values | Recommended, and the layout the release gate runs; YaRN ×4, prefill governor, host KV tier |
 | [qwen27b-tp3-q8-capacity](configs/qwen27b-tp3-q8-capacity.md) | XTX, XTX, R9700 (TP3) | 931,568 x 8 (931,568) | bf16 keys / int8 values | Resident context; draft depth 3 |
 | [qwen27b-tp3-long-q8-bf16](configs/qwen27b-tp3-long-q8-bf16.md) | XTX, XTX, R9700 (TP3) | 711,328 x 8 (711,328) | bf16 | No cache rounding; prefill governor, host KV tier |
 | [qwen27b-2xtx](configs/qwen27b-2xtx.md) | two XTX (TP2) | 292,448 x 8 (292,448) | bf16 keys / int8 values | Two RDNA3 cards only |

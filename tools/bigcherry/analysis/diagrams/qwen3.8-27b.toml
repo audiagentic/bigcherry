@@ -1,8 +1,7 @@
 # What the layout cannot say. Every {name} is filled from the layout file; a name the layout lacks stops the build.
 # Short labels only: the page text explains.
 native_context = 262144          # the model's trained length (docs: models/README.md)
-# "about 930,000": the cache, not the window, is the limit (models/README.md); the layout cannot give it
-summary = "3 cards share every layer · {sessions} sessions · one may use about 930,000 tokens"
+summary = "3 cards share every layer · {sessions} sessions · one may use the whole cache"
 steps = [
   { n = 1, label = "Compute shares" },
   { n = 2, label = "Parts to memory" },

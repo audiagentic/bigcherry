@@ -23,7 +23,7 @@ The production layout [flashnext-4gpu](../../../../../layouts/radiance/productio
 | Heat seed (`flashnext-rum57.hot-first`) | a ranking learned from earlier traffic places the busiest experts first |
 | `expert_tiered` placement | experts that do not fit a card stay in host memory |
 | MTP drafting, up to 4 tokens | adaptive depth that also counts load (`draft-depth: adaptive`, `draft-depth-load: on`), verified by traversal |
-| INT8 KV cache, 656,400 tokens | shared by 8 sessions, each at most 524,288; the cache takes what the experts leave |
+| INT8 KV cache | shared by 8 sessions; the cache takes what the experts leave (size under Performance) |
 | Static YaRN (`yarn:2`) | context up to 524,288 tokens |
 | RAM cache, `overlap`, default size | conversations that leave VRAM return without being read again; the larger of 12,288 MiB and `auto` |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
@@ -37,19 +37,21 @@ Available and off: live expert moves (`live-moves`), learned placement, the RAM 
 
 ## Performance
 
-Published bundle [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0), 29 December 2026; upstream Radiance 2.14.0 (`9de96b5faed138c869a36611e8f269d229454c4c`). The [release measurements](../../../../evidence/2026-11-24-gate-e-runs/README.md) record Gate E passing on five production presets at layout revision `828949657`. Layouts are separate from the runtime; later layout changes are not covered.
+<!-- generated:release -->
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
 
-Flash-Next's figures are from a second run on 30 December 2026 at layout revision `45e4abc3d`, with the cache taking what the experts leave (656,400 tokens).
+Shared KV cache: 947,836 tokens. Longest session: 524,288 tokens.
 
-| Preset | Quick decode (t/s) | Quick prefill (t/s) |
-| --- | ---: | ---: |
-| flashnext-4gpu | 195.9 | 3319 |
+| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
+| ---: | ---: | ---: | ---: |
+| 186.5 | 3231 | 3351 | 35,141 |
 
-| Preset | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| flashnext-4gpu | 140.9 | 391.7 | 163.1 | 412.9 | 2.19 |
+| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 139.7 | 382.4 | 170.1 | 390.5 | 2.23 |
 
-Quick decode is a 128-token completion timed at the client; prefill uses a roughly 1,000-token prompt with one generated token. Eight-request throughput is aggregate client output, not eight individually measured stream rates. Reference KLD, top-1 agreement, draft acceptance, individual stream throughput and maximum-context concurrency remain unqualified.
+Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
+<!-- /generated -->
 
 ## Production changes of 29 December 2026
 

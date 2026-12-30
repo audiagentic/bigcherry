@@ -25,9 +25,15 @@ on:
         description: bc-radiance-* release tag to attach a bundle to
         type: string
         required: true
+      fresh_validation:
+        description: Run every validation and rebuild the release even when exact proof exists
+        type: boolean
+        default: false
 
 # the build workflow it calls pushes its image to ghcr, so the caller must allow packages: write
 permissions:
+  actions: read
+  pull-requests: read
   contents: read
   packages: write
 
@@ -70,6 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
           PYTHONPATH: tooling/tools
+          FRESH_VALIDATION: ${{ inputs.fresh_validation || 'false' }}
         run: |
           set -eu
           python3 -m bigcherry.release.release_line tag src "$TAG"
@@ -77,11 +84,16 @@ jobs:
             echo "::error::$TAG already has a runtime bundle" >&2; exit 1
           fi
           lane=$(python3 -m bigcherry --engine radiance release-bundle "$TAG" --root src --print-lane)
-          found=$(python3 -m bigcherry --engine radiance release-bundle "$TAG" --root src --find-reusable)
+          found='{"reuse":null}'
+          if [ "$FRESH_VALIDATION" != true ]; then
+            found=$(python3 -m bigcherry --engine radiance release-bundle "$TAG" --root src --find-reusable)
+          fi
           echo "$found"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "lane=$lane" >> "$GITHUB_OUTPUT"
-          echo "reuse=$(printf '%s' "$found" | python3 -c 'import json,sys; print(json.load(sys.stdin)["reuse"] or "")')" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=$TAG"
+            echo "lane=$lane"
+            echo "reuse=$(printf '%s' "$found" | python3 -c 'import json,sys; print(json.load(sys.stdin)["reuse"] or "")')"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -91,6 +103,7 @@ jobs:
       build_lane: ${{ needs.plan.outputs.lane }}
       source_ref: ${{ needs.plan.outputs.tag }}
       bundle_tag: ${{ needs.plan.outputs.tag }}
+      fresh_validation: ${{ inputs.fresh_validation || false }}
 
   attach-built:
     needs: [plan, build]

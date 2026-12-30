@@ -102,3 +102,18 @@ def test_a_result_of_uncommitted_layouts_is_refused(tree, tmp_path):
     source.write_text(re.sub(r"(\blayouts [0-9a-f]+)", r"\1+local", line(tree)) + "\n")
     with pytest.raises(ValueError, match="committed layouts revision"):
         release_figures.record(tree, source, "2027-01-02")
+
+
+def test_the_reference_pages_take_cache_and_session_from_the_result(tree, tmp_path):
+    for name in ("README.md", "qwen3.8-flash-next.md"):
+        target = tree / public_pages.REFERENCE / name
+        (target.parent / "images").mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO_ROOT / public_pages.REFERENCE / name, target)
+    source = tmp_path / "result"
+    source.write_text(line(tree) + "\n")
+    release_figures.record(tree, source, "2027-01-02")
+    page = (tree / public_pages.REFERENCE / "qwen3.8-flash-next.md").read_text()
+    assert "Shared KV cache: 123,456 tokens. Longest session: 123,456 tokens." in page
+    assert "| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 123,456 | 123,456 |" in (
+        tree / public_pages.REFERENCE / "README.md").read_text()
+    assert release_figures.check(tree) == []

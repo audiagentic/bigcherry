@@ -195,7 +195,7 @@ Large. The cache carries the risk: upstream rewrote the loops that our reuse rul
 
 2026-12-29: the owner added ROCm 10.1 testing and the cache decision (relayed by the lead).
 
-2026-12-30: closed. The owner accepted NemoChonk's one-client decode loss (+0.7 % and +1.5 %) and the lead Glimmer's long-prompt loss (under 2 %); [RUM82](../../active/patching-radiance-upstream/RUM82.md) looks for both causes. The ROCm 10.1 comparison (RUM85) and the check of rad0150 (RUM86) were split off and are still to do.
+2026-12-30: closed. The owner accepted NemoChonk's one-client decode loss (+0.7 % and +1.5 %) and the lead Glimmer's long-prompt loss (under 2 %); [RUM82](RUM82.md) looks for both causes. The ROCm 10.1 comparison (RUM85) and the check of rad0150 (RUM86) were split off and are still to do.
 
 ## Change Log
 
