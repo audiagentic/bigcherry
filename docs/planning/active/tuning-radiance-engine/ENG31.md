@@ -2,7 +2,7 @@
 id: ENG31
 order: 38
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:04.764399+00:00'
 breadth: ''
 skill: advanced
@@ -57,3 +57,4 @@ Recorded oracle and paired TP3/helper baselines exist, with active options prove
 ## Change Log
 
 - 2026-12-30T21:37:04.764399+00:00 (created-by): Created by agent
+- 2026-12-30T21:51:35.501234+00:00 (state-transition): State: pending → in_progress

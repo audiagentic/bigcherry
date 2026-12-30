@@ -2,7 +2,7 @@
 id: ENG30
 order: 37
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:04.597637+00:00'
 breadth: ''
 skill: advanced
@@ -57,3 +57,4 @@ Baseline artifacts are replayable, supported routes pass, and every applicable f
 ## Change Log
 
 - 2026-12-30T21:37:04.597637+00:00 (created-by): Created by agent
+- 2026-12-30T21:43:36.506077+00:00 (state-transition): State: pending → in_progress
