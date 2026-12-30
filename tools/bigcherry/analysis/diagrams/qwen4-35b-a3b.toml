@@ -14,15 +14,15 @@ steps = [
 blocks = [
   { label = "Experts", kind = "experts", heat = "mid", grow = true },
   { label = "KV cache", value = "{kv_short}", kind = "cache" },
-  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
 ]
 
 [host]
 cpu = "schedules steps"
 blocks = [
-  { label = "Exchange", kind = "flow", step = 3 },
+  { label = "Exchange", kind = "flow", step = 3, needs = "split" },
   { label = "N-gram table", kind = "table", needs = "ngram_ram" },
-  { label = "Spare experts", value = "at full window", kind = "experts" },
+  { label = "Spare experts", value = "at full window", kind = "experts", production_only = true },
   { label = "Conversations", value = "saved", kind = "cache" },
 ]
 

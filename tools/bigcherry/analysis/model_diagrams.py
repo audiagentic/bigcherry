@@ -3,7 +3,10 @@
 Each card's role, its share bars and the values in its labels come from the layout file. Only short labels are written
 by hand, in diagrams/<page>.toml; a {name} in a label is filled from the layout, and a name the layout lacks stops the
 build, so a changed layout cannot leave a stale diagram. The cards and links are in diagrams/hardware.toml. A label that
-does not fit its box also stops the build. The SVG carries its own light and dark colours, and uses no web font, script
+does not fit its box also stops the build.
+
+The hand-written summary, steps and arrow names describe the model's production layout. Any other layout gets them from
+its shape (GENERIC), and shows only the blocks whose facts it has, so no config needs hand work. The SVG carries its own light and dark colours, and uses no web font, script
 or external reference. feature-report --public-pages writes and checks them.
 """
 from __future__ import annotations
@@ -85,6 +88,7 @@ class Card:
     role: str = "unused"          # engine | rank | helper-head | helper-tail | unused
     rank: int | None = None
     shares: dict = field(default_factory=dict)
+    budget: bool = False          # a helper whose memory the layout states, not the planner
 
 
 def assign(cards: list[Card], doc: dict) -> None:
@@ -113,6 +117,7 @@ def assign(cards: list[Card], doc: dict) -> None:
     for item in x.get("helpers", []):
         for c in take(item["arch"], item.get("count", 1)):
             c.role = f"helper-{item.get('placement', 'head')}"
+            c.budget = "budget-mib" in item or "helper-budgets-mib" in x.get("memory", {})
     table = ownership(entry["tp-ownership"]) if entry.get("tp-ownership") else {}
     if entry.get("expert-split"):
         table["experts"] = [int(v) for v in str(entry["expert-split"]).split(",")]
@@ -141,7 +146,8 @@ def facts(doc: dict, model: dict) -> dict[str, str]:
         if key in entry:
             f[name] = fmt(entry[key])
     yarn = re.fullmatch(r"yarn:(\d+(?:\.\d+)?)", str(entry.get("rope-scaling", "")))
-    f["window"] = num(int(model["native_context"] * (float(yarn[1]) if yarn else 1.0)))
+    window = int(model["native_context"] * (float(yarn[1]) if yarn else 1.0))
+    f["window"] = num(min(window, int(entry.get("max-model-len", window))))
     handoff = x.get("handoff", {})
     if isinstance(handoff.get("small-lanes"), list):
         f["lanes"] = " · ".join(str(v) for v in handoff["small-lanes"]) + " rows"
@@ -158,6 +164,50 @@ def facts(doc: dict, model: dict) -> dict[str, str]:
     if entry.get("ngram-placement") == "ram":
         f["ngram_ram"] = "on"
     return f
+
+
+# What a layout that is not the model's production one says, by the way it uses the cards.
+GENERIC = {
+    "helpers": (["Engine routes rows", "Rows to helpers", "Helpers compute", "Results back"],
+                ("rows to experts", "expert results")),
+    "split": (["Compute shares", "Parts to memory", "Shares added", "Sums back"], ("each card's part", "finished sums")),
+    "one": (["Run all layers", "Check drafts", "Keep the good", "Draft the next"], ("", "")),
+}
+
+
+def shape(doc: dict) -> tuple[str, str]:
+    """(kind, words): helpers, split or one card, and the sentence that says so."""
+    entry = next(iter(doc["models"].values()))
+    x = doc.get("x-bigcherry", {})
+    tp = int(entry.get("tp", 1))
+    helpers = x.get("helpers", [])
+    words = f"{tp} {'engine cards' if helpers else 'cards'} share every layer" if tp > 1 else "1 card runs every layer"
+    if helpers:
+        return "helpers", words.replace("1 card runs every layer", "1 engine card") + " · with expert helpers"
+    return ("split" if tp > 1 else "one"), words
+
+
+def for_layout(model: dict, doc: dict) -> dict:
+    """The labels of a layout other than the production one: the summary, steps and arrows of its shape."""
+    kind, words = shape(doc)
+    steps, (out, back) = GENERIC[kind]
+    cards = dict(model.get("cards", {}))
+    for role, other in (("engine", "rank"), ("rank", "engine")):
+        if role not in cards and other in cards:
+            cards[role] = cards[other]
+    sessions = " · {sessions} sessions" if "max-num-seqs" in next(iter(doc["models"].values())) else ""
+    host = model["host"]
+    if int(next(iter(doc["models"].values())).get("tp", 1)) > 1 and not any(
+            b.get("needs") == "split" for b in host["blocks"]):
+        exchange = {"label": "Exchange", "kind": "flow", "needs": "split"}
+        host = host | {"blocks": [exchange, *host["blocks"]]}
+    return model | {"host": host, "summary": words + sessions, "cards": cards, "loose": True,
+                    "steps": [{"n": n, "label": label} for n, label in enumerate(steps, 1)],
+                    "arrows": {"out": out, "back": back, "cache": model["arrows"]["cache"]}}
+
+
+def known(text: str, f: dict) -> bool:
+    return all(n in f or n == "kv_share" for n in re.findall(r"{(\w+)}", text))
 
 
 def fill(text: str, f: dict) -> str:
@@ -300,10 +350,19 @@ def blocks_for(card: Card, model: dict, f: dict) -> list[dict]:
     for b in spec["blocks"]:
         if b.get("needs") and b["needs"] not in f:
             continue
+        if model.get("loose"):
+            if not known(b["label"], f):
+                continue
+            # a card that computes only its part of a layer is not labelled as running all of it
+            if b["kind"] == "layers" and "split" in f:
+                continue
         if b.get("needs_share") and not card.shares.get(b["needs_share"], (0,))[0]:
             continue
         b = dict(b)
         g = dict(f)
+        # an unknown value is left out, and so is a share the layout replaces with a stated budget
+        if (model.get("loose") and not known(b.get("value", ""), f)) or (b.get("planner_share") and card.budget):
+            b["value"] = ""
         if b["kind"] == "cache" and card.role == "rank":
             share = kv_share(card)
             if share is None:
@@ -413,6 +472,10 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
     cards = [Card(i, c["name"], c["memory"], c["arch"], c["link"]) for i, c in enumerate(hardware["card"])]
     assign(cards, doc)
     f = facts(doc, model)
+    if any(c.role.startswith("helper") for c in cards):
+        f["helpers"] = "on"
+    if sum(c.role == "rank" for c in cards) > 1:
+        f["split"] = "on"
     helpers = any(c.role.startswith("helper") for c in cards)
     tp_n = sum(c.role == "rank" for c in cards)
     s = Svg()
@@ -425,6 +488,8 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
     y, lx = 92, M + 6
     for cls in ("out", "back", "cache"):
         label = model["arrows"][cls]
+        if not label:
+            continue
         s.add(f'<line x1="{lx}" y1="{y + 7}" x2="{lx + 22}" y2="{y + 7}" class="{cls}" stroke-width="3"/>')
         if cls != "cache":
             s.add(f'<path d="M{lx + 20},{y + 1.5} L{lx + 30},{y + 7} L{lx + 20},{y + 12.5} Z" class="{cls}-head"/>')
@@ -506,10 +571,11 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
         else:
             engine_side = c.role in ("engine", "rank")
             down, up = ("out", "back") if engine_side else ("back", "out")
-            s.arrow(cx - 34, a, b, down)
-            s.arrow(cx - 12, b, a, up)
-            s.badge(cx - 34, mid - 14, 2 if down == "out" else 4, f"b-{down}")
-            s.badge(cx - 12, mid + 14, 2 if up == "out" else 4, f"b-{up}")
+            if model["arrows"]["out"]:
+                s.arrow(cx - 34, a, b, down)
+                s.arrow(cx - 12, b, a, up)
+                s.badge(cx - 34, mid - 14, 2 if down == "out" else 4, f"b-{down}")
+                s.badge(cx - 12, mid + 14, 2 if up == "out" else 4, f"b-{up}")
             if any(b_["kind"] == "cache" for b_ in blocks_for(c, model, f)):
                 s.arrow(cx + 10, a + 2, b - 2, "cache", both=True, width=2.6)
         if c.link:
@@ -521,9 +587,14 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
 
     # host
     hp = 12
-    tiles = [{**b, "label": fill(b["label"], f), "value": fill(b.get("value", ""), f)} for b in model["host"]["blocks"]
-             if b.get("needs", "") in {**f, "": 1}]
+    tiles = [{**b, "label": fill(b["label"], f),
+              "value": "" if model.get("loose") and not known(b.get("value", ""), f) else fill(b.get("value", ""), f)}
+             for b in model["host"]["blocks"]
+             if b.get("needs", "") in {**f, "": 1}
+             and (not model.get("loose") or (known(b["label"], f) and not b.get("production_only")))]
     inner = 116
+    if len(tiles) > 5:   # a sixth tile does not fit: leave out the bookkeeping one, which moves no data
+        tiles = [t for t in tiles if t["kind"] != "plain"]
     host_h = 38 + inner + hp
     s.rect(M, host_top, W - 2 * M, host_h, "host", 14, 'stroke-width="1.5"')
     s.text(M + hp + 4, host_top + 25, hardware["host"]["title"], 16, bold=True)
@@ -603,9 +674,11 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
     return head + "\n".join(s.parts) + "\n</svg>\n"
 
 
-def svg(root: Path, entry: dict, layout: Path) -> str:
-    """The diagram of one model page; `entry` is its row of public_pages.toml."""
+def svg(root: Path, entry: dict, layout: Path, title: str | None = None) -> str:
+    """The diagram of one layout of a model; `entry` is the model's row of public_pages.toml. A `title` marks a layout
+    other than the production one."""
     hardware = tomllib.loads((DATA / "hardware.toml").read_text(encoding="utf-8"))
     model = tomllib.loads((DATA / f"{entry['slug']}.toml").read_text(encoding="utf-8"))
-    model["title"] = entry["title"]
-    return draw(model, hardware, yaml.safe_load((root / layout).read_text(encoding="utf-8")))
+    model["title"] = title or entry["title"]
+    doc = yaml.safe_load((root / layout).read_text(encoding="utf-8"))
+    return draw(for_layout(model, doc) if title else model, hardware, doc)

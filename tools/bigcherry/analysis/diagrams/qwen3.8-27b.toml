@@ -14,15 +14,15 @@ steps = [
 # The share bars come from tp-ownership and come first.
 blocks = [
   { label = "KV cache", value = "{kv_share}", kind = "cache", fraction = true, grow = true },
-  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
 ]
 
 [host]
 cpu = "schedules steps"
 blocks = [
-  { label = "Exchange", value = "{pieces} pieces", kind = "flow", step = 3 },
+  { label = "Exchange", value = "{pieces} pieces", kind = "flow", step = 3, needs = "split" },
   { label = "Conversations", value = "saved", kind = "cache" },
-  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache" },
+  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache", needs = "checkpoint" },
 ]
 
 [arrows]
