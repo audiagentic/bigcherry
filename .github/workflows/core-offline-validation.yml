@@ -80,6 +80,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -92,9 +94,9 @@ jobs:
           PYTHONPATH: tools
         run: |
           python .github/scripts/ci_offline_check.py core-units bash -euc '
-            python -m unittest discover -s tools/tests/core -p 'test_*.py'
-            python -m unittest discover -s tools/tests/radiance -p 'test_*.py'
-            python -m unittest discover -s tools/tests/bench -p 'test_*.py'
+            python -m unittest discover -s tools/tests/core -p "test_*.py"
+            python -m unittest discover -s tools/tests/radiance -p "test_*.py"
+            python -m unittest discover -s tools/tests/bench -p "test_*.py"
           '
       - name: Campaign suite dependencies
         # test_campaign_workers_build runs the build workers' ccache setup.

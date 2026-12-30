@@ -27,6 +27,10 @@ def main() -> None:
         if args.mode == "main":
             proof = reusable_prior_jobs(root, repo=repository, main_commit=commit, parent=args.parent,
                                         checks=checks, image=args.image, lane=args.lane)
+            missing = tuple(check for check in checks if check.name not in proof)
+            if missing:
+                proof.update(reusable_release_checks(root, repo=repository, commit=commit, checks=missing,
+                                                     image=args.image, lane=args.lane))
         else:
             proof = reusable_release_checks(root, repo=repository, commit=commit, checks=checks,
                                             image=args.image, lane=args.lane)

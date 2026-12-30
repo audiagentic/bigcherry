@@ -118,7 +118,7 @@ def successful_pr_runs(repo: str, main_commit: str) -> tuple[int, str, list[dict
     eligible = []
     for run in candidates:
         numbers = {entry["number"] for entry in run.get("pull_requests", [])}
-        if (run["workflow_id"] == workflow["id"] and run["updated_at"] <= pr["merged_at"]
+        if (run["workflow_id"] == workflow["id"] and run["run_started_at"] <= pr["merged_at"]
                 and (not numbers or number in numbers)):
             eligible.append(run)
     return number, head, eligible
@@ -129,10 +129,10 @@ def job_log(repo: str, job: dict[str, Any]) -> bytes:
 
 
 def observed_job_image(content: bytes) -> str:
-    """Read the immutable digest emitted by docker pull in the verified job."""
-    found = set(re.findall(rb"\bDigest: (sha256:[a-f0-9]{64})\b", content))
+    """Read the digest recorded after the pinned image was pulled."""
+    found = set(re.findall(rb"\bCI_VALIDATION_IMAGE (sha256:[a-f0-9]{64})\b", content))
     if len(found) != 1:
-        raise ValueError("job did not publish a unique image digest in its pull output")
+        raise ValueError("job did not record one validation SDK image digest")
     return found.pop().decode()
 
 

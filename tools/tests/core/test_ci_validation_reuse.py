@@ -9,7 +9,7 @@ from unittest.mock import patch
 CI_SCRIPTS = Path(__file__).resolve().parents[3] / ".github/scripts"
 sys.path.insert(0, str(CI_SCRIPTS))
 
-from ci_validation_reuse import Check, git, input_key, previous_base_has_same_inputs, ran_check, reusable_prior_jobs
+from ci_validation_reuse import Check, git, input_key, observed_job_image, previous_base_has_same_inputs, ran_check, reusable_prior_jobs
 from payload_identity import main as run_packaged_tests, packed_members_key
 
 
@@ -82,6 +82,13 @@ class ReuseTests(unittest.TestCase):
             self.assertFalse(ran_check(other, [job], repo=repo, head=head, check=self.check))
         self.assertFalse(ran_check(run, [job | {"steps": [step | {"conclusion": "skipped"}]}],
                                    repo=repo, head=head, check=self.check))
+
+    def test_image_marker_is_distinct_from_other_container_pulls(self):
+        digest = b"sha256:" + b"a" * 64
+        log = b"Digest: sha256:" + b"b" * 64 + b"\nCI_VALIDATION_IMAGE " + digest + b"\n"
+        self.assertEqual(observed_job_image(log), digest.decode())
+        with self.assertRaisesRegex(ValueError, "one validation SDK image digest"):
+            observed_job_image(log + b"CI_VALIDATION_IMAGE sha256:" + b"c" * 64)
 
     def test_api_failure_causes_a_fresh_run(self):
         parent = git(self.root, "rev-parse", "HEAD").decode().strip()

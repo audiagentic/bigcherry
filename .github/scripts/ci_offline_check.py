@@ -15,13 +15,10 @@ from ci_validation_reuse import Check, git, reusable_prior_jobs
 
 
 ANCHORS = (
-    ".github/workflows/pr-ci.yml",
-    ".github/scripts/changed_paths.py",
-    ".github/scripts/ci_validation_reuse.py",
-    ".github/scripts/ci_offline_check.py",
-    ".github/workflows/**",
+    ".github/**",
+    "tools/**",
+    "docker/**",
     "config/**",
-    "tools/bigcherry/**",
     "conftest.py",
     "pytest.ini",
 )
@@ -29,6 +26,7 @@ CORE = (
     ".github/workflows/core-offline-validation.yml",
     "engines/**",
     "layouts/**",
+    "docs/reference/**",
     "docs/design/serving-manifest-v1/**",
     "docs/design/serving-manifest-v2/**",
 )
@@ -41,16 +39,20 @@ PATCH = (
 )
 CHECKS = {
     "core-units": Check("core-units", "core-offline / core-offline", "Core, radiance and bench unit suites",
-                       ANCHORS + CORE + ("tools/tests/core/**", "tools/tests/radiance/**", "tools/tests/bench/**")),
+                       ANCHORS + CORE + ("tools/tests/core/**", "tools/tests/radiance/**", "tools/tests/bench/**",
+                                         "docs/archive/COVERAGE_AUDIT.md", "docs/evidence/2026-11-17-work-root-results/**")),
     "campaign": Check("campaign", "core-offline / core-offline", "Campaign and engine-adapter suite (card-free)",
                       ANCHORS + CORE + ("tools/tests/campaign/**",)),
     "lab": Check("lab", "core-offline / core-offline", "Lab harness suite (card-free)",
-                 ANCHORS + CORE + ("tools/lab/**", "tools/tests/lab/**")),
+                 ANCHORS + CORE + ("tools/lab/**", "tools/tests/lab/**", "docs/evidence/**")),
     "release-unit": Check("release-unit", "offline-patch / offline-patch", "Run release orchestration tests",
-                          ANCHORS + PATCH + ("tools/tests/release/**", "docs/reference/engines/radiance/**",
-                                             "docs/releases/**", "docs/design/serving-manifest-v2/**")),
+                          ANCHORS + PATCH + ("tools/tests/release/**", "docs/reference/**", "docs/public/**",
+                                             "docs/releases/**", "docs/design/serving-manifest-v2/**",
+                                             "docs/evidence/**", "docs/planning/active/**")),
     "patch-unit": Check("patch-unit", "offline-patch / unit-tests", 'Run patch tests',
-                        ANCHORS + PATCH + ("tools/tests/patch/**", "docs/evidence/**")),
+                        ANCHORS + PATCH + ("tools/tests/patch/**", "docs/evidence/**", "docs/reference/**", "docs/planning/completed/**",
+                                           "docs/design/serving-manifest-v2/**",
+                                           "docs/planning/*/patching-nasone-rdna-optimizations/**")),
 }
 
 
