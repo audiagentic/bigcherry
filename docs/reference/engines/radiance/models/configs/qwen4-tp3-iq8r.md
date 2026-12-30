@@ -72,6 +72,8 @@ The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Performance
 
+Went to production on 30 December 2026 without a release test (owner). The engine sizes the cache: 1,395,104 tokens in the start log of the measured arm, shared by 8 sessions of at most 1,048,576.
+
 The figures of the current release are on the [model page](../qwen4-35b-a3b.md#performance).
 
 Against the two-XTX layout it replaced: [measurements of 30 December 2026](../../../../../evidence/2026-12-30-qwen4-three-cards/README.md) (more cache with no expert in host memory, more tokens/s, a slower cold prompt).

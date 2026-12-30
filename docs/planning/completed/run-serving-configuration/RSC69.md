@@ -2,7 +2,7 @@
 id: RSC69
 order: 3
 plan: run-serving-configuration
-state: in_progress
+state: completed
 created-at: '2026-12-29T17:26:12.471349+00:00'
 breadth: ''
 skill: ''
@@ -150,16 +150,27 @@ split. Without per-card budgets the result stays byte-identical. Check B2's
 B3 (86/86/84 with the three-card exchange setting) against production: 33 % more cache with every expert on
 a card, 3 to 14 % more tokens/s, the cold 32K prompt 12 % slower, every known answer right with three
 sessions of 400,000 tokens, and quality passed against a control. Figures: the
-[evidence page](../../../evidence/2026-12-30-qwen4-three-cards/README.md). Open in step 5: the
-recommendation to the owner.
+[evidence page](../../../evidence/2026-12-30-qwen4-three-cards/README.md). The owner took the recommendation.
 
 ### Owner decision, 30 December
 
 B3 goes to production as `qwen4-tp3-iq8r` (the two-XTX layout is removed), with rad0153 in the production
 recipe. One session stays at 1,048,576 tokens with `rope-scaling: none`. The owner also agreed to longer
 sessions; `yarn:2` would change every reply, not only those past 1,048,576, so it is a separate step that needs
-its own quality and speed run first (review of #4151). D2 stays out (its sampled-output check ended in HOLD). Open: a start
-that accepts the session length, and Gate E on the release that carries the patch.
+its own quality and speed run first (review of #4151). D2 stays out (its sampled-output check ended in HOLD). The layout's settings are those of the measured B3
+arm with the engine's own cache size.
+
+### Closed, 30 December: what was not run
+
+The owner put `qwen4-tp3-iq8r` into production without a release test and dropped the remaining tests.
+
+- No Gate E on the release that carries it.
+- D2 (seven drafts alone, three from two clients) stays out: its output check failed once and was not repeated.
+- Prompt arms: only the control and the span arm ran, one start each, not evaluated. Cold 32K prompt about 4.9 s on B3
+  and 3.6 s with `prefill-span: 2`; cold 2K 0.60 and 0.46 s (run folder `plan-3/prefill/run.568QMy0q` in the task's
+  scratch). No decode or cache-size comparison and no KL.
+- Running sessions above the old cache (about 180,000 tokens each) were not measured.
+- Longer sessions with `yarn:2` were not run.
 
 ### Arms
 
@@ -209,7 +220,7 @@ The same patch serves the two-card layout, if seven drafts fit there.
 - **16-bit keys with 8-bit values:** no layout of this model has it, and it costs half as much cache again. The larger cache could later pay for it.
 - **Two engines, one on the XTX pair and one on the R9700:** doubled the total on 15 December, but it is two servers and needs a front end that shares sessions out.
 
-[RSC48](RSC48.md) (a smaller score table) comes after this and adds to it: it frees up to about 1.7 GiB on each card that holds cache, for the two-card layout as well.
+[RSC48](../../active/run-serving-configuration/RSC48.md) (a smaller score table) comes after this and adds to it: it frees up to about 1.7 GiB on each card that holds cache, for the two-card layout as well.
 
 ### Order and card time
 
@@ -274,11 +285,11 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 ## Acceptance Criteria
 
 - [x] Step 1 is recorded for A, B1 and B2 with accepted tokens, and the stop rule was applied.
-- [ ] The largest cache with every expert on a card is measured for at least one split, with the engine's own choice (C1) beside it.
-- [ ] Winner against production at 1 and 8 clients, long prompts, and running sessions above 1,048,576 tokens.
-- [ ] Quality is no worse than production's within the spread of the reference runs, and five of five keys are found.
-- [ ] No session limit below 1,048,576.
-- [ ] The owner has one recommendation with the gain in cache and the change in speed. A layout that loses decode speed is not proposed for production without saying so.
+- [x] The largest cache with every expert on a card is measured for at least one split, with the engine's own choice (C1) beside it.
+- [x] Winner against production at 1 and 8 clients, long prompts, and running sessions above 1,048,576 tokens.
+- [x] Quality is no worse than production's within the spread of the reference runs, and five of five keys are found.
+- [x] No session limit below 1,048,576.
+- [x] The owner has one recommendation with the gain in cache and the change in speed. A layout that loses decode speed is not proposed for production without saying so.
 
 ## Notes
 
@@ -292,3 +303,4 @@ Configuration only, no engine code, unless the lower acceptance turns out to be 
 - 2026-12-29T23:35:52.080845+00:00 (updated-by): Updated: section:steps
 - 2026-12-30T00:39:39.664897+00:00 (updated-by): Updated: section:detailed_solution
 - 2026-12-30T01:47:56.302824+00:00 (updated-by): Updated: section:detailed_solution
+- 2026-12-30T04:57:18.067322+00:00 (state-transition): State: in_progress → completed

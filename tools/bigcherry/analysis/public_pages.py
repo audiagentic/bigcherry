@@ -54,8 +54,10 @@ def _shareable(value):
     return feature_page.shareable(value)
 
 
-def settings(root: Path, model: dict) -> str:
-    doc = yaml.safe_load(layout_path(root, model["layout"]).read_text(encoding="utf-8"))
+def settings(root: Path, model: dict, path: Path | None = None) -> str:
+    """The settings block of a model's production layout, or of the layout at `path`."""
+    source = root / path if path else layout_path(root, model["layout"])
+    doc = yaml.safe_load(source.read_text(encoding="utf-8"))
     (_, entry), = doc["models"].items()
     x = {k: v for k, v in doc["x-bigcherry"].items() if k not in FRONT_DROPPED}
     # bc-serve requires a description and a loopback address
@@ -88,18 +90,23 @@ def features(root: Path, model: dict) -> str:
 
 def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
     """Page path -> (text with its blocks written, names of the blocks that differ)."""
-    from . import release_figures
+    from . import release_figures, variant_pages
 
     by_page = {f"models/{m['slug']}.md": m for m in models(root)}
     out = {}
+    whole = variant_pages.generated(root)
     for path in sorted((root / PAGES).rglob("*.md")):
         name = path.relative_to(root / PAGES).as_posix()
+        if whole is not None and name.startswith("models/test/"):
+            continue
         changed: list[str] = []
 
         def write(match):
             block = match[2]
             made = {"settings": settings, "features": features, "file": lambda _root, model: model_file(model)}
-            if block in ("models", "figures"):
+            if block == "tests":
+                body = variant_pages.index(root, by_page[name])
+            elif block in ("models", "figures"):
                 kept = release_figures.data(root)
                 body = (None if kept is None else release_figures.fork_table(root, kept) if block == "models"
                         else release_figures.model_figures(root, by_page[name], kept))
@@ -117,6 +124,10 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
         path = root / PAGES / name
         current = path.read_text(encoding="utf-8") if path.exists() else None
         out[name] = (drawn, [] if drawn == current else ["diagram"])
+    for name, text in (whole or {}).items():
+        path = root / PAGES / name
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        out[name] = (text, [] if text == current else ["test layout"])
     return out
 
 
@@ -178,7 +189,7 @@ def broken_links(pages: dict[str, str], known: set[str] = frozenset()) -> list[s
 
 def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     """(errors, notes)."""
-    from . import release_figures
+    from . import release_figures, variant_pages
 
     errors, notes = [], []
     rendered = render(root)
@@ -192,23 +203,36 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     errors += [f"{path.as_posix()}: the diagram is out of date; run feature-report --public-pages"
                for path in stale_reference_images(root)]
     private = private_names(root)
+    whole = variant_pages.generated(root)
+    if whole is not None:
+        errors += [f"{path.relative_to(root / PAGES).as_posix()}: no test layout stands behind this page; "
+                   "run feature-report --public-pages" for path in variant_pages.orphans(root, whole)]
     for name, (_, changed) in rendered.items():
         path = root / PAGES / name
         text = path.read_text(encoding="utf-8") if path.exists() else ""
         for block in changed:
             command = "--release-figures" if block in ("models", "figures") else "--public-pages"
             errors.append(f"{name}: the {block} block is out of date; run feature-report {command}")
-        errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
+        # a link into our own source tree may name a file there; the page's words may not
+        words = re.sub(re.escape(variant_pages.SOURCE) + r"[^)\s]+", "", text)
+        errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(words)))]
     errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8")
-                            for name in rendered if name.endswith(".md")}, known={n for n in rendered if n.endswith(".svg")})
+                            for name in rendered if name.endswith(".md")}, known={n for n in rendered if n.endswith(".svg")}
+                            | {p.relative_to(root / PAGES).as_posix() for p in (root / PAGES).rglob("*.svg")})
     return errors, notes
 
 
 def write(root: Path = REPO_ROOT) -> list[str]:
     """Write what is stale. -> the files written, from the root."""
+    from . import variant_pages
+
     written = []
+    whole = variant_pages.generated(root)
+    for path in variant_pages.orphans(root, whole) if whole is not None else []:
+        path.unlink()
     for name, (text, changed) in render(root).items():
         if changed:
+            (root / PAGES / name).parent.mkdir(parents=True, exist_ok=True)
             (root / PAGES / name).write_text(text, encoding="utf-8")
             written.append((PAGES / name).as_posix())
     for path, drawn in stale_reference_images(root).items():

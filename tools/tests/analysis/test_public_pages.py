@@ -6,7 +6,7 @@ import shutil
 import pytest
 import yaml
 
-from bigcherry.analysis import public_pages, release_figures
+from bigcherry.analysis import public_pages, release_figures, variant_pages
 from bigcherry.core.paths import REPO_ROOT
 
 
@@ -123,3 +123,23 @@ def test_the_drawings_of_test_layouts_say_only_what_their_shape_does():
         assert "Exchange" in drawn[name] and ">All layers<" not in drawn[name]
         assert "2 engine cards share every layer" in drawn[name]
     assert "Exchange" in drawn["qwen27b-2xtx"]
+
+
+def test_every_documented_test_layout_has_a_public_page_named_after_its_cards():
+    found = variant_pages.variants(REPO_ROOT)
+    configs = {p.stem for p in (REPO_ROOT / public_pages.REFERENCE / "configs").glob("*.md")}
+    production = {m["layout"] for m in public_pages.models()}
+    assert {v["layout"].stem for v in found} == configs - production
+    assert len({v["slug"] for v in found}) == len(found)
+    for variant in found:
+        page = (REPO_ROOT / public_pages.PAGES / "models/test" / f"{variant['slug']}.md").read_text(encoding="utf-8")
+        assert "A test layout" in page and variant["layout"].stem not in page.replace(variant_pages.SOURCE, "").split("](")[0]
+        model = (REPO_ROOT / public_pages.PAGES / "models" / f"{variant['entry']['slug']}.md").read_text(encoding="utf-8")
+        assert f"](test/{variant['slug']}.md)" in model
+
+
+def test_a_tree_without_the_config_pages_keeps_the_committed_test_pages(tree):
+    before = sorted((tree / public_pages.PAGES / "models/test").glob("*"))
+    assert before and variant_pages.generated(tree) is None
+    public_pages.write(tree)
+    assert sorted((tree / public_pages.PAGES / "models/test").glob("*")) == before

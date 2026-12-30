@@ -106,3 +106,12 @@ Some other features are on by default; the features page says which.
 ## Limits
 
 At the full window part of the experts can move to main memory, which slows replies. Eight sessions share the cache, so not all can be at the longest length at once.
+
+## Test layouts
+
+Layouts we try settings with. They are not the recommended one.
+
+<!-- generated:tests -->
+- [Qwen4-35B-A3B on Radeon AI PRO R9700, IQ4R weights](test/qwen4-35b-a3b-on-radeon-ai-pro-r9700-iq4r-weights.md)
+- [Qwen4-35B-A3B on 2 x RX 7900 XTX, IQ4R weights](test/qwen4-35b-a3b-on-2-x-rx-7900-xtx-iq4r-weights.md)
+<!-- /generated -->
