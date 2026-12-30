@@ -7,7 +7,8 @@ _Managed by AUDiaGentic — generated from component configs. Edit the owning co
 
 ## BigCherry workflow
 
-Read [the shared project rules](docs/reference/agents/WORKFLOW.md) before making changes.
+New to the project: read [Start here](docs/reference/START_HERE.md). Then read
+[the shared project rules](docs/reference/agents/WORKFLOW.md) before making changes.
 This is the same project policy for Claude, Codex and other agents.
 
 - Work in an isolated task worktree based on fresh origin/main; never edit the primary checkout.
@@ -53,7 +54,7 @@ One task is one branch in its own git worktree; never edit the primary checkout.
   it reports `merged` when done. `sync`, `push` and `merge [dry-run yes]` are the single steps.
 - After `ship` reports merged, `audiagentic worktree finish BRANCH` preserves the work
   (quarantine ref, archive) and removes the worktree and branch. It refuses unmerged work;
-  `abandon TIP12` discards it only after a verified bundle. `prune` reports what is eligible.
+  `abandon TIP12` discards it (only the quarantine ref is kept). `prune` reports what is eligible.
 - Never use `git worktree remove --force`, force-push, or edit the primary checkout.
 Details: docs/guides/WORKTREES.md.
 <!-- ag:managed:end -->
