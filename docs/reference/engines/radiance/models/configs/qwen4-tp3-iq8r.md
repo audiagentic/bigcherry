@@ -42,7 +42,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `expert-split` | `86,86,84` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
-| `x-bigcherry.min-release` | `2140.6.0` |
+| `x-bigcherry.min-release` | `2140.5.0` |
 | `x-bigcherry.memory` | `host-kv-mib auto` |
 
 ## Stock and BigCherry parts
