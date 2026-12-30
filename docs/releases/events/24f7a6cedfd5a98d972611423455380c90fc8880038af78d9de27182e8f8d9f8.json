@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_045817_qwen4-on-three-cards-is-in-pro_3985",
+  "files": [
+    "docs/planning/completed/run-serving-configuration/RSC69.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC69 closed: production move made without a release test on the owner's order; what was not run is listed in the item.",
+  "timestamp-utc": "2026-12-30T04:58:17.316571Z",
+  "user-summary-candidate": "Qwen4 on three cards is in production; it has not had a release test."
+}

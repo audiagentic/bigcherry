@@ -89,7 +89,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0150_rum79_exchange_park](../../../../engines/radiance/patches/rad0150_rum79_exchange_park/SUMMARY.md) | `validated` | Park and restore exchange scratch across every provider used by an engine. On a failed restore, return earlier providers to the parked state before retrying. |
 | [rad0151_admission_wake](../../../../engines/radiance/patches/rad0151_admission_wake/SUMMARY.md) | `validated` | Retry a queued whole restore when free blocks or reclaimable room increase. Keep the retry guard while neither changes. |
 | [rad0152_rum79_queue_pick](../../../../engines/radiance/patches/rad0152_rum79_queue_pick/SUMMARY.md) | `validated` | Reuse a spare queue on the least busy compute pipe, with the oldest spare first on a tie. |
-| [rad0153_rsc69_draft_vocab_spans](../../../../engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/SUMMARY.md) | `untested` | Let the drafter rescore candidates with the exact head when tensor-parallel ranks hold unequal, tile-aligned vocabulary spans. |
+| [rad0153_rsc69_draft_vocab_spans](../../../../engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/SUMMARY.md) | `validated` | Let the drafter rescore candidates with the exact head when tensor-parallel ranks hold unequal, tile-aligned vocabulary spans. |
 | [rad0154_rsc69_short_block](../../../../engines/radiance/patches/rad0154_rsc69_short_block/SUMMARY.md) | `untested` | Allow the existing load rule to choose a shorter pass on the Qwen4 expert architecture. |
 
 ## Components (12)

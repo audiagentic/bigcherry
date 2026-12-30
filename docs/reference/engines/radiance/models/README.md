@@ -20,7 +20,7 @@ Production layouts in the release test of 2140.5.0. Eight sessions share the cac
 | --- | ---: | ---: |
 | [Qwen3.8-27B](qwen3.8-27b.md) | 931,504 | 931,504 |
 | [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 947,836 | 524,288 |
-| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | 1,048,688 | 1,048,576 |
+| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | not measured | not measured |
 | [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 2,499,040 | 1,048,576 |
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 2,674,912 | 1,048,576 |
 <!-- /generated -->

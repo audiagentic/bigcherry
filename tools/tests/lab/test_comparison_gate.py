@@ -26,7 +26,8 @@ def test_held_out_gate_e():
         name = row["layout"]
         prior = gate.series(rows[:rows.index(row)], name, row["key"], row["build"])
         assert len(prior) >= 3
-        tests = list(data.groups("speed", gate.S["layout"][name].get("drafting")))
+        today = {"qwen4-tp2-xtx-iq8r": "qwen4-tp3-iq8r"}.get(name, name)   # history keeps the name it ran under
+        tests = list(data.groups("speed", gate.S["layout"][today].get("drafting")))
         total += sum(map(len, tests))
         values = [r["values"] for r in prior]
         assert not data.drift(values + [row["values"]], tests)

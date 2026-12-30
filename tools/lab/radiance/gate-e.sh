@@ -1,6 +1,6 @@
 #!/bin/bash
 # Gate E for a published radiance release: install it into an isolated root, verify the root, then start, canary and
-# stop the production layouts (flashnext-4gpu, qwen27b-tp3-long-q8, qwen4-tp2-xtx-iq8r, glimmer15-tp3-iq8r-bf16i8
+# stop the production layouts (flashnext-4gpu, qwen27b-tp3-long-q8, qwen4-tp3-iq8r, glimmer15-tp3-iq8r-bf16i8
 # and nemochonk-tp3-xtx), one short GPU lease per start.
 #
 # Usage:
@@ -51,7 +51,7 @@ set -u
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
 REPO=${GATE_E_REPO:-audiagentic/bigcherry}
-LAYOUTS=(flashnext-4gpu qwen27b-tp3-long-q8 qwen4-tp2-xtx-iq8r glimmer15-tp3-iq8r-bf16i8 nemochonk-tp3-xtx)
+LAYOUTS=(flashnext-4gpu qwen27b-tp3-long-q8 qwen4-tp3-iq8r glimmer15-tp3-iq8r-bf16i8 nemochonk-tp3-xtx)
 TAG="" WAIT=0 WAIT_MIN=240 RESULT="" KEEP=1 FORCE=0
 
 usage() {

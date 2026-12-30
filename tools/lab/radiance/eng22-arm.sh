@@ -9,7 +9,7 @@ case "$layout" in
   flashnext-4gpu|flashnext-4gpu-bf16i8) model=flashnext ;;
   glimmer15-tp3-iq8r-bf16i8) model=glimmer ;;
   qwen27b-tp3-long-q8) model=qwen27b ;;
-  qwen4-tp2-xtx-iq8r) model=qwen4 ;;
+  qwen4-tp3-iq8r) model=qwen4 ;;
   *) echo "unknown ENG22 layout" >&2; exit 2 ;;
 esac
 settings=()

@@ -10,7 +10,6 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 |---:|---|---|
 | 1 | [RUM88](../patching-radiance-upstream/RUM88.md) | Test records written by the runs, the last hand-written figures, the check in CI (bigcherry-2) |
 | 2 | [RUM89](../patching-radiance-upstream/RUM89.md) | One place for each text, then home and engine page in a new order (bigcherry-2) |
-| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: the last runs are on the cards; then one recommendation to the owner |
 | 4 | [RSC71](../run-serving-configuration/RSC71.md) | Start time explained; the last reading of the drive on 31 December, then close. Keeping the 48 GiB table in RAM is the owner's choice |
 | 6 | [RUM90](../patching-radiance-upstream/RUM90.md) | Trim old builds, then run it with every build (bigcherry-5) |
 | 7 | [RUM83](../patching-radiance-upstream/RUM83.md) | One read-only source copy for each pin: two pull requests, no cards (bigcherry-5) |

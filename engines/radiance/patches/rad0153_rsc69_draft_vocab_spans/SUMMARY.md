@@ -1,6 +1,6 @@
 # Draft head spans for uneven vocabulary shards
 
-**Status:** untested
+**Status:** validated
 **Plan item:** RSC69
 
 ## Summary

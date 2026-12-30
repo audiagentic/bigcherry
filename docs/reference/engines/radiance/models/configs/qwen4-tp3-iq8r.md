@@ -1,16 +1,18 @@
-# qwen4-tp2-xtx-iq8r
+# qwen4-tp3-iq8r
 
-Qwen4-35B-A3B IQ8R + DFlash2 whole-expert tensor-parallel on the two 7900 XTX alone, experts tiered to host memory, n-gram table in host RAM. A helper card makes it slower; draft depth 4 does not plan. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml`](../../../../../../layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml).
+Qwen4-35B-A3B IQ8R + DFlash2 tensor-parallel over two RX 7900 XTX and one Radeon AI PRO R9700, with whole experts on the cards. Draft depth 4 does not plan. Model: [Qwen4-35B-A3B](../qwen4-35b-a3b.md). Source: [`layouts/radiance/production/qwen4-tp3-iq8r.yaml`](../../../../../../layouts/radiance/production/qwen4-tp3-iq8r.yaml).
 
-![qwen4-tp2-xtx-iq8r: which GPU does what, and what lives in host memory](../images/qwen4-tp2-xtx-iq8r.svg)
+![qwen4-tp3-iq8r: which GPU does what, and what lives in host memory](../images/qwen4-tp3-iq8r.svg)
 
-Text alternative: gpu0 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 0 of 2; Even share of every layer's attention and dense weights; Whole routed experts: 128 of 256 per layer on this rank (expert-split); Expert weights in 64x128 tiles for the int8 expert GEMM (libr3d-bc, from 2090.27.1); KV cache in VRAM: int8; this rank's share of 1,048,688 tokens in all; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu1 Radeon RX 7900 XTX (gfx1100 (RDNA3), 24 GB VRAM): Engine · tensor-parallel rank 1 of 2; Even share of every layer's attention and dense weights; Whole routed experts: 128 of 256 per layer on this rank (expert-split); Expert weights in 64x128 tiles for the int8 expert GEMM (libr3d-bc, from 2090.27.1); KV cache in VRAM: int8; this rank's share of 1,048,688 tokens in all; DFlash2 drafter in the container: 3 draft tokens; Verifies rank 0's draft tokens (rad0028). gpu2 Radeon AI PRO R9700 (gfx1201 (RDNA4), 32 GB VRAM): not used. gpu3 Radeon RX 6900 XT (gfx1030 (RDNA2), 16 GB VRAM): not used. Host RAM: All-reduce through pinned host memory: p2p off, tp-wire exact; n-gram embedding table in host RAM (ngram-placement ram); Host pool size derived by bc-serve from the measured plan; Experts the cards do not keep stream from the host pool, about 1 MB a step (config note, 2090.26.0); Host KV tier sized by bc-serve (host-kv-mib auto). No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
+Text alternative: the two RX 7900 XTX cards (ranks 0 and 1) hold the attention and dense weights, the INT8 KV cache and 86 whole experts a layer each. The Radeon AI PRO R9700 (rank 2) holds 84 whole experts a layer and no cache, and computes its share of the dense layers. The RX 6900 XT is not used. Host RAM holds the all-reduce buffers, the n-gram table and the host KV tier.
 
 Blue items (S) are upstream Radiance features or kernels used unchanged; orange items (B) are BigCherry additions (a patch, a component, or a value BigCherry derives); grey dashed items (?) could not be classified from the repository.
 
 ## Layout
 
-The two RX 7900 XTX cards form one tensor-parallel world with an even split of the attention and dense weights. The routed experts are not width-sharded: with `expert-split: "128,128"` each card holds 128 whole experts of every layer's 256, and a token's rows go to the card that owns each chosen expert. The int8 expert weights are stored in 64-row x 128-byte tiles, which the expert GEMM reads at close to the card's streaming rate. The R9700 and the RX 6900 XT are not used.
+Three ranks form one tensor-parallel world. The routed experts are not width-sharded: with `expert-split: "86,86,84"` each card holds whole experts, and a token's rows go to the card that owns each chosen expert. Attention, and with it the KV cache, is on the two XTX only; the R9700 has no cache, so its memory goes to experts. Every expert is on a card, and the cache takes the rest: about 1.4 million tokens, shared by 8 sessions.
+
+One session is limited to 1,048,576 tokens, the length the model is trained to; the cache above that is shared by other sessions.
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
@@ -20,14 +22,13 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 
 | Key | Value |
 | --- | --- |
-| `cards` | `[0, 1]` |
+| `cards` | `[0, 1, 2]` |
 | `server.kernels` | Composed from `archs.yaml` |
 | `model` | `qwen4-35b-a3b-iq8r-df2.rad` |
-| `tp` | `2` |
+| `tp` | `3` |
 | `tp-wire` | `exact` |
-| `max-model-len` | not stated: the model's maximum (with YaRN where the model has it), or what the cache holds |
 | `max-num-seqs` | `8` |
-| `kv-cache-tokens` | `1048576` |
+| `max-model-len` | `1048576` |
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
 | `num-speculative-tokens` | `3` |
@@ -38,9 +39,10 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `rope-scaling` | `none` |
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `p2p` | `off` |
-| `expert-split` | `128,128` |
-| `x-bigcherry.ranks` | `gfx1100 x 2` |
-| `x-bigcherry.min-release` | `2130.7.0` |
+| `expert-split` | `86,86,84` |
+| `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
+| `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
+| `x-bigcherry.min-release` | `2140.5.0` |
 | `x-bigcherry.memory` | `host-kv-mib auto` |
 
 ## Stock and BigCherry parts
@@ -52,6 +54,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Host expert pool derived from the measured plan, counting only experts the engine cards cannot keep | BigCherry addition | [serving](../../../../../../engines/radiance/components/serving/README.md), [host-pool record](../../../../../evidence/2026-12-16-qwen4-iq4r-host-pool/README.md) |
 | `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
 | `libr3d-bc` override rows for gfx1100 | BigCherry addition | [libr3d-bc](../../../../../../engines/radiance/components/libr3d-bc/README.md) |
+| The drafter's candidates are rescored with the exact head on three unequal vocabulary shards | BigCherry addition | [rad0153](../../../../../../engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/SUMMARY.md) |
 | Every rank verifies rank 0's draft tokens | BigCherry addition | [rad0028](../../../../../../engines/radiance/patches/rad0028_rank_consistent_block_drafts/SUMMARY.md), [Speculative decoding](../../FEATURES.md#speculative-decoding) |
 | Whole routed experts per rank on Qwen4 (`expert-split`) | BigCherry addition | [rad0101](../../../../../../engines/radiance/patches/rad0101_qwen4_whole_expert_split/SUMMARY.md) |
 | Qwen4 IQ8R expert weights stored in 64x128 tiles for the int8 expert GEMM (`libr3d-bc`) | BigCherry addition | [tiled layout record](../../../../../evidence/2026-12-16-qwen4-tiled-expert-layout/README.md), [libr3d-bc](../../../../../../engines/radiance/components/libr3d-bc/README.md) |
@@ -63,16 +66,16 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
 | Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
 | KV cache format `i8` | Stock | native Radiance option |
-| Tensor parallelism with an even split; all-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
+| Tensor parallelism over three ranks; all-reduce through host memory (`p2p: "off"`, `tp-wire`) | Stock | native Radiance option |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 
 ## Performance
 
+Went to production on 30 December 2026 without a release test (owner). The engine sizes the cache: 1,395,104 tokens in the start log of the measured arm, shared by 8 sessions of at most 1,048,576.
+
 The figures of the current release are on the [model page](../qwen4-35b-a3b.md#performance).
 
-On 2090.27.1 the time to first token was 1.42 s for a cold 8K prompt and 4.87 s for one of about 16K tokens ([summary](../../../../../evidence/2026-12-16-qwen4-serving-summary/README.md)).
-
-Earlier records (older releases or other settings; not current-release results): [card layouts compared, 2090.26.0](../../../../../evidence/2026-12-16-qwen4-iq8r-layouts/README.md).
+Against the two-XTX layout it replaced: [measurements of 30 December 2026](../../../../../evidence/2026-12-30-qwen4-three-cards/README.md) (more cache with no expert in host memory, more tokens/s, a slower cold prompt).
 
 Deeper metrics: [Qwen4-35B-A3B metrics](../metrics/qwen4-35b-a3b.md). Configured context and sessions are limits, not measured capacity.

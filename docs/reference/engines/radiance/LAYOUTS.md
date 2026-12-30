@@ -17,7 +17,7 @@ Layouts and helper arrangements already measured, with their results, are in [LA
 | --- | --- | --- |
 | [Flash-Next, four GPUs](../../../../layouts/radiance/production/flashnext-4gpu.yaml) | One R9700 | RX 7900 XTX pair for hot experts and an RX 6900 XT for the tail |
 | [27B, three GPUs](../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
-| [Qwen4, two GPUs](../../../../layouts/radiance/production/qwen4-tp2-xtx-iq8r.yaml) | Two RX 7900 XTX cards, 128 whole experts a layer on each | None; a helper card makes it slower |
+| [Qwen4, three GPUs](../../../../layouts/radiance/production/qwen4-tp3-iq8r.yaml) | Two RX 7900 XTX cards (cache) and one R9700; whole experts 86, 86 and 84 a layer | None; a helper card cannot be added |
 | [Glimmer, three GPUs](../../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml) | Two RX 7900 XTX cards and one R9700 | None; this is a dense model |
 | [NemoChonk, three GPUs](../../../../layouts/radiance/production/nemochonk-tp3-xtx.yaml) | Two RX 7900 XTX cards (dense rows) and one R9700 (attention and KV); all hold experts | None |
 

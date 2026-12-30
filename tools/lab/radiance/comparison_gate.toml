@@ -36,7 +36,7 @@ drafting = true
 reference = "qwen27b-bf16-corpus4-2020.8.5"
 switch = true
 
-[layout.qwen4-tp2-xtx-iq8r]
+[layout.qwen4-tp3-iq8r]
 reference = "qwen4-iq8r-corpus4-2130.9.0"
 recorded_by = "2130.9.0"
 other_step = 1024

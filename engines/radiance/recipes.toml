@@ -67,6 +67,7 @@ patches = [
   "rad0151_admission_wake",
   "rad0152_rum79_queue_pick",
   "rad0150_rum79_exchange_park",
+  "rad0153_rsc69_draft_vocab_spans",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -293,10 +294,6 @@ patches = ["rad0133_kv_ranked_cuts"]
 description = "RSC65: step stall reports name the rank threads and card busy figures."
 patches = ["rad0148_rsc65_stall_names_ranks"]
 
-[experiment.rsc69-draft-vocab]
-description = "RSC69: exercise candidate rescoring on unequal draft vocabulary shards."
-patches = ["rad0153_rsc69_draft_vocab_spans"]
-
 [experiment.rsc69-short-block]
 description = "RSC69 D2: declare the shorter DFlash2 pass alongside the long pass."
-patches = ["rad0153_rsc69_draft_vocab_spans", "rad0154_rsc69_short_block"]
+patches = ["rad0154_rsc69_short_block"]
