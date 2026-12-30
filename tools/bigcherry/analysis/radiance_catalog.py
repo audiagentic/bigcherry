@@ -79,7 +79,7 @@ CATALOG = (
     Feature("mtp", "NCK18", "native rad0153", "draft-coupling",
             "Confirm actual MTP weights and coupled verifier before testing adaptive depth.", "mtp", group="Drafting"),
     Feature("dflash2", "NCK18",
-            "native block drafter rad0028 rad0153", "",
+            "native block drafter rad0028 rad0153 rad0154", "",
             "Check matching draft weights, target taps, block length and mixed-window attention.", "dflash2", group="Drafting"),
     Feature("adaptive_mtp", "NCK18", "native", "draft-depth draft-depth-load draft-depth-min draft-depth-max draft-depth-stop",
             "Verify coupled chain support and compare committed tokens per second.", "mtp", group="Drafting"),

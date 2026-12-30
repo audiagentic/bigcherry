@@ -1,0 +1,17 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_003939_an-experimental-qwen4-configur_6862",
+  "files": [
+    "engines/radiance/patches/rad0154_rsc69_short_block/patch.py",
+    "engines/radiance/patches/rad0154_rsc69_short_block/patch.toml",
+    "engines/radiance/recipes.toml",
+    "tools/bigcherry/analysis/radiance_catalog.py"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Declare the shared four-row DFlash2 block on Qwen4 in an experimental recipe. Exercise long and short verification on all TP2 and TP3 ranks with the recording builder.",
+  "timestamp-utc": "2026-12-30T00:39:39.680765Z",
+  "user-summary-candidate": "An experimental Qwen4 configuration can switch from seven draft tokens to three as more sequences decode. Production settings are unchanged."
+}
