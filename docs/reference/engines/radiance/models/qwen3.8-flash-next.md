@@ -60,6 +60,7 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 | Config | Engine | Helpers | Longest session x sessions (tokens all sessions share) | KV cache | Notes |
 | --- | --- | --- | --- | --- | --- |
 | [flashnext-4gpu](configs/flashnext-4gpu.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail, 25% share) | 524,288 x 8 (524,288) | i8 | Recommended; helper-row combine |
+| [flashnext-4gpu-1m-cache](configs/flashnext-4gpu-1m-cache.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail) | 524,288 x 8 (1,048,576) | i8 | Test: room for two full-length sessions |
 | [flashnext-4gpu-bf16i8](configs/flashnext-4gpu-bf16i8.md) | R9700 (TP1) | XTX pair (head), RX 6900 XT (tail) | 524,288 x 8 (524,288) | bf16 keys / int8 values | Cache-format variant |
 | [flashnext-2xtx](configs/flashnext-2xtx.md) | R9700 (TP1) | XTX pair (head) | 524,288 x 8 (524,288) | i8 | Three cards |
 | [flashnext-2xtx-combine](configs/flashnext-2xtx-combine.md) | R9700 (TP1) | XTX pair (head) | 524,288 x 8 (524,288) | i8 | With the helper-row combine |

@@ -44,6 +44,14 @@ state = "new"
 checked = ""
 evidence = ""
 
+[test.flashnext-4gpu-1m-cache]
+question = "What two full-length sessions in the cache cost flashnext-4gpu: 1,048,576 tokens stated, every expert still on a card"
+plan = "RSC70"
+state = "starts"
+checked = ""
+evidence = "docs/evidence/2026-12-30-rsc72-expert-placement/README.md"
+packed = false
+
 [test.flashnext-4gpu-bf16i8]
 question = "flashnext-4gpu with a bf16_i8 cache (not the default: i8 is)"
 plan = "RSC50"
