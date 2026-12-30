@@ -46,6 +46,8 @@ Record each missing shared capability once and link affected models to it.
 | [NCK25](../../completed/run-nemochonk-tp3/NCK25.md) | **Closed** (27 December), in production: 16/8 cache: exact kernel tests, then paired quality against the native weights | NCK04, NCK13 |
 | [NCK26](../../completed/run-nemochonk-tp3/NCK26.md) | **Merged into NCK23** (27 December): XTX kernels, with the measurements so far | NCK23 profile, NCK24 |
 | [NCK27](../../completed/run-nemochonk-tp3/NCK27.md) | **Done** (28 December): Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
+| [NCK28](NCK28.md) | **Waits for the owner's choice**: NemoChonk Flash 422B, layouts to choose from | None |
+| [NCK29](NCK29.md) | Drafting over a short vocabulary | None |
 
 ## Fast lab screens for NCK14–20
 

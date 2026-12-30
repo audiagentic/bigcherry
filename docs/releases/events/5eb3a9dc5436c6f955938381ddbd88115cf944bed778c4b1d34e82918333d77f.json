@@ -1,0 +1,22 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_041012_planning-nemochonk-flash-422b_1835",
+  "files": [
+    "docs/planning/active/run-nemochonk-tp3/NCK28.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK29.md",
+    "docs/planning/active/tuning-radiance-engine/ENG28.md",
+    "docs/planning/active/tuning-radiance-engine/ENG27.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK23.md"
+  ],
+  "plan-item-ids": [
+    "NCK28",
+    "NCK29",
+    "ENG28",
+    "ENG27",
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK28 plans NemoChonk Flash 422B with five layouts and go or stop tests. NCK29 plans a short drafter vocabulary, ENG28 the tuning of small decode kernels, and ENG27 gains an arm for drafting from history. Plans only.",
+  "timestamp-utc": "2026-12-30T04:10:12.531895Z",
+  "user-summary-candidate": "Planning: NemoChonk Flash 422B layouts, a short drafter vocabulary and small kernel tuning."
+}
