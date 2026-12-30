@@ -43,7 +43,7 @@ Another 248 folders are empty. A finished Radiance build takes about 6.8 GiB, an
 3. [x] Trim: 12 hours after its last use a build loses what only a rebuild needs.
 4. [x] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
 5. [x] Update `docs/reference/build/BUILD_CACHE_GC.md`, and remove its rule to compare the list by hand.
-6. [x] Write bigcherry-5's disk audit into this item as a short list: path, size, why kept. It covers the source copies (63 GiB) and the artifacts (95 GiB). Deleting any of them needs the owner's yes.
+6. [x] Write bigcherry-5's disk audit into this item as a short list: path, size, why kept. It covers the source copies and the artifacts. Deleting any of them needs the owner's yes.
 7. [ ] After steps 3 to 5 have merged: check on 6 January 2027 and record the size of `builds/`. Below 200 GiB closes this item.
 
 ## Detailed Solution & Technical Design
@@ -112,14 +112,14 @@ Medium; about 200 lines and tests. The risk is removing a build somebody still n
 
 **Waiting for the week of normal builds ending 6 January 2027.** On that date, record allocated GiB under `builds/`, compare canonical directories with `bigcherry clean --builds --json`, and check the journals for protected paths. Close if under 200 GiB and the reference and size checks hold. If over, separate protected and unmanaged bytes before changing any limit.
 
-30 December audit. Keep these paths under the work root. No source or artifact deletion is approved. The lead will take the separate decision to the owner.
+30 December, 03:52 UTC. Allocated sizes under the work root after the approved removal of the 58.80 GiB native13 conversion and the separate 55.15 GiB RSC45 IQ8R copy. Keep all four paths below. No further deletions are proposed.
 
 | Path | GiB allocated | Why kept |
 |---|---:|---|
-| `sources/` | 62.94 | 106 of 438 copies matched build slices at audit time. Nine others had inbound links. Check edits, receipts, overlays and evidence before releasing any copy. |
-| `artifacts/` | 94.70 | NCK manual runs include the 58.80 GiB native13 conversion. Verify its digest and replay replacement with the owner. Other contents include source, kernels and RUM57 results. |
-| `artifacts-store/` | 21.09 | Build and campaign receipts need a separate retention decision. |
-| `.ccache/` | 18.65 | Shared compiler cache used for rebuilds. |
+| `sources/` | 64.20 | Build inputs with possible local edits, overlays, receipts and live links. |
+| `artifacts/` | 149.51 | The fresh Flash-Next copy for RSC71 accounts for 113.59 GiB, manual run records for 31.66 GiB and RUM57-screen for 3.97 GiB. These remain with their task owners. |
+| `artifacts-store/` | 21.28 | Build and campaign receipts need a separate retention decision. |
+| `.ccache/` | 18.66 | Shared compiler cache used for rebuilds. |
 
 ## Dependencies
 
@@ -131,3 +131,5 @@ None. The disk audit adds detail to step 6 only.
 - 2026-12-29T21:06:21.760235+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-30T03:49:25.882128+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-30T03:51:47.252599+00:00 (updated-by): Updated: section:steps
+- 2026-12-30T03:53:18.519388+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T03:53:35.493849+00:00 (updated-by): Updated: section:notes

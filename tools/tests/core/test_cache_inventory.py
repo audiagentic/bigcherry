@@ -579,6 +579,27 @@ class CacheInventory(unittest.TestCase):
         for name in ("unit.o", "lib.a", "bc_session_test_part1", "bc-session-fixture-2/data"):
             self.assertFalse((build / name).exists(), name)
 
+    def test_interrupted_trim_marks_all_records_before_first_unlink(self):
+        build = self.build("interrupted", age=1)
+        (build / "bigcherry-build-metadata-tool.json").write_text("{}")
+        for name in ("one.o", "two.o"):
+            (build / name).touch()
+        unlink = Path.unlink
+        removed = []
+
+        def interrupt(path):
+            for record in build.glob("bigcherry-build-metadata-*.json"):
+                self.assertTrue(json.loads(record.read_text())["trimmed"])
+            if removed:
+                raise OSError("interrupted")
+            unlink(path)
+            removed.append(path)
+
+        with patch.object(Path, "unlink", interrupt), self.assertRaisesRegex(OSError, "interrupted"):
+            build_gc._trim(build)
+        self.assertEqual(len(list(build.glob("*.o"))), 1)
+        self.assertEqual(build_gc._age(build, time.time())[1], "trimmed")
+
     def test_pressure_removes_oldest_only_and_respects_six_hour_floor(self):
         oldest, next_build, fresh = (self.build(str(hours), age=hours / 24) for hours in (10, 8, 5))
         size = retention.dir_size(next_build, allocated=True)

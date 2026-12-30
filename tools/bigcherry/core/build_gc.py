@@ -512,6 +512,17 @@ def _trim(build: Path) -> int:
         keep.update(Path(key).name for key in data.get("runtime_artifacts", {}))
         keep.add(record.stem.removeprefix("bigcherry-build-metadata-"))
 
+    # A stopped trim must never leave a reusable test/component record.
+    # Publish every marker before unlinking even the first object.
+    for record, data in records.items():
+        stamp = record.stat()
+        temp = build / f".trim-{uuid.uuid4().hex}"
+        with temp.open("x", encoding="utf-8") as out:
+            json.dump({**data, "trimmed": True}, out, indent=2, sort_keys=True)
+            out.write("\n")
+        os.utime(temp, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        temp.replace(record)
+
     def fail(error: OSError) -> None:
         raise error
 
@@ -529,15 +540,6 @@ def _trim(build: Path) -> int:
             if (name.endswith((".o", ".a")) or (test and os.access(path, os.X_OK))
                     or (fixture and not name.endswith((".log", ".txt")))):
                 path.unlink()
-    for record, data in records.items():
-        stamp = record.stat()
-        temp = build / f".trim-{uuid.uuid4().hex}"
-        with temp.open("x", encoding="utf-8") as out:
-            json.dump({**data, "trimmed": True}, out, indent=2, sort_keys=True)
-            out.write("\n")
-        os.utime(temp, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
-        temp.replace(record)
-
     os.utime(build, ns=(original.st_atime_ns, original.st_mtime_ns))
     return max(0, before - dir_size(build, allocated=True))
 
