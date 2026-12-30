@@ -1494,7 +1494,7 @@ class Owner {
                 try {
                     record_["expert_placement"] = expert_placement(spec);
                 } catch (const std::exception& error) {
-                    std::cerr << "bc-serve: expert placement unavailable: " << error.what() << '\n';
+                    record_["expert_placement_error"] = error.what();
                 }
                 const auto& helpers = spec.at("processes").at("helpers");
                 if (helpers.empty()) {
@@ -2040,7 +2040,10 @@ class Owner {
         }
         auto& report = record_.at("effective");
         compare_start(report);
-        std::cout << effective::summary(report) << std::flush;
+        std::cout << effective::summary(report);
+        if (record_.contains("expert_placement"))
+            std::cout << expert_placement_table(record_.at("expert_placement"));
+        std::cout << std::flush;
         try {
             write_atomic(s_.run_dir / "effective.v1.json", report.dump(2) + "\n");
         } catch (const std::exception&) {

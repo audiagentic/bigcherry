@@ -452,6 +452,8 @@ int session_command(const std::string& cmd, int argc, char** argv) {
             std::cout << bc::serving::effective::summary(reply->at("effective"));
         if (reply->contains("expert_placement"))
             std::cout << bc::serving::expert_placement_table(reply->at("expert_placement"));
+        else if (reply->contains("expert_placement_error"))
+            std::cout << "Expert placement unavailable: " << reply->at("expert_placement_error").get<std::string>() << '\n';
         if (reply->contains("calibration_record")) {
             const auto& selected = reply->at("calibration_record");
             std::cout << "calibration " << selected.at("status").get<std::string>();

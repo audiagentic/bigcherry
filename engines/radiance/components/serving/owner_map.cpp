@@ -165,7 +165,7 @@ nlohmann::json expert_placement(const nlohmann::json& spec) {
     bc::experts::Container model;
     const auto path = spec.at("intent").at("model").get<std::string>();
     if (!model.open(path.c_str())) throw std::runtime_error("cannot read expert placement from " + path);
-    const uint64_t local_units = bc::experts::required_engine_layers(model).second;
+    const auto [local_layers, local_units] = bc::experts::required_engine_layers(model);
     std::vector<uint32_t> counts;
     if (placement.value("heat_form", std::string{}) == "counts") {
         if (std::ifstream heat(placement.value("heat_file", std::string{}), std::ios::binary); heat) {
@@ -187,13 +187,16 @@ nlohmann::json expert_placement(const nlohmann::json& spec) {
     for (uint32_t layer = 0; layer < model.layers; ++layer) {
         for (uint32_t expert = 0; expert < model.experts; ++expert) {
             const auto index = static_cast<size_t>(layer) * model.experts + expert;
+            // All traffic from a protected layer stays local even when the
+            // container's standard-format IDs differ from the model's IDs.
+            if (local_layers[layer] && !counts.empty()) engine_traffic += counts[index];
             if (remote[index] || !model.weight(layer, expert, 0)) continue;
             ++engine_total;
             if (!measured) {
                 const auto bytes = bc::experts::canonical_expert_bytes(model, layer, expert);
                 if (bytes > 0) engine_bytes += static_cast<uint64_t>(bytes);
             }
-            if (!counts.empty()) engine_traffic += counts[index];
+            if (!local_layers[layer] && !counts.empty()) engine_traffic += counts[index];
         }
     }
     uint64_t traffic_total = engine_traffic;
