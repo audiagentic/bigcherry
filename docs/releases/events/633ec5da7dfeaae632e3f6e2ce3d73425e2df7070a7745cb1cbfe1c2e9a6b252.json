@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_025335_the-model-documentation-in-the_1905",
+  "files": [
+    "tools/bigcherry/analysis/model_diagrams.py",
+    "tools/bigcherry/analysis/public_pages.py",
+    "docs/reference/engines/radiance/models"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The diagram generator draws any layout from its shape; the reference model and config pages use the generated, checked images in place of the earlier hand-generated ones.",
+  "timestamp-utc": "2026-12-30T02:53:35.157638Z",
+  "user-summary-candidate": "The model documentation in the repository shows the same generated card diagrams as the public pages."
+}
