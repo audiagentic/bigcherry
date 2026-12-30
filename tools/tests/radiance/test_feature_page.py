@@ -55,6 +55,12 @@ class FeaturePageTests(unittest.TestCase):
         self.assertEqual(feature_page.word([], "f", "m"), ("no recorded test yet", ""))
         self.assertEqual(feature_page.word([], "f", "m", used=False), ("not used", ""))
         self.assertEqual(one(answer="acted"), ("1", ""))
+        self.assertEqual(feature_page.word([{"feature_id": "f", "model": "m", "answer": "acted", "release": "lab 1"}],
+                                           "f", "m", used=False), ("not used today; test build", ""))
+        two = [{"feature_id": "f", "model": "m", "answer": "acted", "release": f"bc-radiance-{n}", "evidence": f"{n}.md"}
+               for n in (1, 2)]
+        two[0]["measurement"] = "+11 %"
+        self.assertEqual(feature_page.word(two, "f", "m"), ("[2](2.md), [1](1.md)", "+11 % ([1](1.md))"))
         self.assertEqual(one(answer="acted", evidence="e.md", measurement="+11 %"), ("[1](e.md)", "+11 %"))
         self.assertEqual(one(answer="idle"), ("not proven", ""))
         self.assertEqual(one(answer="ignored"), ("not supported", ""))

@@ -16,7 +16,7 @@ Keys: `tp`, `x-bigcherry.ranks`. Works with bc-serve for the `x-bigcherry` keys,
 
 | Model | Test | Measured |
 |---|---|---|
-| flashnext | [2.12.1 build 642ea665d](../../../evidence/2026-12-25-flashnext-two-xtx/README.md) | two XTX ranks: 2,757 and 2,821 tok/s on 32K prompts |
+| flashnext | [test build](../../../evidence/2026-12-25-flashnext-two-xtx/README.md) | two XTX ranks: 2,757 and 2,821 tok/s on 32K prompts |
 | glimmer | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
 | nemochonk | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
 | qwen27b | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
@@ -63,7 +63,7 @@ Keys: `pipelined-prefill`, `pipelined-prefill-min-rows`. Works with bc-serve or 
 | flashnext | not used |  |
 | glimmer | not used |  |
 | nemochonk | not used |  |
-| qwen27b | [build ccdd65fa](../../../planning/completed/run-dense-27b-virtual-tp/VTP37.md) | 12 runs, no faults |
+| qwen27b | [test build](../../../planning/completed/run-dense-27b-virtual-tp/VTP37.md) | 12 runs, no faults |
 | qwen4 | not used |  |
 
 ```yaml
@@ -100,8 +100,8 @@ Keys: `tp-wire`, `tp-wire-min-kb`, `p2p`, `x-bigcherry.tuning.tune-pin`. Works w
 
 | Model | Test | Measured |
 |---|---|---|
-| flashnext | [November 2026 build](../../../planning/completed/patching-radiance-rdna3/RAD49.md) | about 22 % of two-rank prefill |
-| glimmer | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md), [2130.9.0](../../../evidence/2026-12-29-glm16-exchange/README.md) | Eight code reviews, +2.48% and +6.03% throughput |
+| flashnext | [test build](../../../planning/completed/patching-radiance-rdna3/RAD49.md) | takes about 22 % of the prompt time on two cards |
+| glimmer | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md), [2130.9.0](../../../evidence/2026-12-29-glm16-exchange/README.md) | Eight code reviews, +2.48% and +6.03% throughput ([2130.9.0](../../../evidence/2026-12-29-glm16-exchange/README.md)) |
 | nemochonk | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
 | qwen27b | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
 | qwen4 | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) |  |
@@ -296,10 +296,10 @@ Keys: `x-bigcherry.memory.host-kv-mib`, `x-bigcherry.memory.kv-tier-verify`, `kv
 | Model | Test | Measured |
 |---|---|---|
 | flashnext | not used |  |
-| glimmer | [private build 2a08d857](../../../planning/active/run-serving-configuration/RSC44.md) | 97,872 tokens restored, first token 658 ms |
-| nemochonk | [private build 2a08d857](../../../planning/active/run-serving-configuration/RSC44.md) | 98,256 tokens restored, first token 577 ms |
-| qwen27b | [private build 2a08d857](../../../planning/active/run-serving-configuration/RSC44.md) | 3 x 38,336 tokens restored, no waits |
-| qwen4 | [private build 2a08d857](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 tokens restored in 63 ms |
+| glimmer | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 97,872 tokens restored, first token 658 ms |
+| nemochonk | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 98,256 tokens restored, first token 577 ms |
+| qwen27b | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 3 x 38,336 tokens restored, no waits |
+| qwen4 | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 tokens restored in 63 ms |
 
 ```yaml
 x-bigcherry:
@@ -318,11 +318,11 @@ Keys: `no-prefix-cache`, `prefix-resume`, `prefix-cache-early-publish`, `checkpo
 
 | Model | Test | Measured |
 |---|---|---|
-| flashnext | [private build e5dbf42e](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 of 38,355 tokens reused after reload |
+| flashnext | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 38,336 of 38,355 tokens reused after reload |
 | glimmer | not used |  |
 | nemochonk | not used |  |
 | qwen27b | [2030.12.4](../../../evidence/2026-11-30-rsc21-short-resume/README.md) | 48 to 81 % of prompts reused, turns 2 to 4 |
-| qwen4 | [private build 2a08d857](../../../planning/active/run-serving-configuration/RSC44.md) | 58 correct answers over 9 hit cases |
+| qwen4 | [test build](../../../planning/active/run-serving-configuration/RSC44.md) | 58 correct answers over 9 hit cases |
 
 ```yaml
 models:
@@ -432,7 +432,7 @@ Keys: `prefill-governor`, `prefill-interleave`, `mixed-step-target-ms`, `busy-pr
 | glimmer | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) | 4 of 4 replies kept going as a prompt arrived |
 | nemochonk | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) | 4 of 4 replies kept going as a prompt arrived |
 | qwen27b | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) | 4 of 4 replies kept going as a prompt arrived |
-| qwen4 | [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) | 4 of 4 replies kept going as a prompt arrived |
+| qwen4 | not used today; [2130.10.0](../../../evidence/2026-11-24-gate-e-runs/README.md) | 4 of 4 replies kept going as a prompt arrived |
 
 ```yaml
 models:
@@ -455,7 +455,7 @@ Efficient power against stock, decode unless said:
 | glimmer | not compared; stable over 43 rounds in 30 minutes | not compared | [2130.9.0](../../../evidence/2026-12-29-efficient-power-soak/README.md) |
 | nemochonk | not compared; stable over 65 rounds in 30 minutes | not compared | [2130.9.0](../../../evidence/2026-12-29-efficient-power-soak/README.md) |
 | qwen27b | 3 to 4 % slower at one client; prefill unchanged | about 25 % less | [2070.6.0](../../../evidence/2026-12-10-efficient-default-27b/README.md) |
-| qwen4 | 8 % slower at one and four clients; prefill 7 % slower | 35 to 37 % less | [2.12 build 319c31c1c](../../../evidence/2026-12-22-qwen4-power-profile-212/README.md) |
+| qwen4 | 8 % slower at one and four clients; prefill 7 % slower | 35 to 37 % less | [test build](../../../evidence/2026-12-22-qwen4-power-profile-212/README.md) |
 
 ### Where the image encoder lives
 
@@ -466,7 +466,7 @@ Keys: `vision-tower-placement`. Works with bc-serve or plain radiance.
 | Model | Test | Measured |
 |---|---|---|
 | flashnext | not used |  |
-| glimmer | [2.12 test build](../../../planning/completed/run-glimmer-tp3/GLM04.md) | tower in host memory; placement only |
+| glimmer | [test build](../../../planning/completed/run-glimmer-tp3/GLM04.md) | tower in host memory; placement only |
 | nemochonk | [test build](../../../evidence/2026-12-27-nck27/README.md) | 3 of 3 image questions right |
 | qwen27b | not used |  |
 | qwen4 | not used |  |

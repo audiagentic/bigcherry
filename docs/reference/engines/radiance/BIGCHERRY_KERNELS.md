@@ -67,11 +67,11 @@ Keys: `server.kernels`, `placement`, `ngram-placement`, `x-bigcherry.kernels.att
 
 | Model | Test | Measured |
 |---|---|---|
-| flashnext | [build 19467248](../../../evidence/2026-12-25-rsc46-flash-xtx/README.md) | same text on 3 requests with the new rows |
-| glimmer | [exact-rows test build](../../../evidence/2026-12-21-glm11-exact-native-attention/README.md) | 32K cold prefill 1,615 against 1,518 tok/s |
-| nemochonk | [trial library build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 245 against 246 tok/s; eight fell |
-| qwen27b | [trial library build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 112.7 against 109 tok/s with the trial library |
-| qwen4 | [trial library build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 341 against 321 tok/s with the trial library |
+| flashnext | [test build](../../../evidence/2026-12-25-rsc46-flash-xtx/README.md) | same text on 3 requests with the new rows |
+| glimmer | [test build](../../../evidence/2026-12-21-glm11-exact-native-attention/README.md) | 32K cold prefill 1,615 against 1,518 tok/s |
+| nemochonk | [test build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 245 against 246 tok/s; eight fell |
+| qwen27b | [test build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 112.7 against 109 tok/s with the trial library |
+| qwen4 | [test build](../../../evidence/2026-12-28-glm11-upstream/README.md) | one client 341 against 321 tok/s with the trial library |
 
 ```yaml
 server: {kernels: 'libr4d-bc,libr4d,libr3moe,spechub,libref'}

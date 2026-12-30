@@ -68,6 +68,11 @@ def example(model: str, found: dict) -> str:
     return yaml.safe_dump(doc, sort_keys=False, default_flow_style=None, width=110).rstrip()
 
 
+def named(release: str) -> str:
+    """A release by its number. A build that is no release has no name a reader could use."""
+    return release.removeprefix("bc-radiance-") if release.startswith("bc-radiance-") else "test build"
+
+
 def word(proofs: list[dict], feature_id: str, model: str, used: bool = True) -> tuple[str, str]:
     """(test, measured) of one feature on one model, from its records. Never chosen by hand.
 
@@ -83,16 +88,22 @@ def word(proofs: list[dict], feature_id: str, model: str, used: bool = True) -> 
         return "not supported", ""
     if newest["answer"] not in ("acted", "observed"):
         return "not proven", ""
+    def link(proof):
+        label = named(proof["release"])
+        return f"[{label}]({proof['evidence']})" if proof.get("evidence") else label
+
     links, seen = [], set()
     for proof in reversed(mine):
         if proof["answer"] not in ("acted", "observed") or (proof["release"], proof.get("evidence")) in seen:
             continue
         seen.add((proof["release"], proof.get("evidence")))
-        label = proof["release"].removeprefix("bc-radiance-")
-        links.append(f"[{label}]({proof['evidence']})" if proof.get("evidence") else label)
-    measured = next((p["measurement"] for p in reversed(mine)
-                     if p.get("measurement") and p["answer"] in ("acted", "observed")), "")
-    return ", ".join(links[:3]), measured
+        links.append(link(proof))
+    source = next((p for p in reversed(mine) if p.get("measurement") and p["answer"] in ("acted", "observed")), None)
+    measured = source["measurement"] if source else ""
+    # with several tests the figure names its own, which need not be the newest or among those listed
+    if source and len(links) > 1:
+        measured += f" ({link(source)})"
+    return ("" if used else "not used today; ") + ", ".join(links[:3]), measured
 
 
 def power_table(rows: list[dict], public: bool) -> list[str]:
@@ -100,7 +111,7 @@ def power_table(rows: list[dict], public: bool) -> list[str]:
     def test(row):
         if not row.get("evidence"):
             return "-"
-        label = row["release"].removeprefix("bc-radiance-")
+        label = named(row["release"])
         if not public:
             return f"[{label}]({row['evidence']})"
         return f"[{label}]({TAGS}{row['release']})" if row["release"].startswith("bc-radiance-") else label

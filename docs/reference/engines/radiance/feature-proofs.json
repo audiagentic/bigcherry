@@ -311,7 +311,7 @@
   "release": "November 2026 build",
   "evidence": "../../../planning/completed/patching-radiance-rdna3/RAD49.md",
   "reason": "Recorded run in planning/completed/patching-radiance-rdna3/RAD49.md.",
-  "measurement": "about 22 % of two-rank prefill"
+  "measurement": "takes about 22 % of the prompt time on two cards"
  },
  {
   "feature_id": "capacity",
