@@ -38,17 +38,17 @@ Available and off: live expert moves (`live-moves`), learned placement, the RAM 
 ## Performance
 
 <!-- generated:release -->
-[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.2.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.2.0), 30 December 2026, stock power, production layout.
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
 
 Shared KV cache: 947,836 tokens. Longest session: 524,288 tokens.
 
 | Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
 | ---: | ---: | ---: | ---: |
-| 193.8 | 3236 | 3075 | 35,141 |
+| 186.5 | 3231 | 3351 | 35,141 |
 
 | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | ---: | ---: | ---: | ---: | ---: |
-| 140.0 | 387.7 | 170.3 | 391.3 | 2.33 |
+| 139.7 | 382.4 | 170.1 | 390.5 | 2.23 |
 
 Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
 <!-- /generated -->

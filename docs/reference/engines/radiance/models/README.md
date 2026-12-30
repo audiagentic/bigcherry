@@ -14,7 +14,7 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
 <!-- generated:sizes -->
-Production layouts in the release test of 2140.2.0. Eight sessions share the cache.
+Production layouts in the release test of 2140.5.0. Eight sessions share the cache.
 
 | Model | Shared KV cache (tokens) | Longest session (tokens) |
 | --- | ---: | ---: |

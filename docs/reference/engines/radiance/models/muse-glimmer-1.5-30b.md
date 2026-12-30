@@ -27,17 +27,17 @@ Available and off: the `copy-all` cache method, early prefix publication, the pr
 ## Performance
 
 <!-- generated:release -->
-[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.2.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.2.0), 30 December 2026, stock power, production layout.
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
 
 Shared KV cache: 2,499,040 tokens. Longest session: 1,048,576 tokens.
 
 | Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
 | ---: | ---: | ---: | ---: |
-| 315.8 | 2543 | 2613 | 32,352 |
+| 314.9 | 2430 | 2424 | 32,352 |
 
 | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | ---: | ---: | ---: | ---: | ---: |
-| 138.6 | 486.4 | 306.8 | 709.9 | 6.00 |
+| 137.9 | 455.3 | 306.6 | 710.2 | 6.46 |
 
 Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
 <!-- /generated -->
