@@ -1,5 +1,14 @@
 # Tuning Radiance Engine
 
+## Integrated expert execution
+
+[ENG29](ENG29.md) tracks a single engine sharing GPUs between tensor-parallel work and whole experts. Start with Qwen4 at 32K. The stage order applies within this track. No production layout changes are scheduled.
+
+1. [Inventory the production control](ENG30.md) and [capture dedicated helper replay](ENG31.md).
+2. [Prove one device](ENG32.md), then [share both XTXs](ENG33.md).
+3. [Separate attention placement from dense TP3](ENG34.md) and [add the 6900 XT expert pool](ENG35.md).
+4. [Prove feature parity under load](ENG36.md) before [Hy4.1 qualification at 1M](ENG37.md).
+
 ## Order of all open plans, 30 December 2026
 
 Reviewed on 30 December at the owner's request: first what can close soonest, then the rest by what it gives a user. Each plan carries its number in `order`. A plan that waits for the owner keeps its place; the next one goes on meanwhile.
