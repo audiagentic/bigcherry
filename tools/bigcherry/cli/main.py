@@ -516,6 +516,7 @@ def build_parser() -> argparse.ArgumentParser:
     compose_cmd.add_argument("--touched", action="append", help="with --tree: a file the patches edit (relative to the source root)")
     compose_cmd.add_argument("--keep", action="store_true", help="keep the materialised tree")
     compose_cmd.add_argument("--require-compile", action="store_true", help="fail when gate 2 compiled nothing (no compiler or cmake), for CI")
+    compose_cmd.add_argument("--jobs", type=int, default=1, help="maximum concurrent compiler invocations")
     compose_cmd.add_argument("--json", action="store_true")
     compose_cmd.set_defaults(func=lambda args: __import__("bigcherry.patch.compose_check", fromlist=["main"]).main(args))
 
@@ -927,6 +928,8 @@ def build_parser() -> argparse.ArgumentParser:
         "trees and run exactly those with ctest, one log per component (the run the pin-bump gate makes)",
     )
     component_tests_cmd.add_argument("--build", required=True, help="the lane's build directory (holds components/)")
+    component_tests_cmd.add_argument("--suite", choices=("all", "session", "without-session"), default="all",
+                                     help="select all tests or one side of the serving-session split")
     component_tests_cmd.set_defaults(func=cmd_component_tests)
 
     release_notes_cmd = sub.add_parser(

@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -291,7 +292,7 @@ def _dependencies(file: str, argv: list[str], tree: Path, build: Path) -> set[Pa
 
 
 def _compile_composed(engine: str, arch: Arch, clang: Path, tree: Path, touched: list[str], mode: str, scratch: Path,
-                      report: Report) -> None:
+                      report: Report, executor: ThreadPoolExecutor) -> None:
     wanted = {(tree / rel).resolve() for rel in touched}
     read: set[Path] = set()
     for name in arch.composed_by:
@@ -302,7 +303,7 @@ def _compile_composed(engine: str, arch: Arch, clang: Path, tree: Path, touched:
             report.checked.append(f"{arch.name} {name} (configure)")
             report.compile_failures.append(f"{arch.name} {name} (configure): {exc}")
             continue
-        _compile_units(arch, name, composed, tree, wanted, mode, into, report, read)
+        _compile_units(arch, name, composed, tree, wanted, mode, into, report, read, executor)
     # The libr4d coverage inventory describes gfx11 only. RDNA2 has its own upstream kernel set.
     if arch.name == "gfx1100":
         _judge_coverage(engine, arch, tree, touched, read, report)
@@ -332,73 +333,86 @@ def _judge_coverage(engine: str, arch: Arch, tree: Path, touched: list[str], com
 
 
 def _compile_units(arch: Arch, name: str, composed: list[tuple[str, list[str]]], tree: Path, wanted: set[Path], mode: str,
-                   into: Path, report: Report, read: set[Path]) -> None:
+                   into: Path, report: Report, read: set[Path], executor: ThreadPoolExecutor) -> None:
     build = into / "build"
-    for file, argv in composed:
-        # A multi-target component can also have units exclusive to another card.
-        targets = [a for a in argv if a.startswith("--offload-arch=")]
+
+    def check(entry):
+        index, (file, command) = entry
+        targets = [a for a in command if a.startswith("--offload-arch=")]
         if targets and f"--offload-arch={arch.name}" not in targets:
-            continue
-        argv = [a for a in argv if not a.startswith("--offload-arch=") or a == f"--offload-arch={arch.name}"]
-        unit = f"{name}/{Path(file).stem}"
+            return set(), []
+        argv = [a for a in command if not a.startswith("--offload-arch=") or a == f"--offload-arch={arch.name}"]
+        unit = f"{arch.name} {name}/{Path(file).stem}"
         try:
             deps = _dependencies(file, argv, tree.resolve(), build)
         except ComposeError as exc:
-            report.checked.append(f"{arch.name} {unit} (preprocess)")
-            report.compile_failures.append(f"{arch.name} {unit} (preprocess): {exc}")
-            continue
+            return set(), [(f"{unit} (preprocess)", str(exc))]
         if not deps & wanted:
-            continue
-        read.update(deps)
+            return set(), []
         sides = (("host", ["--cuda-host-only"]), ("device", ["--cuda-device-only"])) if "hip" in argv else (("host", []),)
+        results = []
         for side, flags in sides:
-            output = ["-fsyntax-only"] if mode == "syntax" else ["-c", "-o", str(into / f"{Path(file).stem}-{side}.o")]
-            done = subprocess.run(argv + flags + output + [file], capture_output=True, text=True, cwd=build)
-            label = f"{arch.name} {unit} ({side} pass, {mode})"
-            report.checked.append(label)
-            if done.returncode != 0:
-                errors = [l for l in done.stderr.splitlines() if "error" in l][:3]
-                report.compile_failures.append(f"{label}: " + " | ".join(errors or [done.stderr[-300:]]))
+            output = ["-fsyntax-only"] if mode == "syntax" else ["-c", "-o", str(into / f"{index}-{side}.o")]
+            label = f"{unit} ({side} pass, {mode})"
+            results.append((label, compile_error(argv + flags + output + [file], cwd=build)))
+        return deps, results
+
+    for deps, results in executor.map(check, enumerate(composed)):
+        read.update(deps)
+        collect_passes(report, results)
 
 
-def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str], mode: str, report: Report) -> None:
+def compile_error(argv: list[str], *, cwd: Path | None = None) -> str | None:
+    done = subprocess.run(argv, capture_output=True, text=True, cwd=cwd)
+    if done.returncode == 0:
+        return None
+    errors = [line for line in done.stderr.splitlines() if "error" in line][:3]
+    return " | ".join(errors or [done.stderr[-300:]])
+
+
+def collect_passes(report: Report, results) -> None:
+    for label, error in results:
+        report.checked.append(label)
+        if error is not None:
+            report.compile_failures.append(f"{label}: {error}")
+
+
+def compile_gate(engine: str, tree: Path, touched: list[str], arches: list[str], mode: str, report: Report,
+                 *, jobs: int = 1) -> None:
     clang = compiler(engine)
     if clang is None:
         report.skipped = "no ROCm clang++ found (set ROCM_PATH): compile gates skipped"
         return
     selected = affected_units(tree, touched)
-    composed = [a for a in arches if ARCHES[a].composed_by]
-    if composed and shutil.which("cmake") is None:
+    if any(ARCHES[a].composed_by for a in arches) and shutil.which("cmake") is None:
         report.skipped = "no cmake on PATH: compile gates skipped"
         return
     all_units = units(tree)
-    with tempfile.TemporaryDirectory(prefix="compose-check-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="compose-check-") as tmp, ThreadPoolExecutor(max_workers=jobs) as executor:
         for arch_name in arches:
             arch = ARCHES[arch_name]
             if arch.composed_by:
-                _compile_composed(engine, arch, clang, tree, touched, mode, Path(tmp), report)
+                _compile_composed(engine, arch, clang, tree, touched, mode, Path(tmp), report, executor)
                 continue
-            for unit in selected:
-                for side in ("host", "device"):
-                    argv = _command(clang, arch, tree, unit, all_units[unit], mode=mode, side=side,
-                                    scratch=Path(tmp))
-                    done = subprocess.run(argv, capture_output=True, text=True)
-                    label = f"{arch.name} {unit} ({side} pass, {mode})"
-                    report.checked.append(label)
-                    if done.returncode != 0:
-                        errors = [l for l in done.stderr.splitlines() if "error" in l][:3]
-                        report.compile_failures.append(f"{label}: " + " | ".join(errors or [done.stderr[-300:]]))
+
+            def check(pass_spec):
+                unit, side = pass_spec
+                argv = _command(clang, arch, tree, unit, all_units[unit], mode=mode, side=side, scratch=Path(tmp))
+                return f"{arch.name} {unit} ({side} pass, {mode})", compile_error(argv)
+
+            targets = ((unit, side) for unit in selected for side in ("host", "device"))
+            collect_passes(report, executor.map(check, targets))
     if not report.checked:
         report.skipped = "the patches touch no unit of these architectures: compile gates have nothing to check"
 
 
-def run(engine: str, *, tree: Path, touched: list[str], arches: list[str], mode: str) -> Report:
+def run(engine: str, *, tree: Path, touched: list[str], arches: list[str], mode: str, jobs: int = 1) -> Report:
     report = Report()
     report.gate1 = gate1(engine, tree)
     if report.gate1:
         return report                      # a drifted tree fails before any compile
     if mode != "none":
-        compile_gate(engine, tree, touched, arches, mode, report)
+        compile_gate(engine, tree, touched, arches, mode, report, jobs=jobs)
     return report
 
 
@@ -422,6 +436,9 @@ def render(report: Report) -> str:
 
 def main(args) -> int:
     engine = args.engine
+    if args.jobs < 1:
+        print("compose-check: --jobs must be positive", file=sys.stderr)
+        return 2
     out = Path(args.tree) if args.tree else Path(tempfile.mkdtemp(prefix="compose-check-tree-"))
     cleanup = not args.tree and not args.keep
     try:
@@ -434,7 +451,7 @@ def main(args) -> int:
             by_patch = materialize_tree(engine, ids, out)
             wanted = args.only_patch or list(by_patch)
             touched = sorted({f for patch_id in wanted for f in by_patch.get(patch_id, [])})
-        report = run(engine, tree=out, touched=touched, arches=args.arch.split(","), mode=args.compile)
+        report = run(engine, tree=out, touched=touched, arches=args.arch.split(","), mode=args.compile, jobs=args.jobs)
         print(render(report), file=sys.stderr if not report.ok else sys.stdout)
         if args.json:
             print(json.dumps({"gate1": report.gate1, "compile_failures": report.compile_failures,

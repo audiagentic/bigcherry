@@ -16,7 +16,7 @@ class LayoutTests(unittest.TestCase):
                    if "BC_TEST_LAYOUTS_DIR" in body}
         self.assertIn("bc_owner_plan_layouts_test", readers)
         run_by = {name: {name} for name in readers} | {
-            "bc_session_test": {"bc_session_host_start_test", *(f"bc_session_test_part{n}" for n in range(1, 5))}}
+            "bc_session_test": {"bc_session_host_start_test", *(f"bc_session_test_part{n}" for n in range(1, 8))}}
         for name in readers:
             self.assertLessEqual(run_by[name], labelled, name)
 

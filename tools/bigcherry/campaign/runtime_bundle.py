@@ -138,7 +138,7 @@ def stage_marker(work_root: Path, stage: str) -> Path:
 
 class LaneStageComplete(Exception):
     """A staged lane build (BC_LANE_STAGE) finished its stage. It publishes nothing: no build metadata, no provenance, no
-    artifact; it only fills the compiler cache. The full, unstaged lane build is the one that records a build."""
+    artifact. It either materializes a source or fills the compiler cache. The full, unstaged lane build records a build."""
 
     def __init__(self, stage: str):
         super().__init__(f"lane stage {stage} complete")
@@ -322,7 +322,7 @@ def ctest_tests(tree: Path, cwd: Path) -> dict[str, list[str]]:
 
 
 def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runner: Runner = run_checked,
-                        lister: TestLister = ctest_tests) -> list[str]:
+                        lister: TestLister = ctest_tests, suite: str = "all") -> list[str]:
     """Build every component's declared test targets (component.toml ``[test] targets``) in its build tree and run
     exactly those tests with ctest, one log per component. Returns one failure line per component that did not pass.
     The pin-bump gate and PR CI both run this; nothing else runs component tests.
@@ -330,11 +330,17 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
     Before anything runs, the tree's registered tests must match the declaration exactly: every declared target has a
     registered CTest test of the same name, and every registered test is either declared or labelled ``gpu`` (it needs a
     GPU, so it is deliberately not run card-free). Only the declared tests run (``-R`` on their escaped names)."""
+    if suite not in {"all", "without-session", "session"}:
+        raise ValueError(f"unknown component test suite {suite!r}")
     failures = []
+    session_found = False
     for name, component in sorted(components.load_all(paths.REPO_ROOT, engine).items()):
-        if not component.test_targets:
+        if not component.test_targets or (suite == "session" and name != "serving"):
             continue
         declared = list(component.test_targets)
+        session = [t for t in declared if name == "serving" and re.fullmatch(r"bc_session_test_part[1-9][0-9]*", t)]
+        session_found |= bool(session)
+        selected = session if suite == "session" else [t for t in declared if suite == "all" or t not in session]
         repeated = sorted({t for t in declared if declared.count(t) > 1})
         if repeated:
             failures.append(f"{name}: test target(s) {', '.join(repeated)} declared more than once in component.toml")
@@ -342,13 +348,6 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
         in_engine = bool(component.engine_targets)
         tree = component_build_dir(build_dir, name, component.root, in_engine_tree=in_engine)
         log = component_test_log(build_dir, name, component.root, in_engine_tree=in_engine)
-        build = cmake_build_args(tree, targets=tuple(declared))
-        try:
-            runner(build, source_root)
-        except subprocess.CalledProcessError as exc:
-            failures.append(f"{name}: building the test targets failed (`{' '.join(build)}` exited {exc.returncode}); "
-                            "the build output above says why")
-            continue
         try:
             registered = lister(tree, source_root)
             if in_engine:
@@ -367,10 +366,21 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
                 failures.append(f"{name}: CTest test(s) {', '.join(undeclared)} are registered but neither declared in "
                                 f"component.toml [test] targets nor labelled {GPU_LABEL!r}")
             continue
-        pattern = "^(" + "|".join(re.escape(t) for t in declared) + ")$"
+        if not selected:
+            continue
+        build = cmake_build_args(tree, targets=tuple(selected))
+        try:
+            runner(build, source_root)
+        except subprocess.CalledProcessError as exc:
+            failures.append(f"{name}: building the test targets failed (`{' '.join(build)}` exited {exc.returncode}); "
+                            "the build output above says why")
+            continue
+        pattern = "^(" + "|".join(re.escape(t) for t in selected) + ")$"
         try:
             runner(["ctest", "--test-dir", str(tree), "--output-on-failure", "--no-tests=error", "-R", pattern,
                     "--parallel", str(len(os.sched_getaffinity(0))), "--output-log", str(log)], source_root)
         except subprocess.CalledProcessError as exc:
             failures.append(f"{name}: the tests failed (ctest exited {exc.returncode}); log: {log}")
+    if suite == "session" and not session_found:
+        failures.append("serving: no session shards declared")
     return failures

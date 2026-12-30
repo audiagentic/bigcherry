@@ -15,7 +15,7 @@ def cmd_component_tests(args: Namespace) -> int:
     if not (build / "components").is_dir():
         print(f"component-tests: {build} has no components/ build trees (build the lane first)", file=sys.stderr)
         return 2
-    failures = runtime_bundle.run_component_tests(args.engine, source_root=paths.REPO_ROOT, build_dir=build)
+    failures = runtime_bundle.run_component_tests(args.engine, source_root=paths.REPO_ROOT, build_dir=build, suite=args.suite)
     if failures:
         print(f"component-tests: FAIL ({args.engine}):", file=sys.stderr)
         for failure in failures:

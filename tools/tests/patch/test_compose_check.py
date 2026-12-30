@@ -10,6 +10,7 @@ import re
 import shutil
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
@@ -32,8 +33,9 @@ class UnitSelectionTests(unittest.TestCase):
         units = [("wrapper.hip", ["clang", "-x", "hip", "--offload-arch=gfx1030"])]
         with (patch.object(cc, "composed_units", return_value=units) as configure,
               patch.object(cc, "_dependencies", return_value={(tree / MOE).resolve()}),
-              patch.object(cc.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run):
-            cc._compile_composed(ENGINE, arch, Path("clang"), tree, [MOE], "syntax", Path("scratch"), report)
+              patch.object(cc.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run,
+              ThreadPoolExecutor(max_workers=1) as executor):
+            cc._compile_composed(ENGINE, arch, Path("clang"), tree, [MOE], "syntax", Path("scratch"), report, executor)
         self.assertEqual([(c.args[1], c.args[-1]) for c in configure.call_args_list],
                          [("libr2d", "gfx1030"), ("libr2d-bc", "gfx1030")])
         self.assertEqual(len(report.checked), 4)
@@ -45,9 +47,9 @@ class UnitSelectionTests(unittest.TestCase):
         units = [("host.cpp", []), ("entry.hip", ["--offload-arch=gfx1201"]),
                  ("wrapper.hip", ["--offload-arch=gfx1100"]),
                  ("shared.hip", ["--offload-arch=gfx1201", "--offload-arch=gfx1100"])]
-        with patch.object(cc, "_dependencies", return_value=set()) as deps:
+        with patch.object(cc, "_dependencies", return_value=set()) as deps, ThreadPoolExecutor(max_workers=1) as executor:
             cc._compile_units(cc.ARCHES["gfx1100"], "libexchange", units, Path("."), set(),
-                              "syntax", Path("."), cc.Report(), set())
+                              "syntax", Path("."), cc.Report(), set(), executor)
         self.assertEqual([call.args[:2] for call in deps.call_args_list],
                          [("host.cpp", []), ("wrapper.hip", ["--offload-arch=gfx1100"]),
                           ("shared.hip", ["--offload-arch=gfx1100"])])
