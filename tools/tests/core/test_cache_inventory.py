@@ -550,6 +550,94 @@ class CacheInventory(unittest.TestCase):
         self.assertIn("installed release", " ".join(self.decisions()[pinned.name]["reasons"]))
         self.assertEqual(self.decisions()[other.name]["action"], "candidate")
 
+    def test_automatic_trim_preserves_runtime_links_and_age(self):
+        import subprocess
+
+        build = self.build("trim", age=1)
+        outside = self.root / "outside"
+        outside.mkdir()
+        (outside / "keep.o").touch()
+        (build / "link").symlink_to(outside)
+        for name in ("unit.o", "lib.a", "bc_session_test_part1", "bc-session-fixture-2/data",
+                     "runtime-prefix/lib.a", "lib.so", "test.log", "bin/radiance"):
+            path = build / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("#!/bin/sh\necho ready\n")
+            path.chmod(0o755)
+        os.utime(build, (time.time() - DAY,) * 2)
+        age = build.stat().st_mtime_ns
+        self.build("expired", age=3)
+        with patch("bigcherry.core.environment.default_path", return_value=self.root / "absent"):
+            summary = build_gc.automatic(self.root, blocked_check=lambda: None)
+        self.assertIn("trimmed 1", summary)
+        self.assertFalse((build.parent / "expired").exists())
+        self.assertEqual(age, build.stat().st_mtime_ns)
+        self.assertTrue(json.loads(next(build.glob("*.json")).read_text())["trimmed"])
+        self.assertEqual(subprocess.check_output([build / "bin/radiance"]), b"ready\n")
+        for name in ("link/keep.o", "runtime-prefix/lib.a", "lib.so", "test.log"):
+            self.assertTrue((build / name).exists(), name)
+        for name in ("unit.o", "lib.a", "bc_session_test_part1", "bc-session-fixture-2/data"):
+            self.assertFalse((build / name).exists(), name)
+
+    def test_interrupted_trim_marks_all_records_before_first_unlink(self):
+        build = self.build("interrupted", age=1)
+        (build / "bigcherry-build-metadata-tool.json").write_text("{}")
+        for name in ("one.o", "two.o"):
+            (build / name).touch()
+        unlink = Path.unlink
+        removed = []
+
+        def interrupt(path):
+            for record in build.glob("bigcherry-build-metadata-*.json"):
+                self.assertTrue(json.loads(record.read_text())["trimmed"])
+            if removed:
+                raise OSError("interrupted")
+            unlink(path)
+            removed.append(path)
+
+        with patch.object(Path, "unlink", interrupt), self.assertRaisesRegex(OSError, "interrupted"):
+            build_gc._trim(build)
+        self.assertEqual(len(list(build.glob("*.o"))), 1)
+        self.assertEqual(build_gc._age(build, time.time())[1], "trimmed")
+
+    def test_pressure_removes_oldest_only_and_respects_six_hour_floor(self):
+        oldest, next_build, fresh = (self.build(str(hours), age=hours / 24) for hours in (10, 8, 5))
+        size = retention.dir_size(next_build, allocated=True)
+        def sweep(limit):
+            return build_gc.apply(self.root, policy=retention.Policy(min_age_days=.25, newest_k=0),
+                                  limits=(2, limit), blocked_check=lambda: None)
+        result = sweep(2 * size)
+        self.assertEqual([row["path"] for row in result["removed"]], [str(oldest)])
+        self.assertTrue(next_build.exists())
+        sweep(1)
+        self.assertFalse(next_build.exists())
+        self.assertTrue(fresh.exists())
+
+    def test_local_limits_and_no_repeat_trim(self):
+        build = self.build("local", age=3)
+        config = self.root / "environment.local.toml"
+        config.write_text("[build-retention]\nmax-age-hours = 96\nmax-gib = 1\n")
+        with patch("bigcherry.core.environment.default_path", return_value=config):
+            self.assertIn("trimmed 1", build_gc.automatic(self.root, blocked_check=lambda: None))
+            self.assertIn("trimmed 0", build_gc.automatic(self.root, blocked_check=lambda: None))
+            self.assertTrue(build.exists())
+            config.write_text("[build-retention]\nmax-age-hours = 5\n")
+            self.assertIn("warning", build_gc.automatic(self.root, blocked_check=lambda: None))
+            self.assertTrue(build.exists())
+
+    def test_automatic_skips_busy_and_warns_on_error(self):
+        build = self.build("old")
+        lock = ResourceLock(self.root / "resource-locks", "build-gc")
+        lock.acquire()
+        try:
+            self.assertEqual(build_gc.automatic(self.root, blocked_check=lambda: None), "")
+        finally:
+            lock.release()
+        self.assertEqual(build_gc.automatic(self.root, blocked_check=lambda: "measurement"), "")
+        with patch.object(build_gc, "inspect", side_effect=OSError("cannot read")):
+            self.assertIn("warning: cannot read", build_gc.automatic(self.root, blocked_check=lambda: None))
+        self.assertTrue(build.exists())
+
     def test_hash_only_plan_cache_does_not_pin_build_tree(self):
         old = self.build("a" * 32, age=35)
         cache = self.root / "plan-cache"

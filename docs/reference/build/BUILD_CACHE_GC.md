@@ -33,18 +33,37 @@ evidence documents and the run records, not in the build cache.
 A build is also refused if it is itself a symlink or a mount point lies on its path or inside it. Symlinks, special files
 and files of other filesystems *inside* a build do not matter: removal unlinks them and never follows them.
 
-## Before applying: what to keep that the cleaner cannot see
+## Automatic retention
 
-Retention rule for build trees. Besides what the cleaner protects itself, keep:
+At the start of `bigcherry build`, before the build takes its runner lease, one cleaner
+checks the shared build cache. Concurrent builds skip a busy cleaner. An active runner or
+maintenance lock blocks cleanup. A cleanup failure prints a warning and the build continues.
+Both manual and automatic cleanup use the same cleaner lock, build locks and process checks.
 
-- a build referenced only by a short ID or by the team programme outside active plans;
-- a build named in committed evidence whose comparison is still open;
-- the newest build of each active worktree branch;
-- the captures and kernel-bench fixtures an open plan item relies on (copy small evidence into `docs/evidence` first).
+For builds without a live reference or other protection, the defaults are
 
-The cleaner does not check these, so compare its candidate list with them by hand and get the owner's approval before
-`--apply`. `--apply` removes every candidate the cleaner lists; if the rule keeps one of them, do not use it until
-that build is no longer needed.
+- Remove builds unused for 48 hours.
+- After 12 hours, trim object files, static archives, test executables and session fixture data.
+  Keep the installed runtime, engine, shared libraries, kernels, logs and configuration.
+  The build metadata records `trimmed: true`. Trimming preserves the last-use time.
+  Runtime reuse still verifies the bundle. Requested test targets and component stages compile
+  again, and the component test runner builds its declared targets before CTest.
+- If more than 200 GiB remains after trimming, remove the oldest eligible builds first.
+  Never evict a build younger than six hours automatically. When protected builds prevent
+  reaching the ceiling, the summary warns and reports the remaining size.
+
+Override the defaults in `config/environment.local.toml` with whole numbers.
+
+```toml
+[build-retention]
+max-age-hours = 48
+max-gib = 200
+```
+
+Use at least six hours and one GiB. Keep captures and irreplaceable inputs outside the cache.
+For a comparison that still needs a particular build, put its full build or build-plan ID in
+an active plan. Short IDs and links from stale task directories do not protect a build.
+The journal records each trim as `trim-pending` followed by `trimmed` with the bytes reclaimed.
 
 ## Applying
 

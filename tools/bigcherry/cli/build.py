@@ -199,6 +199,12 @@ def _cmd_build_new(args: Namespace, logs) -> int:
 
     from ..core import tree_activity
 
+    from ..core import build_gc
+    from .workspace_cmds import _blocked
+
+    summary = build_gc.automatic(context.work_root, blocked_check=lambda: _blocked(context.work_root))
+    if summary:
+        print(summary, file=sys.stderr)
     with tree_activity.Lease(
         context.work_root, context.project_root, command="build",
         run_id=args.run_id,
