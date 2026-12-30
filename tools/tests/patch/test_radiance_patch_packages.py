@@ -1071,6 +1071,23 @@ class TestPlanMemoryPatch(unittest.TestCase):
         finally:
             temp.cleanup()
 
+    def test_per_card_budgets_use_the_rank_refit_before_the_engine_resplits(self):
+        temp, root = self._applied()
+        try:
+            plan = (root / "core/bc_plan_memory.cpp").read_text()
+            self.assertIn("vb.per_card.empty() && bc_plan::mode() == bc_plan::Mode::measure", plan)
+            self.assertIn("if (vb.per_card.empty())\n            return v2::refit_serving_pools(", plan)
+            self.assertIn("v2::refit_rank_pools(ranks, vb.stage", plan)
+            source = (root / "core/engine_bringup.cpp").read_text()
+            self.assertLess(source.index("if (per_card && facts[i].kv_ceiling == 0) continue;"),
+                            source.index("vram_budget_rank_split("))
+            self.assertIn("rank %zu short by %lld MiB", plan)
+            self.assertIn("!vb.per_card.empty() || p.vram.experts < p.vram.expert_floor", plan)
+            for field in ("weights_mib", "kv_mib"):
+                self.assertIn(f"vb.per_card[i].{field} = pool.{field};", plan)
+        finally:
+            temp.cleanup()
+
     def test_p1_native_rank_demand_is_post_split_and_v1_plan_is_unchanged(self):
         temp, root = self._applied()
         try:

@@ -1,7 +1,7 @@
 # rad0011_plan_memory
 
 **Status:** validated
-**Plan item:** RSC03/RSC45
+**Plan item:** RSC03/RSC45/RSC69
 
 ## Summary
 
