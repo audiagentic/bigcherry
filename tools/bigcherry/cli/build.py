@@ -229,7 +229,10 @@ def _cmd_build_new(args: Namespace, logs) -> int:
         result = results[lid]
         if stage and isinstance(result, Exception) and stage_done.is_file():
             # a staged CI build (BC_LANE_STAGE) stops on purpose after filling the compiler cache; it records no build
-            print(f"{lid}: lane stage {stage} complete (build_plan_id={stage_done.read_text().strip()})")
+            if stage == "source":
+                print(f"{lid}: lane stage source complete")
+            else:
+                print(f"{lid}: lane stage {stage} complete (build_plan_id={stage_done.read_text().strip()})")
         elif isinstance(result, Exception):
             log_paths = ", ".join([str(logs.root / "build.log"), *logs.failure_paths(lid)])
             print(f"{lid}: FAILED -- {result}; logs: {log_paths}", file=sys.stderr)
