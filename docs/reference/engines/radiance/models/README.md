@@ -13,6 +13,11 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. Eight sessions share a 16/8 KV cache with all experts on the cards [15]. Earlier releases used a smaller cache; see [15]. |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
+The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
 <!-- generated:sizes -->
 Production layouts in the release test of 2140.5.0. Eight sessions share the cache.
 
@@ -25,7 +30,9 @@ Production layouts in the release test of 2140.5.0. Eight sessions share the cac
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 2,674,912 | 1,048,576 |
 <!-- /generated -->
 
-The limits above describe shipped settings or earlier resolved automatic limits. Exact-release long-context and simultaneous-session capacity for [2140.0.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.0.0) are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
+</details>
+
+The configured limits describe shipped settings; earlier resolved automatic limits are historical. Exact-release long-context and simultaneous-session capacity are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
 
 No shipped config states a length: one session can use the model's maximum or the whole cache, whichever is smaller.
 Every config allows 8 sessions. They share one cache, so they cannot all be that long at once, and a long window does not
