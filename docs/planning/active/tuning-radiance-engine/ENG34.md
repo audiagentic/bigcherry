@@ -2,7 +2,7 @@
 id: ENG34
 order: 41
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:39.659752+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,10 @@ At least one verified TP3 schedule and its fallback have recorded timing and cap
 
 ## Notes
 
+Qwen4 TP3 86/86/84 native 147.06 writing, routed lane 134.64, inline transfer 147.07. The two queue arms matched 14 texts and all first-token score sets. More R9700 experts gave 151.24 at 48/48/160 but changed 12 longer replies and cost cold retrieval time. Keep original placement. Rank timings and outstanding checkpoint and independent ownership gates in docs/evidence/2026-12-30-integrated-hy41.
+
 ## Change Log
 
 - 2026-12-30T21:37:39.659752+00:00 (created-by): Created by agent
+- 2026-12-30T22:48:48.280838+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T23:23:34.467423+00:00 (updated-by): Updated: section:notes

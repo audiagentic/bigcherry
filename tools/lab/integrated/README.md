@@ -65,3 +65,37 @@ per step. Lane idle sums include issue delays and time on the other lane.
 Overlapping intervals cannot be added to estimate wall time. Use the unprofiled
 runs for speed decisions. Set ENG33_SOURCE to the composed tree when running
 the host tests to include the schedule ordering check.
+
+For the unequal TP3 comparison, use the same source with `--split 86 86 84`
+and the three-card control layout at 32K. Compare native, down and parallel
+in separate starts. Run the same prompts before using
+`python3 tools/lab/hy41/quality.py --model qwen4 OUTPUT` for twenty short
+answers with the first token's five highest scores. Compare token IDs and
+scores only within the same placement and precision. For the TP1 helper
+control, compare handoff.prequeue off and auto. Inspect both worker logs
+for the effective setting. With embedded workers their state lines are
+in the engine log and the front end sees no separate worker processes.
+
+### Separate routed lane
+
+`--schedule routed` moves the four IQ8R weight and scale handle tables
+to a rank-local executor after graph construction. It checks each handle,
+swaps the vectors without copying tensor bytes and leaves residency and
+promotion with the engine allocator. For an eligible short step the router
+runs on lane zero. A recorded event orders its results before lane one.
+The shared FFN stays on zero while the routed products use one. Join
+before the gather or any calibration consumer. Wide steps and pipelined
+passes borrow those same tables on the ordinary schedule. A failed lane
+selection or join fails the step.
+
+Look for the ENG33 routed marker on every rank. Profile separately from
+timing. Check the engine's per-op counts for the local scatter and gather,
+any mailbox operations and the number of reductions. A local pointer
+does not remove the inter-rank sum. The engine still allocates the graph
+weights, so this does not prove the zero-engine-expert layout in ENG35.
+
+Use `--schedule inline` for the same four-table handoff without crossing
+queues. The original order of the local kernels supplies the dependency,
+so there is no extra event pair. The ENG33 tables message shows the
+local span and the empty original table after transfer. The exchange of
+partial results across tensor ranks is unchanged.

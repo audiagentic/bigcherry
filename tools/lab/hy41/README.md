@@ -233,3 +233,20 @@ Keep `per-card-budget: "on"` for the 32K resident arm. Check all three
 rank logs for actual slab counts and host-resident weights. The common
 budget caps the R9700 at XTX capacity even though it owns attention.
 Remove the field for the spill control and the matched overlap trial.
+
+To measure the three engine ranks alone, use the 172 build. In a copy
+of the lab layout remove x-bigcherry.helpers, handoff and helper. Keep
+the per-card budget enabled. Start with a fresh work directory, recording
+the weight spill per rank, the available host memory and system swap
+writes. For a 1M capacity screen set both kv-cache-tokens and max-model-len
+to 1048576. Verify the actual KV bytes on all three ranks. Alternate three
+decode and prefill trials of workload.py before quality.py and tool_probe.py.
+Run a separate full-length retrieval before claiming 1M correctness.
+An isolated series of short requests benefits from heat learned on earlier
+requests and can give much higher decode rates than mixed workloads.
+
+The 1M test with the 172 build initially refused automatic host sizing.
+Starting measurement with host-pool-mib 14336 admitted a 20932 MiB pool
+per rank on the test machine, but the system wrote to swap. Raising the
+reserve to 37 percent refused the layout. Treat these as diagnostics,
+not safe memory defaults. Keep the dedicated layout for full-length use.

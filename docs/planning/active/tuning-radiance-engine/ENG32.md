@@ -56,8 +56,13 @@ TP1 integrated execution matches the reference at each layer and end to end. No 
 
 30 December. First single-process Qwen4 control with native prequeue matched all 14 standalone choices. Both worker libraries in the serving engine with clean shutdown. No speed gain from this change alone. See docs/evidence/2026-12-30-integrated-qwen/README.md and tools/lab/integrated/embed.py. Still disjoint devices, stock mailbox, private work root, separate measurement workers. Front does not read worker counters from the engine log. Identity, recovery, concurrency and event ordering still need qualification before promotion.
 
+30 December. First single-process Qwen4 control with native prequeue matched all 14 standalone choices. Both worker libraries in the serving engine with clean shutdown. No speed gain from this change alone. See docs/evidence/2026-12-30-integrated-qwen/README.md and tools/lab/integrated/embed.py. Still disjoint devices, stock mailbox, private work root, separate measurement workers. Front does not read worker counters from the engine log. Identity, recovery, concurrency and event ordering still need qualification before promotion.
+
+Embedded prequeue off reproduced all 14 standalone texts and all 20 first-token top-five IDs and scores. Engine log confirmed zero prepared lanes on both embedded workers. See docs/evidence/2026-12-30-integrated-hy41. No live device loss or teardown proof yet.
+
 ## Change Log
 
 - 2026-12-30T21:37:04.848685+00:00 (created-by): Created by agent
 - 2026-12-30T22:09:16.814823+00:00 (state-transition): State: pending → in_progress
 - 2026-12-30T22:10:23.635747+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T23:20:31.623897+00:00 (updated-by): Updated: section:notes

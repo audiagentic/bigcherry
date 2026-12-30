@@ -15,9 +15,13 @@ def once(source, old, new):
 def schedule(source, mode):
     if mode == "native":
         return source
-    if mode not in ("parallel", "early", "down"):
+    if mode == "inline":
+        # Keep native interleaving and queue ordering. Only table ownership
+        # changes relative to the split-phase control.
+        return own_tables(source)
+    if mode not in ("parallel", "early", "down", "routed"):
         raise ValueError(mode)
-    if mode == "parallel":
+    if mode in ("parallel", "routed"):
         # The block already marks shared outputs concurrent. Protect shared
         # inputs too, including both forms of the normalised activation.
         mark = "        RAD_ARCH_TRY(rad_buf_concurrent(b, w.sgu));"
@@ -46,18 +50,28 @@ def schedule(source, mode):
         END_SIDE
     }
 """
-    parallel = mode == 'parallel'
-    code = code.replace("MODE", mode).replace("BEGIN_SIDE", """
+    parallel = mode in ("parallel", "routed")
+    begin = """
         if (rad_lane(c_, 1) < 0 || rad_lane_join(c_, 0, 1) < 0) {
             rad_lane(c_, 0);
-            rad_step_fail(c_, "expert schedule: shared lane unavailable");
+            rad_step_fail(c_, "expert schedule: second lane unavailable");
             return;
-        }""" if parallel else "")
-    code = code.replace("END_SIDE", """
+        }"""
+    if mode == "routed":
+        # Record the route barrier before either consumer runs.
+        begin += """
         if (rad_lane(c_, 0) < 0) {
-            rad_step_fail(c_, "expert schedule: cannot restore routed lane");
+            rad_step_fail(c_, "expert schedule: dense lane unavailable");
             return;
-        }""" if parallel else "")
+        }"""
+    routed_lane = int(mode == "routed")
+    switch = f"""
+        if (rad_lane(c_, {routed_lane}) < 0) {{
+            rad_step_fail(c_, "expert schedule: cannot select routed lane");
+            return;
+        }}"""
+    code = code.replace("MODE", mode).replace("BEGIN_SIDE", begin if parallel else "")
+    code = code.replace("END_SIDE", switch if parallel else "")
     code = code.replace("DOWN", "" if mode == "down" else
                         "sh_down.step(c_, w.sff, w.sout, T, r0, rows);")
     start = source.index(anchor, source.index("inline void MoeQ::pass_experts("))
@@ -70,10 +84,51 @@ def schedule(source, mode):
         source = once(source, "if (shared && !sh_dn_first)", "if (shared && !local && !sh_dn_first)")
     if parallel:
         end = "    /* The calibration tap reads the GEMMs"
-        source = once(source, end, """
-    if (local && rad_lane_join(c_, 1, 0) < 0) {
-        rad_step_fail(c_, "expert schedule: shared result unavailable");
+        restore = "rad_lane(c_, 0) < 0 || " if routed_lane else ""
+        source = once(source, end, f"""
+    if (local && ({restore}rad_lane_join(c_, 1, 0) < 0)) {{
+        rad_step_fail(c_, "expert schedule: second lane result unavailable");
         return;
-    }
+    }}
 """ + end)
+    if mode == "routed":
+        source = own_tables(source)
     return source
+
+
+def own_tables(source):
+    """Give the executor the four handle tables after graph construction.
+
+    The resident bytes and promotion state stay with the engine allocator.
+    Only graph-local handles move. Wide and split passes borrow the same
+    tables and keep their original execution order.
+    """
+    fields = "    std::vector<rad_weight> w_gu, w_gus, w_dn, w_dns;"
+    source = once(source, fields, fields + """
+    struct ExpertTables {
+        std::vector<rad_weight> gu, gus, dn, dns;
+    } routed_tables;""")
+    end = "        xp.count_at = xp_count_at.data();\n    }\n    return RAD_OK;"
+    source = once(source, end, """        xp.count_at = xp_count_at.data();
+    }
+    if (!c.expert_i8 || !ne || w_gu.size() != (size_t)ne || w_dn.size() != (size_t)ne ||
+        w_gus.size() != (size_t)ne || w_dns.size() != (size_t)ne || !routed_tables.gu.empty())
+        return RAD_E_UNSUPPORTED;
+    for (size_t i = 0; i < w_gu.size(); ++i)
+        if (!w_gu[i] || !w_dn[i] || !w_gus[i] || !w_dns[i]) return RAD_E_INVAL;
+    routed_tables.gu.swap(w_gu);
+    routed_tables.gus.swap(w_gus);
+    routed_tables.dn.swap(w_dn);
+    routed_tables.dns.swap(w_dns);
+    if (layer == 0)
+        std::fprintf(stderr, "ENG33 tables rank=%d owned=%zu previous=%zu\\n",
+                     g.rank, routed_tables.gu.size(), w_gu.size());
+    return RAD_OK;""")
+    anchor = "inline void MoeQ::pass_experts("
+    at = source.index("{", source.index(anchor)) + 1
+    return source[:at] + """
+    const auto& w_gu = routed_tables.gu;
+    const auto& w_gus = routed_tables.gus;
+    const auto& w_dn = routed_tables.dn;
+    const auto& w_dns = routed_tables.dns;
+""" + source[at:]

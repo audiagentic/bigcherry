@@ -1,0 +1,10 @@
+arm	rank	steps	device_ms	lane_idle_ms	collective_ops_ms	expert_gemm_ms
+trace3native	0	536	11.625	2.358	1.085	2.632
+trace3native	1	536	11.63	2.354	1.218	2.577
+trace3native	2	536	11.836	2.23	4.163	0.531
+trace3down	0	536	11.646	2.362	1.087	2.633
+trace3down	1	536	11.663	2.347	1.239	2.573
+trace3down	2	536	11.857	2.233	4.166	0.53
+trace3parallel	0	536	11.881	13.329	1.2	2.647
+trace3parallel	1	536	11.877	13.335	1.303	2.597
+trace3parallel	2	536	11.685	13.589	3.888	0.531

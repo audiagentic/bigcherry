@@ -77,6 +77,6 @@ if __name__ == "__main__":
     p.add_argument("--split", type=int, nargs="+", required=True)
     p.add_argument("--speed", type=int, nargs="+")
     p.add_argument("--heat", type=Path)
-    p.add_argument("--schedule", choices=("native", "early", "down", "parallel"), default="native")
+    p.add_argument("--schedule", choices=("native", "early", "down", "parallel", "routed", "inline"), default="native")
     a = p.parse_args()
     build(a.source.resolve(), a.output.resolve(), a.split, a.speed or [1]*len(a.split), a.heat, a.schedule)

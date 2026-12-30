@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG33",
+    "ENG37",
+    "HY01"
+  ],
+  "base_revision": "68d0a285ed79949c24312a65f60d0302c716d9dc",
+  "sha256": {
+    "balance/hyv4flash.so": "59bdb3b9d0593aaee64882e7223f402408b41dae3238578030a623bfe9edeffb",
+    "over/dev/radiance_home/architectures/hyv4flash.so": "99c4ac6fb413cc333a7961b4a49dc9d0f9a663a50abfdd70475ddc5cf1c12a32",
+    "balance/dev/bin/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "balance/dev/radiance_home/kernels/libr3d-bc.so": "64b7054f840ec353b5d9192299f1a3c5cadeab3b9cbc3d42b67d42b21ef34280",
+    "heat/trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868",
+    "heat/cold.bin": "fdf41aac4784a07d28adcb1cefa0cee64d2d7c4ccea5067cf84d5343f29057cc",
+    "id2/qwen4exp_fp8.so": "55debf96df1365a11d890cf1f7e85916aeee3e2111271070938088f081a112db",
+    "down/qwen4exp_fp8.so": "699647d058dc523ba849e4536c4c4958e2b3293a17209827440c2fbb3a484abd",
+    "trinative/qwen4exp_fp8.so": "c777f4fb7c96e0278ff320d5a08dd991eae767392a103f0edc2871bcfc6a109d",
+    "tridown/qwen4exp_fp8.so": "9d48669a5d9c4744e1b50ef9a2862e00169d61b9d38c8be2bbf6f7606288f295",
+    "triparallel/qwen4exp_fp8.so": "90cc64842c8485f1838260904f8b5d5b39193eb724afe32572deebfa4a43971a",
+    "exec2/qwen4exp_fp8.so": "5db96217165715eae6d2fe6547906150541c8a27df5e95d7ff52305eef02f8c1",
+    "exec3/qwen4exp_fp8.so": "9f845d2b2b2ee5bb4d10c69fe27144e174cbed25c8d8045f01e704cd7e67a9ff",
+    "inl2/qwen4exp_fp8.so": "7501a49c29942be74cd4da31747b9b1057e2b7006a604227ee8a4073c67addee",
+    "inl3/qwen4exp_fp8.so": "cf980f859c5997099e4ab66341a81f7a181fab834d4870f32b24e85ab1a2feef",
+    "percard.yaml": "6fb831d1745f62330ebdbf0e043446f0dcc0a3143d379fbafbcca9afed3c26e5",
+    "balance.yaml": "db8d28adda74a9ebf6256bacf837a326dd877680115c6ba763369bdd91c936be",
+    "grid.yaml": "047bc913a12058011bd752f1dfff27851b45c4fd9074d5aeb27e8981189a11cd",
+    "cold.yaml": "1d46feffd64efa273a68a4f7f852dea8b43d34715f54f6d4791f06888ddb2110",
+    "localmatch.yaml": "ff9061682d26c9664b7d763b34d2875d08d6ed4b68a48d8ab33af00dbcebfb45",
+    "host1m.yaml": "a46c03fb27934c5d1aea45ed1b4be6ff66e4f8181c51c4592d6ba9570deccdc8",
+    "light1m.yaml": "3e18cebe5f172c8d5c0aefa6e5da2f6ffbb305d084791ab1da79d9b797a655f5"
+  },
+  "experiment_commits": [
+    "640da4149",
+    "dd3c8b3d1",
+    "c2d6976ba",
+    "808628936"
+  ],
+  "qwen_model_sha256": "0d1e5635e201971665c6e304e85fe039d8a2bbbe8d857a19f70318e9b0428494"
+}
