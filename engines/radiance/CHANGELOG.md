@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.7.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.0...bc-radiance-2140.7.1) (2026-12-30)
+
+
+### Fixes
+
+* **radiance:** restore a killed server's power settings at the next start ([#4162](https://github.com/audiagentic/bigcherry/issues/4162)) ([432daaa](https://github.com/audiagentic/bigcherry/commit/432daaa0df2d2dbc7e35f85d070170a21719721a))
+
 ## [2140.7.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.6.0...bc-radiance-2140.7.0) (2026-12-30)
 
 
