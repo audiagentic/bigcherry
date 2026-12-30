@@ -12,7 +12,7 @@ Blue items (S) are upstream Radiance features or kernels used unchanged; orange 
 
 Three ranks form one tensor-parallel world. The routed experts are not width-sharded: with `expert-split: "86,86,84"` each card holds whole experts, and a token's rows go to the card that owns each chosen expert. Attention, and with it the KV cache, is on the two XTX only; the R9700 has no cache, so its memory goes to experts. Every expert is on a card, and the cache takes the rest: about 1.4 million tokens, shared by 8 sessions.
 
-One session may use the whole cache. The model is trained to 1,048,576 positions; `yarn:2` allows up to 2,097,152 (owner, 30 December 2026). **Beyond 1,048,576 tokens the positions are stretched and quality is not measured.**
+One session is limited to 1,048,576 tokens, the length the model is trained to; the cache above that is shared by other sessions.
 
 No peer-to-peer path between cards: every all-reduce crosses PCIe into pinned host memory and back.
 
@@ -28,7 +28,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `tp` | `3` |
 | `tp-wire` | `exact` |
 | `max-num-seqs` | `8` |
-| `max-model-len` | `2097152` |
+| `max-model-len` | `1048576` |
 | `placement` | `expert_tiered` |
 | `kv-cache-dtype` | `i8` |
 | `num-speculative-tokens` | `3` |
@@ -36,13 +36,13 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `ngram-placement` | `ram` |
 | `prefix-resume` | `nearest` |
 | `checkpoint-draft-window` | `true` |
-| `rope-scaling` | `yarn:2` |
+| `rope-scaling` | `none` |
 | `reasoning-effort-map` | `high=xhigh,max=xhigh` |
 | `p2p` | `off` |
 | `expert-split` | `86,86,84` |
 | `x-bigcherry.ranks` | `gfx1100 x 2, gfx1201 x 1` |
 | `x-bigcherry.tuning` | `tune-pin all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1` |
-| `x-bigcherry.min-release` | `2130.7.0` |
+| `x-bigcherry.min-release` | `2140.6.0` |
 | `x-bigcherry.memory` | `host-kv-mib auto` |
 
 ## Stock and BigCherry parts

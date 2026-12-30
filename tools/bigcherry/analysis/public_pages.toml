@@ -21,7 +21,7 @@ file = { repo = "StillDeadcode/qwen3.8-next-flash-fp8-iq4r-moe", revision = "826
 [[model]]
 slug = "qwen4-35b-a3b"
 weights = "IQ8R"
-longest = "about 1,390,000"
+longest = "1,048,576"
 title = "Qwen4-35B-A3B"
 layout = "qwen4-tp3-iq8r"
 cards = "2 x RX 7900 XTX and Radeon AI PRO R9700"

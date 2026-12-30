@@ -4,7 +4,7 @@ A mixture-of-experts model with int8 weights on three cards: two equal ones and 
 
 ![Qwen4-35B-A3B: what each card holds and how one step flows](qwen4-35b-a3b.svg)
 
-Each card holds whole experts: 86 of the 256 in each layer on each of the two equal cards and 84 on the third, which keeps no conversation cache. Every expert is on a card. The n-gram table stays in main memory to leave room on the cards. One conversation may use the whole cache; beyond 1,048,576 tokens its positions are stretched and quality is not measured.
+Each card holds whole experts: 86 of the 256 in each layer on each of the two equal cards and 84 on the third, which keeps no conversation cache. Every expert is on a card. The n-gram table stays in main memory to leave room on the cards.
 
 ## Speed
 
@@ -40,7 +40,7 @@ models:
     tp: 3
     tp-wire: exact
     max-num-seqs: 8
-    max-model-len: 2097152
+    max-model-len: 1048576
     placement: expert_tiered
     kv-cache-dtype: i8
     num-speculative-tokens: 3
@@ -48,7 +48,7 @@ models:
     ngram-placement: ram
     prefix-resume: nearest
     checkpoint-draft-window: true
-    rope-scaling: yarn:2
+    rope-scaling: none
     reasoning-effort-map: high=xhigh,max=xhigh
     p2p: 'off'
     expert-split: 86,86,84

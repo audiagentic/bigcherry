@@ -156,8 +156,9 @@ recommendation to the owner.
 ### Owner decision, 30 December
 
 B3 goes to production as `qwen4-tp3-iq8r` (the two-XTX layout is removed), with rad0153 in the production
-recipe. One session may use the whole cache: `max-model-len` 2,097,152 with `yarn:2`; beyond 1,048,576 is
-stretched and not quality-measured. D2 stays out (its sampled-output check ended in HOLD). Open: a start
+recipe. One session stays at 1,048,576 tokens with `rope-scaling: none`. The owner also agreed to longer
+sessions; `yarn:2` would change every reply, not only those past 1,048,576, so it is a separate step that needs
+its own quality and speed run first (review of #4151). D2 stays out (its sampled-output check ended in HOLD). Open: a start
 that accepts the session length, and Gate E on the release that carries the patch.
 
 ### Arms

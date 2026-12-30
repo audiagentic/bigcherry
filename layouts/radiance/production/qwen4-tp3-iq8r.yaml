@@ -9,9 +9,9 @@ models:
     tp-wire: exact
     max-num-seqs: 8
     # No kv-cache-tokens: with every expert on a card the engine gives the cache the rest, about 1.4 million tokens (RSC69).
-    # The model is trained to 1,048,576 positions; yarn:2 allows a session of 2,097,152, so the cache is the limit (owner,
-    # 2026-12-30). Beyond 1,048,576 is stretched and not quality-measured.
-    max-model-len: 2097152
+    # One session: the trained 1,048,576 positions. A longer one needs YaRN, which changes every position's frequencies,
+    # so every reply would change; it waits for its own quality and speed run (RSC69).
+    max-model-len: 1048576
     placement: expert_tiered
     kv-cache-dtype: i8
     num-speculative-tokens: 3
@@ -22,7 +22,7 @@ models:
     # The drafter's own window KV rides in the checkpoint slots; with the RAM cache a long chat comes back whole
     # (RSC59 trial 1).
     checkpoint-draft-window: true
-    rope-scaling: yarn:2
+    rope-scaling: none
     reasoning-effort-map: high=xhigh,max=xhigh
     p2p: "off"
     # Whole routed experts per rank: 86 on each XTX and 84 on the R9700, which holds no cache (RSC69 B3).
@@ -32,8 +32,8 @@ x-bigcherry:
     # The all-reduce grid for the three-card exchange (RSC69 step 3: the cold 32K prompt 6.0 -> 5.0 s).
     tune-pin: "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"
   schema: 1
-  min-release: "2130.7.0"   # no server.kernels: bc-serve composes the list from this release
-  description: "Qwen4-35B-A3B IQ8R + DFlash2 over XTX, XTX, R9700 with whole experts on the cards (86/86/84), about 1.4 million cache tokens that one session may use (stretched by yarn:2 beyond 1,048,576), n-gram table in host RAM. Draft depth 4 does not plan"
+  min-release: "2140.6.0"   # the first release with rad0153; no server.kernels: bc-serve composes the list from this release
+  description: "Qwen4-35B-A3B IQ8R + DFlash2 over XTX, XTX, R9700 with whole experts on the cards (86/86/84), about 1.4 million cache tokens shared by the sessions, up to 1,048,576 tokens each, n-gram table in host RAM. Draft depth 4 does not plan"
   ranks:
     - {arch: "gfx1100", count: 2}
     - {arch: "gfx1201", count: 1}

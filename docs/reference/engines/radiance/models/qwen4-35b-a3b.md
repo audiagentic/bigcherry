@@ -23,7 +23,6 @@ The production layout [qwen4-tp3-iq8r](../../../../../layouts/radiance/productio
 | N-gram embedding table in host RAM | frees VRAM |
 | Qwen4 device tables | automatic; the tables stay on the card |
 | INT8 KV cache, about 1.4 million tokens | the engine gives the cache what the experts leave; 8 sessions share it |
-| Session length up to 2,097,152 (`yarn:2`) | one session may use the whole cache; beyond 1,048,576 is stretched and not quality-measured |
 | RAM cache, `overlap`, size `auto` | conversations that leave VRAM return without being read again |
 | RAM cache over a model swap | `bc-serve front` keeps it (`--keep-cache ram`, the default; from release 2130.8.0) |
 | Nearest prefix resume | a prefix hit resumes at the nearest checkpoint |
@@ -58,7 +57,7 @@ Each config page has a layout diagram, the exact settings and what is stock or a
 | --- | --- | --- | --- | --- | --- |
 | [qwen4-r9700-iq4r](configs/qwen4-r9700-iq4r.md) | R9700 (TP1) | IQ4R-V4 + DFlash2 | 1,048,576 x 8 (1,048,688) | int8 | Adaptive draft window over a block of 7; stock kernels only |
 | [qwen4-tp2-xtx-iq4r](configs/qwen4-tp2-xtx-iq4r.md) | two XTX (TP2) | IQ4R-V4 + DFlash2 | 1,048,576 x 8 (1,048,688) | int8 | Experts width-sharded |
-| [qwen4-tp3-iq8r](configs/qwen4-tp3-iq8r.md) | two XTX + R9700 (TP3) | IQ8R + DFlash2 | 2,097,152 x 8 (about 1,395,000) | int8 | Production; whole experts 86/86/84, none in host memory; beyond 1,048,576 stretched |
+| [qwen4-tp3-iq8r](configs/qwen4-tp3-iq8r.md) | two XTX + R9700 (TP3) | IQ8R + DFlash2 | 1,048,576 x 8 (about 1,395,000) | int8 | Production; whole experts 86/86/84, none in host memory; beyond 1,048,576 stretched |
 
 Configured limits do not establish simultaneous full-context capacity. Benchmark results must state actual prompt and
 context lengths, active stream count and deployment topology.
