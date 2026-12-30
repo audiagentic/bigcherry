@@ -1,4 +1,4 @@
-"""The pages the public Radiance forks show (RUM81): hand-written text with blocks made from layouts and records.
+"""The pages the public Radiance forks show (RUM81): hand-written text with blocks made from layouts and results.
 
 `docs/public/radiance/` holds the pages as the fork shows them: README.md goes to the root of a release branch, the
 rest to `bigcherry/docs/`. A block `<!-- generated:NAME -->` ... `<!-- /generated -->` is written here. Which layout
@@ -7,7 +7,6 @@ stands behind which model is in public_pages.toml, which is not published: a pub
 
 from __future__ import annotations
 
-import datetime
 import importlib.util
 import posixpath
 import re
@@ -26,8 +25,6 @@ LAYOUTS = Path("layouts/radiance")
 RECORDS = Path("tools/lab/radiance/comparison_gate.jsonl")
 FEATURES = "BIGCHERRY_FEATURES.md"
 BLOCK = re.compile(r"(<!-- generated:(\w+) -->\n)(.*?)(<!-- /generated -->)", re.S)
-# Blocks that follow the records. A new record must not turn an unrelated change red: the check only reports them.
-FROM_RECORDS = ("figures", "models")
 NOT_MEASURED = "Not measured yet with today's settings.\n"
 FRONT_DROPPED = ("description", "variant-of", "differs", "recommended", "min-release", "power")
 
@@ -45,41 +42,6 @@ def _records_module(root: Path):
 
 def layout_path(root: Path, name: str) -> Path:
     return root / LAYOUTS / "production" / f"{name}.yaml"
-
-
-def record(root: Path, name: str) -> dict | None:
-    """The newest passed speed record taken with the settings the layout file has today."""
-    data = _records_module(root)
-    key = data.layout_key(layout_path(root, name).read_bytes(),
-                          lambda ref: (root / LAYOUTS / "heat" / Path(ref).name).read_bytes())
-    found = [r for r in data.records(root / RECORDS)
-             if r.get("check") == "speed" and r.get("passed") and r["layout"] == name and r["settings"] == key]
-    return max(enumerate(found), key=lambda item: (item[1]["date"], item[0]))[1] if found else None
-
-
-def measured_on(row: dict) -> str:
-    day = datetime.date.fromisoformat(row["date"])
-    # A comparison run records the build's hash; public_pages.toml says which hashes are releases.
-    released = tomllib.loads(MODELS.read_text(encoding="utf-8")).get("builds", {}).get(row["build"], row["build"])
-    build = (f"BC Radiance {released}" if re.fullmatch(r"\d+\.\d+\.\d+", released)
-             else "A BC Radiance build before its release")
-    return f"{build}, {day.day} {day:%B %Y}, stock power"
-
-
-def figures(root: Path, model: dict) -> str | None:
-    row = record(root, model["layout"])
-    if row is None:
-        return None
-    v = row["values"]
-    return (
-        "| Measured | One client | Eight clients together |\n| --- | ---: | ---: |\n"
-        f"| Everyday prompts, tokens a second | {v['real1_tps']:.0f} | {v['real8_tps']:.0f} |\n"
-        f"| Repetitive text, tokens a second | {v['easy1_tps']:.0f} | {v['easy8_tps']:.0f} |\n"
-        f"| Time for one decode step, everyday prompts | {v['real1_ms_step']:.1f} ms | {v['real8_ms_step']:.1f} ms |\n\n"
-        "A new long prompt that joins four running replies gets its first token after "
-        f"{v['mixed_first_s']:.1f} s.\n\n"
-        f"{measured_on(row)}. One run. Tokens a second include drafting and depend on the text.\n"
-    )
 
 
 def _shareable(value):
@@ -122,29 +84,10 @@ def features(root: Path, model: dict) -> str:
                      for group in feature_page.GROUPS if group in on)
 
 
-def front_table(root: Path, present: str = "") -> str | None:
-    """The table of the front page. A model without a record says so, unless that would replace published figures."""
-    found = [(model, record(root, model["layout"])) for model in models(root)]
-    if present and any(row is None for _, row in found):
-        return None
-    when = sorted({measured_on(row) for _, row in found if row})
-    # One caption when every row was measured on the same build and day, else each row says its own.
-    own = len(when) > 1
-    lines = ["| Model | Cards | One client, t/s | Eight clients together, t/s |" + (" Measured on |" if own else ""),
-             "| --- | --- | ---: | ---: |" + (" --- |" if own else "")]
-    for model, row in found:
-        cells = [f"[{model['title']}](bigcherry/docs/models/{model['slug']}.md)", model["cards"]]
-        cells += ([f"{row['values']['real1_tps']:.0f}", f"{row['values']['real8_tps']:.0f}"] if row
-                  else ["not measured yet", "not measured yet"])
-        if own:
-            cells.append(measured_on(row) if row else "-")
-        lines.append("| " + " | ".join(cells) + " |")
-    caption = "Tokens a second on everyday prompts." + ("" if own or not when else f" {when[0]}.")
-    return "\n".join(lines) + f"\n\n{caption}\n"
-
-
 def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
-    """Page path -> (text with its blocks written, names of the blocks that differ). A block with no record stays."""
+    """Page path -> (text with its blocks written, names of the blocks that differ)."""
+    from . import release_figures
+
     by_page = {f"models/{m['slug']}.md": m for m in models(root)}
     out = {}
     for path in sorted((root / PAGES).rglob("*.md")):
@@ -153,16 +96,13 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
 
         def write(match):
             block = match[2]
-            if block == "models":
-                from . import release_figures
+            made = {"settings": settings, "features": features, "file": lambda _root, model: model_file(model)}
+            if block in ("models", "figures"):
                 kept = release_figures.data(root)
-                body = release_figures.fork_table(root, kept) if kept else front_table(root, match[3])
+                body = (None if kept is None else release_figures.fork_table(root, kept) if block == "models"
+                        else release_figures.model_figures(root, by_page[name], kept))
             else:
-                made = {"figures": figures, "settings": settings, "features": features,
-                        "file": lambda _root, model: model_file(model)}
                 body = made[block](root, by_page[name])
-            if body is None and block == "figures" and not match[3]:
-                body = NOT_MEASURED
             if body is None or body == match[3]:
                 return match[0]
             changed.append(block)
@@ -203,23 +143,23 @@ def broken_links(pages: dict[str, str]) -> list[str]:
 
 def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     """(errors, notes)."""
+    from . import release_figures
+
     errors, notes = [], []
     rendered = render(root)
     for model in models(root):
         if f"models/{model['slug']}.md" not in rendered:
             errors.append(f"models/{model['slug']}.md: page missing")
-        if record(root, model["layout"]) is None:
-            notes.append(f"models/{model['slug']}.md: no record with today's settings; the figures need a run")
-    from . import release_figures
+        kept = release_figures.data(root)
+        if kept and kept["settings"].get(model["layout"]) != release_figures.settings_key(root, model["layout"]):
+            notes.append(f"models/{model['slug']}.md: no figures with today's settings; they need a release test")
     errors += release_figures.check(root)
-    released = release_figures.data(root) is not None
     private = private_names(root)
     for name, (_, changed) in rendered.items():
         text = (root / PAGES / name).read_text(encoding="utf-8")
         for block in changed:
-            command = "--release-figures" if block == "models" and released else "--public-pages"
-            line = f"{name}: the {block} block is out of date; run feature-report {command}"
-            (notes if block in FROM_RECORDS and not (block == "models" and released) else errors).append(line)
+            command = "--release-figures" if block in ("models", "figures") else "--public-pages"
+            errors.append(f"{name}: the {block} block is out of date; run feature-report {command}")
         errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
     errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8") for name in rendered})
     return errors, notes

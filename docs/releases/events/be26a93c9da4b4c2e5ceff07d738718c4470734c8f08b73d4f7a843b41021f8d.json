@@ -1,0 +1,16 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_004802_model-pages-show-the-same-rele_1749",
+  "files": [
+    "tools/bigcherry/analysis/public_pages.py",
+    "tools/bigcherry/analysis/release_figures.py",
+    "docs/public/radiance"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Public model pages' figures are written from the release result; the comparison-record path and build hash list are removed.",
+  "timestamp-utc": "2026-12-30T00:48:02.795762Z",
+  "user-summary-candidate": "Model pages show the same release figures as the front page."
+}
