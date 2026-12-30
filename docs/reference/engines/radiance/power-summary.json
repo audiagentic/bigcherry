@@ -1,0 +1,37 @@
+[
+ {
+  "model": "flashnext",
+  "speed": "not compared on one build",
+  "watts": "not recorded",
+  "release": "bc-radiance-2030.12.3",
+  "evidence": "../../../evidence/2026-11-30-eng09-2.3-efficient-parity/README.md"
+ },
+ {
+  "model": "glimmer",
+  "speed": "not compared; stable over 43 rounds in 30 minutes",
+  "watts": "not compared",
+  "release": "bc-radiance-2130.9.0",
+  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md"
+ },
+ {
+  "model": "nemochonk",
+  "speed": "not compared; stable over 65 rounds in 30 minutes",
+  "watts": "not compared",
+  "release": "bc-radiance-2130.9.0",
+  "evidence": "../../../evidence/2026-12-29-efficient-power-soak/README.md"
+ },
+ {
+  "model": "qwen27b",
+  "speed": "3 to 4 % slower at one client; prefill unchanged",
+  "watts": "about 25 % less",
+  "release": "bc-radiance-2070.6.0",
+  "evidence": "../../../evidence/2026-12-10-efficient-default-27b/README.md"
+ },
+ {
+  "model": "qwen4",
+  "speed": "8 % slower at one and four clients; prefill 7 % slower",
+  "watts": "35 to 37 % less",
+  "release": "2.12 build 319c31c1c",
+  "evidence": "../../../evidence/2026-12-22-qwen4-power-profile-212/README.md"
+ }
+]

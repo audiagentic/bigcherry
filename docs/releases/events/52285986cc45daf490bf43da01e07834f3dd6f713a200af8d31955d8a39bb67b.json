@@ -1,0 +1,20 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_000403_compare-cache-methods-and-size_6524",
+  "files": [
+    "engines/radiance/components/kv-cache/tests/cache_rig.h",
+    "engines/radiance/components/kv-cache/tests/replay.cpp",
+    "engines/radiance/components/kv-cache/tests/replay.h",
+    "engines/radiance/components/kv-cache/tests/replay_trace.h",
+    "engines/radiance/components/kv-cache/engine/trace_hooks.cpp",
+    "engines/radiance/patches/rad0147_rsc67_kv_trace/patch.py",
+    "tools/lab/radiance/scheduler_burst.py"
+  ],
+  "plan-item-ids": [
+    "RSC67"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Adds the test-only KV cache replay command and shares the carousel cache rig with it. The recorder stores checkpoint retention and both copy budgets, and the host CI suite checks exact cache reuse, copies, waits and snapshot behavior against Recorder fixtures.",
+  "timestamp-utc": "2026-12-30T00:04:03.958141Z",
+  "user-summary-candidate": "Compare cache methods and sizes offline from KV traffic traces without replaying prompts or running a model on the cards."
+}

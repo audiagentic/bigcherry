@@ -15,6 +15,10 @@ from .radiance_features import _lookup, explicitly_off, read_config
 
 PAGE = Path("docs/reference/engines/radiance/BIGCHERRY_FEATURES.md")
 PROOFS = Path("docs/reference/engines/radiance/feature-proofs.json")
+# Kernel detail has its own page beside the main one.
+KERNEL_PAGE = PAGE.with_name("BIGCHERRY_KERNELS.md")
+POWER = Path("docs/reference/engines/radiance/power-summary.json")
+TAGS = "https://github.com/audiagentic/bigcherry/releases/tag/"
 # A layout names its heat file in the layouts folder, which neither a release nor the public fork carries.
 OWN_HEAT = "/path/to/your-model.hot-first"
 HEAT_NOTE = ("No heat file is shipped: name your own. With `x-bigcherry.handoff.learned-placement: on`, bc-serve writes a "
@@ -64,30 +68,57 @@ def example(model: str, found: dict) -> str:
     return yaml.safe_dump(doc, sort_keys=False, default_flow_style=None, width=110).rstrip()
 
 
-def word(proofs: list[dict], feature_id: str, model: str) -> str:
-    """The status of one feature on one model, from the newest record. Never chosen by hand."""
+def named(release: str) -> str:
+    """A release by its number. A build that is no release has no name a reader could use."""
+    return release.removeprefix("bc-radiance-") if release.startswith("bc-radiance-") else "test build"
+
+
+def word(proofs: list[dict], feature_id: str, model: str, used: bool = True) -> tuple[str, str]:
+    """(test, measured) of one feature on one model, from its records. Never chosen by hand.
+
+    `used` says whether a shipped layout turns the feature on; without a record it decides what the cell says.
+    """
     mine = [p for p in proofs if p["feature_id"] == feature_id and p["model"] == model]
     if not mine:
-        return "no recorded test yet"
+        return ("no recorded test yet" if used else "not used"), ""
     newest = mine[-1]
     if newest["answer"] == "does_not_apply":
-        return "does not apply: " + newest["reason"]
+        return "does not apply: " + newest["reason"], ""
     if newest["answer"] == "ignored":
-        return "not supported"
-    if newest["answer"] == "observed":
-        return f"{newest['reason']} ({newest['release']}, [record]({newest['evidence']}))"
-    if newest["answer"] != "acted":
-        return "not proven"
-    if newest.get("evidence"):
-        label = newest.get("measurement") or "ran, effect not measured"
-        status = f"{label} ({newest['release']}, [record]({newest['evidence']}))"
-        if not newest.get("measurement"):
-            for earlier in reversed(mine[:-1]):
-                if earlier.get("measurement") and earlier["answer"] == "acted":
-                    status += f" · {earlier['measurement']} ([{earlier['release']}]({earlier['evidence']}))"
-                    break
-        return status
-    return f"runs, effect not measured ({newest['release']})"
+        return "not supported", ""
+    if newest["answer"] not in ("acted", "observed"):
+        return "not proven", ""
+    def link(proof):
+        label = named(proof["release"])
+        return f"[{label}]({proof['evidence']})" if proof.get("evidence") else label
+
+    links, seen = [], set()
+    for proof in reversed(mine):
+        if proof["answer"] not in ("acted", "observed") or (proof["release"], proof.get("evidence")) in seen:
+            continue
+        seen.add((proof["release"], proof.get("evidence")))
+        links.append(link(proof))
+    source = next((p for p in reversed(mine) if p.get("measurement") and p["answer"] in ("acted", "observed")), None)
+    measured = source["measurement"] if source else ""
+    # with several tests the figure names its own, which need not be the newest or among those listed
+    if source and len(links) > 1:
+        measured += f" ({link(source)})"
+    return ("" if used else "not used today; ") + ", ".join(links[:3]), measured
+
+
+def power_table(rows: list[dict], public: bool) -> list[str]:
+    """Stock against efficient power for each model, from the data file."""
+    def test(row):
+        if not row.get("evidence"):
+            return "-"
+        label = named(row["release"])
+        if not public:
+            return f"[{label}]({row['evidence']})"
+        return f"[{label}]({TAGS}{row['release']})" if row["release"].startswith("bc-radiance-") else label
+
+    return ["Efficient power against stock, decode unless said:", "",
+            "| Model | Speed | Board watts | Test |", "|---|---|---|---|",
+            *(f"| {row['model']} | {row['speed']} | {row['watts']} | {test(row)} |" for row in rows), ""]
 
 
 GROUPS = ("Splitting across cards", "Without P2P", "Experts and helpers", "Cache and sessions",
@@ -190,23 +221,36 @@ def libraries():
     return lines + [""]
 
 
-def render(files, proofs: list[dict], *, public: bool = False) -> str:
-    """Public pages link to releases because the evidence paths belong to the development tree."""
+def render(files, proofs: list[dict], *, public: bool = False, kernels: bool = False,
+           power: list[dict] | None = None) -> str:
+    """The main page, or with `kernels` the kernel page. Public pages link to releases because the evidence paths
+    belong to the development tree; a test of a build that is no release has no link there."""
     if public:
-        proofs = [dict(row, evidence="https://github.com/audiagentic/bigcherry/releases/tag/" + row["release"])
+        proofs = [dict(row, evidence=TAGS + row["release"] if row["release"].startswith("bc-radiance-") else None)
                   if row.get("evidence") else row for row in proofs]
+    if power is None:
+        power = read_proofs(REPO_ROOT / POWER)
     shipped = layouts(files)
-    lines = ["# BigCherry features", "",
-             "Generated by `python -m bigcherry feature-report --page`. Do not edit this file.", "",
-             "Only `bc-serve` reads `x-bigcherry` settings. The tables show which models enable each feature "
-             "in at least one shipped configuration. A missing record means the catalogue has no run evidence.", ""]
+    every = sorted({model for _, model, _, is_production in shipped if is_production})
+    generated = "Generated by `python -m bigcherry feature-report --page`. Do not edit this file."
     if any(f.group not in GROUPS for f in CATALOG):
         raise ValueError("Every feature needs a known group")
-    lines += ["A recorded run shows the feature was active. Only an explicit comparison measures its effect. "
-              "Records describe the release shown, which may have different settings today.", ""]
-    lines += [" · ".join(f"[{g}](#{g.lower().replace(' ', '-')})" for g in GROUPS), ""]
+    if kernels:
+        lines = ["# BigCherry kernels", "", generated, "", f"[All features]({PAGE.name})", ""]
+    else:
+        lines = ["# BigCherry features", "", generated, "",
+                 "Only `bc-serve` reads `x-bigcherry` settings. \"Not used\" means no shipped configuration turns the "
+                 "feature on. A test shows the feature was active in the release or build named, which may have other "
+                 "settings today; only the measured column says what it did.", ""]
+        lines += [" · ".join(f"[{g}](#{g.lower().replace(' ', '-')})" for g in GROUPS), ""]
     current = None
     for feature in sorted(CATALOG, key=lambda f: GROUPS.index(f.group)):
+        if kernels and feature.group != "Kernels":
+            continue
+        if not kernels and feature.group == "Kernels":
+            lines += ["## Kernels", "",
+                      f"[Kernel libraries, their rows and the kernel features]({KERNEL_PAGE.name})", ""]
+            break
         if current != feature.group:
             current = feature.group
             lines += [f"## {current}", ""]
@@ -241,10 +285,15 @@ def render(files, proofs: list[dict], *, public: bool = False) -> str:
             for group in (using, production) if is_production else (using,):
                 if found and len(found) > len(group.get(model, {})):
                     group[model] = found
-        models = sorted(set(using) | {p["model"] for p in proofs if p["feature_id"] == feature.feature_id})
-        if models:
-            lines += ["| Model | Set in a shipped layout | Status |", "|---|---|---|"]
-            lines += [f"| {m} | {'yes' if m in using else 'no'} | {word(proofs, feature.feature_id, m)} |" for m in models]
+        recorded = {p["model"] for p in proofs if p["feature_id"] == feature.feature_id}
+        if feature.feature_id == "power_profile":
+            lines += power_table(power, public)
+        elif using or recorded:
+            lines += ["| Model | Test | Measured |", "|---|---|---|"]
+            for m in sorted(set(every) | set(using) | recorded):
+                # a feature without a key cannot be switched off by a layout: an untested model is just untested
+                test, measured = word(proofs, feature.feature_id, m, used=m in using or not keys)
+                lines.append(f"| {m} | {test} | {measured} |")
             lines.append("")
         # an example comes from a production layout where one sets the feature
         best = production or using
@@ -257,7 +306,6 @@ def render(files, proofs: list[dict], *, public: bool = False) -> str:
     if any(layout in page for layout, *_ in shipped):
         raise ValueError("Layout name in public feature page")
     if public:
-        page = page.replace("[record](", "[release](")
         if re.search(r"\b(?:rad\d{4}|(?:GLM|NCK|ENG|RUM|RSC|KSR|VTP)\d{2,})\b|/(?:work|home|instances)/", page):
             raise ValueError("Private reference in public feature page")
     return page
