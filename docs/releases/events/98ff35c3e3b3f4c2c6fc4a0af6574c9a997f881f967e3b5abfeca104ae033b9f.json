@@ -1,0 +1,19 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_045514_two-tuning-plans-closed-the-t_8082",
+  "files": [
+    "docs/planning/completed/tuning-radiance-engine/ENG26.md",
+    "docs/planning/completed/patching-radiance-upstream/RUM82.md",
+    "docs/planning/active/tuning-radiance-engine/README.md",
+    "docs/planning/active/tuning-radiance-engine/ENG27.md"
+  ],
+  "plan-item-ids": [
+    "ENG26",
+    "RUM82",
+    "ENG27"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Closed ENG26 without a build and RUM82 without its last check. The owner dropped the remaining card runs; both items say what was not run.",
+  "timestamp-utc": "2026-12-30T04:55:14.492227Z",
+  "user-summary-candidate": "Two tuning plans closed; the tests that were dropped are named in them."
+}
