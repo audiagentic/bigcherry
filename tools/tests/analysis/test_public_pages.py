@@ -75,3 +75,11 @@ def test_a_settings_block_holds_what_bc_serve_requires():
         doc = yaml.safe_load(public_pages.settings(REPO_ROOT, model).strip().removeprefix("```yaml").removesuffix("```"))
         assert doc["server"]["host"] == "127.0.0.1" and doc["server"]["port"]
         assert doc["x-bigcherry"]["description"]
+
+
+def test_every_model_page_names_the_file_it_loads_at_a_fixed_revision():
+    for model in public_pages.models():
+        file = model["file"]
+        assert len(file["revision"]) == 40
+        page = (REPO_ROOT / public_pages.PAGES / "models" / f"{model['slug']}.md").read_text()
+        assert f"https://huggingface.co/{file['repo']}/blob/{file['revision']}/{file['name']}" in page

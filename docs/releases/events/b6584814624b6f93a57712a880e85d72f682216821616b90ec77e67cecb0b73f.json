@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261229_231507_front-pages-show-each-models_6323",
+  "files": [
+    "tools/bigcherry/analysis/release_figures.py",
+    "tools/bigcherry/analysis/public_pages.py",
+    "tools/lab/radiance/gate-e.sh",
+    "README.md",
+    "docs/public/radiance"
+  ],
+  "plan-item-ids": [
+    "RUM88"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Front-page figure tables are written from one Gate E result line (feature-report --release-figures); Gate E also records a long-prompt prefill and the KV cache tokens; public model pages link their model files.",
+  "timestamp-utc": "2026-12-29T23:15:07.607983Z",
+  "user-summary-candidate": "Front pages show each model's peak speeds, cache size and formats from the latest release test."
+}

@@ -141,7 +141,7 @@ x-bigcherry:
 
 ### Helpers sum their own results
 
-Helper cards add up their expert outputs before sending them back.
+While prompts are read, helper cards add up their expert outputs before sending them back.
 
 Limits: Acts on steps of `combine-min-rows` rows or more (256 by default), that is while prompts are read, not on the few rows of a reply step.
 

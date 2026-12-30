@@ -21,11 +21,16 @@ The question this answers: after a release passes Gate E, can one command bring 
 
 ## Steps
 
-1. [ ] One function in `comparison_records.py` returns everything a Gate E result line holds: release, quick decode and prefill (both forms the line uses) and each layout's load figures. Tested on the 2130.10.0 and 2140.0.0 rows. No second parser.
+1. [x] One function in `comparison_records.py` returns everything a Gate E result line holds: release, quick decode and prefill (both forms the line uses) and each layout's load figures. Tested on the 2130.10.0 and 2140.0.0 rows. No second parser.
 2. [ ] `feature-report --release-figures --from RESULT`, run in the worktree of the docs pull request: inserts the table row in the Gate E record, writes a small committed data file (release, date, and for each layout its settings digest from `layout_key` and its figures) and writes every page from that file.
 3. [ ] Mark the figure blocks on the pages and move the fork pages' figures to the same file; remove the `[builds]` hash list.
 4. [ ] CI. Pull request check, failing: the pages' blocks match the newest PASS row in the same tree. On main, a notice only: `--release-figures --check` says when `engines/radiance` in the release manifest has no Gate E row yet. `bump-run` phase 8 runs the command and stops with `GATE_E` when the row is missing.
 5. [x] Flash-Next's figures again, with today's settings: bigcherry-4, one short card window once #4091 is merged. That change lets the cache take the memory the experts leave (656,400 tokens instead of 524,300). Speed was not measured with it, so the figures on our pages and on the fork pages belong to the old settings. Use the load runs of the release test on 2140.0.0 at stock power, for this layout only. Record them as a second row of 2140.0.0. The other four layouts are unchanged and keep their figures in it. Until then the pages say that Flash-Next was measured with the earlier cache setting. Done 30 December: the second 2140.0.0 row in the Gate E record; Flash-Next reads the same as before. The fork pages' blocks come from the comparison records and follow with the next comparison run or step 3.
+6. [ ] One run covers every figure and table (owner, 30 December): the Gate E line also carries the long-prompt prefill, its prompt size and the KV cache tokens of each layout; the front pages' table (peak decode and prefill with client counts, cache size, model and KV quantisation) is written from it.
+7. [ ] Feature test records come from runs, not from typing: after Gate E and accept runs, `feature-report --run <folder> --record <release>` adds them, using what the logs and `metrics.prom` show acted.
+8. [ ] The power summary (stock against efficient, per model) is written from one data file that the comparison run fills; a model without a comparison says "not compared".
+9. [ ] The feature page: kernel detail on its own generated page with one link; no "set in a shipped layout" column; status is the record links with a short measured figure; every table lists all models, "not used" where so.
+10. [ ] `bump-run` and the release run the one command; CI checks the pages.
 
 ## Detailed Solution & Technical Design
 
@@ -40,6 +45,17 @@ The question this answers: after a release passes Gate E, can one command bring 
 **Why the check on main only notifies.** The release pull request raises the version before Gate E can run. A red main after every release would be normal, and would soon be ignored.
 
 `gate-e.sh` stays as it is: it runs from a main checkout, which nobody edits. Text around a block stays hand-written and names no "current" release. Blocks are written with `public_pages.py`; no new CLI entry and no build digest tied to a version.
+
+**Still by hand, and why:**
+
+| Item | Why |
+| --- | --- |
+| Text around the blocks, diagrams | judgement, not data |
+| A gain such as "+11 % at 8 clients" | needs a deliberate comparison of two arms; the run writes the data file, someone decides to run it |
+| Stock against efficient power | one more card run per model; not part of Gate E |
+| A test record for a feature that leaves no trace in logs or metrics | nothing to read it from |
+| Long-context retrieval checks | a separate long run |
+| Starting the runs, until `bump-run` does (RUM84) | cards are shared and leased |
 
 ## Code Samples & Guidance
 
@@ -74,6 +90,8 @@ Card-free:
 - Flash-Next's figures on all pages were measured with its current settings
 
 ## Notes
+
+30 December 2026: the command and the two front pages are done first (step 1, step 2 for those pages, the newest-row check of step 4); the other pages follow.
 
 30 December 2026: owner bigcherry-2 for steps 1 to 4, bigcherry-4 for step 5. Runs directly after the fork pages (RUM81) and together with steps 2 and 3 of [RUM89](RUM89.md).
 

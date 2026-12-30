@@ -104,6 +104,13 @@ def settings(root: Path, model: dict) -> str:
     return "```yaml\n" + yaml.safe_dump(_shareable(out), sort_keys=False, width=110) + "```\n"
 
 
+def model_file(model: dict) -> str:
+    """Where to get the file the settings load. The link names a fixed revision."""
+    f = model["file"]
+    return (f"The model file is [{f['name']}](https://huggingface.co/{f['repo']}/blob/{f['revision']}/{f['name']}), "
+            f"{f['gib']} GiB on Hugging Face, {f['by']}: {f['format']}.\n")
+
+
 def features(root: Path, model: dict) -> str:
     config = feature_page.read_config(layout_path(root, model["layout"]))
     on: dict[str, list[str]] = {}
@@ -147,9 +154,13 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
         def write(match):
             block = match[2]
             if block == "models":
-                body = front_table(root, match[3])
+                from . import release_figures
+                kept = release_figures.data(root)
+                body = release_figures.fork_table(root, kept) if kept else front_table(root, match[3])
             else:
-                body = {"figures": figures, "settings": settings, "features": features}[block](root, by_page[name])
+                made = {"figures": figures, "settings": settings, "features": features,
+                        "file": lambda _root, model: model_file(model)}
+                body = made[block](root, by_page[name])
             if body is None and block == "figures" and not match[3]:
                 body = NOT_MEASURED
             if body is None or body == match[3]:
@@ -199,12 +210,16 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
             errors.append(f"models/{model['slug']}.md: page missing")
         if record(root, model["layout"]) is None:
             notes.append(f"models/{model['slug']}.md: no record with today's settings; the figures need a run")
+    from . import release_figures
+    errors += release_figures.check(root)
+    released = release_figures.data(root) is not None
     private = private_names(root)
     for name, (_, changed) in rendered.items():
         text = (root / PAGES / name).read_text(encoding="utf-8")
         for block in changed:
-            line = f"{name}: the {block} block is out of date; run feature-report --public-pages"
-            (notes if block in FROM_RECORDS else errors).append(line)
+            command = "--release-figures" if block == "models" and released else "--public-pages"
+            line = f"{name}: the {block} block is out of date; run feature-report {command}"
+            (notes if block in FROM_RECORDS and not (block == "models" and released) else errors).append(line)
         errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
     errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8") for name in rendered})
     return errors, notes
