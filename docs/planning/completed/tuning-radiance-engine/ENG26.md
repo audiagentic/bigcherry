@@ -2,7 +2,7 @@
 id: ENG26
 order: 7
 plan: tuning-radiance-engine
-state: pending
+state: completed
 created-at: '2026-12-29T21:11:37.221143+00:00'
 breadth: ''
 skill: advanced
@@ -19,15 +19,17 @@ Asked for by the owner on 30 December 2026 as a follow-up of [ENG22](../../compl
 
 The 27B and Glimmer draft seven tokens with one client and three from two clients on (`draft-short-from: 2`). The switch is a fixed number. It ignores the text: on text that is easy to predict, seven drafts can be the better choice with many clients too.
 
+**Closed, 30 December 2026: not built.** The replay found no gain on any stored text at one, four or eight clients. The one reading left, two and three clients on copied text, was **not run**: the owner dropped tests that are not worth their time. The shipped rule stays: seven drafts alone, three from two clients on. Open it again if copied text with two or three clients turns out slow in real use.
+
 **In short.** The engine should pick the length that gives the most tokens a millisecond, from what it measures while it runs. A third length is not worth building: only one, three and seven drafts are possible, and one loses by calculation.
 
 ## Steps
 
 1. [x] **Replay, card-free**, 30 December, Glimmer: no gain on any stored text, see "What the stored rounds say". From stored runs of the 27B and Glimmer (acceptance at each position, step time by number of rows), work out what the rule below would have chosen and gained. Include predictable text: code, edits, tables. Stop here if the gain is inside the repeat spread for every kind of text.
-2. [ ] Missing: two and three clients, and text that copies (code edits). Queued 30 December: two Glimmer starts, short drafts from two clients (shipped) against from four, with four clients as the control. **Steps 3 to 5 only if a cell shows a gain.** If only two clients gain, change `draft-short-from` to 3 and close this item.
-3. [ ] The rule as an engine patch, off by default, with counters for the length chosen and the reason. Scheduler tests, no cards.
-4. [ ] One start of Glimmer, then of the 27B: 1, 2, 4 and 8 clients, ordinary and predictable text, against the shipped setting. Repeat in reverse order only on a signal.
-5. [ ] Output check as in ENG22 for a layout that gains, then one recommendation to the owner.
+2. [-] Not run, dropped by the owner on 30 December. Missing: two and three clients, and text that copies (code edits). Queued 30 December: two Glimmer starts, short drafts from two clients (shipped) against from four, with four clients as the control. **Steps 3 to 5 only if a cell shows a gain.** If only two clients gain, change `draft-short-from` to 3 and close this item.
+3. [-] Not needed, step 1 showed no gain. The rule as an engine patch, off by default, with counters for the length chosen and the reason. Scheduler tests, no cards.
+4. [-] Not needed, step 1 showed no gain. One start of Glimmer, then of the 27B: 1, 2, 4 and 8 clients, ordinary and predictable text, against the shipped setting. Repeat in reverse order only on a signal.
+5. [-] Not needed, step 1 showed no gain. Output check as in ENG22 for a layout that gains, then one recommendation to the owner.
 
 ## Detailed Solution & Technical Design
 
@@ -103,11 +105,12 @@ Medium: about a day for the replay, about 250 lines of engine code and tests aft
 
 ## Acceptance Criteria
 
-- [ ] The possible gain is known for each kind of text and number of clients, from stored figures.
-- [ ] Either the rule ships with a measured gain and no loss anywhere, or this item closes with the number that was too small.
+- [x] The possible gain is known from stored figures at one, four and eight clients. Not known: two and three clients on copied text, not run.
+- [x] Closed with no gain found. Either the rule ships with a measured gain and no loss anywhere, or this item closes with the number that was too small.
 
 ## Notes
 
 ## Change Log
 
 - 2026-12-29T21:11:37.221143+00:00 (created-by): Created by bigcherry-3
+- 2026-12-30T04:55:14.281461+00:00 (state-transition): State: pending → completed

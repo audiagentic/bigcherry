@@ -12,10 +12,8 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 2 | [RUM89](../patching-radiance-upstream/RUM89.md) | One place for each text, then home and engine page in a new order (bigcherry-2) |
 | 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: the last runs are on the cards; then one recommendation to the owner |
 | 4 | [RSC71](../run-serving-configuration/RSC71.md) | Start time explained; the last reading of the drive on 31 December, then close. Keeping the 48 GiB table in RAM is the owner's choice |
-| 5 | [RUM82](../patching-radiance-upstream/RUM82.md) | One NemoChonk check with one client, about 20 minutes of cards; level means closed |
 | 6 | [RUM90](../patching-radiance-upstream/RUM90.md) | Trim old builds, then run it with every build (bigcherry-5) |
 | 7 | [RUM83](../patching-radiance-upstream/RUM83.md) | One read-only source copy for each pin: two pull requests, no cards (bigcherry-5) |
-| 8 | [ENG26](ENG26.md) | One reading at two clients in a start that takes place anyway; no gain at four and eight clients, so it probably closes |
 | 9 | [RUM91](../patching-radiance-upstream/RUM91.md) | Glimmer pictures: a small repair that may take a large picture from minutes to seconds (waits for the owner); three kernel patches to compare again |
 
 **2. Then by benefit**

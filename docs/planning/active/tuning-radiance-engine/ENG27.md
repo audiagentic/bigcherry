@@ -78,7 +78,7 @@ The model still checks every draft, so the output rule is unchanged. All cards m
 ### Limits
 
 - A copied draft is at most as long as the drafter's block: three words for Qwen4, seven for the 27B and Glimmer.
-- With `draft-short-from`, a copy may still use only the length of the current step. [ENG26](ENG26.md) can lift that, since copied text has a high acceptance.
+- With `draft-short-from`, a copy may still use only the length of the current step. [ENG26](../../completed/tuning-radiance-engine/ENG26.md), closed without a gain on ordinary text, describes how to lift that, since copied text has a high acceptance.
 - Flash-Next checks a tree of drafts, so it is left out. NemoChonk follows only if the block drafters gain.
 - `draft-suffix`, a related setting of Radiance, also builds its step after the last one was read. It has the same wait.
 
