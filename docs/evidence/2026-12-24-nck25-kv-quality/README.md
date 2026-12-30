@@ -57,3 +57,5 @@ python3 docs/evidence/2026-12-24-nck25-kv-quality/scores.py <work-root>/artifact
 ```
 
 [NCK25](../../planning/completed/run-nemochonk-tp3/NCK25.md) holds the tests that can settle it.
+
+30 December 2026: the native conversion behind the `native13` rows was deleted to free space, as was a second copy of the NemoChonk conversion used for the expert ranking. Both can be made again from the original weights; the scores here stay valid.

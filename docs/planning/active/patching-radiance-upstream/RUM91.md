@@ -1,6 +1,6 @@
 ---
 id: RUM91
-order: 3
+order: 9
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T18:41:47.415041+00:00'
@@ -29,12 +29,14 @@ Compared: Radiance 2.14.0 (our pin) with its options and guides, our 57 producti
 
 ## Steps
 
-1. [ ] **Images on 2.14.0** (cards, about 20 minutes, no build). Glimmer and NemoChonk as in production: one picture of 640 x 288 and one of 2048 x 2048, time to the first token, against the 2.13 table in [ENG24](../tuning-radiance-engine/ENG24.md). Also whether a running reply stops meanwhile. Put the result into ENG24.
-2. [ ] **Encoder in RAM on the other three layouts** (cards, one start each and the same two pictures). Report cache tokens, experts in RAM and picture times. One yes or no for each layout to the owner. Expected gain below.
+1. [x] **Images on 2.14.0** (cards, about 20 minutes, no build). Glimmer and NemoChonk as in production: one picture of 640 x 288 and one of 2048 x 2048, time to the first token, against the 2.13 table in [ENG24](../tuning-radiance-engine/ENG24.md). Also whether a running reply stops meanwhile. Put the result into ENG24.
+   - Done 30 December on 2140.1.0, encoder in RAM, small and large picture: NemoChonk 1.31 s and 23.5 s (4.4 s and 55 s on 2.13), Glimmer 19.3 s and 461 s (no faster). Running replies stop during the read on both.
+   - Likely cause on Glimmer, from the source: the copy to card memory before a large product (`core/runtime/issue.cpp`, lines 1210 to 1224) accepts only `gemm_nt` with three operands. Glimmer's encoder uses `gemm_nt_bias`, with weight and bias, so its weights are read over PCIe again for every row tile. The largest weight is 52 MiB and fits the scratch area of both card types. The repair is one wider condition. Not built; waits for the owner.
+2. [ ] On hold. **Encoder in RAM on the other three layouts** (cards, one start each and the same two pictures). Report cache tokens, experts in RAM and picture times. One yes or no for each layout to the owner. Expected gain below.
 3. [ ] **The three kernel patches again** (cards, kernel bench only): rad0112 on the R9700, rad0115 and rad0116 on the XTX, each with and without on the 2.14.0 source, at the row counts the production layouts use. Not faster: remove. rad0112's gain was seen only on 2.11.0 scratch builds, and the notes of the other two ask for a check at each new pin; no such check is on record for 2.13 or 2.14.
 4. [ ] **Experts in RAM computed by the CPU** on Qwen4 (cards, one A B B A with a full cache; only if step 2 leaves experts in RAM). Upstream's CPU tail needs experts split by width, while our layout gives each card whole experts. So arm B changes both. Check first, without cards, that this model file and processor qualify.
 5. [ ] **Merge packages** (card-free, one pull request for each group, when the group is next touched or before the next bump). See "Consolidate". The composed source must stay the same byte for byte.
-6. [ ] **Offer upstream**, if the owner agrees. See below.
+6. [x] **Offer upstream.** Decided 30 December 2026 by the owner: no offers and no issues upstream for now. The list below stays for later.
 7. [ ] **At each bump**, repeat only the option comparison: options added and removed, and each new one gets a row here. RUM84's hand-over report is the place for it.
 
 ## Detailed Solution & Technical Design
@@ -125,7 +127,7 @@ Small to medium. About two hours of cards for steps 1 to 4. A picture with the e
 
 - Picture times on 2.14.0 are recorded, and the owner has one yes or no for each of the three layouts.
 - Each of rad0112, rad0115 and rad0116 has a 2.14.0 figure or is gone.
-- The owner has decided what is offered upstream.
+- The owner has decided what is offered upstream (30 December: nothing for now).
 - The four groups are merged, or a reason is written down.
 
 ## Change Log

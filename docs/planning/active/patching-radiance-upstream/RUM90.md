@@ -1,6 +1,6 @@
 ---
 id: RUM90
-order: 2
+order: 6
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T18:29:03.544843+00:00'
@@ -39,7 +39,7 @@ Another 248 folders are empty. A finished Radiance build takes about 6.8 GiB, an
 ## Steps
 
 1. [x] Repair what the cleaner sees (the four gaps above), and remove empty folders.
-2. [ ] Run it once by hand with a two-day limit, after the lead has seen the list. Expected: about 65 builds and 390 GiB, more if the 13 release builds go too.
+2. [x] Run it once by hand with a two-day limit, after the lead has seen the list. Expected: about 65 builds and 390 GiB, more if the 13 release builds go too. Done 30 December: 75 builds, 430 GiB, as listed and approved.
 3. [ ] Trim: 12 hours after its last use a build loses what only a rebuild needs.
 4. [ ] Run it automatically at the start of every `bigcherry build`, with the age limit and the ceiling below.
 5. [ ] Update `docs/reference/build/BUILD_CACHE_GC.md`, and remove its rule to compare the list by hand.

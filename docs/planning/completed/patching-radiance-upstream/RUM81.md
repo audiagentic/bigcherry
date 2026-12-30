@@ -2,7 +2,7 @@
 id: RUM81
 order: 1
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-29T10:23:49.359490+00:00'
 breadth: ''
 skill: intermediate
@@ -27,20 +27,20 @@ Answers of 29 December 2026 (relayed by bigcherry-1):
 3. A detailed page on our all-reduce work without P2P, useful to others in that position.
 4. Features in groups.
 
-Drafted 29 December 2026 by bigcherry-3. Hand-written drafts are in `<dev-root>/tmp/bigcherry/fork-pages/` (`pages/`, `without-p2p.md`, `draft.py`); scratch there is removed after 7 days unused, so they go into the branch of the first step that uses them.
+Drafted 29 December 2026 by bigcherry-3. Hand-written drafts were in `<dev-root>/tmp/bigcherry/fork-pages/` (`pages/`, `without-p2p.md`, `draft.py`); scratch there is removed after 7 days unused, so they go into the branch of the first step that uses them.
 
 ## Steps
 
 1. [x] Both hosts draw Mermaid (bigcherry-2, 29 December): GitHub renders it; the new host has it enabled, with at most 50,000
    characters a diagram. How ours look is checked at the first publish (step 7).
-2. [ ] Generator: diagram, settings, features and figures blocks; the name check; `--check` in CI. The old SVG files go.
-3. [ ] Hand-written parts: front page, five model pages, the P2P page. All drafted: `pages/`, `without-p2p.md`; `draft.py` shows how settings and figures are filled in. Internal model pages lose the duplicated tables.
-4. [ ] Feature groups are in the catalogue (#4066). Left: move what only `models/features.md` has into the catalogue, or drop it (with codex-rum64-212).
-5. [ ] Publisher: public folder, README replaced, About on both hosts, About check in the watch.
-6. [ ] `ENGINE_FORK.md` and `PIN_BUMP.md`: one command regenerates the pages.
-7. [ ] Publish with the next release and read every page on both hosts.
-8. [ ] No manual step between a measurement and the pages (owner, 29 December): the publisher builds the figure, settings, feature and table blocks from the release's own layouts and results (in step 5); the comparison gate writes the release number into each result, which replaces the hand-kept hash list; the release pull request names, as a warning, each model with no result for its current settings. The last two follow the 2.14.0 release.
-9. [ ] The forks follow main (owner, 29 December). Every merge that changes what a fork shows is generated and pushed, on both hosts, to the version branch of the pinned upstream release (`bc/vX.Y.Z`); a bump starts the next branch and the older one stays. The default branch stays the newest numbered branch. No separate main branch. Releases stay as tags, with their bundles. Before a push, the generated tree is built once with `bigcherry/build.sh` for gfx1201, gfx1100 and gfx1030; a failure pushes nothing. Pull request #4074; reviewed before it is switched on. 30 December (owner): the build is skipped when only Markdown pages and `publication.json` differ from the branch tip, and code changes build the three card families side by side.
+2. [x] Generator: diagram, settings, features and figures blocks; the name check; `--check` in CI. The old SVG files go.
+3. [x] Hand-written parts: front page, five model pages, the P2P page. All drafted: `pages/`, `without-p2p.md`; `draft.py` shows how settings and figures are filled in. Internal model pages lose the duplicated tables.
+4. [x] Feature groups are in the catalogue (#4066). Left: move what only `models/features.md` has into the catalogue, or drop it (with codex-rum64-212).
+5. [x] Publisher: public folder, README replaced, About on both hosts, About check in the watch.
+6. [x] `ENGINE_FORK.md` and `PIN_BUMP.md`: one command regenerates the pages.
+7. [x] Publish with the next release and read every page on both hosts.
+8. [x] No manual step between a measurement and the pages (owner, 29 December): the publisher builds the figure, settings, feature and table blocks from the release's own layouts and results (in step 5); the comparison gate writes the release number into each result, which replaces the hand-kept hash list; the release pull request names, as a warning, each model with no result for its current settings. The last two follow the 2.14.0 release.
+9. [x] The forks follow main (owner, 29 December). Every merge that changes what a fork shows is generated and pushed, on both hosts, to the version branch of the pinned upstream release (`bc/vX.Y.Z`); a bump starts the next branch and the older one stays. The default branch stays the newest numbered branch. No separate main branch. Releases stay as tags, with their bundles. Before a push, the generated tree is built once with `bigcherry/build.sh` for gfx1201, gfx1100 and gfx1030; a failure pushes nothing. Pull request #4074; reviewed before it is switched on. 30 December (owner): the build is skipped when only Markdown pages and `publication.json` differ from the branch tip, and code changes build the three card families side by side.
 
 Steps 2 to 6 are one PR. Suggested split: a Codex session for 2 and 5, codex-rum64-212 for 4, bigcherry-2 for 6,
 bigcherry-3 for 3 and the review. Nothing needs a card.
@@ -196,6 +196,11 @@ anyone typing it twice.
 
 ## Notes
 
+30 December 2026, closed. Both hosts stand on the same commit of `bc/v2.14.0`, with the same About text and default branch. The front page links to the five model pages, the grouped features and the page on work without P2P; each model page has its diagram and its figures with release, date and power. No link inside the pages is broken and no plan id or path of ours is in them. The branch follows main; with many merges in a row it can be up to about an hour and a half behind, because one build runs at a time.
+
+Handed over: the hand-drawn SVG files and `models/features.md` go with [RUM89](../../active/patching-radiance-upstream/RUM89.md) step 2. The look of the diagrams in light and dark themes is judged there too, with the new drawings the lead is preparing. Records written by the runs themselves are [RUM88](../../active/patching-radiance-upstream/RUM88.md) step 7.
+
 ## Change Log
 
 - 2026-12-29T10:23:49.359490+00:00 (created-by): Created by bigcherry-2
+- 2026-12-30T01:33:30.502197+00:00 (state-transition): State: pending → completed

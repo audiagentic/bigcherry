@@ -1,6 +1,6 @@
 ---
 id: RUM84
-order: 4
+order: 20
 plan: patching-radiance-upstream
 state: in_progress
 created-at: '2026-12-29T11:11:26.415592+00:00'
@@ -33,14 +33,14 @@ The first use of the comparison gate, on Radiance 2.14.0, found four real faults
 
 Implementer: codex-rum64-212. Review: bigcherry-3. One pull request for steps 1 to 5.
 
-6. [ ] **`bump-run`**: phases 1 to 8 of the design below, resumable. `--dry-run` prints the phases, the lease of each and what is already done.
-7. [ ] **Evidence written by the command** from the gate's results: tables, accepted losses, graph lists, model page figures, plan ticks, change event. Text by a person is optional, never a condition.
-8. [ ] **Merge and release** through the existing `pin-release`, started from the bump branch, so that one merge brings the port and its release record. Gate E follows on its own.
-9. [ ] **First use** on the next bump, after a dry run on the finished 2.14.0 bump. Sections 3 to 5 of the bump-radiance skill then name this command.
+6. [x] **`bump-run`**: phases 1 to 8 of the design below, resumable. `--dry-run` prints the phases, the lease of each and what is already done.
+7. [x] **Evidence written by the command** from the gate's results: tables, accepted losses, graph lists, model page figures, plan ticks, change event. Text by a person is optional, never a condition.
+8. [x] **Merge and release** through the existing `pin-release`, started from the bump branch, so that one merge brings the port and its release record. Gate E follows on its own.
+9. [ ] **First use** on the next bump; nothing to do before. The skill names the command. This item closes with that release.
 
 Steps 6 to 9 are a second pull request, by the same implementer and reviewer.
 
-10. [ ] **Release figures on our own pages.** Done in [RUM88](RUM88.md); `bump-run` calls its command in phase 8.
+10. [x] **Release figures on our own pages.** Moved to [RUM88](RUM88.md), step 10, with the call from `bump-run`.
 
 ## Detailed Solution & Technical Design
 
@@ -165,6 +165,8 @@ Same day: the owner approved the second part (one command) and decided that a fu
 30 December 2026: step 10 added. The owner found the home and model pages still on 2130.10.0 after the 2.14.0 bump (relayed by bigcherry-1; corrected by hand in #4084).
 
 PR #4095 merged. Quick checks on 2140.0.0 passed for Flash-Next, Qwen27B, Qwen4, Glimmer and NemoChonk, including the 32,768-token fact, eight clients and second turn. The offline gate accepted the archived references and rejected the altered and truncated scores. The saved 99e803e3 candidate and its rebuild compare equal in host and device code. The first live bump-run remains pending the next release.
+
+Steps 6 to 8 merged with #4106 on 30 December 2026.
 
 ## Change Log
 

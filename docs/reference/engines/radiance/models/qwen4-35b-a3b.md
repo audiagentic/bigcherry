@@ -25,7 +25,7 @@ The production layout [qwen4-tp2-xtx-iq8r](../../../../../layouts/radiance/produ
 | Reasoning effort map | `high` and `max` requests run as `xhigh` |
 | Power: host default profile | no `power` key, so the host's `default` power profile applies |
 
-Available and off: helper cards (they make this model slower), draft depth 4 (does not plan), the `copy-all` cache method, early prefix publication, the prefill governor and the RAM cache integrity check.
+Available and off: helper cards (they make this model slower), draft depth 4 (not possible: this drafter takes 1, 3, 7 or 15), the `copy-all` cache method, early prefix publication, the prefill governor and the RAM cache integrity check.
 
 ## Performance
 

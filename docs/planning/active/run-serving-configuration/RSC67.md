@@ -1,6 +1,6 @@
 ---
 id: RSC67
-order: 8
+order: 22
 plan: run-serving-configuration
 state: in_progress
 created-at: '2026-12-28T10:33:31.579051+00:00'
@@ -16,6 +16,8 @@ priority: P1
 ## Description
 
 Which cache rule is best can only be answered from real traffic (owner approved recording on 1 December: no prompt text or token ids, no production performance cost). Build an off-by-default recorder of request chains, lengths and times, and a card-free replay that runs any cache method over a trace.
+
+**30 December 2026, owner (through bigcherry-1): record real traffic only when a question needs it, not now.** Step 4 is not started and not asked for again before such a question comes up. The recorder stays an experiment outside the releases until then.
 
 ## Steps
 

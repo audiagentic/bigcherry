@@ -1,6 +1,6 @@
 ---
 id: ENG24
-order: 18
+order: 28
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-28T02:36:44.710368+00:00'
@@ -312,6 +312,8 @@ The lead's first estimate was 0.5 to 1 s for a copy, which agrees with the table
 2026-12-28, found by the same run: an image card must declare only the tower. NemoChonk's whole graph is refused on RDNA2, because `rmsnorm_had_quant_i8g` with group 128 has no kernel there.
 
 **Later, 28 December.** Set aside by the owner until GLM11, RSC38, KSR05, RSC52 and RUM70 are done. Resume with the rest of step 0.
+
+30 December 2026, 2140.1.0: with the encoder in RAM, pictures are faster on NemoChonk and not on Glimmer; times and likely cause are in [RUM91](../patching-radiance-upstream/RUM91.md) step 1. In production Glimmer leaves 9.67 GiB of the R9700 free and its encoder takes 3.58 GiB, so step 1 (that card alone runs it) should cost Glimmer no cache.
 
 ## Change Log
 

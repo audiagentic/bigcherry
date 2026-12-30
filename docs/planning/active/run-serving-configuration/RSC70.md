@@ -1,6 +1,6 @@
 ---
 id: RSC70
-order: 3
+order: 17
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-29T18:17:47.150924+00:00'

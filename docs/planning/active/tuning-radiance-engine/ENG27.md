@@ -1,6 +1,6 @@
 ---
 id: ENG27
-order: 10
+order: 12
 plan: tuning-radiance-engine
 state: pending
 created-at: '2026-12-29T21:11:37.352321+00:00'

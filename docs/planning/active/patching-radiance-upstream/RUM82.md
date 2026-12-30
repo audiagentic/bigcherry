@@ -1,6 +1,6 @@
 ---
 id: RUM82
-order: 4
+order: 5
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T10:13:32.658488+00:00'
@@ -30,10 +30,10 @@ Also investigate NemoChonk’s single-client decode loss. Easy prompts rose from
 
 1. [x] Compare Glimmer prompt operation times and waits on all ranks with built-in profiling.
 2. [x] Compare NemoChonk single-client decode operations and waits on all ranks, including the fused router and R9700 experts.
-3. [ ] Replay the NemoChonk MXFP4 multiply at K=4096, N=768 on both XTXs at one-client widths with identical routes and inputs. Check clocks and power limits. Confirm any difference with paired unprofiled easy prompts before changing dispatch.
+3. [x] Replay the NemoChonk MXFP4 multiply at K=4096, N=768 on both XTXs at one-client widths with identical routes and inputs. Check clocks and power limits. Done: no slower at the widths one client uses (table below).
 4. [x] Repeat Glimmer's cold comparison without profiling. If the loss recurs, compare the fused and two-operation gate on the same release with pipelining unchanged. Done 30 December: the fused gate does not explain the 45 ms ([record](../../../evidence/2026-12-30-rum82.md#glimmer-cold-prompt-without-profiling)).
-5. [ ] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss.
-6. [ ] Fix what repeats, or record why it stays.
+5. [x] Repeat the MXFP4 expert rows from 32 rows without the power limit before calling them a loss. Dropped: eight clients and the mixed load, which use these widths, showed no loss.
+6. [ ] **Left: one check on the cards.** NemoChonk with one client, 2130.9.0 against the installed release, three alternated pairs, easy and real prompts. Level: close the item. Still slower: time the two parts not timed yet (the fused top-10 router and the R9700's rows), then fix it or record the reason. Glimmer is done; what follows is its record.
    - The loss (about 43 ms, 1.3 to 1.7 %) is the same with pipelined prefill off, so it is most likely in work that both forms share. Next: per-operation profile of both releases with pipelining off, A B B A.
    - Found: the R9700's windowed 16/8 attention row lost a wave slot (193 vector registers). Repair: the full barrier in that unit, which gives back about 45 ms of card time a prompt, not visible in the served time of six starts ([record](../../../evidence/2026-12-30-rum82.md#cause-a-lost-wave-slot)).
    - Open small candidate: the two-operation gate may read a cold prompt about 0.6 % faster (7 of 8 pairs; not proven). Any repeatable gain counts. No run of its own for now.

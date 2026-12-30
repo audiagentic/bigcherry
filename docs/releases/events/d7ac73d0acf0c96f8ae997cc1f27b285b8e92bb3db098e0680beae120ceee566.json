@@ -1,0 +1,30 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_013357_the-plan-for-the-public-fork-p_9668",
+  "files": [
+    "docs/planning/completed/patching-radiance-upstream/RUM81.md",
+    "docs/planning/active/patching-radiance-upstream/RUM82.md",
+    "docs/planning/active/patching-radiance-upstream/RUM84.md",
+    "docs/planning/active/patching-radiance-upstream/RUM89.md",
+    "docs/planning/active/patching-radiance-upstream/RUM90.md",
+    "docs/planning/active/patching-radiance-upstream/RUM91.md",
+    "docs/planning/active/run-serving-configuration/RSC44.md",
+    "docs/planning/active/tuning-radiance-engine/ENG24.md",
+    "docs/planning/active/tuning-radiance-engine/README.md",
+    "docs/reference/engines/radiance/models/qwen4-35b-a3b.md"
+  ],
+  "plan-item-ids": [
+    "RUM81",
+    "RUM82",
+    "RUM84",
+    "RUM89",
+    "RUM90",
+    "RUM91",
+    "RSC44",
+    "ENG24"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM81 closed after checking both public forks. RUM82, RUM84, RUM90 and RSC44 trimmed to what is left; picture timings on 2140.1.0 recorded in RUM91 and ENG24; plan order updated.",
+  "timestamp-utc": "2026-12-30T01:33:57.766621Z",
+  "user-summary-candidate": "The plan for the public fork pages is finished, and several plans now list only what is left to do."
+}

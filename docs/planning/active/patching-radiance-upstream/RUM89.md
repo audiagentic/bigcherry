@@ -15,14 +15,14 @@ work: M
 
 ## Description
 
-Owner, 30 December 2026: "I want a review of the docs." This item holds the review of the repository's own pages: home, get started, engine, models, metrics and configs. All links were checked and none is broken. The pages of the public forks are handled in #4073 ([RUM81](RUM81.md)).
+Owner, 30 December 2026: "I want a review of the docs." This item holds the review of the repository's own pages: home, get started, engine, models, metrics and configs. All links were checked and none is broken. The pages of the public forks are handled in #4073 ([RUM81](../../completed/patching-radiance-upstream/RUM81.md)).
 
 **In short.** The figures are right for 2140.0.0, but the same text stands on up to ten pages, some statements are out of date or contradict each other, and a new reader has to pass internal remarks before finding out how to start a model.
 
 ## Steps
 
 1. [x] Remove or correct what is wrong (table A). Left for step 2: the status and release on the features page, which a generator writes.
-2. [ ] (bigcherry-2) One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice.
+2. [ ] (bigcherry-2) One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice. From [RUM81](../../completed/patching-radiance-upstream/RUM81.md): remove the hand-drawn files in `models/images/` once each page that shows one has a generated diagram or needs none, and read the new diagrams on both forks in light and dark.
 3. [ ] (bigcherry-2) Home and engine page in the new order (section C).
 
 ## Detailed Solution & Technical Design

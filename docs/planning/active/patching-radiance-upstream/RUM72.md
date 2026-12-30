@@ -1,6 +1,6 @@
 ---
 id: RUM72
-order: 6
+order: 19
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-23T23:54:46.894053+00:00'
