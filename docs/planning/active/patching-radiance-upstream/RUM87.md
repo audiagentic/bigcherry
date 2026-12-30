@@ -1,6 +1,6 @@
 ---
 id: RUM87
-order: 12
+order: 23
 plan: patching-radiance-upstream
 state: pending
 created-at: '2026-12-29T16:20:04.470206+00:00'
@@ -23,10 +23,17 @@ Effect: one engine cannot switch between two large models on this host. Producti
 
 ## Steps
 
-1. [ ] Read how the fleet counts free memory after a park, and confirm or reject the likely cause.
-2. [ ] Decide whether to fix it, report it upstream or leave it, since no production layout uses two models in one engine.
+1. [x] Read how the fleet counts free memory after a park, and confirm or reject the likely cause. Rejected, 30 December; see below.
+2. [ ] Parked, 30 December. Starts when a layout runs two models in one engine; none does today, and the only cost is one full load instead of a resume. Then: let a resume wait until the free figure stops rising, as an unload does, and test the switch in Validation. Nothing is reported upstream for now.
 
 ## Detailed Solution & Technical Design
+
+Read in the 2.14.0 source and in the logs of the RUM86 check, 30 December. No cards.
+
+- **The likely cause above is wrong.** A parked model's memory stays with the engine on purpose, to be mapped again quickly. The fleet counts it as free (`a_props` in `core/device/aql.cpp` adds these spares). So the driver's 18.6 GiB in use after a park is no fault, and the engine still offered Qwen4 17.6 GiB on that card.
+- **What fits the logs.** The free figure is the lower one of two driver counters, plus the spares. The source says itself that the counter trails after a free. Qwen4's failed start gave the spares back to the driver, and right afterwards the resume read 5.8 GiB. The engine then unloaded the 27B, which returned only 0.5 GiB of spares on that card, and the 27B loaded there in full. So the memory was free, or became free within moments. Card 2 shows the same: 23 GiB returned, and just after it only 11.2 GiB reported.
+- **So:** the resume trusts one early reading and gives up, where a short wait would do. Not proven by a run; the log has no times.
+- **Not explained:** why 17.6 GiB and not about 22 GiB could be offered to Qwen4. That refusal is what starts the sequence.
 
 
 

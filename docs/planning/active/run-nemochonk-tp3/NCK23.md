@@ -1,6 +1,6 @@
 ---
 id: NCK23
-order: 12
+order: 15
 plan: run-nemochonk-tp3
 state: pending
 created-at: '2026-12-23T14:53:32.574047+00:00'

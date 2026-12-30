@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_013527_open-plans-are-ordered-by-what_8417",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/README.md",
+    "docs/planning/active/patching-radiance-upstream/RUM91.md",
+    "docs/planning/active/run-serving-configuration/RSC72.md",
+    "docs/evidence/2026-12-24-nck25-kv-quality/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM91",
+    "RSC72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "All 31 open plans reordered: first what closes soonest, then by benefit. Owner's decision not to offer patches upstream recorded in RUM91. RSC72 step 4 dropped. Deleted NemoChonk conversions noted in the evidence that uses them.",
+  "timestamp-utc": "2026-12-30T01:35:27.985253Z",
+  "user-summary-candidate": "Open plans are ordered by what can finish first, then by what helps users most."
+}

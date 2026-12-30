@@ -1,6 +1,6 @@
 ---
 id: RSC44
-order: 3
+order: 11
 plan: run-serving-configuration
 state: pending
 created-at: '2026-12-22T10:05:39.775310+00:00'
@@ -30,7 +30,7 @@ Owner, 2026-12-22: the KV cache must work on every model. RAM holds only what VR
 4. Snapshots ranked and sized for the conversations held. (bigcherry-3; card-free)
 5. RAM size: minimum in bc-serve auto, start line with window, minimum and history; sizes for every model. (bigcherry-3; card-free, then one start per model)
 6. Stop, save and swap: moved to RSC38 (bigcherry-4, lead's decision 2026-12-23), starting from the draft on node/rsc38-save-vram. Using the ranking there is later work, after the method is registered.
-7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass.
+7. Qualify all five production layouts before selecting overlap by default. Keep copy-all selectable. Add a standing RAM restore check to Gate E once all five pass. **Done 30 December, #4094**; what is left of this item is in "What is still to prove".
 8. Save the newest conversations that fit in one write at stop. Implemented and checked on a full Flash-Next switch. See the coverage limits in Notes.
 
 ## Detailed Solution & Technical Design
@@ -179,6 +179,21 @@ Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapsh
 ## Standards
 
 
+
+### What is still to prove, 30 December 2026
+
+| Check | Proven | Left |
+|---|---|---|
+| F1 | no reclaim waited in the five capped runs | share of blocks that leave uncopied under steady load, below 1 % |
+| F2 | cache contract and traces | the bound over a full replay of real traffic |
+| F3 | partial returns on every model | a conversation of full length, forced out of card memory completely |
+| F4, F5, F5b | the newest three survive a model swap | last to leave, use beside single questions, new paused conversations against quiet ones |
+| F6, F7 | restored prefixes and snapshots on live hybrid models | every kept chain has its parent and its snapshot, at real spacing |
+| F8 | right answers on all five; full verification on the 27B | full verification on the other models |
+| F9 | no loss of speed when the default changed | nothing |
+| F10 | swap on Flash-Next and the 27B; Gate E restores on each release | nothing |
+
+F2, F4 to F7 and the part of F1 without cards need long, realistic traffic in the replay of [RSC67](RSC67.md). The owner decided on 30 December that real traffic is recorded only when it is needed, not now. So first replay the 27B trace that exists and a made-up one with the lengths of known sessions; ask for real traffic only if those two leave a question open that changes a setting. F3 and F8 need one start for each model; they go along with starts that take place anyway.
 
 ## Acceptance Criteria
 

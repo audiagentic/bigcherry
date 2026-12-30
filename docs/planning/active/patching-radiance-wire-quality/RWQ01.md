@@ -1,6 +1,6 @@
 ---
 id: RWQ01
-order: 20
+order: 30
 plan: patching-radiance-wire-quality
 state: pending
 created-at: '2026-10-15T00:00:00+00:00'

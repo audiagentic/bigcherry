@@ -1,6 +1,6 @@
 ---
 id: RSC72
-order: 3
+order: 10
 plan: run-serving-configuration
 state: in_progress
 created-at: '2026-12-29T18:38:05.214632+00:00'
@@ -74,7 +74,7 @@ So the control is good for helpers and missing for the engine card. The most use
    (An example of the form; the helper counts are the planned ones, and the traffic figure is invented.) The table must show the planned and the really held count when they differ. The code that decides the owners (`plan_owners`) needs no card. The engine's count comes from the stored plan. Without one the row says "estimated, measured at the first start". `status` prints the same table with the real counts after a start. Traffic is the share of the ranking file's counts, where the file has counts.
 2. [ ] **State the engine card's share.** One key, `x-bigcherry.engine-experts`: `auto` (default, as today), a number of experts, or a size (`{mib: N}`). The cache takes what is left. The value replaces the measured one in the same place (`engine_units`), so there is no second way of planning. Then "one million tokens of cache, the rest on the helpers" is one line, and the start checks that the rest fits.
 3. [ ] **Refuse or say.** Before the start: if the experts do not fit on the cards, say how many are left over, how many GiB are missing and on which card there is room. With a stated share this stops the start, unless the layout allows RAM. If a budget is more than what is left to hold, say how much stays unused.
-4. [ ] **State the order, only if a measurement asks for it.** Today's order is engine, head, tail. A layout with another fastest card would need `rank: 1, 2, 3` on the cards. Do not build it before such a layout exists.
+4. [x] Not built, 30 December. **State the order, only if a measurement asks for it.** Today's order is engine, head, tail. A layout with another fastest card would need `rank: 1, 2, 3` on the cards. Do not build it before such a layout exists.
 5. [ ] The same table for split models (`expert-split`): count and GiB per card, memory budget per card, and a hint when `per-card-budget` would free room. Qwen4 on three cards is the test.
 6. [ ] Docs: one page, "Where the experts go", with the table above and an example for each lever.
 

@@ -2,53 +2,55 @@
 
 ## Order of all open plans, 30 December 2026
 
-Plan items carry this in their `order` field, with their `priority` beside it; this list gives the order and what is next. Reviewed on 29 December at the owner's request.
+Reviewed on 30 December at the owner's request: first what can close soonest, then the rest by what it gives a user. Each plan carries its number in `order`. A plan that waits for the owner keeps its place; the next one goes on meanwhile.
+
+**1. What closes first**
 
 | Order | Item | What is next |
 |---:|---|---|
-| 1 | [RUM81](../patching-radiance-upstream/RUM81.md) | Public fork pages: correct the review findings, publish, read them on both hosts (bigcherry-2) |
-| 2 | [RUM88](../patching-radiance-upstream/RUM88.md) | One tool writes the release figures (bigcherry-2); Flash-Next measured again with today's settings (bigcherry-4) |
-| 2 | [RUM89](../patching-radiance-upstream/RUM89.md) | One place for each thing, then home and engine page in a new order; with the RUM88 tool (bigcherry-2) |
-| 2 | [RUM83](../patching-radiance-upstream/RUM83.md) | One read-only source copy per pin: design settled, first PR (bigcherry-5) |
-| 2 | [RUM90](../patching-radiance-upstream/RUM90.md) | Builds clean up after themselves: 690 GiB today (owner) |
-| 3 | [RSC44](../run-serving-configuration/RSC44.md) | After the 2.14.0 release: overlap by default |
-| 3 | [RSC70](../run-serving-configuration/RSC70.md) | Flash-Next with a cache of 1,048,576 tokens and its cost in speed (owner), then up to about 1.3 million, then the 16/8 cache |
-| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: the drafter is repaired; pairs, long sessions and quality of the best candidate, then seven drafts alone (owner) |
-| 3 | [RSC72](../run-serving-configuration/RSC72.md) | Which card holds how many experts: a table before the start, and a stated share for the engine card (owner) |
-| 3 | [RUM91](../patching-radiance-upstream/RUM91.md) | Upstream features we do not use yet, images on 2.14 first (owner) |
-| 4 | [RSC71](../run-serving-configuration/RSC71.md) | Shorter start of Flash-Next; the model drive is the limit (owner) |
-| 4 | [RUM82](../patching-radiance-upstream/RUM82.md) | Glimmer prompt and NemoChonk decode losses after the 2.14.0 release |
-| 4 | [RUM84](../patching-radiance-upstream/RUM84.md) | Comparison gate fixes, then one command for a pin bump |
-| 4 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: build the repeatable compiler, card-free |
-| 6 | [RUM72](../patching-radiance-upstream/RUM72.md) | Card-free steps; the image waits for a build machine |
-| 7 | [HY01](../run-hy41/HY01.md) | The file is here and checked against Tencent's release; next a test layout for the R9700 alone, then one start |
-| 8 | [RSC67](../run-serving-configuration/RSC67.md) | The replay, card-free, can start now; then one 27B pair |
-| 10 | [RSC48](../run-serving-configuration/RSC48.md) | Build the score table patch |
-| 10 | [ENG26](ENG26.md) | Block length by measured speed: the replay from stored runs, card-free (owner) |
-| 10 | [ENG27](ENG27.md) | Drafts copied from text already seen: the replay of stored sessions, card-free (owner) |
-| 11 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once |
-| 12 | [NCK23](../run-nemochonk-tp3/NCK23.md) | Time one step again, then decide on the joined exchange |
-| 12 | [RUM87](../patching-radiance-upstream/RUM87.md) | A parked model cannot resume after another model is refused in one engine |
+| 1 | [RUM88](../patching-radiance-upstream/RUM88.md) | Test records written by the runs, the last hand-written figures, the check in CI (bigcherry-2) |
+| 2 | [RUM89](../patching-radiance-upstream/RUM89.md) | One place for each text, then home and engine page in a new order (bigcherry-2) |
+| 3 | [RSC69](../run-serving-configuration/RSC69.md) | Qwen4 on three cards: the last runs are on the cards; then one recommendation to the owner |
+| 4 | [RSC71](../run-serving-configuration/RSC71.md) | Start time explained; the last reading of the drive on 31 December, then close. Keeping the 48 GiB table in RAM is the owner's choice |
+| 5 | [RUM82](../patching-radiance-upstream/RUM82.md) | One NemoChonk check with one client, about 20 minutes of cards; level means closed |
+| 6 | [RUM90](../patching-radiance-upstream/RUM90.md) | Trim old builds, then run it with every build (bigcherry-5) |
+| 7 | [RUM83](../patching-radiance-upstream/RUM83.md) | One read-only source copy for each pin: two pull requests, no cards (bigcherry-5) |
+| 8 | [ENG26](ENG26.md) | One reading at two clients in a start that takes place anyway; no gain at four and eight clients, so it probably closes |
+| 9 | [RUM91](../patching-radiance-upstream/RUM91.md) | Glimmer pictures: a small repair that may take a large picture from minutes to seconds (waits for the owner); three kernel patches to compare again |
 
-The documentation items (1 and 2) go ahead of new speed work, by the owner's wish of 30 December. Card runs already under way continue beside them.
+**2. Then by benefit**
 
-Within the speed group, items that one measurement can settle come before items that need new engine code.
+| Order | Item | What is next |
+|---:|---|---|
+| 10 | [RSC72](../run-serving-configuration/RSC72.md) | See which card holds how many experts before a start, and state the engine card's share (codex-eng22) |
+| 11 | [RSC44](../run-serving-configuration/RSC44.md) | The remaining proofs of the conversation cache: replay of the 27B trace and of made-up traffic, no cards (bigcherry-3) |
+| 12 | [ENG27](ENG27.md) | Drafts copied from text already seen: up to 6 to 20 % on repeated text such as code edits |
+| 13 | [RSC48](../run-serving-configuration/RSC48.md) | Long prompts on Qwen4 with a full cache: about 1 s less. Loses most of its use if Qwen4 moves to three cards; decide after RSC69 |
+| 14 | [RSC56](../run-serving-configuration/RSC56.md) | Two pieces of a prompt at once with two XTX as engine: an estimated 3,700 to 4,050 tok/s |
+| 15 | [NCK23](../run-nemochonk-tp3/NCK23.md) | NemoChonk replies: time one step again, then decide on the joined exchange |
+| 16 | [RUM85](../patching-radiance-upstream/RUM85.md) | ROCm 10.1 against 7.2.4: the repeatable compiler and the kernel comparison need no cards |
+| 17 | [RSC70](../run-serving-configuration/RSC70.md) | Flash-Next: the 16/8 cache, no RX 6900 XT, and more than one million tokens; production keeps its settings |
+| 18 | [HY01](../run-hy41/HY01.md) | Hy4.1 on the R9700: the test layout is ready; one start shows whether it is worth more |
+| 19 | [RUM72](../patching-radiance-upstream/RUM72.md) | BigCherry as a container image: waits for a build machine |
+| 20 | [RUM84](../patching-radiance-upstream/RUM84.md) | One command for a new Radiance version: its first use is the next version |
 
 **Open, but waiting; nobody works on these:**
 
 | Order | Item | Waits for |
 |---:|---|---|
-| 13 | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
-| 13 | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
-| 14 | [GLM11](../run-glimmer-tp3/GLM11.md) | To be checked again against the kernels of 2.14.0; otherwise a faster RDNA3 kernel from upstream or a fork |
-| 15 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
-| 16 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
-| 17 | [HL02](../run-radiance-host-link/HL02.md) | A trace that shows the helper copies as the limit |
-| 18 | [ENG24](ENG24.md) | The owner; set aside until GLM11 and others are done, and GLM11 has no end date |
-| 19 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
-| 20 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
-| 21 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
-| 22 | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
+| - | [ENG25](../../completed/tuning-radiance-engine/ENG25.md) | Owner approval to resume route recording during a needed Flash-Next start |
+| - | [RSC68](../../completed/run-serving-configuration/RSC68.md) | Owner approval to resume layout and helper checks |
+| 22 | [RSC67](../run-serving-configuration/RSC67.md) | A question about the cache that only real traffic can answer (owner) |
+| 23 | [RUM87](../patching-radiance-upstream/RUM87.md) | A layout that runs two models in one engine; the likely cause is known |
+| 24 | [GLM11](../run-glimmer-tp3/GLM11.md) | To be checked again against the kernels of 2.14.0; otherwise a faster RDNA3 kernel from upstream or a fork |
+| 25 | [RSC65](../run-serving-configuration/RSC65.md) | The hang to come back; the stall report now names the rank |
+| 26 | [RUM57](../patching-radiance-upstream/RUM57.md) | Real prompts that put clearly more than 3 % of routes on the 6900 XT |
+| 27 | [HL02](../run-radiance-host-link/HL02.md) | A trace that shows the helper copies as the limit |
+| 28 | [ENG24](ENG24.md) | The owner; set aside until GLM11 and others are done, and GLM11 has no end date |
+| 29 | [PWR03](../run-power-efficiency/PWR03.md) | The owner's permission for changes to the host |
+| 30 | [RWQ01](../patching-radiance-wire-quality/RWQ01.md) | The owner accepting a wire that is not exact |
+| 31 | [RUM22](../patching-radiance-upstream/RUM22.md) | A wish for a DeepSeek model again |
+| - | [ENG23](../../completed/tuning-radiance-engine/ENG23.md) | Running replies stalling noticeably during long prompts, or a longer run showing that live passes cost steps |
 
 [RUM71](../patching-radiance-upstream/RUM71.md), the fork scan, runs beside all of this and does not close. [ENG22](../../completed/tuning-radiance-engine/ENG22.md) (drafting) closed on 29 December. [RUM78](../../completed/patching-radiance-upstream/RUM78.md) (the fork on both hosts, order 2) closed the same day: 2130.10.0 reached both unattended.
 

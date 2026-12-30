@@ -1,6 +1,6 @@
 ---
 id: PWR03
-order: 19
+order: 29
 plan: run-power-efficiency
 state: pending
 created-at: '2026-10-27T02:15:48.543469+00:00'
