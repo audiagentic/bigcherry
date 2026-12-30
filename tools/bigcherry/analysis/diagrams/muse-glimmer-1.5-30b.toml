@@ -12,7 +12,7 @@ steps = [
 [cards.rank]
 blocks = [
   { label = "KV cache", value = "{kv_share}", kind = "cache", fraction = true, grow = true },
-  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
 ]
 
 [host]

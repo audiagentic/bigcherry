@@ -12,7 +12,7 @@ steps = [
 [cards.engine]
 blocks = [
   { label = "All layers", kind = "layers", step = 1 },
-  { label = "Draft head", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft head", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
   { label = "Experts that fit", kind = "experts", heat = "mid" },
   { label = "KV cache", value = "{kv_short}", kind = "cache", grow = true },
 ]
@@ -20,14 +20,14 @@ blocks = [
 [cards.helper-head]
 blocks = [
   { label = "Hot experts", kind = "experts", heat = "hot", step = 3, grow = true },
-  { label = "Queue ahead", value = "{lanes}", kind = "plain" },
+  { label = "Queue ahead", value = "{lanes}", kind = "plain", needs = "lanes" },
   { label = "Sums on prompts", kind = "sum", needs = "combine" },
 ]
 
 [cards.helper-tail]
 blocks = [
-  { label = "Cold experts", value = "¼ of card", kind = "experts", heat = "cold", step = 3, grow = true },
-  { label = "Queue ahead", value = "{lanes}", kind = "plain" },
+  { label = "Cold experts", value = "¼ of card", kind = "experts", heat = "cold", step = 3, grow = true, planner_share = true },
+  { label = "Queue ahead", value = "{lanes}", kind = "plain", needs = "lanes" },
   { label = "Sums on prompts", kind = "sum", needs = "combine" },
 ]
 
@@ -37,8 +37,8 @@ blocks = [
   { label = "Mailbox", value = "rows & results", kind = "flow", needs = "helpers" },
   { label = "Spare experts", kind = "experts" },
   { label = "Conversations", value = "saved", kind = "cache" },
-  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache" },
-  { label = "Expert use", value = "every {histogram_s} s", kind = "plain", needs = "helpers" },
+  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache", needs = "checkpoint" },
+  { label = "Expert use", value = "every {histogram_s} s", kind = "plain", needs = "histogram_s" },
 ]
 
 [arrows]

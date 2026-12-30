@@ -16,7 +16,7 @@ blocks = [
   { label = "Sparse attention", value = "+ index", kind = "layers", needs_share = "q" },
   { label = "KV cache", value = "{kv_share}", kind = "cache", fraction = true, grow = true },
   { label = "Experts", kind = "experts", heat = "mid", grow = true },
-  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
 ]
 
 [host]

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="723" viewBox="0 0 900 723" role="img" aria-labelledby="t d">
 <title id="t">qwen27b-2xtx: what each card holds and how one step flows</title>
-<desc id="d">2 cards share every layer · 8 sessions. RX 7900 XTX, 24 GB, PCIe Gen4 x8: part 1 of 2 of every layer: Rest of layer ½; KV cache ½; Draft check ≤ 3. RX 7900 XTX, 24 GB, PCIe Gen4 x8: part 2 of 2 of every layer: Rest of layer ½; KV cache ½; Draft check ≤ 3. AI PRO R9700, 32 GB, PCIe Gen4 x4: not used. RX 6900 XT, 16 GB, PCIe Gen3 x4: not used. CPU and main memory (no P2P: all card traffic meets here): Conversations saved; Checkpoints every 4,096. One decode step: 1 Compute shares; 2 Parts to memory; 3 Shares added; 4 Sums back.</desc>
+<desc id="d">2 cards share every layer · 8 sessions. RX 7900 XTX, 24 GB, PCIe Gen4 x8: part 1 of 2 of every layer: Rest of layer ½; KV cache ½; Draft check ≤ 3. RX 7900 XTX, 24 GB, PCIe Gen4 x8: part 2 of 2 of every layer: Rest of layer ½; KV cache ½; Draft check ≤ 3. AI PRO R9700, 32 GB, PCIe Gen4 x4: not used. RX 6900 XT, 16 GB, PCIe Gen3 x4: not used. CPU and main memory (no P2P: all card traffic meets here): Exchange; Conversations saved; Checkpoints every 4,096. One decode step: 1 Compute shares; 2 Parts to memory; 3 Shares added; 4 Sums back.</desc>
 <style>
 svg { --bg:#f8fafc; --edge:#dbe3ec; --ink:#0f172a; --muted:#56657a; --card:#ffffff; --cardedge:#cbd5e1;
   --eng:#2563eb; --engsoft:#e8f0ff; --hlp:#c2410c; --hlpsoft:#fff0e4; --off:#94a3b8;
@@ -248,20 +248,28 @@ text { font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Liberation 
 <text x="108.0" y="555.0" font-size="12.5" class="muted" text-anchor="start">schedules steps</text>
 <rect x="232.0" y="493.0" width="638.0" height="116.0" rx="10" class="box" stroke-width="1.2"/>
 <text x="246.0" y="515.0" font-size="15" font-weight="700" text-anchor="start">Main memory</text>
-<rect x="244.0" y="527.0" width="303.0" height="72.0" rx="7" class="k-cache" />
-<rect x="244.0" y="527.0" width="4.0" height="72.0" rx="2" class="a-cache" />
-<rect x="256.0" y="538.0" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="1.00"/>
-<rect x="256.0" y="543.4" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.75"/>
-<rect x="256.0" y="548.8" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.50"/>
-<text x="256.0" y="571.0" font-size="13" font-weight="700" text-anchor="start">Conversations</text>
-<text x="256.0" y="588.0" font-size="12.5" class="muted" text-anchor="start">saved</text>
-<rect x="555.0" y="527.0" width="303.0" height="72.0" rx="7" class="k-cache" />
-<rect x="555.0" y="527.0" width="4.0" height="72.0" rx="2" class="a-cache" />
-<rect x="567.0" y="538.0" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="1.00"/>
-<rect x="567.0" y="543.4" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.75"/>
-<rect x="567.0" y="548.8" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.50"/>
-<text x="567.0" y="571.0" font-size="13" font-weight="700" text-anchor="start">Checkpoints</text>
-<text x="567.0" y="588.0" font-size="12.5" class="muted" text-anchor="start">every 4,096</text>
+<rect x="244.0" y="527.0" width="199.3" height="72.0" rx="7" class="k-flow" />
+<rect x="244.0" y="527.0" width="4.0" height="36.0" rx="2" class="a-out" />
+<rect x="244.0" y="563.0" width="4.0" height="36.0" rx="2" class="a-back" />
+<circle cx="429.3" cy="541.0" r="9" class="b-step"/>
+<text x="429.3" y="544.8" font-size="11.2" class="btext" text-anchor="middle">3</text>
+<path d="M256.0,542 h11 l-3.5,-3.5 M267.0,542 l-3.5,3.5" class="out" stroke-width="2.2"/>
+<path d="M272.0,549 h-11 l3.5,-3.5 M261.0,549 l3.5,3.5" class="back" stroke-width="2.2"/>
+<text x="256.0" y="571.0" font-size="13" font-weight="700" text-anchor="start">Exchange</text>
+<rect x="451.3" y="527.0" width="199.3" height="72.0" rx="7" class="k-cache" />
+<rect x="451.3" y="527.0" width="4.0" height="72.0" rx="2" class="a-cache" />
+<rect x="463.3" y="538.0" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="1.00"/>
+<rect x="463.3" y="543.4" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.75"/>
+<rect x="463.3" y="548.8" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.50"/>
+<text x="463.3" y="571.0" font-size="13" font-weight="700" text-anchor="start">Conversations</text>
+<text x="463.3" y="588.0" font-size="12.5" class="muted" text-anchor="start">saved</text>
+<rect x="658.7" y="527.0" width="199.3" height="72.0" rx="7" class="k-cache" />
+<rect x="658.7" y="527.0" width="4.0" height="72.0" rx="2" class="a-cache" />
+<rect x="670.7" y="538.0" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="1.00"/>
+<rect x="670.7" y="543.4" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.75"/>
+<rect x="670.7" y="548.8" width="16.0" height="3.6" rx="1.6" class="a-cache" opacity="0.50"/>
+<text x="670.7" y="571.0" font-size="13" font-weight="700" text-anchor="start">Checkpoints</text>
+<text x="670.7" y="588.0" font-size="12.5" class="muted" text-anchor="start">every 4,096</text>
 <text x="24.0" y="651.0" font-size="12" font-weight="700" class="muted" text-anchor="start">ONE DECODE STEP</text>
 <rect x="18.0" y="661.0" width="196.5" height="42.0" rx="21" class="box" stroke-width="1.2"/>
 <circle cx="40.0" cy="682.0" r="12" class="b-step"/>

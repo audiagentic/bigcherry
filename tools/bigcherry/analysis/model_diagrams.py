@@ -88,6 +88,7 @@ class Card:
     role: str = "unused"          # engine | rank | helper-head | helper-tail | unused
     rank: int | None = None
     shares: dict = field(default_factory=dict)
+    budget: bool = False          # a helper whose memory the layout states, not the planner
 
 
 def assign(cards: list[Card], doc: dict) -> None:
@@ -116,6 +117,7 @@ def assign(cards: list[Card], doc: dict) -> None:
     for item in x.get("helpers", []):
         for c in take(item["arch"], item.get("count", 1)):
             c.role = f"helper-{item.get('placement', 'head')}"
+            c.budget = "budget-mib" in item or "helper-budgets-mib" in x.get("memory", {})
     table = ownership(entry["tp-ownership"]) if entry.get("tp-ownership") else {}
     if entry.get("expert-split"):
         table["experts"] = [int(v) for v in str(entry["expert-split"]).split(",")]
@@ -169,7 +171,7 @@ GENERIC = {
     "helpers": (["Engine routes rows", "Rows to helpers", "Helpers compute", "Results back"],
                 ("rows to experts", "expert results")),
     "split": (["Compute shares", "Parts to memory", "Shares added", "Sums back"], ("each card's part", "finished sums")),
-    "one": (["Read the prompt", "Draft tokens", "Check them", "Keep the good"], ("", "")),
+    "one": (["Run all layers", "Check drafts", "Keep the good", "Draft the next"], ("", "")),
 }
 
 
@@ -179,7 +181,7 @@ def shape(doc: dict) -> tuple[str, str]:
     x = doc.get("x-bigcherry", {})
     tp = int(entry.get("tp", 1))
     helpers = x.get("helpers", [])
-    words = f"{tp} cards share every layer" if tp > 1 else "1 card runs every layer"
+    words = f"{tp} {'engine cards' if helpers else 'cards'} share every layer" if tp > 1 else "1 card runs every layer"
     if helpers:
         return "helpers", words.replace("1 card runs every layer", "1 engine card") + " · with expert helpers"
     return ("split" if tp > 1 else "one"), words
@@ -194,13 +196,18 @@ def for_layout(model: dict, doc: dict) -> dict:
         if role not in cards and other in cards:
             cards[role] = cards[other]
     sessions = " · {sessions} sessions" if "max-num-seqs" in next(iter(doc["models"].values())) else ""
-    return model | {"summary": words + sessions, "cards": cards, "loose": True,
+    host = model["host"]
+    if int(next(iter(doc["models"].values())).get("tp", 1)) > 1 and not any(
+            b.get("needs") == "split" for b in host["blocks"]):
+        exchange = {"label": "Exchange", "kind": "flow", "needs": "split"}
+        host = host | {"blocks": [exchange, *host["blocks"]]}
+    return model | {"host": host, "summary": words + sessions, "cards": cards, "loose": True,
                     "steps": [{"n": n, "label": label} for n, label in enumerate(steps, 1)],
                     "arrows": {"out": out, "back": back, "cache": model["arrows"]["cache"]}}
 
 
-def known(block: dict, f: dict) -> bool:
-    return all(n in f or n == "kv_share" for n in re.findall(r"{(\w+)}", block["label"] + block.get("value", "")))
+def known(text: str, f: dict) -> bool:
+    return all(n in f or n == "kv_share" for n in re.findall(r"{(\w+)}", text))
 
 
 def fill(text: str, f: dict) -> str:
@@ -343,12 +350,19 @@ def blocks_for(card: Card, model: dict, f: dict) -> list[dict]:
     for b in spec["blocks"]:
         if b.get("needs") and b["needs"] not in f:
             continue
-        if model.get("loose") and not known(b, f):
-            continue
+        if model.get("loose"):
+            if not known(b["label"], f):
+                continue
+            # a card that computes only its part of a layer is not labelled as running all of it
+            if b["kind"] == "layers" and "split" in f:
+                continue
         if b.get("needs_share") and not card.shares.get(b["needs_share"], (0,))[0]:
             continue
         b = dict(b)
         g = dict(f)
+        # an unknown value is left out, and so is a share the layout replaces with a stated budget
+        if (model.get("loose") and not known(b.get("value", ""), f)) or (b.get("planner_share") and card.budget):
+            b["value"] = ""
         if b["kind"] == "cache" and card.role == "rank":
             share = kv_share(card)
             if share is None:
@@ -573,10 +587,14 @@ def draw(model: dict, hardware: dict, doc: dict) -> str:
 
     # host
     hp = 12
-    tiles = [{**b, "label": fill(b["label"], f), "value": fill(b.get("value", ""), f)} for b in model["host"]["blocks"]
+    tiles = [{**b, "label": fill(b["label"], f),
+              "value": "" if model.get("loose") and not known(b.get("value", ""), f) else fill(b.get("value", ""), f)}
+             for b in model["host"]["blocks"]
              if b.get("needs", "") in {**f, "": 1}
-             and (not model.get("loose") or (known(b, f) and not b.get("production_only")))]
+             and (not model.get("loose") or (known(b["label"], f) and not b.get("production_only")))]
     inner = 116
+    if len(tiles) > 5:   # a sixth tile does not fit: leave out the bookkeeping one, which moves no data
+        tiles = [t for t in tiles if t["kind"] != "plain"]
     host_h = 38 + inner + hp
     s.rect(M, host_top, W - 2 * M, host_h, "host", 14, 'stroke-width="1.5"')
     s.text(M + hp + 4, host_top + 25, hardware["host"]["title"], 16, bold=True)

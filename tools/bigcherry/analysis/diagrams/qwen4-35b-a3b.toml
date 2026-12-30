@@ -14,7 +14,7 @@ steps = [
 blocks = [
   { label = "Experts", kind = "experts", heat = "mid", grow = true },
   { label = "KV cache", value = "{kv_short}", kind = "cache" },
-  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft", needs = "draft_tokens" },
 ]
 
 [host]

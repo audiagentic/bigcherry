@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="758" viewBox="0 0 900 758" role="img" aria-labelledby="t d">
 <title id="t">flashnext-r9700: what each card holds and how one step flows</title>
-<desc id="d">1 card runs every layer · 8 sessions. RX 7900 XTX, 24 GB, PCIe Gen4 x8: not used. RX 7900 XTX, 24 GB, PCIe Gen4 x8: not used. AI PRO R9700, 32 GB, PCIe Gen4 x4: engine: Rest of layer 1 / 1; All layers; Draft head ≤ 3; Experts that fit; KV cache INT8. RX 6900 XT, 16 GB, PCIe Gen3 x4: not used. CPU and main memory (no P2P: all card traffic meets here): Spare experts; Conversations saved; Checkpoints every 4,096. One decode step: 1 Read the prompt; 2 Draft tokens; 3 Check them; 4 Keep the good.</desc>
+<desc id="d">1 card runs every layer · 8 sessions. RX 7900 XTX, 24 GB, PCIe Gen4 x8: not used. RX 7900 XTX, 24 GB, PCIe Gen4 x8: not used. AI PRO R9700, 32 GB, PCIe Gen4 x4: engine: Rest of layer 1 / 1; All layers; Draft head ≤ 3; Experts that fit; KV cache INT8. RX 6900 XT, 16 GB, PCIe Gen3 x4: not used. CPU and main memory (no P2P: all card traffic meets here): Spare experts; Conversations saved; Checkpoints every 4,096. One decode step: 1 Run all layers; 2 Check drafts; 3 Keep the good; 4 Draft the next.</desc>
 <style>
 svg { --bg:#f8fafc; --edge:#dbe3ec; --ink:#0f172a; --muted:#56657a; --card:#ffffff; --cardedge:#cbd5e1;
   --eng:#2563eb; --engsoft:#e8f0ff; --hlp:#c2410c; --hlpsoft:#fff0e4; --off:#94a3b8;
@@ -259,20 +259,20 @@ text { font-family: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Liberation 
 <rect x="18.0" y="696.0" width="196.5" height="42.0" rx="21" class="box" stroke-width="1.2"/>
 <circle cx="40.0" cy="717.0" r="12" class="b-step"/>
 <text x="40.0" y="722.0" font-size="15.0" class="btext" text-anchor="middle">1</text>
-<text x="60.0" y="722.0" font-size="14" font-weight="700" text-anchor="start">Read the prompt</text>
+<text x="60.0" y="722.0" font-size="14" font-weight="700" text-anchor="start">Run all layers</text>
 <path d="M222.5,710.0 L233.5,717.0 L222.5,724.0 Z" class="chev"/>
 <rect x="240.5" y="696.0" width="196.5" height="42.0" rx="21" class="box" stroke-width="1.2"/>
 <circle cx="262.5" cy="717.0" r="12" class="b-out"/>
 <text x="262.5" y="722.0" font-size="15.0" class="btext" text-anchor="middle">2</text>
-<text x="282.5" y="722.0" font-size="14" font-weight="700" text-anchor="start">Draft tokens</text>
+<text x="282.5" y="722.0" font-size="14" font-weight="700" text-anchor="start">Check drafts</text>
 <path d="M445.0,710.0 L456.0,717.0 L445.0,724.0 Z" class="chev"/>
 <rect x="463.0" y="696.0" width="196.5" height="42.0" rx="21" class="box" stroke-width="1.2"/>
 <circle cx="485.0" cy="717.0" r="12" class="b-step"/>
 <text x="485.0" y="722.0" font-size="15.0" class="btext" text-anchor="middle">3</text>
-<text x="505.0" y="722.0" font-size="14" font-weight="700" text-anchor="start">Check them</text>
+<text x="505.0" y="722.0" font-size="14" font-weight="700" text-anchor="start">Keep the good</text>
 <path d="M667.5,710.0 L678.5,717.0 L667.5,724.0 Z" class="chev"/>
 <rect x="685.5" y="696.0" width="196.5" height="42.0" rx="21" class="box" stroke-width="1.2"/>
 <circle cx="707.5" cy="717.0" r="12" class="b-back"/>
 <text x="707.5" y="722.0" font-size="15.0" class="btext" text-anchor="middle">4</text>
-<text x="727.5" y="722.0" font-size="14" font-weight="700" text-anchor="start">Keep the good</text>
+<text x="727.5" y="722.0" font-size="14" font-weight="700" text-anchor="start">Draft the next</text>
 </svg>

@@ -113,3 +113,13 @@ def test_the_reference_model_pages_show_a_drawing_of_every_config_and_production
         assert page.count(f"](images/{model['layout']}.svg)") == 1
     single = drawn[public_pages.REFERENCE / "images/qwen4-r9700-iq4r.svg"]
     assert "1 card runs every layer" in single and "Shares added" not in single
+
+
+def test_the_drawings_of_test_layouts_say_only_what_their_shape_does():
+    drawn = {path.stem: text for path, text in public_pages.reference_images(REPO_ROOT).items()}
+    for name in ("flashnext-r9700", "qwen4-r9700-iq4r"):
+        assert "Run all layers" in drawn[name] and "Read the prompt" not in drawn[name]
+    for name in ("flashnext-tp2xtx", "flashnext-tp2xtx-r9700"):
+        assert "Exchange" in drawn[name] and ">All layers<" not in drawn[name]
+        assert "2 engine cards share every layer" in drawn[name]
+    assert "Exchange" in drawn["qwen27b-2xtx"]
