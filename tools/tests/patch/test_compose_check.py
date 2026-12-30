@@ -93,11 +93,37 @@ class UnitSelectionTests(unittest.TestCase):
                 self.assertIsNone(cc.compiler(ENGINE))
 
     def test_require_compile_fails_a_run_that_compiled_nothing(self):
-        args = dict(engine=ENGINE, tree="unused", touched=[], arch="gfx1100", compile="syntax", json=False, keep=False)
+        args = dict(engine=ENGINE, tree="unused", touched=[], arch="gfx1100", compile="syntax", json=False, keep=False, jobs=1)
         skipped = cc.Report(skipped="no ROCm clang++ found")
         with patch.object(cc, "run", return_value=skipped), patch("builtins.print"):
             self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=False)), 0)
             self.assertEqual(cc.main(SimpleNamespace(**args, require_compile=True)), 1)
+
+    def test_parallel_compile_preserves_order_and_diagnostics(self):
+        tree = Path("source")
+        direct = {"r4d_a": "", "r4d_b": ""}
+        composed = [("first.hip", ["-x", "hip"]), ("second.hip", ["-x", "hip"])]
+
+        def error(argv, **_):
+            if Path(argv[-1]).stem in {"r4d_a", "first"} and "--cuda-device-only" in argv:
+                return "error: broken fixture"
+            return None
+
+        reports = []
+        with (patch.object(cc, "compiler", return_value=Path("clang")),
+              patch.object(cc, "units", return_value=direct),
+              patch.object(cc, "affected_units", return_value=list(direct)),
+              patch.object(cc, "composed_units", return_value=composed),
+              patch.object(cc, "_dependencies", return_value={(tree / MOE).resolve()}),
+              patch.object(cc, "compile_error", side_effect=error)):
+            for jobs in (1, 2):
+                report = cc.Report()
+                cc.compile_gate(ENGINE, tree, [MOE], ["gfx1201", "gfx1030"], "syntax", report, jobs=jobs)
+                reports.append(report)
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(len(reports[1].checked), 12)
+        self.assertEqual(len(reports[1].compile_failures), 3)
+        self.assertTrue(all("device pass" in line for line in reports[1].compile_failures))
 
     def test_render_names_each_gate(self):
         report = cc.Report(gate1={"libr3d-bc/r4d_x.h.rw": ["block 3 expected 1 time(s) occurs 0 time(s)"]})

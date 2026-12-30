@@ -133,7 +133,6 @@ on:
       - '.github/workflows/radiance-build.yml'
       - '.github/scripts/ci_sdk_identity.py'
       - '.github/scripts/radiance-validation.sh'
-      - '.github/scripts/radiance_validation_key.py'
       - '.github/workflows/radiance-build-image.yml'
       - '.github/docker/radiance-build/**'
   workflow_dispatch:
@@ -204,11 +203,14 @@ jobs:
     outputs:
       pin: ${{ steps.pin.outputs.pin }}
       fan_out: ${{ steps.decide.outputs.fan_out }}
+      parallel_validation: ${{ steps.decide.outputs.parallel_validation }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
-          sparse-checkout: engines/radiance/recipes.toml
+          sparse-checkout: |
+            engines/radiance/recipes.toml
+            .github/scripts/radiance-validation.sh
           sparse-checkout-cone-mode: false
       - id: pin
         run: echo "pin=$(sed -n 's/^pinned = "\(.*\)"/\1/p' engines/radiance/recipes.toml | head -1 | cut -c1-12)" >> "$GITHUB_OUTPUT"
@@ -259,6 +261,12 @@ jobs:
           if [ "$FORCE" = "true" ] || { [ "$COLD" != "true" ] && { [ -z "$MATCHED" ] || [ "$ENGINE_CHANGED" = "true" ]; }; }; then fan_out=true; else fan_out=false; fi
           echo "cache for this pin: ${MATCHED:-none}; fan out: $fan_out"
           echo "fan_out=$fan_out" >> "$GITHUB_OUTPUT"
+          # Preserve the sequential checks for older release tags and manual cold trials.
+          if [ "$COLD" != true ] && [ -f .github/scripts/radiance-validation.sh ]; then
+            echo parallel_validation=true >> "$GITHUB_OUTPUT"
+          else
+            echo parallel_validation=false >> "$GITHUB_OUTPUT"
+          fi
 
   stages:
     needs: [image, probe]
@@ -351,60 +359,9 @@ jobs:
           retention-days: 7
           compression-level: 0
 
-  qualification:
-    needs: image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      parallel: ${{ steps.identity.outputs.parallel }}
-      key: ${{ steps.identity.outputs.key }}
-      reused: ${{ steps.proof.outputs.reused }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.source_ref }}
-          persist-credentials: false
-      - name: Fingerprint validation inputs
-        id: identity
-        env:
-          IMAGE: ${{ needs.image.outputs.image }}
-          BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
-          COLD: ${{ inputs.cold || 'false' }}
-        run: |
-          set -euo pipefail
-          # Older tags retain their original checks. A manual cold trial retains the original job layout.
-          if [ ! -f .github/scripts/radiance_validation_key.py ] || [ "$COLD" = true ]; then
-            echo parallel=false >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          key=$(python3 .github/scripts/radiance_validation_key.py --root . --image "$IMAGE" --lane "$BUILD_LANE")
-          echo "key=$key" >> "$GITHUB_OUTPUT"
-          echo parallel=true >> "$GITHUB_OUTPUT"
-      - name: Restore exact main validation proof for a release
-        if: >-
-          github.repository == 'audiagentic/bigcherry' && inputs.bundle_tag != '' &&
-          inputs.bundle_tag == inputs.source_ref && steps.identity.outputs.parallel == 'true'
-        id: restore
-        uses: actions/cache/restore@v4
-        with:
-          path: work/ci-validation/proof
-          key: ${{ steps.identity.outputs.key }}
-      - name: Read validation proof
-        id: proof
-        env:
-          EXACT: ${{ steps.restore.outputs.cache-hit }}
-          KEY: ${{ steps.identity.outputs.key }}
-        run: |
-          if [ "$EXACT" = true ] && [ -f work/ci-validation/proof ] && [ "$(cat work/ci-validation/proof)" = "$KEY" ]; then
-            echo "Reusing successful main validation for $KEY"
-            echo reused=true >> "$GITHUB_OUTPUT"
-          else
-            echo reused=false >> "$GITHUB_OUTPUT"
-          fi
-
   validation:
-    needs: [image, probe, qualification]
-    if: needs.qualification.outputs.parallel == 'true' && needs.qualification.outputs.reused != 'true'
+    needs: [image, probe]
+    if: needs.probe.outputs.parallel_validation == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -468,8 +425,8 @@ jobs:
           if-no-files-found: ignore
 
   build:
-    needs: [image, probe, stages, qualification]
-    if: ${{ !cancelled() && needs.image.result == 'success' && needs.probe.result == 'success' && needs.qualification.result == 'success' && (needs.stages.result == 'success' || needs.stages.result == 'skipped') }}
+    needs: [image, probe, stages]
+    if: ${{ !cancelled() && needs.image.result == 'success' && needs.probe.result == 'success' && (needs.stages.result == 'success' || needs.stages.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -543,13 +500,12 @@ jobs:
         timeout-minutes: ${{ inputs.cold && 150 || 60 }}
         env:
           BUILD_LANE: ${{ inputs.build_lane || 'radiance:stock:linux-radiance' }}
-          CI_PARALLEL_VALIDATION: ${{ needs.qualification.outputs.parallel }}
-          CI_VALIDATION_REUSED: ${{ needs.qualification.outputs.reused }}
+          CI_PARALLEL_VALIDATION: ${{ needs.probe.outputs.parallel_validation }}
           CI_COMPILE_JOBS: ${{ inputs.compile_jobs || 'default' }}
           # after a fan-out the build is warm by construction: never disable the cache the stages filled
           CI_FORCE_COLD: ${{ needs.probe.outputs.fan_out == 'true' && 'false' || inputs.cold || 'false' }}
         run: |
-          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e CI_PARALLEL_VALIDATION -e CI_VALIDATION_REUSED -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
+          docker run --rm --shm-size=1g -e BIGCHERRY_ENVIRONMENT -e BUILD_LANE -e CI_COMPILE_JOBS -e CI_FORCE_COLD -e CI_PARALLEL_VALIDATION -e BC_WORK_ROOT=/src/work -v "$GITHUB_WORKSPACE:/src" -w /src '${{ needs.image.outputs.image }}' bash -euxo pipefail -c '
             git config --global --add safe.directory /src
             git config --global --add safe.directory /src/work/upstream/radiance.git
             export RADIANCE_HOST_CC=gcc-14 RADIANCE_HOST_CXX=g++-14 PYTHONPATH=tools
@@ -621,7 +577,7 @@ jobs:
               mkdir -p vendor
               mv /tmp/compose-vendor vendor/radiance
               python3 -m bigcherry --engine radiance patch-compose-check --require-compile
-            elif [ "$CI_VALIDATION_REUSED" != true ]; then
+            else
               python3 -m bigcherry --engine radiance component-tests --build "${builds[0]}" --suite without-session
             fi
             # The engine keys the feature page names are options of this source (RUM72). The catalogue is not in this
@@ -783,42 +739,24 @@ jobs:
           if-no-files-found: ignore
 
   validation-result:
-    needs: [qualification, validation, build, driver-tests]
+    needs: [probe, validation, build, driver-tests]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Require every validation
         env:
-          QUALIFICATION: ${{ needs.qualification.result }}
-          PARALLEL: ${{ needs.qualification.outputs.parallel }}
-          REUSED: ${{ needs.qualification.outputs.reused }}
+          PROBE: ${{ needs.probe.result }}
+          PARALLEL: ${{ needs.probe.outputs.parallel_validation }}
           VALIDATION: ${{ needs.validation.result }}
           BUILD: ${{ needs.build.result }}
           DRIVERS: ${{ needs.driver-tests.result }}
         run: |
           set -euo pipefail
-          [ "$QUALIFICATION" = success ]
+          [ "$PROBE" = success ]
           [ "$BUILD" = success ]
           [ "$DRIVERS" = success ]
-          case "$PARALLEL:$REUSED:$VALIDATION" in
-            true:false:success | true:true:skipped | false:false:skipped) ;;
-            *) echo "::error::Unexpected Radiance validation state $PARALLEL:$REUSED:$VALIDATION"; exit 1 ;;
+          case "$PARALLEL:$VALIDATION" in
+            true:success | false:skipped) ;;
+            *) echo "::error::Unexpected Radiance validation state $PARALLEL:$VALIDATION"; exit 1 ;;
           esac
-      - name: Record main validation proof
-        id: proof
-        if: >-
-          github.repository == 'audiagentic/bigcherry' && github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' && inputs.source_ref == '' && inputs.bundle_tag == '' &&
-          needs.validation.result == 'success'
-        env:
-          KEY: ${{ needs.qualification.outputs.key }}
-        run: |
-          mkdir -p work/ci-validation
-          printf '%s\n' "$KEY" > work/ci-validation/proof
-      - name: Save exact main validation proof
-        if: steps.proof.outcome == 'success'
-        uses: actions/cache/save@v4
-        with:
-          path: work/ci-validation/proof
-          key: ${{ needs.qualification.outputs.key }}

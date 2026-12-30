@@ -324,10 +324,10 @@ def ctest_tests(tree: Path, cwd: Path) -> dict[str, list[str]]:
 def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runner: Runner = run_checked,
                         lister: TestLister = ctest_tests, suite: str = "all") -> list[str]:
     """Build every component's declared test targets (component.toml ``[test] targets``) in its build tree and run
-    exactly those tests with ctest, one log per component. Returns one failure line per component that did not pass.
+    the selected suite with CTest, one log per component. Returns failures for components that did not pass.
     The pin-bump gate and PR CI both run this; nothing else runs component tests.
 
-    Before anything runs, the tree's registered tests must match the declaration exactly: every declared target has a
+    Before running tests, the tree's registrations must match the declaration exactly: every declared target has a
     registered CTest test of the same name, and every registered test is either declared or labelled ``gpu`` (it needs a
     GPU, so it is deliberately not run card-free). Only the declared tests run (``-R`` on their escaped names)."""
     if suite not in {"all", "without-session", "session"}:
@@ -348,6 +348,14 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
         in_engine = bool(component.engine_targets)
         tree = component_build_dir(build_dir, name, component.root, in_engine_tree=in_engine)
         log = component_test_log(build_dir, name, component.root, in_engine_tree=in_engine)
+        if selected:
+            build = cmake_build_args(tree, targets=tuple(selected))
+            try:
+                runner(build, source_root)
+            except subprocess.CalledProcessError as exc:
+                failures.append(f"{name}: building the test targets failed (`{' '.join(build)}` exited {exc.returncode}); "
+                                "the build output above says why")
+                continue
         try:
             registered = lister(tree, source_root)
             if in_engine:
@@ -367,13 +375,6 @@ def run_component_tests(engine: str, *, source_root: Path, build_dir: Path, runn
                                 f"component.toml [test] targets nor labelled {GPU_LABEL!r}")
             continue
         if not selected:
-            continue
-        build = cmake_build_args(tree, targets=tuple(selected))
-        try:
-            runner(build, source_root)
-        except subprocess.CalledProcessError as exc:
-            failures.append(f"{name}: building the test targets failed (`{' '.join(build)}` exited {exc.returncode}); "
-                            "the build output above says why")
             continue
         pattern = "^(" + "|".join(re.escape(t) for t in selected) + ")$"
         try:

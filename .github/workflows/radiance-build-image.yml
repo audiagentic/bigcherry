@@ -49,7 +49,6 @@ jobs:
           docker image ls "$image"
           docker push "$image"
 
-
       - name: Pin the build image digest
         id: digest
         run: |

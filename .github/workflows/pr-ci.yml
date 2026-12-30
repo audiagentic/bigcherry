@@ -283,7 +283,6 @@ jobs:
           .github/workflows/radiance-build.yml
           .github/scripts/ci_sdk_identity.py
           .github/scripts/radiance-validation.sh
-          .github/scripts/radiance_validation_key.py
           .github/workflows/radiance-build-image.yml
           .github/docker/radiance-build/**
           .github/workflows/pr-ci.yml

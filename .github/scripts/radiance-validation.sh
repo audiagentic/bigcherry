@@ -30,10 +30,19 @@ case "$VALIDATION" in
     host-scheduler)
         BC_LANE_STAGE=source python3 -m bigcherry build --lane "$BUILD_LANE"
         readarray -t identity < <(python3 -c 'import json; d = json.load(open("work/lane-stage/source.done")); print(d["source"]); print(d["source_slice_id"])')
+        status=0
         python3 tools/lab/radiance/scheduler_burst.py --source "${identity[0]}" \
             --expected-slice "${identity[1]}" --component-repo /src \
-            --output work/host-scheduler --jobs "$CMAKE_BUILD_PARALLEL_LEVEL" \
-            || { tail -n 60 work/host-scheduler/*.log; exit 1; }
+            --output /tmp/host-scheduler --jobs "$CMAKE_BUILD_PARALLEL_LEVEL" || status=$?
+        if [ -d /tmp/host-scheduler ]; then
+            mkdir -p work/host-scheduler
+            find /tmp/host-scheduler -maxdepth 1 -type f \( -name '*.log' -o -name '*.json' \) \
+                -exec cp -t work/host-scheduler {} +
+        fi
+        if [ "$status" -ne 0 ]; then
+            tail -n 60 work/host-scheduler/*.log || true
+            exit "$status"
+        fi
         ;;
     patch-compose)
         mkdir -p vendor

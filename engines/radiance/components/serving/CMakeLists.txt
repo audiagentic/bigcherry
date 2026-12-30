@@ -407,7 +407,7 @@ if(BUILD_TESTING AND BC_TEST_LAYOUTS_DIR)
     endif()
   endforeach()
   # The loop above reaches only executables that are also a ctest test of the same name. A test executable run under
-  # other names (bc_session_test: the part1..4 groups and the host-start check) would keep NDEBUG and silently lose every
+  # other names (bc_session_test: the session groups and the host-start check) would keep NDEBUG and silently lose every
   # assertion, so every executable named *_test keeps them, whatever its ctests are called.
   get_property(_bc_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
   foreach(_bc_target IN LISTS _bc_targets)

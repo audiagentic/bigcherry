@@ -15,8 +15,12 @@ class LayoutTests(unittest.TestCase):
         readers = {name for name, body in re.findall(r"target_compile_definitions\((\w+) PRIVATE([^()]*)\)", re.sub(r"\$<[^>]*>", "", CMAKE))
                    if "BC_TEST_LAYOUTS_DIR" in body}
         self.assertIn("bc_owner_plan_layouts_test", readers)
-        run_by = {name: {name} for name in readers} | {
-            "bc_session_test": {"bc_session_host_start_test", *(f"bc_session_test_part{n}" for n in range(1, 8))}}
+        last_group = int(re.search(r"foreach\(bc_session_group RANGE 1 (\d+)\)", CMAKE).group(1))
+        session_groups = {f"bc_session_test_part{n}" for n in range(1, last_group + 1)}
+        session_tests = {"bc_session_host_start_test"} | session_groups
+        if "${bc_session_ctests}" in labelled:
+            labelled.update(session_groups)
+        run_by = {name: {name} for name in readers} | {"bc_session_test": session_tests}
         for name in readers:
             self.assertLessEqual(run_by[name], labelled, name)
 
