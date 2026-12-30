@@ -296,3 +296,7 @@ patches = ["rad0148_rsc65_stall_names_ranks"]
 [experiment.rsc69-draft-vocab]
 description = "RSC69: exercise candidate rescoring on unequal draft vocabulary shards."
 patches = ["rad0153_rsc69_draft_vocab_spans"]
+
+[experiment.rsc69-short-block]
+description = "RSC69 D2: declare the shorter DFlash2 pass alongside the long pass."
+patches = ["rad0153_rsc69_draft_vocab_spans", "rad0154_rsc69_short_block"]
