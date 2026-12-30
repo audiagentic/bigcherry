@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20261230_022842_preview-expert-placement-by-ca_4806",
+  "files": [
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/owner_map.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC72"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Project the existing expert owner plan into a shared per-card placement table for offline explain and live status. Reuse the named measurement lookup, mark first-start estimates, and compare held counts from existing startup receipts.",
+  "timestamp-utc": "2026-12-30T02:28:42.208471Z",
+  "user-summary-candidate": "Preview expert placement by card with bc-serve explain and compare planned and held counts with bc-serve status."
+}

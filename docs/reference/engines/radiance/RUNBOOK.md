@@ -113,6 +113,15 @@ candidates without writing. The copy is an ordinary native config; memory sizes 
 
 The packaged serving configs are one native YAML per config (`configs/NAME.yaml`; the roster is the YAML files in `layouts/radiance/production`). Use `bc-serve explain CONFIG --model-root DIR` to inspect effective intent (it reads `NAME.yaml` from the verified bundle, else from `--configs DIR`, or from `--native-config YAML`, and runs the same admission as a start, offline) and `bc-serve status` to inspect the owned run. See [SERVING_MANIFEST.md](SERVING_MANIFEST.md) for manifest semantics, [LIVE_PLACEMENT.md](LIVE_PLACEMENT.md) for heat policy, and [enhancements](ENHANCEMENTS.md) for patch validation state.
 
+For a layout with helpers, `bc-serve explain` shows the initial expert
+placement by card. Pass the same `--work-root` as the start to show its
+matching stored plan. Without a stored plan, the helper rows use their
+budget and the engine row is an estimate until the first measurement.
+`bc-serve status` shows the held counts reported at startup and prints
+`held / planned` on a card where they differ. Traffic is based on the
+planned expert sets and is shown only when the heat file supplies route
+counts. Layouts with no helpers show a single line.
+
 Existing multi-rank YAML files need no change for `bc-serve`. It adds the
 [exchange providers](SERVING_MANIFEST.md) automatically when both are absent.
 For a direct `radiance --config` start with an explicit multi-rank kernel list, put

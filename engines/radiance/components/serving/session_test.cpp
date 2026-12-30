@@ -302,6 +302,7 @@ void feature_state_start_status_and_warning() {
     const auto reply = ss::control(c.run, "status", 2s);
     assert(reply && reply->at("state") == "running");
     const auto& active = reply->at("effective");
+    assert(reply->at("expert_placement").empty());
     assert(Json::parse(text(c.run / "effective.v1.json")) == active);
     assert(active.at("engine_version") == "fixture");
     assert(active.dump().find("sensitive") == std::string::npos);
