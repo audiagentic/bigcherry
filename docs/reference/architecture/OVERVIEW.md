@@ -2,7 +2,7 @@
 
 BigCherry builds pinned inference engines with AMD-specific extensions.
 [Radiance](../engines/radiance/README.md) is the active engine. The
-[llama.cpp overlay](LLAMACPP_OVERVIEW.md) is parked.
+[llama.cpp overlay](LLAMACPP_OVERVIEW.md) is deprecated.
 
 ## Radiance
 

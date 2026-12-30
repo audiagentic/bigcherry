@@ -1,6 +1,6 @@
-# BigCherry llama.cpp architecture (parked)
+# BigCherry llama.cpp architecture (deprecated)
 
-This page describes the parked llama.cpp overlay.
+This page describes the deprecated llama.cpp overlay.
 The current base is identified by the active source and release records, not
 by a revision embedded in this document. Use the relevant plan item for work
 status and the release ledger for what has been published.

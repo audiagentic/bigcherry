@@ -1,4 +1,4 @@
-# llama.cpp family model (parked)
+# llama.cpp family model (deprecated)
 
 Assessment of the expanded family taxonomy, checked against the vendored
 `llama.cpp` tree rather than accepted on description. See the historical

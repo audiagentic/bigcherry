@@ -19,12 +19,12 @@ Extend BRL01 without rewriting history. Use Glimmer edbb96757 as the reference s
 
 ## Steps
 
-1. [ ] Glimmer B1 and R-REL-3. Explain the frozen baseline and individual event files in docs/releases/README.md. Test the combined reader for mixed history, duplicate identities, legacy IDs and conflicting records. Preserve the Radiance public summary path. Defer changing the parked llama.cpp consumer until reactivation.
-2. [ ] R-REL-1 and R-CI-14 are one issue. Compare b10362 with the matching unit fixture and index. Propose a documented correction or exclusion from trusted evidence. Preserve historical data pending owner decision. Ensure fixtures publish only to temporary stores.
-3. [ ] R-REL-2 and R-REL-5. Inventory unresolved commit, tag and snapshot links. Label unresolved provenance explicitly. Repair relative links at generation time and check representative output. Never substitute an unverified revision.
+1. [ ] Glimmer B1 and R-REL-3. Explain the frozen baseline and individual event files in docs/releases/README.md. Test the combined reader for mixed history, duplicate identities, legacy IDs and conflicting records. Preserve the Radiance public summary path. The llama.cpp consumer is deprecated and excluded.
+2. [ ] Check that shared release fixtures publish only to temporary stores. Retain historical llama.cpp records unchanged. Exclude the b10362 investigation (R-REL-1 and R-CI-14).
+3. [ ] R-REL-2 and R-REL-5. Inventory unresolved Radiance commit, tag and snapshot links. Label unresolved provenance explicitly. Repair relative links at generation time and check representative output. Never substitute an unverified revision.
 4. [ ] Glimmer M1. Classify narrative investigations, static checks, hardware measurements, retained payloads and release acceptance. Require scope, revision and limitations for prose, reproducible steps for checks, structured provenance for new hardware runs and checksums for retained payloads. Reuse existing patch validation and provenance schemas.
 5. [ ] Design a new-bundle check with fixtures for each class. Separate historical omissions from new failures. Document how to handle unknown provenance without inventing it.
-6. [ ] Align the Claude slice skill with WORKFLOW.md for both planning and per-event ledger writes in the task worktree. Verify the supported combined reader before adding any reader. Document status semantics before considering promotion. Preserve the parked consumer decision in step 1.
+6. [ ] Align the Claude slice skill with WORKFLOW.md for both planning and per-event ledger writes in the task worktree. Verify the supported combined reader before adding any reader. Document status semantics before considering promotion.
 7. [ ] Record a linked correction to chg_20261230_045323_qwen4-now-runs-on-three-cards_9442. RSC69 shipped 1,048,576 tokens with scaling disabled. The proposed 2,097,152 with yarn:2 was not qualified. Preserve the original event and the owner's test decision.
 
 ## Detailed Solution & Technical Design
@@ -37,7 +37,7 @@ Extend BRL01 without rewriting history. Use Glimmer edbb96757 as the reference s
 
 ## Files
 
-`docs/releases/README.md`, `docs/evidence/README.md`, `releases/{index,b10362}.json`, `tools/bigcherry/{release/records,release/notes,patch/docs,core/provenance}.py`, `tools/tests/release/`.
+`docs/releases/README.md`, `docs/evidence/README.md`, `releases/index.json`, `tools/bigcherry/{release/records,release/notes,patch/docs,core/provenance}.py`, `tools/tests/release/`.
 
 `.claude/skills/bigcherry-slice-workflow/SKILL.md`, `docs/releases/events/`, `RSC69.md` and the production Qwen4 layout.
 
@@ -57,7 +57,7 @@ Read the original and correction together at a fixed revision. Compare the effec
 
 ## Acceptance Criteria
 
-The combined history loses no events. No source file is regenerated from only one store. The synthetic record has a documented disposition. The evidence policy distinguishes Markdown-only directories from payload-bearing runs and gives actionable errors for new submissions.
+The combined history loses no events. No source file is regenerated from only one store. Release fixtures leave the tracked store unchanged. The evidence policy distinguishes Markdown-only directories from payload-bearing runs and gives actionable errors for new submissions.
 
 The recorded correction preserves history and agrees with production. No skill directs an append to the frozen ledger or a primary checkout edit.
 
@@ -73,3 +73,4 @@ At review time 285 of 536 evidence directories held only Markdown. Seven had all
 
 - RV9909
 - 2026-12-30T11:46:59.856404+00:00 (updated-by): Updated: section:steps, section:files, section:validation, section:acceptance_criteria
+- 2026-12-30T11:51:31.126348+00:00 (updated-by): Updated: section:steps, section:files, section:acceptance_criteria

@@ -15,7 +15,7 @@ priority: P1
 
 ## Description
 
-Repair shared control-plane behavior in small changes using BU11 coverage. Check present callers first. Keep the deprecated WSL03 cleanup proposal closed.
+Repair shared control-plane behavior in small changes using BU11 coverage. The 30 December deprecation replaces the earlier pause in the notes. Check present callers first. Apply each step only to Radiance or shared platform paths. Record exclusively deprecated callers as out of scope. Keep the deprecated WSL03 cleanup proposal closed.
 
 ## Steps
 
@@ -38,13 +38,13 @@ Repair shared control-plane behavior in small changes using BU11 coverage. Check
 
 `tools/bigcherry/core/{run_manifest,retention,recorder,results,run_records}.py`, `tools/bigcherry/patch/{evidence,pinned_source,validation,producer_support}.py`, `patch/campaign/`, `tools/tests/{core,patch}/`.
 
-`core/workspace.py`, `source/audit.py`, `cli/{remote_run,slice_lab_worktrees}.py`, `tuning/replay_projection.py`.
+`core/workspace.py`, `source/audit.py`, `cli/{remote_run,slice_lab_worktrees}.py`.
 
 ## Validation
 
 Use isolated run folders. Test legal and rejected state updates, old generation, malformed objects, absent quality metrics and raw duplicate keys. Synchronize two evidence writers and verify both records. Test relative roots, trace serialization, writer failure, a bounded fake process and streamed logs.
 
-Fake a successful revision lookup followed by failed status with empty output. Compare clean, dirty, unknown, skipped and non-repository cases in source records, replay and remote classification.
+Fake a successful revision lookup followed by failed status with empty output. Compare clean, dirty, unknown, skipped and non-repository cases in source records and remote classification.
 
 ## Effort & Risk
 
@@ -64,6 +64,8 @@ No failed inspection produces a clean claim or authorises a clean-only operation
 
 NemoChonk 6203e30c6. Coordinate the source helper with RUM83 and keep any engine-only caller migration under the llama.cpp pause. No cleanup against real work roots.
 
+NemoChonk 6203e30c6. Coordinate the source helper with RUM83. Exclude all llama.cpp work, including caller migrations and engine-specific replay validation. No cleanup against real work roots.
+
 ## Change Log
 
 - 2026-12-30T09:08:39.334532+00:00 (created-by): Created by agent
@@ -72,3 +74,5 @@ NemoChonk 6203e30c6. Coordinate the source helper with RUM83 and keep any engine
 
 - RV9907
 - 2026-12-30T11:46:47.618909+00:00 (updated-by): Updated: section:steps, section:files, section:validation, section:acceptance_criteria
+- 2026-12-30T11:51:33.866731+00:00 (updated-by): Updated: section:description, section:notes
+- 2026-12-30T11:52:09.897822+00:00 (updated-by): Updated: section:description, section:files, section:validation

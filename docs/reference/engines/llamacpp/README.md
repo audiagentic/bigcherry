@@ -1,8 +1,8 @@
-# llama.cpp (parked)
+# llama.cpp (deprecated)
 
-BigCherry's llama.cpp work (pinned to `b11552`) is parked. Radiance is the active
-focus. The HIP dispatch, tuning and multi-GPU work below remains available
-for reference.
+The owner [deprecated llama.cpp work](../../../planning/LLAMACPP_PAUSE.md) on 30 December 2026.
+The last pin was `b11552`. The HIP dispatch, tuning and multi-GPU records below
+remain available for reference.
 
 ## Main additions and patches
 
@@ -28,7 +28,7 @@ build consumes promoted winners from a cache, rather than benchmarking
 during inference.
 
 See the [dispatch architecture](../../architecture/MMQ_CATALOG.md),
-[parked architecture overview](../../architecture/LLAMACPP_OVERVIEW.md),
+[deprecated architecture overview](../../architecture/LLAMACPP_OVERVIEW.md),
 [patch system](../../patches/PATCH_SYSTEM.md) and
 [build reference](../../build/BUILD.md) for the implementation and
 validation boundaries.
