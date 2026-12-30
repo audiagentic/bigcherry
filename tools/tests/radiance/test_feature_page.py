@@ -42,37 +42,61 @@ class FeaturePageTests(unittest.TestCase):
         self.assertTrue(set(LIMITS) <= set(TEXT))
 
     def test_committed_page_is_the_generated_one(self):
-        text = feature_page.render(CONFIGS, feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS))
-        self.assertEqual((paths.REPO_ROOT / feature_page.PAGE).read_text(encoding="utf-8"), text,
-                         "run: python -m bigcherry feature-report --page")
+        proofs = feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS)
+        for page, kernels in ((feature_page.PAGE, False), (feature_page.KERNEL_PAGE, True)):
+            self.assertEqual((paths.REPO_ROOT / page).read_text(encoding="utf-8"),
+                             feature_page.render(CONFIGS, proofs, kernels=kernels),
+                             "run: python -m bigcherry feature-report --page")
 
-    def test_status_words_follow_the_records(self):
+    def test_cells_follow_the_records(self):
         def one(**record):
-            return feature_page.word([{"feature_id": "f", "model": "m", "release": "r1", **record}], "f", "m")
+            return feature_page.word([{"feature_id": "f", "model": "m", "release": "bc-radiance-1", **record}], "f", "m")
 
-        self.assertEqual(feature_page.word([], "f", "m"), "no recorded test yet")
-        self.assertEqual(one(answer="acted"), "runs, effect not measured (r1)")
-        self.assertEqual(one(answer="acted", evidence="e.md"), "ran, effect not measured (r1, [record](e.md))")
-        self.assertEqual(one(answer="idle"), "not proven")
-        self.assertEqual(one(answer="ignored"), "not supported")
-        self.assertEqual(one(answer="does_not_apply", reason="a dense model"), "does not apply: a dense model")
+        self.assertEqual(feature_page.word([], "f", "m"), ("no recorded test yet", ""))
+        self.assertEqual(feature_page.word([], "f", "m", used=False), ("not used", ""))
+        self.assertEqual(one(answer="acted"), ("1", ""))
+        self.assertEqual(feature_page.word([{"feature_id": "f", "model": "m", "answer": "acted", "release": "lab 1"}],
+                                           "f", "m", used=False), ("not used today; test build", ""))
+        two = [{"feature_id": "f", "model": "m", "answer": "acted", "release": f"bc-radiance-{n}", "evidence": f"{n}.md"}
+               for n in (1, 2)]
+        two[0]["measurement"] = "+11 %"
+        self.assertEqual(feature_page.word(two, "f", "m"), ("[2](2.md), [1](1.md)", "+11 % ([1](1.md))"))
+        self.assertEqual(one(answer="acted", evidence="e.md", measurement="+11 %"), ("[1](e.md)", "+11 %"))
+        self.assertEqual(one(answer="idle"), ("not proven", ""))
+        self.assertEqual(one(answer="ignored"), ("not supported", ""))
+        self.assertEqual(one(answer="does_not_apply", reason="a dense model"), ("does not apply: a dense model", ""))
+
+    def test_every_table_lists_every_model(self):
+        import re
+
+        page = (paths.REPO_ROOT / feature_page.PAGE).read_text(encoding="utf-8")
+        tables = re.findall(r"^\| Model \| Test \| Measured \|\n\|---\|---\|---\|\n((?:\|.*\n)+)", page, re.M)
+        self.assertGreater(len(tables), 10)
+        for table in tables:
+            self.assertEqual([line.split("|")[1].strip() for line in table.splitlines()],
+                             ["flashnext", "glimmer", "nemochonk", "qwen27b", "qwen4"])
 
     def test_groups_sources_and_records(self):
         self.assertEqual({f.group for f in CATALOG}, set(feature_page.GROUPS))
         page = (paths.REPO_ROOT / feature_page.PAGE).read_text()
+        kernels = (paths.REPO_ROOT / feature_page.KERNEL_PAGE).read_text()
+        self.assertIn(f"]({feature_page.KERNEL_PAGE.name})", page)
         for group in feature_page.GROUPS:
             self.assertEqual(page.count(f"\n## {group}\n"), 1)
         for file in serving_layouts.layout_files(paths.REPO_ROOT):
-            self.assertNotIn(file.stem, page)
+            self.assertNotIn(file.stem, page + kernels)
         for name in ("libexchange_gfx11.so", "libr4d-bc.so", "libr3moe.so", "libr2d-bc.so",
                      "attn_decode_h128_gqa16w_b16i8kv_bc", "| `bf16_i8` | BF16 | INT8 |"):
-            self.assertIn(name, page)
+            self.assertIn(name, page + kernels)
         for proof in feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS):
             self.assertIn(proof["feature_id"], TEXT)
             if "evidence" in proof:
                 self.assertTrue((paths.REPO_ROOT / feature_page.PAGE.parent / proof["evidence"]).is_file())
             if "measurement" in proof:
-                self.assertIn(proof["measurement"], page)
+                self.assertIn(proof["measurement"], page + kernels)
+        for row in feature_page.read_proofs(paths.REPO_ROOT / feature_page.POWER):
+            if "evidence" in row:
+                self.assertTrue((paths.REPO_ROOT / feature_page.PAGE.parent / row["evidence"]).is_file())
 
     def test_registered_rows_include_standalone_descriptors_and_gemv(self):
         import re

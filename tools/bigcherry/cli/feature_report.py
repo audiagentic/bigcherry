@@ -174,9 +174,12 @@ def write_page(args):
     from ..analysis import feature_page
 
     root = engines.load(paths.REPO_ROOT, args.engine).recipes_path(paths.REPO_ROOT).parent
-    text = feature_page.render(serving_layouts.packed_files(paths.REPO_ROOT), feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS))
-    (paths.REPO_ROOT / feature_page.PAGE).write_text(text, encoding="utf-8")
-    print(feature_page.PAGE)
+    files = serving_layouts.packed_files(paths.REPO_ROOT)
+    proofs = feature_page.read_proofs(paths.REPO_ROOT / feature_page.PROOFS)
+    for page, kernels in ((feature_page.PAGE, False), (feature_page.KERNEL_PAGE, True)):
+        text = feature_page.render(files, proofs, kernels=kernels)
+        (paths.REPO_ROOT / page).write_text(text, encoding="utf-8")
+        print(page)
     return 0
 
 
