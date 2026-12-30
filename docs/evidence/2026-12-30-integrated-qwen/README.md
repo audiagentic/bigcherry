@@ -23,3 +23,36 @@ A held 3440, 3440 and 3360 whole experts. Each B helper held 5120 slots (15.234 
 The experimental architecture was compiled with the composed c67f4c5d1 headers and loaded only in private development copies of the 2140.7.1 runtime. The TP2 split-phase identity arm matched all 14 stock choices. The trained order changed 12 of 14 choices and showed no compelling speed gain. Reject it pending per-layer numerical comparison. Each arm reused the same measured memory plan for the same split. Isolate plan keys before promotion. The separate full-router training run produced 9,488 selections on each of 40 layers and 191,578 total in columns 128–255. Histogram SHA256 47743564b475696071fa09d69eea07d8ecc65fb18177656eb9f73df28b0279db.
 
 The synthetic CPU check covers 360 routing cases with unique scores and exact integer products. It cannot establish native kernel or tie parity. The inventory mapped 41 features with no provider gaps. None of these checks qualifies in-process workers or Hy4.1.
+
+## Single-process control
+
+First lab prototype on stock build 640da4149 with the three entry points
+relinked. Same inputs as B. The engine mapped two worker libraries and no
+separate worker process served requests. Both XTXs loaded 5,120 experts and
+reported native prequeue on. Both returned zero on stop. The front reported
+held counts unavailable because it reads separate worker logs. All 14 choices
+matched B. Writing 103.93 and code 103.83 tokens/s, cold retrieval 6,869 ms
+and repeat 56 ms. No speed gain from moving the existing worker loops into
+the engine with the same mailbox and disjoint devices. This is a feasibility
+run, not a comparison with shared dense and expert devices.
+
+## Three proposed tokens, DFlash2
+
+Same controlled IQ8R workload and 32K cache as above. Use draft-hybrid off
+and checkpoint-draft-window true. Both stock TP geometries hold whole experts.
+Run in table order under exclusive build and GPU leases. All eight retrievals
+returned ZX94173. Each start gave the same draft counts as its replicate.
+
+| Arm | Writing | Code | Cold | Repeat | Writing accepted | Code accepted |
+|---|---:|---:|---:|---:|---:|---:|
+| TP3 | 221.67 | 240.52 | 6308 | 53 | 199/549 | 220/486 |
+| TP2 | 225.43 | 224.55 | 5782 | 52 | 211/522 | 223/486 |
+| TP2 | 225.65 | 225.02 | 5765 | 46 | 211/522 | 223/486 |
+| TP3 | 222.23 | 240.21 | 6297 | 38 | 199/549 | 220/486 |
+
+The TP3 engine placed the two attention KV heads on the XTXs. The R9700
+still held 72.78 MiB of cache state against 226.96 MiB per XTX. Without
+drafting those figures were 43.22 and 200.97 MiB. The extra rank helped
+code decode but lost on these writing prompts and cold long prefill.
+Prompt-dependent acceptance and different generated tokens limit inference
+about kernel speed. These are single-client diagnostic results.

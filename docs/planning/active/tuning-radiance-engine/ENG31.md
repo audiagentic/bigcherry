@@ -54,7 +54,10 @@ Recorded oracle and paired TP3/helper baselines exist, with active options prove
 
 ## Notes
 
+30 December. [Dedicated helper controls](../../../evidence/2026-12-30-integrated-qwen/README.md) passed cold and repeated retrieval. The complete TP1 route histogram counts (1,158 training positions plus 28 canary positions) × 8 routes per layer. The CPU replay is synthetic. Native tensor capture, lane and fault tests are still required.
+
 ## Change Log
 
 - 2026-12-30T21:37:04.764399+00:00 (created-by): Created by agent
 - 2026-12-30T21:51:35.501234+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T22:03:21.496995+00:00 (updated-by): Updated: section:notes

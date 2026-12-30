@@ -10,3 +10,24 @@ Use Python 3.11+, C++20, the 2.14.0 stock composed source and a private developm
 4. Inspect map IDs, rank windows, residency, output changes and timing. Compare matching precision and rank geometry. Reordering changes floating reduction order and may change tie-breaking. Reject unexplained differences. No production promotion from this experiment.
 
 Retain for route and placement regression until integrated execution supersedes it. The stock runtime and production layouts are unchanged.
+
+## Single-process control (ENG32)
+
+From the repository root, under a build lease, run
+`python3 tools/lab/integrated/embed.py BUILD NEW_DIRECTORY` with a trusted,
+complete stock Ninja build from this checkout. Only the new directory gets a
+modified runtime. Each worker has a separate library image to isolate its
+process-global state. Device selection follows the dense rank in the same
+visibility mask. Allocation and route transport still use the original,
+disjoint devices and native mailbox. This tests the process boundary alone.
+
+For the R9700 plus two XTX control above, use NEW_DIRECTORY/dev as the
+development prefix, set RADIANCE_HOME to its radiance_home, and use its
+bin/radiance as the engine binary. Use an empty work root distinct from
+stock, GPU lease, stock power, no live moves, no keep-cache or quality mode.
+The front still uses separate workers for measurement. During inference check
+the engine log for two different worker ordinals in the same PID, prequeue
+status, actual expert counts and both stop codes. The front's helper-log
+summary cannot report integrated worker state. An unexpected worker exit
+terminates the lab engine. Restart with the stock prefix for fallback.
+No same-card sharing, restart guarantee, release packaging or production use.

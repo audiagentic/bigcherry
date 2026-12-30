@@ -54,7 +54,10 @@ Baseline artifacts are replayable, supported routes pass, and every applicable f
 
 ## Notes
 
+30 December. [Qwen4 controls](../../../evidence/2026-12-30-integrated-qwen/README.md) measured on 2140.7.1. All 41 catalogue IDs assigned to first gates, with receipts where present. Still need per-device kernel coverage and memory reconciliation, negative rank and cache tests and activation evidence before closing.
+
 ## Change Log
 
 - 2026-12-30T21:37:04.597637+00:00 (created-by): Created by agent
 - 2026-12-30T21:43:36.506077+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T22:03:21.397599+00:00 (updated-by): Updated: section:notes

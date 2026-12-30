@@ -2,7 +2,7 @@
 id: ENG32
 order: 39
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:37:04.848685+00:00'
 breadth: ''
 skill: advanced
@@ -54,6 +54,10 @@ TP1 integrated execution matches the reference at each layer and end to end. No 
 
 ## Notes
 
+30 December. First single-process Qwen4 control with native prequeue matched all 14 standalone choices. Both worker libraries in the serving engine with clean shutdown. No speed gain from this change alone. See docs/evidence/2026-12-30-integrated-qwen/README.md and tools/lab/integrated/embed.py. Still disjoint devices, stock mailbox, private work root, separate measurement workers. Front does not read worker counters from the engine log. Identity, recovery, concurrency and event ordering still need qualification before promotion.
+
 ## Change Log
 
 - 2026-12-30T21:37:04.848685+00:00 (created-by): Created by agent
+- 2026-12-30T22:09:16.814823+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T22:10:23.635747+00:00 (updated-by): Updated: section:notes
