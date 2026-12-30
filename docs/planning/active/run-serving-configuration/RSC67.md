@@ -20,7 +20,7 @@ Which cache rule is best can only be answered from real traffic (owner approved 
 ## Steps
 
 1. [x] Recorder and its options `kv-trace` and `kv-trace-max-mib` ([#4005](https://github.com/audiagentic/bigcherry/pull/4005), rad0147). Off by default, not yet run on a card.
-2. [ ] Replay, without cards. One PR, can start now. Files are tests only, so it does not collide with RSC44; merge main when RSC44 lands.
+2. [x] Replay, without cards. The command uses the shared carousel cache rig. The recorder headers and exact fixtures are part of the native host suite.
    - a. Two more facts in the trace's first lines: the snapshot retention rule and the copies planned per step.
    - b. Move the class `Carousel` out of `carousel.cpp` into a header that both programs use. The carousel's printed results must stay the same, byte for byte.
    - c. `bc_kv_cache_replay TRACE [options]`: reader, block table, scheduling, snapshots, output.
@@ -125,6 +125,8 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 
 30 December 2026: steps 2 and 3 detailed for the implementer. The recorder has been on main since #4005; no trace of real traffic exists yet, because recording stays off until the owner agrees.
 
+Step 2's Recorder fixtures reproduce copy-all and overlap counters, including the smaller beside-step budget. Both carousel workloads preserve all deterministic output, and 100,000 requests replayed on one CPU in 3.254 seconds. The host suite is a merge gate. See [the card-free evidence](../../../evidence/2026-12-30-rsc67-cache-replay/README.md) and `artifacts/RSC67`.
+
 ## Change Log
 
 - 2026-12-28T10:33:31.579051+00:00 (created-by): Created by bigcherry-2
@@ -133,3 +135,4 @@ Off by default with no file and no thread; a trace holds numbers only; no measur
 - 2026-12-29T10:24:21.275982+00:00 (updated-by): Updated: order=8
 - 2026-12-29T23:35:36.644806+00:00 (state-transition): State: pending → in_progress
 - 2026-12-30T00:02:48.910987+00:00 (updated-by): Updated: section:detailed_solution, section:files
+- 2026-12-30T00:17:15.556590+00:00 (updated-by): Updated: section:steps, section:notes
