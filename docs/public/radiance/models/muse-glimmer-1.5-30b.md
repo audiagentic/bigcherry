@@ -11,13 +11,13 @@ The model has only two KV heads. Each XTX keeps a copy of the first and the R970
 <!-- generated:figures -->
 | Measured | One client | Eight clients together |
 | --- | ---: | ---: |
-| Everyday prompts, tokens a second | 137 | 451 |
-| Repetitive text, tokens a second | 306 | 702 |
-| Time for one decode step, everyday prompts | 22.6 ms | 33.8 ms |
+| Everyday prompts, tokens a second | 139 | 486 |
+| Repetitive text, tokens a second | 307 | 710 |
+| Time for one decode step, everyday prompts | 22.5 ms | 33.2 ms |
 
-A prompt of 32K tokens is read at 2,392 tokens a second. A new long prompt that joins four running replies gets its first token after 6.4 s.
+A prompt of 32K tokens is read at 2,613 tokens a second. A new long prompt that joins four running replies gets its first token after 6.0 s.
 
-Release test of BC Radiance 2140.1.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
+Release test of BC Radiance 2140.2.0, 30 December 2026, stock power. One run. Tokens a second include drafting and depend on the text.
 <!-- /generated -->
 
 ## Why this layout
