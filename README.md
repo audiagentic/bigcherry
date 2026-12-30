@@ -25,11 +25,11 @@ Availability depends on the model, hardware and selected build. See the [patch a
 <!-- generated:peaks -->
 | Model and layout | Cards | Decode, t/s | Prefill, t/s | Shared KV cache, tokens | Longest session, tokens | Weights | KV cache type |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md)<br>`qwen27b-tp3-long-q8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 805 (8 clients, repetitive text) | 2,466 (1 client, 1K-token prompt) | 931,504 | 930,752 | IQ8R | bf16 keys, int8 values |
-| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md)<br>`flashnext-4gpu` | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 390 (8 clients, repetitive text) | 3,353 (1 client, 35K-token prompt) | 947,836 | 524,288 | FP8, IQ4R experts | int8 |
-| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md)<br>`qwen4-tp2-xtx-iq8r` | 2 x RX 7900 XTX | 995 (8 clients, repetitive text) | 6,490 (1 client, 1K-token prompt) | 1,048,688 | 1,048,576 | IQ8R | int8 |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md)<br>`glimmer15-tp3-iq8r-bf16i8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 702 (8 clients, repetitive text) | 2,541 (1 client, 1K-token prompt) | 2,499,040 | 1,048,576 | IQ8R | bf16 keys, int8 values |
-| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md)<br>`nemochonk-tp3-xtx` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 1,110 (8 clients, repetitive text) | 3,831 (1 client, 34K-token prompt) | 2,674,912 | 1,048,576 | IQ8R, INT8 head, MXFP4 experts | bf16 keys, int8 values |
+| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md)<br>`qwen27b-tp3-long-q8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 805 (8 clients, repetitive text); everyday prompts 576 | 2,466 (1 client, 1K-token prompt) | 931,504 | 930,752 | IQ8R | bf16 keys, int8 values |
+| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md)<br>`flashnext-4gpu` | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | 390 (8 clients, repetitive text); everyday prompts 381 | 3,353 (1 client, 35K-token prompt) | 947,836 | 524,288 | FP8, IQ4R experts | int8 |
+| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md)<br>`qwen4-tp2-xtx-iq8r` | 2 x RX 7900 XTX | 995 (8 clients, repetitive text); everyday prompts 741 | 6,490 (1 client, 1K-token prompt) | 1,048,688 | 1,048,576 | IQ8R | int8 |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md)<br>`glimmer15-tp3-iq8r-bf16i8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 702 (8 clients, repetitive text); everyday prompts 451 | 2,541 (1 client, 1K-token prompt) | 2,499,040 | 1,048,576 | IQ8R | bf16 keys, int8 values |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md)<br>`nemochonk-tp3-xtx` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 1,110 (8 clients, repetitive text); everyday prompts 586 | 3,831 (1 client, 34K-token prompt) | 2,674,912 | 1,048,576 | IQ8R, INT8 head, MXFP4 experts | bf16 keys, int8 values |
 
 Peak figures of the release test of BC Radiance 2140.1.0, 30 December 2026, stock power. Tokens a second; the highest the test measured, with its clients and prompt.
 <!-- /generated -->

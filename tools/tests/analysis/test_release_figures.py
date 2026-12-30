@@ -1,12 +1,17 @@
 """The front-page tables are written from the release test's result line (RUM88)."""
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
 from bigcherry.analysis import public_pages, release_figures
 from bigcherry.core.paths import REPO_ROOT
+
+
+def git(tree: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(tree), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
 @pytest.fixture()
@@ -17,6 +22,9 @@ def tree(tmp_path: Path) -> Path:
         (tmp_path / part).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / part, tmp_path / part)
     (tmp_path / release_figures.DATA).parent.mkdir(parents=True)
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", "layouts")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "layouts as tested")
     return tmp_path
 
 
@@ -26,6 +34,7 @@ def line(tree: Path, release: str = "9999.0.0") -> str:
     row = release + " |" + row.split(" |", 1)[1]
     row = re.sub(r"; long [\w.-]+: prefill=\d+ prompt=\d+ kv=\d+", "", row)
     long = "".join(f"; long {m['layout']}: prefill=7000 prompt=31900 kv=123456" for m in public_pages.models(tree))
+    row = re.sub(r"\blayouts [0-9a-f]+", "layouts " + git(tree, "rev-parse", "HEAD"), row)
     head, tail = row.rsplit(") payload", 1)
     return f"{head}{long}) payload{tail}"
 
@@ -43,7 +52,7 @@ def test_one_command_writes_every_table_and_a_second_run_changes_nothing(tree, t
     for page in (tree / release_figures.README, tree / public_pages.PAGES / "README.md"):
         text = page.read_text()
         assert "BC Radiance 9999.0.0, 2 January 2027" in text and "7,000 (1 client, 32K-token prompt)" in text
-        assert "8 clients, repetitive text" in text and "123,456" in text
+        assert "8 clients, repetitive text); everyday prompts " in text and "123,456" in text
     assert release_figures.check(tree) == []
     assert release_figures.record(tree, source, "2027-01-02") == [str(release_figures.DATA)]
 
@@ -77,3 +86,14 @@ def test_a_layout_changed_since_the_test_shows_no_old_figure(tree, tmp_path):
     row = release_figures.cells(tree, next(m for m in public_pages.models(tree) if m["layout"] == path.stem),
                                 release_figures.data(tree))
     assert row["decode"] == "not measured yet with today's settings" and row["kv_tokens"] == "-"
+    # the same result again must not stamp the old figures with the new settings
+    release_figures.record(tree, source, "2027-01-03")
+    release_figures.write(tree)
+    assert "not measured yet with today's settings" in (tree / release_figures.README).read_text()
+
+
+def test_a_result_of_uncommitted_layouts_is_refused(tree, tmp_path):
+    source = tmp_path / "result"
+    source.write_text(re.sub(r"(\blayouts [0-9a-f]+)", r"\1+local", line(tree)) + "\n")
+    with pytest.raises(ValueError, match="committed layouts revision"):
+        release_figures.record(tree, source, "2027-01-02")

@@ -28,7 +28,7 @@ def register(sub):
     parser.add_argument("--check", action="store_true", help="with --public-pages: check them and write nothing")
     parser.add_argument("--release-figures", action="store_true",
                         help="write the front-page tables from the release test's result")
-    parser.add_argument("--from", dest="source", type=Path, help="with --release-figures: the gate-e.sh result file")
+    parser.add_argument("--from", dest="source", type=Path, help="with --release-figures: the gate-e.sh result file; without it the kept result is used")
     parser.add_argument("--run", type=Path, help="say what one run folder's logs and metrics.prom show acted")
     parser.add_argument("--record", metavar="RELEASE", help="with --run and one config: add its proof records")
     parser.set_defaults(func=run)
@@ -159,7 +159,10 @@ def release_figures_command(args):
     from ..analysis import release_figures
 
     if args.source is None:
-        raise ValueError("--release-figures needs --from RESULT")
+        # rewrite the tables from the kept result, for example after a layout changed
+        for name in release_figures.write(paths.REPO_ROOT):
+            print(name)
+        return 0
     # the project dates its records in Australian eastern time
     today = datetime.datetime.now(zoneinfo.ZoneInfo("Australia/Sydney")).date().isoformat()
     for name in release_figures.record(paths.REPO_ROOT, args.source, today):

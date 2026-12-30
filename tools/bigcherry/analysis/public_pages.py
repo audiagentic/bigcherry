@@ -217,7 +217,8 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     for name, (_, changed) in rendered.items():
         text = (root / PAGES / name).read_text(encoding="utf-8")
         for block in changed:
-            line = f"{name}: the {block} block is out of date; run feature-report --public-pages"
+            command = "--release-figures" if block == "models" and released else "--public-pages"
+            line = f"{name}: the {block} block is out of date; run feature-report {command}"
             (notes if block in FROM_RECORDS and not (block == "models" and released) else errors).append(line)
         errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
     errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8") for name in rendered})

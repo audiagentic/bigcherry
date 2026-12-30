@@ -7,6 +7,7 @@ figure in those tables comes from that one line.
 import datetime
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from . import public_pages
@@ -47,6 +48,24 @@ def settings_key(root: Path, layout: str) -> str:
                               lambda ref: (root / public_pages.LAYOUTS / "heat" / Path(ref).name).read_bytes())
 
 
+def tested_settings(root: Path, line: str) -> dict[str, str]:
+    """Each layout's settings digest as the release test ran it: from the commit its result line names."""
+    named = re.search(r"\blayouts ([0-9a-f]{7,40})(\+local)?", line)
+    if not named or named[2]:
+        raise ValueError("the result does not name a committed layouts revision")
+
+    def at(path: Path) -> bytes:
+        shown = subprocess.run(["git", "-C", str(root), "show", f"{named[1]}:{path.as_posix()}"], capture_output=True)
+        if shown.returncode:
+            raise ValueError(f"{path} is not in layouts revision {named[1]}")
+        return shown.stdout
+
+    records = public_pages._records_module(root)
+    return {model["layout"]: records.layout_key(
+        at(public_pages.LAYOUTS / "production" / f"{model['layout']}.yaml"),
+        lambda ref: at(public_pages.LAYOUTS / "heat" / Path(ref).name)) for model in public_pages.models(root)}
+
+
 def missing(root: Path, line: str) -> list[str]:
     """What the tables need and the line does not have."""
     _, found = result(root, line)
@@ -78,7 +97,13 @@ def cells(root: Path, model: dict, kept: dict) -> dict[str, str]:
     clients, asked = DECODE[best]
     prompt, prefill = max((("1K", figures["quick_prefill"]), (f"{figures['long_prompt'] / 1000:.0f}K",
                           figures["long_prefill"])), key=lambda pair: pair[1])
-    return row | {"decode": f"{figures[best]:,.0f} ({clients} client{'s' if clients > 1 else ''}, {asked})",
+    decode = f"{figures[best]:,.0f} ({clients} client{'s' if clients > 1 else ''}, {asked})"
+    if asked != "everyday prompts":
+        # the peak first, then what ordinary requests got
+        real = max(("real1_tps", "real8_tps"), key=lambda key: figures[key])
+        same = DECODE[real][0] == clients
+        decode += f"; everyday prompts {figures[real]:,.0f}" + ("" if same else f" ({DECODE[real][0]} clients)")
+    return row | {"decode": decode,
                   "prefill": f"{prefill:,.0f} (1 client, {prompt}-token prompt)",
                   "kv_tokens": f"{figures['kv_tokens']:,}"}
 
@@ -134,10 +159,21 @@ def check(root: Path) -> list[str]:
         return []
     errors = []
     if passed_rows(root)[-1] != kept["line"]:
-        errors.append(f"{DATA}: not the newest PASS row of {RECORD}; run feature-report --release-figures")
+        errors.append(f"{DATA}: not the newest PASS row of {RECORD}; "
+                      "run feature-report --release-figures --from RESULT")
     if readme(root)[1]:
         errors.append(f"{README}: the peaks block is out of date; run feature-report --release-figures")
     return errors
+
+
+def write(root: Path) -> list[str]:
+    """The tables from the kept result. -> the files written."""
+    written = []
+    text, changed = readme(root)
+    if changed:
+        (root / README).write_text(text, encoding="utf-8")
+        written.append(str(README))
+    return written + [str(public_pages.PAGES / name) for name in public_pages.write(root)]
 
 
 def record(root: Path, source: Path, date: str) -> list[str]:
@@ -150,6 +186,7 @@ def record(root: Path, source: Path, date: str) -> list[str]:
     absent = missing(root, line)
     if absent:
         raise ValueError("the result lacks " + ", ".join(absent))
+    kept = {"date": date, "line": line, "settings": tested_settings(root, line)}
     written = []
     rows = passed_rows(root)
     if not rows or rows[-1] != line:
@@ -158,12 +195,5 @@ def record(root: Path, source: Path, date: str) -> list[str]:
         text.insert(last + 1, f"| {line} |\n")
         (root / RECORD).write_text("".join(text), encoding="utf-8")
         written.append(str(RECORD))
-    kept = {"date": date, "line": line,
-            "settings": {m["layout"]: settings_key(root, m["layout"]) for m in public_pages.models(root)}}
     (root / DATA).write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
-    written.append(str(DATA))
-    text, changed = readme(root)
-    if changed:
-        (root / README).write_text(text, encoding="utf-8")
-        written.append(str(README))
-    return written + [str(public_pages.PAGES / name) for name in public_pages.write(root)]
+    return written + [str(DATA)] + write(root)
