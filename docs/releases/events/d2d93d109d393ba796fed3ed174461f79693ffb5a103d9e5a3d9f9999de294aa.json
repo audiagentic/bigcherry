@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20261230_012058_the-offline-kv-cache-replay-fo_8790",
+  "files": [
+    "engines/radiance/components/kv-cache/engine/trace_hooks.cpp",
+    "engines/radiance/components/kv-cache/tests/replay.h",
+    "engines/radiance/components/kv-cache/tests/replay.cpp",
+    "engines/radiance/components/kv-cache/tests/replay_trace.h",
+    "engines/radiance/components/kv-cache/tests/trace_replay_test.cpp",
+    "engines/radiance/patches/rad0147_rsc67_kv_trace/patch.toml"
+  ],
+  "plan-item-ids": [
+    "RSC67"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Replay the engine\u2019s running prefill order using the shared governor key and current prompt remainder, retain fixed admissions, and compare predicted first-token steps against the trace. The 27B card trace reproduced all 455,616 recorded resume tokens.",
+  "timestamp-utc": "2026-12-30T01:20:58.658985Z",
+  "user-summary-candidate": "The offline KV cache replay follows the 27B prefill governor and matches every request\u2019s recorded cache reuse in the first recorded serving test."
+}
