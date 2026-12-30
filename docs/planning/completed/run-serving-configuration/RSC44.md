@@ -2,7 +2,7 @@
 id: RSC44
 order: 10
 plan: run-serving-configuration
-state: pending
+state: completed
 created-at: '2026-12-22T10:05:39.775310+00:00'
 breadth: ''
 skill: advanced
@@ -178,8 +178,6 @@ Large. Risks: the first ranking attempt failed for an undiagnosed reason; snapsh
 
 ## Standards
 
-
-
 ### What is still to prove, 30 December 2026
 
 | Check | Proven | Left |
@@ -206,16 +204,13 @@ F2, F4 to F7 and the part of F1 without cards need long, realistic traffic in th
 | Are 72 snapshots enough on the 27B? | No. 144 save 23 and 33 % of the computed tokens for 12.2 GiB more RAM |
 | On Flash-Next? | Only with 8 GiB more RAM, which its layout does not have today. Leave it |
 
-**Recommendation for the 27B: 144 snapshots, RAM cache unchanged.** The owner decides, since it changes a production layout. The existing share `resumable` would plan about 390 snapshots and 67 GiB for them; 288 already show nearly all of the gain, so that is too much RAM for what it adds.
+**27B production decision, 30 December 2026.** The owner approved 144 snapshots and the additional 12.2 GiB of pinned RAM. The layout keeps the same RAM cache. The tier-first rule fits the extra slots after the measured running requirement and the cache, subject to host room and the pin margin. NemoChonk keeps its existing share. The budget for a saved file is unchanged.
 
-Steps:
+The owner closed the work with these checks unrun. No Gate E or card start was requested for this change.
 
-1. [ ] Owner: 12.2 GiB more RAM for the 27B, yes or no.
-2. [ ] A limit for the idle part of `resumable`: at most as many again as running sessions want. One calibration value for each layout, no model name in the engine. NemoChonk keeps its number. Card-free test for both.
-3. [ ] In the next 27B start that takes place anyway: 144 snapshots planned and held, start time, free RAM, and a conversation that returns after 100 others.
-4. [ ] Qwen4 and Glimmer: replay with their own sizes, two arms each, before any change there.
-
-Still open from the table above: the replay does not print how many blocks leave the cards uncopied (F1) or how many are held twice (F2). Both are counted already; print them the next time the tool is built. F4, F5 and F5b need three short made-up cases of their own.
+- The next 27B start has not been checked for 144 snapshots planned and held, start time, free RAM or a return after 100 other conversations.
+- The F1 and F2 replays for uncopied and duplicate blocks and the F4, F5 and F5b cases were not run.
+- No snapshot changes were made for Qwen4 or Glimmer. Replay their own sizes before changing them.
 
 ## Acceptance Criteria
 
@@ -657,3 +652,6 @@ Neither holds up the comparison that decides this item.
 - 2026-12-29T00:39:24.693750+00:00 (updated-by): Updated: section:notes
 - 2026-12-29T10:24:20.593707+00:00 (updated-by): Updated: order=3, section:notes
 - 2026-12-29T18:10:59.062751+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T04:56:16.374491+00:00 (updated-by): Updated: section:standards
+- 2026-12-30T04:56:16.436524+00:00 (state-transition): State: pending → in_progress
+- 2026-12-30T04:56:16.537173+00:00 (state-transition): State: in_progress → completed

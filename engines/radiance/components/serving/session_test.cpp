@@ -2779,6 +2779,7 @@ void host_kv_auto_sizes_the_admitted_tier() {
         uint64_t gtt_used_mib = 0;          // on one card, of the driver's pin cap (the fake host: 127488 MiB)
     };
     for (const Arm& arm : {Arm{"sized", {}, nullptr},
+                           Arm{"more-snapshots", {}, nullptr, "8"},
                            Arm{"fixed", {{"memory.host_kv_mib", 64}}, nullptr},
                            Arm{"session-expression", {{"memory.host_kv_mib", "2x session"}}, nullptr},
                            Arm{"kv-expression", {{"memory.host_kv_mib", "2x kv"}}, nullptr},
@@ -2821,6 +2822,12 @@ void host_kv_auto_sizes_the_admitted_tier() {
         }
         const fs::path plan_dir = g_root / (std::string("host-kv-plan-") + arm.name);
         fs::create_directories(plan_dir);
+        if (std::string(arm.name) == "more-snapshots") {
+            options.calibration_cache = plan_dir / "calibration.toml";
+            std::ofstream(options.calibration_cache)
+                << "schema_version = 1\n[[entry]]\nkey = \"calibration.checkpoint_target_slots\"\nvalue = 16\n"
+                   "seeded = \"2026-12-30\"\nevidence = \"test\"\n";
+        }
         const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
         const auto manifest = start.admitted;
         const auto& host = manifest->spec.resources.host;
@@ -2831,6 +2838,11 @@ void host_kv_auto_sizes_the_admitted_tier() {
         std::cerr << "host-kv " << arm.name << ": kv_mib " << host.kv_mib << " working set " << working_set_mib << " sessions " << sessions << " context " << context << " verify " << bool(host.kv_tier_verify) << std::endl;
         assert(host.kv_tier_verify);
         if (std::string(arm.name) == "sized") assert(host.kv_mib == 96);
+        else if (std::string(arm.name) == "more-snapshots") {
+            assert(host.kv_mib == 96 && host.checkpoint_slots == 16);
+            const auto admission = bc::serving::engine_admission_from_manifest(*manifest, false, std::nullopt);
+            assert(admission && admission.value().checkpoint_slots == 16);
+        }
         else if (std::string(arm.name) == "fixed") assert(host.kv_mib == 64);
         else if (std::string(arm.name) == "session-expression") assert(host.kv_mib == 256);
         else if (std::string(arm.name) == "kv-expression") assert(host.kv_mib == 128);
