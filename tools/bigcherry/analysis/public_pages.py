@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 from ..core.paths import REPO_ROOT
-from . import feature_page
+from . import feature_page, model_diagrams
 from .radiance_catalog import CATALOG, TEXT
 
 PAGES = Path("docs/public/radiance")
@@ -109,6 +109,12 @@ def render(root: Path = REPO_ROOT) -> dict[str, tuple[str, list[str]]]:
             return match[1] + body + match[4]
 
         out[name] = (BLOCK.sub(write, path.read_text(encoding="utf-8")), changed)
+    for model in models(root):
+        name = f"models/{model['slug']}.svg"
+        drawn = model_diagrams.svg(root, model, layout_path(Path(), model["layout"]))
+        path = root / PAGES / name
+        current = path.read_text(encoding="utf-8") if path.exists() else None
+        out[name] = (drawn, [] if drawn == current else ["diagram"])
     return out
 
 
@@ -120,11 +126,12 @@ def private_names(root: Path = REPO_ROOT) -> re.Pattern:
     return re.compile(rf"(?<![\w-])(?:{words})(?![\w-])|\brad\d{{4}}\b|(?<![\w.])/(?:work|home|mnt|vault)/")
 
 
-def broken_links(pages: dict[str, str]) -> list[str]:
+def broken_links(pages: dict[str, str], known: set[str] = frozenset()) -> list[str]:
     """Relative links as they resolve in the fork: README.md at the root, everything else under bigcherry/docs/."""
     published = {("README.md" if n == "README.md" else f"bigcherry/docs/{n}"): text for n, text in pages.items()}
     # Made by the publisher or part of upstream's tree.
-    known = set(published) | {f"bigcherry/docs/{FEATURES}", "bigcherry/README.md", "LICENSE", "NOTICE"}
+    known = set(published) | {f"bigcherry/docs/{n}" for n in known} | {f"bigcherry/docs/{FEATURES}",
+                                                                       "bigcherry/README.md", "LICENSE", "NOTICE"}
     bad = []
     for source, text in published.items():
         targets = re.findall(r"\]\(([^)\s]+)\)", text)
@@ -156,12 +163,14 @@ def check(root: Path = REPO_ROOT) -> tuple[list[str], list[str]]:
     errors += release_figures.check(root)
     private = private_names(root)
     for name, (_, changed) in rendered.items():
-        text = (root / PAGES / name).read_text(encoding="utf-8")
+        path = root / PAGES / name
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
         for block in changed:
             command = "--release-figures" if block in ("models", "figures") else "--public-pages"
             errors.append(f"{name}: the {block} block is out of date; run feature-report {command}")
         errors += [f"{name}: private name {found!r}" for found in sorted(set(private.findall(text)))]
-    errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8") for name in rendered})
+    errors += broken_links({name: (root / PAGES / name).read_text(encoding="utf-8")
+                            for name in rendered if name.endswith(".md")}, known={n for n in rendered if n.endswith(".svg")})
     return errors, notes
 
 

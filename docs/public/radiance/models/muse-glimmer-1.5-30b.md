@@ -2,21 +2,7 @@
 
 A dense model with image input and int8 weights, shared by three unequal cards with room for about 2.4 million cached tokens.
 
-```mermaid
-flowchart LR
-  classDef engine fill:#dbeafe,stroke:#2563eb,color:#111
-  classDef helper fill:#ffedd5,stroke:#c2410c,color:#111
-  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  A["<b>RX 7900 XTX</b><br/>copy of the first KV head<br/>7,424 feed-forward rows"]
-  B["<b>RX 7900 XTX</b><br/>copy of the first KV head<br/>7,424 feed-forward rows"]
-  C["<b>Radeon AI PRO R9700</b><br/>the second KV head<br/>5,120 feed-forward rows"]
-  H[("<b>Main memory</b><br/>card-to-card exchange<br/>image encoder<br/>saved conversations")]
-  A <--> H
-  B <--> H
-  C <--> H
-  class A,B,C engine
-  class H memory
-```
+![Muse Glimmer 1.5 30B: what each card holds and how one step flows](muse-glimmer-1.5-30b.svg)
 
 The model has only two KV heads. Each XTX keeps a copy of the first and the R9700 keeps the second, so all three can take part in attention.
 

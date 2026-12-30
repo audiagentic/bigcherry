@@ -1,0 +1,31 @@
+# What the layout cannot say. Every {name} is filled from the layout file; a name the layout lacks stops the build.
+# Short labels only: the page text explains.
+native_context = 262144          # the model's trained length (docs: models/README.md)
+# "about 930,000": the cache, not the window, is the limit (models/README.md); the layout cannot give it
+summary = "3 cards share every layer · {sessions} sessions · one may use about 930,000 tokens"
+steps = [
+  { n = 1, label = "Compute shares" },
+  { n = 2, label = "Parts to memory" },
+  { n = 3, label = "Shares added" },
+  { n = 4, label = "Sums back" },
+]
+
+[cards.rank]
+# The share bars come from tp-ownership and come first.
+blocks = [
+  { label = "KV cache", value = "{kv_share}", kind = "cache", fraction = true, grow = true },
+  { label = "Draft check", value = "≤ {draft_tokens}", kind = "draft" },
+]
+
+[host]
+cpu = "schedules steps"
+blocks = [
+  { label = "Exchange", value = "{pieces} pieces", kind = "flow", step = 3 },
+  { label = "Conversations", value = "saved", kind = "cache" },
+  { label = "Checkpoints", value = "every {checkpoint}", kind = "cache" },
+]
+
+[arrows]
+out = "each card's part"
+back = "finished sums"
+cache = "conversation cache"

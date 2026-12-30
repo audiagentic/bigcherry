@@ -2,21 +2,7 @@
 
 A mixture-of-experts model with sparse attention, held completely on three cards, with room for about 2.7 million cached tokens.
 
-```mermaid
-flowchart LR
-  classDef engine fill:#dbeafe,stroke:#2563eb,color:#111
-  classDef helper fill:#ffedd5,stroke:#c2410c,color:#111
-  classDef memory fill:#f3f4f6,stroke:#6b7280,color:#111
-  A["<b>RX 7900 XTX</b><br/>half the dense feed-forward<br/>214 experts a layer"]
-  B["<b>RX 7900 XTX</b><br/>half the dense feed-forward<br/>214 experts a layer"]
-  C["<b>Radeon AI PRO R9700</b><br/>sparse attention and its index<br/>the whole KV cache<br/>84 experts a layer"]
-  H[("<b>Main memory</b><br/>card-to-card exchange<br/>image encoder<br/>saved conversations")]
-  A <--> H
-  B <--> H
-  C <--> H
-  class A,B,C engine
-  class H memory
-```
+![NemoChonk Nano 95B-A7B: what each card holds and how one step flows](nemochonk-nano-95b-a7b.svg)
 
 The cards do different jobs. The R9700 has the most memory, so it does the attention and holds the whole cache; the XTX do the dense arithmetic and most of the experts.
 

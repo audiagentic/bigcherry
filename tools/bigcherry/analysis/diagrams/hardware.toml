@@ -1,0 +1,31 @@
+# The cards of the measuring PC, in their device order, and their links. Public facts only (without-p2p.md).
+# A diagram always draws every card, so the same card sits in the same place on every model page.
+# link = "" where the public pages do not state the link.
+
+[host]
+title = "CPU and main memory"
+tag = "no P2P: all card traffic meets here"
+
+[[card]]
+arch = "gfx1100"
+name = "RX 7900 XTX"
+memory = "24 GB"
+link = "Gen4 x8"
+
+[[card]]
+arch = "gfx1100"
+name = "RX 7900 XTX"
+memory = "24 GB"
+link = "Gen4 x8"
+
+[[card]]
+arch = "gfx1201"
+name = "AI PRO R9700"
+memory = "32 GB"
+link = "Gen4 x4"
+
+[[card]]
+arch = "gfx1030"
+name = "RX 6900 XT"
+memory = "16 GB"
+link = "Gen3 x4"

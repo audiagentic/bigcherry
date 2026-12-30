@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20261230_022451_qwen4-on-three-cards-measurem_3417",
+  "files": [
+    "docs/evidence/2026-12-30-qwen4-three-cards/README.md",
+    "docs/planning/active/run-serving-configuration/RSC69.md"
+  ],
+  "plan-item-ids": [
+    "RSC69"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC69 steps 3 to 5: exchange setting, two more pairs, three 400K sessions, KL against a step-halved control, and the D2 sweep (on hold).",
+  "timestamp-utc": "2026-12-30T02:24:51.688409Z",
+  "user-summary-candidate": "Qwen4 on three cards: measurements recorded; no production change."
+}
