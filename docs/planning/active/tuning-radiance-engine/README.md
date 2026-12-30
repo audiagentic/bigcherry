@@ -33,6 +33,7 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 18 | [HY01](../run-hy41/HY01.md) | Hy4.1 on the R9700: the test layout is ready; one start shows whether it is worth more |
 | 19 | [RUM72](../patching-radiance-upstream/RUM72.md) | BigCherry as a container image: waits for a build machine |
 | 20 | [RUM84](../patching-radiance-upstream/RUM84.md) | One command for a new Radiance version: its first use is the next version |
+| 21 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
 **Open, but waiting; nobody works on these:**
 

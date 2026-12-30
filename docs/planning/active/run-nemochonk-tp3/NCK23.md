@@ -43,7 +43,7 @@ Pending, **not started**. The owner took it up again on 27 December and says whe
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
 3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
-5. [ ] Afterwards, each only if step 1 still shows its cost: the short draft vocabulary, and the three-rank fused exchange (launches above 15 % of the untimed step).
+5. [ ] Afterwards, only if step 1 still shows its cost: the three-rank fused exchange (launches above 15 % of the untimed step). The short draft vocabulary is now [NCK29](NCK29.md).
 
 Not part of it: retuning the expert split or the GDP heads (owner, 26 December: features, not layouts).
 
