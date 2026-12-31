@@ -1,0 +1,4 @@
+arm	trial	key_pct	prompt	cached	generated	elapsed_s	prompt_tps	decode_tps	match	answer_sha256
+pressure8	reply	33	131066	0	6	306.954	427.32	23.6	True	000d7ce6ad0c2cc89714f60d21c5fa1023b59c7619adf7353c458015bf3c4fca
+full	reply	67	1048570	0	6	2039.765	514.21	15.66	True	000d7ce6ad0c2cc89714f60d21c5fa1023b59c7619adf7353c458015bf3c4fca
+full	warm		1047769	1046528	128	9.92	468.66	17.94		0c5feba92312d64e541f8f82521b13e837bf5568f218aa923ec1cdbdf995ac80

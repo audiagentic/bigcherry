@@ -1,7 +1,7 @@
 """The cold helper must not overfill any one dense rank."""
 import unittest
 
-from owner_seed import cold, SHAPE
+from owner_seed import SHAPE, cold, concentrate, reserve_engine, verify
 
 
 class Ownership(unittest.TestCase):
@@ -22,6 +22,57 @@ class Ownership(unittest.TestCase):
         histogram = SHAPE.pack(*[i % 512 for i in range(65536)])
         order = SHAPE.unpack(cold(histogram, xtx=192))
         ids = sorted(range(512, 42 * 512), key=order.__getitem__)
-        self.assertEqual(len(set(order[i] for i in ids)), 41 * 512)
+        self.assertEqual(len({order[i] for i in ids}), 41 * 512)
         for layer in range(41):
             self.assertEqual([ids[layer + 41*i] % 512 for i in range(3)], [0, 128, 320])
+
+    def test_layer_priority(self):
+        histogram = SHAPE.pack(*[512 - i % 512 for i in range(65536)])
+        initial = cold(histogram)
+        self.assertEqual(concentrate(initial, 41), initial)
+        for layers in (10, 16):
+            order = SHAPE.unpack(concentrate(initial, layers))
+            ids = sorted(range(512, 42 * 512), key=order.__getitem__)
+            self.assertEqual([order[i] for i in ids], list(range(41 * 512)))
+            picked = ids[:4422]
+            self.assertEqual(len({i // 512 for i in picked}), layers)
+            for rank, (lo, hi) in enumerate(((0, 168), (168, 340), (340, 512))):
+                self.assertEqual([i % 512 for i in ids[rank*layers:(rank+1)*layers]],
+                                 [hi - 1] * layers)
+                n = sum(lo <= i % 512 < hi for i in picked)
+                self.assertLessEqual(abs(n - 1474), layers)
+        for count in (0, 42):
+            with self.assertRaises(ValueError):
+                concentrate(initial, count)
+        with self.assertRaises(ValueError):
+            concentrate(histogram, 16)
+
+    def test_engine_first_removes_reserved_prefix(self):
+        initial = cold(SHAPE.pack(*[i % 512 for i in range(65536)]))
+        ids = range(512, 42 * 512)
+        for count in (41, 16, 10):
+            seed = concentrate(initial, count)
+            self.assertEqual(reserve_engine(seed, 0), seed)
+            intended = sorted(ids, key=SHAPE.unpack(seed).__getitem__)
+            order = SHAPE.unpack(reserve_engine(seed, 3799))
+            chosen = sorted(ids, key=order.__getitem__)
+            self.assertEqual(chosen[3799:3799 + 4422], intended[:4422])
+            self.assertEqual(set(chosen[:3799]), set(intended[-3799:]))
+            self.assertEqual(len({i // 512 for i in chosen[3799:8221]}), count)
+        for invalid in (-1, 41 * 512):
+            with self.assertRaises(ValueError):
+                reserve_engine(initial, invalid)
+
+    def test_confirm_final_map(self):
+        priority = reserve_engine(cold(SHAPE.pack(*[i % 512 for i in range(65536)])), 2)
+        helper = {"count": 2, "experts": [[2, 0], [1, 0]]}
+        plan = {"owner_map": {"helpers": [helper]}}
+        handoff = {"placement": {"engine_resident_units": 2}}
+        manifest = {"spec": {"plan": plan, "handoff": handoff}}
+        self.assertEqual(verify(priority, manifest, 2), (2, 2))
+        with self.assertRaisesRegex(ValueError, "reservation"):
+            verify(priority, manifest, 1)
+        for wrong in ([1, 0], [3, 0], [1, 512]):
+            helper["experts"][0] = wrong
+            with self.assertRaises(ValueError):
+                verify(priority, manifest, 2)

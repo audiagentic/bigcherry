@@ -2,7 +2,7 @@
 id: ENG37
 order: 44
 plan: tuning-radiance-engine
-state: pending
+state: in_progress
 created-at: '2026-12-30T21:38:10.799819+00:00'
 breadth: ''
 skill: advanced
@@ -25,7 +25,8 @@ After ENG36. Coordinate with [HY01](../run-hy41/HY01.md). Preserve the best dedi
    - [x] Capacity pilot (RV9914). On the 168/172/172 per-card layout, price actual overflow after returning unused KV to weights. Cap only spare donor slots at 512 MiB per spilling rank, preserving the safety reserve and all mandatory copies. Compare against uncapped reservations, pressure and correctness at 32K and 1M. Check swap headroom, direct reclaim, pool depletion and rate before extending the test.
    - [ ] If bounded placement holds, inspect local expert dispatch, host transfers and synchronization separately. Measure per-rank active expert hits, donor churn and bytes on each link before changing the split, prequeue or same-device paths. Require matching answers and a gain outside run spread.
    - [x] If 512 MiB refuses pool moves, retest with 1,536 MiB. Measure the warm loan against the same workload with KV borrowing disabled. That isolates expert pressure while leaving attention short. Compare 128/192/192 with 168/172/172 if rank zero becomes the bottleneck. Verify both XTX kernel variants against the scalar reference before inference.
-   - [ ] Recheck the 128/192/192 pressure gain with identical forced tokens. Explain changed logits against the 168/172/172 reference before accepting a new partition. Compare 144/184/184 as a compromise only if the pressure effect survives. Hold the 1,536 MiB limit and the KV, batch and Engram settings fixed. Model the switch from borrowed KV to resident KV during real prompt growth and measure recall stalls.
+   - [x] Recheck the 128/192/192 pressure gain with identical forced tokens. Three trials each with 1, 4 and 8 clients reproduced the same 39 token sequences on both splits under both lending policies. The large pressure gain did not survive. At 8 clients with borrowing disabled the shifted arm was slower, so skip the intermediate fixed partition.
+   - [ ] Probe a reversible switch between these partitions. Preload only the overlapping bands as extra copies and keep exactly one compute owner per expert. Test a position boundary, then drive all ranks with the same aggregate held KV bytes in the batch. Check cross-boundary recall, changes in route counts, free answers, memory, throughput and the cost of sorting a second time. Explain changed logits against the 168/172/172 reference before accepting a new partition. Compare 144/184/184 as a compromise only if the pressure effect survives. Hold the 1,536 MiB limit and the KV, batch and Engram settings fixed. Model the switch from borrowed KV to resident KV during real prompt growth and measure recall stalls.
    - [ ] Price prefill staging on each rank after the KV refund. Count actual staged bytes, mover misses, collective waits and request wall time against direct reads. Verify that the hot owner of a local expert consumes the device pointer without a host round trip. Leave multi-rank next-layer prefetch off until an isolated trial covers the dispatch cost.
 4. [ ] Scale through 128K, 256K, 512K and 1,048,576 total tokens. Repeat cold 1,048,570 plus six retrieval with keys at several depths and a separate near-limit sustained decode. Save and restore exact prefixes, then switch away and back under pressure. At 4 and 8 clients verify the pool is shared, use unequal lengths and equal shares, and record admission beyond capacity. Do not infer eight full sessions from one pool.
 5. [ ] Compare 512 and 1,024 prompt chunks, depth two and the best proven settings with lookup ablated. Rerun Qwen4, Flash-Next, Hy4.1 and existing serving regressions. Document settings, supported formats, measured limits and explicit fallback per model. Rehearse reverting the layout and runtime, including persisted caches. Use Gate E on the release candidate before any owner-approved default change.
@@ -66,6 +67,10 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 31 December. [Host-pool and expert placement trials](../../../evidence/2026-12-31-hy41-host-fit/README.md). Limiting spare donor slots to 1,536 MiB per spilling rank kept initial expert residency and reduced pinned host pools by 36.63 GiB on the 1M single-owner TP3 layout. With loans enabled the 168/172/172 partition wrote 37.75 tokens/s versus 33.49 at 128/192/192. Holding KV away from the mover reversed the result (22.04 versus 29.91). Both controls use short prompts. The new partition changed the writing texts. Keep the dedicated-helper reference for now. Test identical token sequences, growth and real recall before a sustained full-cache run.
 
+2026-12-31. [Hy4.1 lab runs](../../../evidence/2026-12-31-hy41-adaptive/README.md). With a 1M INT8 pool and RAM Engram the matched fixed TP3 direct-read control led at eight clients (121.47 aggregate tokens/s). Per-card staging fell to 105.30. The prediction gate rested all three queues and reached 121.15. DFly2.1 with rank-zero page selection, split feed-forward and explicit vocabulary spans ran at depth two. It improved one forced stream from 34.56 to 56.62 and slowed eight clients to 82.85. The single R9700 and three helpers reached 63.53 and 108.96 respectively. Do not promote a default from constrained output. A held-byte threshold crossed at about 495K tokens in one cold request. R9700 expert selection share dropped from 33% to 25%. XTX misses increased. Keep direct reads and the fixed partition for the next reference. Before trying another live threshold, eliminate or price the 60 duplicate experts per layer, compare logits and test a return below the boundary.
+
+2026-12-31. Full growth completed in the lab with the held-byte switch and no drafting. With the retrieval key 67% into the text, 1,048,570 cold input tokens and six output tokens returned the exact key. Prefill averaged 514.21 tokens/s. The warm follow-up reused 1,046,528 of 1,047,769 tokens and generated 128 at 17.94 tokens/s. All 20 subsequent short answers passed. Minimum sampled MemAvailable was 82.11 GiB, with no process swap or system swap writes. The R9700 had just 193.5 MiB of measured VRAM headroom. The unchanged helper control still reached first token faster in the earlier full-window trial. Mixed-length long concurrency, persistence and logit comparisons remain open.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -80,3 +85,7 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-30T23:58:29.041435+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T00:08:21.149915+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T00:09:09.206064+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T01:54:36.119271+00:00 (state-transition): State: pending → in_progress
+- 2026-12-31T01:54:36.410215+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T02:50:01.106369+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T03:21:41.948366+00:00 (updated-by): Updated: section:notes

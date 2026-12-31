@@ -27,6 +27,51 @@ case "$donor/$hold" in
     fi ;;
   *) echo "Use HY41_DONOR_MIB=512 or 1536 with optional HY41_HOLD_KV=1" >&2; exit 2 ;;
 esac
+cut=${HY41_SWITCH_AT:-}
+if [[ ${HY41_DFLY:-0} == 1 ]]; then
+  if [[ $owner != 172 || $donor != 1536 || -n $cut || $hold != 0 || ${HY41_STAGE:-0} != 0 ]]; then
+    echo "DFly requires fixed owner 172, donor 1536 and normal lending without staging" >&2
+    exit 2
+  fi
+  plugin_args+=(--dfly)
+fi
+if [[ -n $cut ]]; then
+  if [[ $owner != 172 || $donor == 0 || ! $cut =~ ^(0|[1-9][0-9]{0,6})$ ]] || ((cut > 1048576)); then
+    echo "Use HY41_SWITCH_AT=0..1048576 with HY41_OWNER=172 and a bounded donor" >&2
+    exit 2
+  fi
+  plugin_args+=(--switch-at "$cut")
+fi
+if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then
+  [[ -n $cut && $hold == 0 ]] || { echo "Occupancy needs a threshold and normal lending" >&2; exit 2; }
+  plugin_args+=(--occupancy)
+fi
+if [[ ${HY41_STAGE:-0} == 1 && ($donor == 0 || $hold != 0) ]]; then
+  echo "Staging requires a bounded donor and normal KV lending" >&2
+  exit 2
+fi
+histogram=
+if [[ -n ${HY41_COLD_LAYERS:-} && ( -z ${HY41_COLD_HISTOGRAM:-} || ! $HY41_COLD_LAYERS =~ ^([1-9]|[1-3][0-9]|4[01])$ ) ]]; then
+  echo "Set the cold histogram and choose 1 to 41 preferred layers" >&2
+  exit 2
+fi
+if [[ -n ${HY41_COLD_HISTOGRAM:-} ]]; then
+  if [[ $owner != 172 || $donor != 1536 || -n $cut || $hold != 0 ||
+        ${HY41_STAGE:-0} != 0 || ${HY41_DFLY:-0} != 0 ]]; then
+    echo "Cold helper needs the direct-read, fixed 172 control with donor 1536" >&2
+    exit 2
+  fi
+  histogram=$(realpath "$HY41_COLD_HISTOGRAM")
+  [[ $(stat -c %s "$histogram") == 262144 ]] || { echo "Expected 65536 counts" >&2; exit 2; }
+fi
+if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
+  if [[ $owner != 172 || $donor != 1536 || -n $cut || -n $histogram || $hold != 0 ||
+        ${HY41_STAGE:-0} != 0 || ${HY41_DFLY:-0} != 0 ]]; then
+    echo "Prefetch needs the direct-read, fixed 172 control with donor 1536" >&2
+    exit 2
+  fi
+  plugin_args+=(--prefetch)
+fi
 lab=$(cd "$(dirname "$0")" && pwd)
 src=$(realpath "$1")
 sdk=$(realpath "$2")
@@ -43,6 +88,12 @@ cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
 cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
 chmod -R u+w src components
 (cd src && git apply "$lab/surplus.patch" "$lab/fp8.patch" "$lab/cache_fixture.patch")
+if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
+  (cd src && git apply --include=core/engine_bringup.cpp "$lab/prefetch.patch")
+fi
+if [[ -n $histogram ]]; then (cd src && git apply "$lab/cold_pool.patch"); fi
+if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then (cd src && git apply "$lab/occupancy.patch"); fi
+if [[ ${HY41_STAGE:-0} == 1 ]]; then (cd src && git apply "$lab/stage.patch"); fi
 if [[ $donor != 0 ]]; then
   echo "target_compile_definitions(rad_core PRIVATE HY41_DONOR_MIB=$donor)" >>src/core/CMakeLists.txt
   if [[ $hold == 1 ]]; then (cd src && git apply "$lab/hold_kv.patch"); fi
@@ -68,7 +119,14 @@ for card in 2 3; do
   if [[ $card == 3 ]]; then
     arch=gfx1100
     rows=moe/moe_helper_rows.cpp
-    if [[ $owner != 0 ]]; then
+    if [[ -n $cut ]]; then
+      cat >>"$dir/CMakeLists.txt" <<'CMAKE'
+target_sources(libr3d-bc PRIVATE helper_w4_secondary.hip)
+set_source_files_properties(helper_w4.hip PROPERTIES COMPILE_DEFINITIONS "HY41_DUAL;HY41_LOCAL_EXPERTS=192")
+set_source_files_properties(helper_w4_secondary.hip PROPERTIES COMPILE_DEFINITIONS "hy_w4=hy_w4_212;HY41_LOCAL_EXPERTS=212")
+CMAKE
+      cp "$lab/helper_w4.hip" "$dir/helper_w4_secondary.hip"
+    elif [[ $owner != 0 ]]; then
       echo "target_compile_definitions(libr3d-bc PRIVATE HY41_LOCAL_EXPERTS=$owner)" >>"$dir/CMakeLists.txt"
     fi
   fi
@@ -103,6 +161,24 @@ if [[ $owner == 0 ]]; then
   cp "$lab/"{hy41-helpers,hy41-1m-512,hy41-tp3}.yaml config/
 elif [[ $donor != 0 ]]; then
   cp "$lab/hy41-shared.yaml" config/
+  if [[ -n $histogram ]]; then
+    python3 "$lab/owner_seed.py" "$histogram" heat/trained.bin --layers "${HY41_COLD_LAYERS:-41}" --engine-units "${HY41_COLD_ENGINE_UNITS:-0}"
+    sed -n '/^  helpers:/,/^  helper:/p' "$lab/hy41-owner.yaml" > cold-settings
+    sed -i '/^  ranks:/r cold-settings' config/hy41-shared.yaml
+    grep -q 'arch: "gfx1030"' config/hy41-shared.yaml
+  fi
+  if [[ ${HY41_DFLY:-0} == 1 ]]; then
+    sed -i 's/num-speculative-tokens: 0/num-speculative-tokens: 2/;s/host-pool-mib: 14336/host-pool-mib: 16384/' config/hy41-shared.yaml
+  fi
+  if [[ -n $cut ]]; then
+    for arch in gfx1100 gfx1201; do
+      name=libhyroute_$arch
+      hipcc -O3 -std=c++17 -DHY_NAME=\"$name\" -DHY_ARCH=\"$arch\" --offload-arch="$arch" \
+        -Isrc/libr4d -Isrc/kernelcommon -Isrc/abi -Isrc/libquant -fPIC -shared \
+        "$lab/route.hip" -o "$home/kernels/$name.so"
+    done
+    sed -i 's/kernels: /kernels: libhyroute_gfx1100,libhyroute_gfx1201,/;s/host-pool-mib: 14336/host-pool-mib: 16384/' config/hy41-shared.yaml
+  fi
 else
   cp "$lab/hy41-owner.yaml" config/
 fi

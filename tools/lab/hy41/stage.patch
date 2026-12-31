@@ -1,0 +1,14 @@
+--- a/core/engine_bringup.cpp
++++ b/core/engine_bringup.cpp
+@@ -3503,7 +3503,10 @@
+          * own). The ring sits at the arena's top and is lent back to the slab at decode, as in an
+          * even world. */
+         std::vector<int64_t> rank_stage(ranks_.size(), 0);
+-        if (vb.stage_per_rank) {
++        // HY01 lab: revisit the common heavy-spill decision after pricing KV lending.
++        const bool hy41_stage = hy41 && per_card && vb.stage == 0 && cfg_.prefill_staging &&
++            cfg_.max_tok <= 2048 && facts[0].kv_ceiling > 0 && facts[0].lends;
++        if (vb.stage_per_rank || hy41_stage) {
+             const std::vector<int64_t> over = overflow_mib();
+             int64_t room = cfg_.host_pool_mib * (int64_t)ranks_.size();
+             for (int64_t o : over) room -= o;
