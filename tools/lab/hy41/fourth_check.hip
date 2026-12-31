@@ -205,7 +205,7 @@ int main(int argc, char **argv) {
     std::vector<uint16_t> actual(max_routes * hidden);
     for (int i = 0; i < 1000; ++i) {
         // Exercise zero, odd and even counts, both maps and multi-tile
-        // continuation up to all 128 top-k slots. Each row differs.
+        // continuation up to every top-k slot. Each row differs.
         int before[max_routes] = {}, after[max_routes] = {};
         int rows = i % batch + 1, width = i % 17, held = width * 96;
         int n = rows * width;

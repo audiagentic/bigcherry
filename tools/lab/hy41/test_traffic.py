@@ -1,5 +1,6 @@
 import unittest
 
+from decode_transfer import interval
 from traffic import COUNTERS, delta
 
 
@@ -29,3 +30,14 @@ class Traffic(unittest.TestCase):
         b["link"]["ranks"].pop()
         with self.assertRaises(ValueError):
             delta(a, b)
+
+    def test_decode_interval(self):
+        a = dict(sample(3), steps_prefill=2, steps_mixed=3, running=4, steps_decode=24)
+        b = dict(a, **sample(9), steps_decode=65)
+        steps, ranks = interval(a, b, 4)
+        self.assertEqual(steps, 41)
+        self.assertEqual(ranks[2]["h2d_bytes"], 6)
+        for key, value in (("steps_prefill", 3), ("steps_mixed", 4), ("running", 3),
+                           ("running", 5), ("steps_decode", 31)):
+            with self.assertRaises(ValueError):
+                interval(a, {**b, key: value}, 4)

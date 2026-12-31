@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Barrier
 
 from capacity import post
+from traffic import snapshot
 
 TOPICS = (
     "a community garden", "a bicycle workshop", "a town library",
@@ -46,13 +47,16 @@ def generate(port, clients, trial, index, barrier):
 
 
 def sample(out, port, clients, trial):
+    base = out / f"free{clients}-{trial}"
     gate = Barrier(clients + 1)
+    snapshot(port, base.with_suffix(".before"))
     with ThreadPoolExecutor(max_workers=clients) as pool:
         jobs = [pool.submit(generate, port, clients, trial, i, gate) for i in range(clients)]
         start = time.monotonic()
         gate.wait(timeout=30)
         rows = [job.result() for job in jobs]
         wall = time.monotonic() - start
+    snapshot(port, base.with_suffix(".after"))
     result = {
         "clients": clients, "trial": trial, "rows": rows, "wall": wall,
         "total_tps": clients * 128 / wall,

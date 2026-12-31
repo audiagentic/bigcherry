@@ -1,0 +1,89 @@
+policy	case	reference	answer
+xtx	5	We have the sequence	We are given:
+xtx	12	A bird navigating over	A bird navigates
+xtx	15	We have the sequence	We are given the
+xtx	20	We have the sequence	We are given the
+xtx	30	We have the sequence	We are given the
+pinned	5	We have the sequence	We are given:
+pinned	12	A bird navigating over	A bird navigates
+pinned	15	We have the sequence	We are given the
+pinned	20	We have the sequence	We are given the
+pinned	30	We have the sequence	We are given the
+stage	5	We have the sequence	We are given:
+stage	7	A bird navigating over	A bird navigates
+stage	12	A bird navigating over	A bird navigates
+stage	15	We have the sequence	We are given the
+stage	20	We have the sequence	We are given the
+stage	25	We have the sequence	We are given the
+stage	30	We have the sequence	We are given the
+stage	35	We have the sequence	We are given the
+max	20	We have the sequence	We are given the
+fixed	5	We have the sequence	We are given:
+fixed	12	A bird navigating over	A bird navigates
+fixed	15	We have the sequence	We are given the
+fixed	20	We have the sequence	We are given the
+fixed	30	We have the sequence	We are given the
+independent	5	We have the sequence	We are given:
+independent	12	A bird navigating over	A bird navigates
+independent	15	We have the sequence	We are given the
+independent	20	We have the sequence	We are given the
+independent	30	We have the sequence	We are given the
+predict	5	We have the sequence	We are given:
+predict	12	A bird navigating over	A bird navigates
+predict	15	We have the sequence	We are given the
+predict	20	We have the sequence	We are given the
+predict	30	We have the sequence	We are given the
+maxfixed	20	We have the sequence	We are given the
+paired	5	We have the sequence	We are given:
+paired	12	A bird navigating over	A bird navigates
+paired	15	We have the sequence	We are given the
+paired	20	We have the sequence	We are given the
+paired	30	We have the sequence	We are given the
+draft2	4	"{""id"":"	"{""id"":5"
+draft2	5	We have the sequence	We are given:
+draft2	10	We have the sequence	We are given the
+draft2	15	We have the sequence	We are given the
+draft2	20	We have the sequence	We are given the
+draft2	25	We have the sequence	We are given the
+draft2	29	"{""id"":"	"{""id"":10"
+draft2	30	We have the sequence	We are given the
+draft2	34	"{""id"":"	"{""id"":11"
+draft2	35	We have the sequence	We are given the
+draft2	39	"{""id"":"	"{""id"":12"
+selective	5	We have the sequence	We are given:
+selective	12	A bird navigating over	A bird navigates
+selective	15	We have the sequence	We are given the
+selective	20	We have the sequence	We are given the
+selective	30	We have the sequence	We are given the
+first	5	We have the sequence	We are given:
+first	12	A bird navigating over	A bird navigates
+first	15	We have the sequence	We are given the
+first	20	We have the sequence	We are given the
+first	30	We have the sequence	We are given the
+second	5	We have the sequence	We are given:
+second	7	A bird navigating over	A bird navigates
+second	12	A bird navigating over	A bird navigates
+second	15	We have the sequence	We are given the
+second	20	We have the sequence	We are given the
+second	25	We have the sequence	We are given the
+second	30	We have the sequence	We are given the
+second	35	We have the sequence	We are given the
+secondctrl	5	We have the sequence	We are given:
+secondctrl	7	A bird navigating over	A bird navigates
+secondctrl	12	A bird navigating over	A bird navigates
+secondctrl	15	We have the sequence	We are given the
+secondctrl	20	We have the sequence	We are given the
+secondctrl	25	We have the sequence	We are given the
+secondctrl	30	We have the sequence	We are given the
+secondctrl	35	We have the sequence	We are given the
+verify	4	"{""id"":"	"{""id"":5"
+verify	5	We have the sequence	We are given:
+verify	10	We have the sequence	We are given the
+verify	15	We have the sequence	We are given the
+verify	20	We have the sequence	We are given the
+verify	25	We have the sequence	We are given the
+verify	29	"{""id"":"	"{""id"":10"
+verify	30	We have the sequence	We are given the
+verify	34	"{""id"":"	"{""id"":11"
+verify	35	We have the sequence	We are given the
+verify	39	"{""id"":"	"{""id"":12"

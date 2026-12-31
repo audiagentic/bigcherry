@@ -15,13 +15,22 @@ HERE = Path(__file__).resolve().parent
 class Fourth(unittest.TestCase):
     def test_invalid_builds_refused_before_copy(self):
         for flags in ([], ["--owner", "172"], ["--owner", "164", "--dfly", "--draft-pair"],
-                      ["--owner", "172", "--dfly", "--draft-pair", "--prefetch"]):
+                      ["--owner", "164", "--dfly", "--draft-pair", "--prefetch"]):
             run = subprocess.run(
                 [sys.executable, HERE / "build.py", "missing", "unused", "--fourth", *flags],
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(run.returncode, 2, run.stderr)
             self.assertIn("--fourth requires", run.stderr)
+
+    def test_fourth_row_limit(self):
+        for flags in (["--fourth-rows", "24"], ["--fourth", "--fourth-rows", "25"]):
+            run = subprocess.run(
+                [sys.executable, HERE / "build.py", "missing", "unused", *flags],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("--fourth-rows", run.stderr)
 
     def test_launcher(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -31,7 +40,7 @@ class Fourth(unittest.TestCase):
             # Intercept the final exec so this works on noexec scratch.
             probe = (
                 'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
-                'echo "${HY41_FOURTH_PAIR:+sync }$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
+                'echo "${HY41_INITIAL_LAYERS:-}${HY41_XTX_BANK:+xtx }${HY41_XTX_PIN:+pin }${HY41_XTX_FIXED:+fixed }${HY41_FOURTH_PAIR:+sync }$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
                 '${HY41_FOURTH_GRAPH:-0} ${HY41_FOURTH_QUEUES:-0} ${HY41_FOURTH_FLOOR:-none} ${HY41_FOURTH_SPREAD:-0} ${HY41_FOURTH_SUM:-0} $1"; exit 0; }; '
                 'source "$0" "$@"'
             )
@@ -65,8 +74,19 @@ class Fourth(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     prefix = "sync " if mode == "sync" else ""
                     self.assertEqual(result.stdout.strip(), f"{prefix}2,0,1,3 1 0 {lanes} 8 1 {summed} --config")
+            for scope, flags in (("xtx", "xtx"), ("pinned", "xtx pin"), ("fixed", "xtx pin fixed")):
+                (root / "policy").write_text(f"queue 24 96 {scope}\n")
+                result = run(*serve)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), f"{flags} 2,0,1,3 1 0 1 24 1 1 --config")
             self.assertNotEqual(run(*serve, mask="0,1,2").returncode, 0)
-            for policy in ("bad 8 96", "fp8 97 128", "int8 8 0", "fp8 -1 96",
+            (root / "policy").write_text("queue 40 96 pinned\n")
+            self.assertEqual(run(*serve).returncode, 0)
+            for count in (0, 1, 2, 41):
+                (root / "policy").write_text(f"queue 24 96 pinned {count}\n")
+                self.assertTrue(run(*serve).stdout.startswith(f"{count}xtx pin "))
+            for policy in ("queue 24 96 pinned 42", "queue 24 96 pinned -1", "queue 24 96 fixed 1",
+                           "queue 24 96 pinned 1 2", "queue 41 96 pinned", "bad 8 96", "fp8 97 128", "int8 8 0", "fp8 -1 96",
                            "queue 33 96 all", "int8 8 96 all+sum", "queue 8 96 other", "queue 8 96 all extra"):
                 (root / "policy").write_text(policy + "\n")
                 self.assertNotEqual(run(*serve).returncode, 0)

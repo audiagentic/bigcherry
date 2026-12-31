@@ -551,7 +551,7 @@ include a separate four-card helper comparison.
 A private Hy4.1-Flash run can use the 6900 XT for individual routed
 experts. It starts one engine and zero helper processes. The three
 TP ranks retain the fixed 168/172/172 split and the R9700 owns all
-attention and the shared 1,048,576-token INT8 pool. Drafting must be
+attention and the shared 1,048,576-token INT8 pool. These controls keep drafting
 off. The build uses the previous draft-pair binary configuration to
 match the depth-zero baseline. The fourth device has no dense or
 attention work, TP rank, KV allocation or collective participation.
@@ -705,3 +705,115 @@ bash "$out/serve.sh" hy41-shared
 In the log, `owner` is the logical rank. For each lane, subtract
 `returns` from `routes` and multiply by 3,072 to count saved output
 payload bytes. Both counters are cumulative. [Measured results](../../../docs/evidence/2026-12-31-hy41-sums/README.md).
+
+### XTX residency and transfer trials
+
+Use the same four-card build and engine layout. These policies keep
+prequeue, local computation during the fourth-card pass and weighted
+returns. The floor and growth interval now apply only to the
+R9700. By default each XTX offloads its coldest 36 experts per layer
+for groups of up to eight rows. Both XTXs retain access to every weight for larger prompts.
+
+| Policy | Local placement on each XTX |
+|---|---|
+| `queue 24 96 xtx` | Native heat policy, no pins |
+| `queue 24 96 pinned` | Pin the complementary 136 experts per layer |
+| `queue 24 96 fixed` | Same pins, skip background XTX swaps and fills |
+| `queue 40 96 pinned` | Same pins, 40 active R9700 copies per layer |
+| `queue 40 96 fixed` | 40 active R9700 copies and fixed local pins |
+| `queue 24 96 pinned 1` | Also pin every expert of the first routed layer on its TP owner |
+
+The last number is optional on `pinned` and defaults to zero. It
+counts full routed layers from the beginning, numbered 1 through 41.
+At a count of two, for example, the R9700 must pin 336 experts and
+each XTX must pin two complete layers plus its hot set on the other
+39. For that trial use `HY41_XTX_COLD=38` to free the extra XTX slots.
+Check the three `HY01 first rank` lines. The planner verifies each
+required unit in VRAM and refuses an incomplete set. Routing to the
+6900 XT is unchanged to isolate prefill residency. The planner and
+fourth device must read the same immutable priority order.
+
+KV occupancy changes the active width on the R9700 only when its
+floor is below the bank capacity. Keep the model and priority inputs unchanged
+throughout a run.
+
+`HY41_XTX_COLD` sets the per-layer copies from **each** XTX at build
+time, from 36 to 44. The RX 6900 XT holds up to 112 copies per layer,
+so the upper bound on the R9700 floor is 112 minus twice that setting.
+For the XTX policies the R9700 bank has 32 slots, raised to the floor
+if larger, then limited to the remaining capacity. This is a lab
+bound for this hardware. Verify free VRAM during loading and serving.
+For broad staging set `HY41_STAGE=1 HY41_XTX_COLD=38`. The selective
+build uses `HY41_STAGE=selective HY41_XTX_COLD=36` with the pinned
+policy. It keeps the R9700 on direct reads. Each XTX spends 96 MiB on
+a staging ring and considers the twelve hottest experts outside the
+pinned set at each layer. The other expert addresses and the reader
+dependencies are unchanged. Use `HY41_STAGE_TIMING=1` with either
+staging build for a separate timing probe. The launcher enables
+`RADIANCE_AQL_PROFILE=1` and device events bracket the wait on
+the compute stream. Discard a trace with all times zero. Sum `HY01 stage wait` milliseconds
+by rank over the same prompts. This includes event overhead and omits
+any time hidden by earlier work. Never sum simultaneous ranks as wall
+time. Leave timing off for the concurrency trials.
+
+To isolate lookahead, rebuild with `HY41_STAGE=window3` and then
+`HY41_STAGE=window10`. Both consider the same two experts just below
+the pin threshold. Both keep the same 96 MiB ring. The second paces
+layer 12 from layer 2 and allows up to ten layers of lead, including
+the first layers of a continuing prefill chunk. Earlier readers' free
+events still protect every reused span. The stager can skip a unit
+that is already resident. It makes no copy back to host when reusing
+a span.
+
+For the separate prefill comparison run the three requests below
+on each timing build and on a fresh direct-read control. For the
+latter also set `export RADIANCE_AQL_PROFILE=1` inside the private
+launcher before starting the engine. Use the same
+`queue 24 96 pinned` policy throughout.
+
+```sh
+python3 "$lab/workload.py" prefill --port 18417 > "$results/pre0.reply"
+python3 "$lab/workload.py" prefill --trial 1 --held-out --port 18417 > "$results/pre1.reply"
+python3 "$lab/workload.py" prefill --trial 2 --port 18417 > "$results/pre2.reply"
+```
+
+For separate next-layer prediction set `HY41_PREFETCH=1` on the original 36 build.
+For a draft trial build with `HY41_XTX_COLD=44` and change just
+`num-speculative-tokens` to 2 on the generated engine layout.
+The drafter bypasses routed experts. Verification runs the trunk.
+At eight clients and two proposals its passes can contain 24 rows.
+To route these on the 6900 XT, rebuild the architecture, channel
+and device test together with `HY41_FOURTH_ROWS=24`. The default
+eight-row control keeps wider passes entirely on the three owners. Verify the two vocabulary ranges
+and single KV owner with `check_draft_pair.py`.
+
+Check the order on a host without a server using the same bank size
+as the engine build.
+
+```sh
+c++ -std=c++17 -Wall -Wextra -Werror -O2 -DHY41_XTX_COLD=36 \
+  "$lab/fourth_order_test.cpp" -o "$out/order_check"
+"$out/order_check" "$heat"
+```
+
+With the server isolated, use a fresh results directory per policy.
+Keep the input order for comparison. Snapshot collection happens
+outside the timed groups. The last probe samples an extra writing
+group to isolate decode and fails if no stable interval is found.
+
+```sh
+set -eu
+mkdir "$results"
+for i in 0 1 2; do
+  python3 "$lab/workload.py" decode --trial "$i" --port 18417 > "$results/write$i.json"
+done
+python3 "$lab/quality.py" "$results/quality.jsonl" --port 18417
+python3 "$lab/draft_probe.py" --port 18417 > "$results/draft.jsonl"
+python3 "$lab/matched.py" "$results"
+python3 "$lab/free_clients.py" "$results"
+python3 "$lab/workload.py" prefill --port 18417 > "$results/pre0.reply"
+python3 "$lab/decode_transfer.py" "$results"
+python3 "$lab/traffic.py" "$results"/*.before
+```
+
+[Measured transfers and limitations](../../../docs/evidence/2026-12-31-hy41-transfer/README.md).

@@ -35,6 +35,8 @@ After ENG36. Coordinate with [HY01](../run-hy41/HY01.md). Preserve the best dedi
 
 - [x] Spread the 6900 XT bank over all three owners. Compare route returns with weighted local pre-summing and with the R9700-only control at 1, 4 and 8 clients. Check both gather maps, pressure changes, route and return counts, first-token and decode rates, answer drift and host demand. Reuse one layout and keep the lab policy separate.
 
+- [x] Profile both XTXs during fresh 1/4/8-client groups and isolated decode. Compare the best 24-per-rank pre-sum queue against a larger bank and pin the XTX complement with the same training order. Check actual residency, transfer counters, quality, RAM, movement and synchronization. Trial compatible prefetch, staging, draft and scheduling controls with matched settings. Record unsupported combinations separately.
+
 ## Detailed Solution & Technical Design
 
 
@@ -85,6 +87,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [Multi-rank cold expert pre-summing](../../../evidence/2026-12-31-hy41-sums/README.md). One 6900 XT bank split equally across the three owners. At floor 24 with one queue per rank, pre-summing saved 10.69% of sampled return bytes and the engine reached 35.73/110.86/185.17 writing tokens/s at 1/4/8 clients. Paired HIP graph streams recovered part of the matched split loss at eight but trailed single queues. Keep one queue per owner for further trials. All nine device checks passed. Investigate the residual nonresident expert demand on the XTXs and repeat with interleaved controls before rollout.
 
+2026-12-31. [Hy4.1 XTX transfer trials](../../../evidence/2026-12-31-hy41-transfer/README.md). Pin the local complements and suppress step-driven swaps on both XTXs. Their combined explicit H2D dropped from 46.37 to 3.48 GiB. At 1/4/8 clients the full 6900 XT bank reached 38.12/114.32/188.08 writing tokens/s. The smaller fixed queue left 1,354 MiB spare and was within 0.3 tokens/s at every count. Keep direct reads. A ten-layer prefill lead took 43.584 seconds against 43.554 with three. Full pins on one or two initial layers did not consistently reduce first-token time. A 24-row verification path for the two-token XTX drafter reached 47.89/70.77/58.75 writing tokens/s, with 11 of 40 greedy continuations changed. Treat drafting as a single-client experiment. Check long-context pressure and mixed arrivals before any promotion.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -110,3 +114,5 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T05:58:29.822057+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-31T06:03:31.731226+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T06:34:29.105542+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-31T06:41:34.239571+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T08:23:00.915711+00:00 (updated-by): Updated: section:steps, section:notes

@@ -1,19 +1,24 @@
 """Per-request Hy4.1 rank counters from two loopback /stats snapshots.
 
-Use one client on an otherwise idle engine. All-reduce bytes count logical
+Use a single client group on an otherwise idle engine. All-reduce bytes count logical
 payload. Stream bytes estimate nonresident expert demand, not PCIe counters.
 """
 import argparse
 import csv
 import json
-from pathlib import Path
 import sys
-
+from pathlib import Path
+from urllib.request import urlopen
 
 COUNTERS = (
     "routed", "routed_resident", "stream_bytes", "promotions", "demotions",
     "h2d_bytes", "d2h_bytes", "prefetch_bytes", "staged_bytes", "ar_calls", "ar_bytes",
 )
+
+
+def snapshot(port, path):
+    with urlopen(f"http://127.0.0.1:{port}/stats", timeout=10) as reply:
+        path.write_bytes(reply.read())
 
 
 def delta(before, after):

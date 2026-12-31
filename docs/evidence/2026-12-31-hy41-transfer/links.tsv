@@ -1,0 +1,5 @@
+rank	card	upstream_GT_per_s	lanes	encoding_ceiling_GiB_s
+0	R9700	16.0	4	7.34
+1	XTX0	16.0	8	14.67
+2	XTX1	16.0	8	14.67
+3	6900XT	8.0	4	3.67

@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+from traffic import snapshot
+
 
 def request(seed, length):
     rng = random.Random(seed)
@@ -58,11 +60,7 @@ def generate(port, seed, length):
 def sample(out, port, clients, trial, length):
     base = f"c{clients}-{trial}"
 
-    def snap(suffix):
-        with urlopen(f"http://127.0.0.1:{port}/stats", timeout=10) as reply:
-            (out / (base + suffix)).write_bytes(reply.read())
-
-    snap(".before")
+    snapshot(port, out / (base + ".before"))
     with ThreadPoolExecutor(max_workers=clients) as pool:
         start = time.monotonic()
         rows = list(
@@ -72,7 +70,7 @@ def sample(out, port, clients, trial, length):
             )
         )
         elapsed = time.monotonic() - start
-    snap(".after")
+    snapshot(port, out / (base + ".after"))
     summary = {
         "clients": clients,
         "trial": trial,

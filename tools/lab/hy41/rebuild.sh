@@ -40,8 +40,8 @@ elif [[ $pair != 0 || $owner == 164 || $owner == 184 ]]; then
   exit 2
 fi
 if [[ ${HY41_DFLY:-0} == 1 ]]; then
-  if [[ ( $pair == 0 && $owner != 172 ) || $donor != 1536 || -n $cut || $hold != 0 || ${HY41_STAGE:-0} != 0 ]]; then
-    echo "DFly requires fixed ownership, donor 1536 and normal lending without staging" >&2
+  if [[ ( $pair == 0 && $owner != 172 ) || $donor != 1536 || -n $cut || $hold != 0 || ( ${HY41_STAGE:-0} != 0 && -z ${HY41_FOURTH:-} ) ]]; then
+    echo "DFly requires fixed ownership, donor 1536 and normal lending. Staging needs the fourth device." >&2
     exit 2
   fi
   plugin_args+=(--dfly)
@@ -57,19 +57,35 @@ targets="gfx1100;gfx1201"
 fourth=${HY41_FOURTH:-}
 if [[ -n $fourth ]]; then
   [[ $fourth =~ ^(fp8|int8|replay|queue|split|sync)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
-  [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 && ${HY41_PREFETCH:-0} == 0 ]] ||
-    { echo "Fourth device requires the 172 draft pair build without a switch or prefetch" >&2; exit 2; }
+  [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 ]] ||
+    { echo "Fourth device requires the 172 draft pair build without a switch" >&2; exit 2; }
   model=$(realpath "${HY41_FOURTH_MODEL:?need the RAM conversion}")
   heat=$(realpath "${HY41_FOURTH_HEAT:?need the hot-first order}")
   [[ -f $model && -f $heat && $(stat -c %s "$heat") == 262144 ]]
+  bank=${HY41_XTX_COLD:-36}
+  [[ $bank =~ ^(3[6-9]|4[0-4])$ ]] || { echo "HY41_XTX_COLD must be 36 to 44" >&2; exit 2; }
   targets+=";gfx1030"
-  plugin_args+=(--fourth)
+  rows=${HY41_FOURTH_ROWS:-8}
+  [[ $rows == 8 || $rows == 24 ]] || { echo "HY41_FOURTH_ROWS must be 8 or 24" >&2; exit 2; }
+  plugin_args+=(--fourth --fourth-rows "$rows")
 fi
 if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then
   [[ -n $cut && $hold == 0 ]] || { echo "Occupancy needs a threshold and normal lending" >&2; exit 2; }
   plugin_args+=(--occupancy)
 fi
-if [[ ${HY41_STAGE:-0} == 1 && ($donor == 0 || $hold != 0) ]]; then
+stage=${HY41_STAGE:-0}
+window=
+case "$stage" in
+  window3|window10) window=${stage#window}; stage=selective ;;
+esac
+if [[ $stage == selective && -z $fourth ]]; then
+  echo "Selective staging needs the fourth-device build" >&2; exit 2
+fi
+[[ $stage == 0 || $stage == 1 || $stage == selective ]] || exit 2
+if [[ ${HY41_STAGE_TIMING:-0} == 1 && ( $stage == 0 || -z $fourth ) ]]; then
+  echo "Staging timing needs the fourth-device build with staging on" >&2; exit 2
+fi
+if [[ $stage != 0 && ($donor == 0 || $hold != 0) ]]; then
   echo "Staging requires a bounded donor and normal KV lending" >&2
   exit 2
 fi
@@ -89,8 +105,8 @@ if [[ -n ${HY41_COLD_HISTOGRAM:-} ]]; then
 fi
 if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
   if [[ $owner != 172 || $donor != 1536 || -n $cut || -n $histogram || $hold != 0 ||
-        ${HY41_STAGE:-0} != 0 || ${HY41_DFLY:-0} != 0 ]]; then
-    echo "Prefetch needs the direct-read, fixed 172 control with donor 1536" >&2
+        ${HY41_STAGE:-0} != 0 || ( ${HY41_DFLY:-0} != 0 && -z $fourth ) ]]; then
+    echo "Prefetch needs fixed 172 with donor 1536, no staging, and no separate drafter" >&2
     exit 2
   fi
   plugin_args+=(--prefetch)
@@ -111,12 +127,23 @@ cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
 cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
 chmod -R u+w src components
 (cd src && git apply "$lab/surplus.patch" "$lab/fp8.patch" "$lab/cache_fixture.patch")
+if [[ -n $fourth ]]; then
+  cp "$lab"/fourth{,_order}.h src/core/
+  echo "target_compile_definitions(rad_core PRIVATE HY41_XTX_COLD=$bank)" >>src/core/CMakeLists.txt
+  (cd src && git apply "$lab/xtx.patch")
+fi
 if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
   (cd src && git apply --include=core/engine_bringup.cpp "$lab/prefetch.patch")
 fi
 if [[ -n $histogram ]]; then (cd src && git apply "$lab/cold_pool.patch"); fi
 if [[ ${HY41_OCCUPANCY:-0} == 1 || -n $fourth ]]; then (cd src && git apply "$lab/occupancy.patch"); fi
-if [[ ${HY41_STAGE:-0} == 1 ]]; then (cd src && git apply "$lab/stage.patch"); fi
+if [[ $stage != 0 ]]; then (cd src && git apply "$lab/stage.patch"); fi
+if [[ $stage == selective ]]; then (cd src && git apply "$lab/selective.patch"); fi
+if [[ -n $window ]]; then
+  (cd src && git apply "$lab/window.patch")
+  echo "target_compile_definitions(rad_core PRIVATE HY41_WINDOW=$window)" >>src/core/CMakeLists.txt
+fi
+if [[ ${HY41_STAGE_TIMING:-0} == 1 ]]; then (cd src && git apply "$lab/stage_timing.patch"); fi
 if [[ $donor != 0 ]]; then
   echo "target_compile_definitions(rad_core PRIVATE HY41_DONOR_MIB=$donor)" >>src/core/CMakeLists.txt
   if [[ $hold == 1 ]]; then (cd src && git apply "$lab/hold_kv.patch"); fi
@@ -207,12 +234,16 @@ install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/ke
 install plugin/hyv4flash.so "$home/architectures/"
 cp "$lab"/{serve.sh,retrieve.py} .
 if [[ -n $fourth ]]; then
-  flags=(-O3 -std=c++17 -pthread --offload-arch=gfx1100 --offload-arch=gfx1201 --offload-arch=gfx1030
+  flags=(-O3 -std=c++17 -pthread -DHY41_XTX_COLD="$bank" -DHY41_FOURTH_ROWS="$rows" --offload-arch=gfx1100 --offload-arch=gfx1201 --offload-arch=gfx1030
          -Isrc/abi -Isrc/libr4d -Isrc/libgeneric -Isrc/kernelcommon -Isrc/libquant)
   hipcc "${flags[@]}" -fPIC -shared "$lab/fourth.hip" -lcrypto -o "$home/kernels/libhyfour.so"
   hipcc "${flags[@]}" "$lab/fourth_check.hip" -lcrypto -o fourth_check
   mv dev/bin/radiance dev/bin/pressure
   install "$lab/fourth_engine.sh" dev/bin/radiance
+  if [[ ${HY41_STAGE_TIMING:-0} == 1 ]]; then
+    # Event timestamps require queue profiling from engine startup.
+    sed -i '2i export RADIANCE_AQL_PROFILE=1' dev/bin/radiance
+  fi
   ln -s "$model" hy41-ram.rad
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat

@@ -3,7 +3,7 @@
 // The RX 6900 XT returns BF16 rows into the normal gather's unused tail.
 #define HY_CHECK
 #include "helper_w4.hip"
-#include "fourth.h"
+#include "fourth_order.h"
 #include "../../../engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
 #include "../../../engines/radiance/components/moe-remote/moe_lane_common.h"
 #include "../../../engines/radiance/components/moe-remote/native_prequeue_contract.h"
@@ -268,9 +268,8 @@ template <class T> T *alloc(size_t n = 1) {
 
 void upload(unsigned char *dst, Device &d) {
     std::ifstream model(std::getenv("HY41_FOURTH_MODEL"), std::ios::binary);
-    std::ifstream heat(std::getenv("HY41_FOURTH_HEAT"), std::ios::binary);
-    std::vector<unsigned> priority(65536);
-    if (!heat.read((char *)priority.data(), priority.size() * 4) || heat.peek() != EOF)
+    Order order;
+    if (!order.load(std::getenv("HY41_FOURTH_HEAT"), d.owner))
         fail("heat order");
     std::vector<unsigned char> h(12582912);
     unsigned char digest[32];
@@ -300,21 +299,20 @@ void upload(unsigned char *dst, Device &d) {
     std::vector<unsigned char> buf(8 * expert_bytes);
     for (int l = 1; l <= layers; ++l) {
         std::vector<int> ids(size);
-        std::iota(ids.begin(), ids.end(), 0);
-        std::stable_sort(ids.begin(), ids.end(), [&](int i, int j) {
-            return priority[l * experts + offset + i] > priority[l * experts + offset + j];
-        });
-        for (int i = 0; i < size; ++i)
-            d.order[l][ids[i]] = i;
+        for (int i = 0; i < size; ++i) {
+            d.order[l][i] = order.index[l][i];
+            ids[d.order[l][i]] = i;
+        }
         // Pack eight whole experts in priority order for one upload.
         for (int i = 0; i < d.capacity; i += 8) {
-            for (int j = 0; j < 8; ++j) {
+            const int count = std::min(8, d.capacity - i);
+            for (int j = 0; j < count; ++j) {
                 const auto pos = first[l][ids[i + j]];
                 if (!pos || !model.seekg(pos).read((char *)buf.data() + j * expert_bytes, expert_bytes))
                     fail("short expert read");
             }
-            check(hipMemcpy(dst + size_t((l - 1) * d.capacity + i) * expert_bytes, buf.data(), buf.size(),
-                            hipMemcpyHostToDevice));
+            check(hipMemcpy(dst + size_t((l - 1) * d.capacity + i) * expert_bytes, buf.data(),
+                            size_t(count) * expert_bytes, hipMemcpyHostToDevice));
         }
     }
 }
@@ -449,6 +447,15 @@ struct Executor {
         std::fprintf(stderr, "HY01 fourth INT8=%d\n", int(i8));
         init.floor = std::atoi(std::getenv("HY41_FOURTH_FLOOR"));
         init.step = std::atoi(std::getenv("HY41_FOURTH_STEP"));
+        if (std::getenv("HY41_XTX_BANK")) {
+            if (!spread || !lanes)
+                fail("XTX bank needs three queues");
+            // Only the R9700 lends its KV. Cover the two XTX spills at every pressure.
+            if (owner)
+                init.floor = init.capacity = xtx_cold;
+            else
+                init.capacity = std::min(owner_limit, std::max(init.floor, init.capacity));
+        }
         if (init.floor < 0 || init.floor > init.capacity || init.step < 1 || (spread && !lanes) ||
             (init.sum && !spread))
             fail("pressure policy");

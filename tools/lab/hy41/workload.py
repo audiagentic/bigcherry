@@ -6,7 +6,7 @@ import json
 from capacity import post
 
 
-def request(phase, trial=0, held_out=False):
+def request(phase, trial=0, held_out=False, *, port=18441):
     prompt = (
         (
             "".join(
@@ -40,7 +40,7 @@ def request(phase, trial=0, held_out=False):
         "max_tokens": limit,
         "chat_template_kwargs": {"enable_thinking": False},
     }
-    with post(body) as reply:
+    with post(body, port=port) as reply:
         data = json.load(reply)
     print(json.dumps(data), flush=True)
     if (
@@ -53,7 +53,8 @@ def request(phase, trial=0, held_out=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("prefill", "decode"))
+    parser.add_argument("--port", type=int, default=18441)
     parser.add_argument("--trial", type=int, default=0)
     parser.add_argument("--held-out", action="store_true")
     args = parser.parse_args()
-    request(args.phase, args.trial, args.held_out)
+    request(args.phase, args.trial, args.held_out, port=args.port)
