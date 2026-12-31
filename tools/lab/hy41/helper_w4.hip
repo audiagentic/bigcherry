@@ -14,7 +14,7 @@
 #endif
 namespace {
 constexpr int local_experts = HY41_LOCAL_EXPERTS;
-static_assert(local_experts == 512 || local_experts == 204 || local_experts == 172);
+static_assert(local_experts == 512 || local_experts == 204 || local_experts == 192 || local_experts == 172);
 struct Planes {
     const uint4* const* codes;
     const unsigned short* const* scales;

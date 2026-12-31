@@ -7,7 +7,7 @@ SHAPE = struct.Struct("<65536I")
 
 
 def cold(histogram, xtx=172):
-    if xtx not in (172, 204):
+    if xtx not in (172, 192, 204):
         raise ValueError("unknown owner map")
     counts = SHAPE.unpack(histogram)
     ranks = [0] * len(counts)
@@ -27,6 +27,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("histogram", type=Path)
     cli.add_argument("output", type=Path)
+    cli.add_argument("--owner", type=int, choices=(172, 192, 204), default=172)
     args = cli.parse_args()
     with args.output.open("xb") as out:
-        out.write(cold(args.histogram.read_bytes()))
+        out.write(cold(args.histogram.read_bytes(), args.owner))

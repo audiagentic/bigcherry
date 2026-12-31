@@ -1,0 +1,39 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_000948_reduce-ram-reserved-for-expert_5145",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-host-fit/README.md",
+    "docs/evidence/2026-12-31-hy41-host-fit/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-host-fit/manifest.json",
+    "docs/evidence/2026-12-31-hy41-host-fit/pressure.tsv",
+    "docs/evidence/2026-12-31-hy41-host-fit/quality.tsv",
+    "docs/evidence/2026-12-31-hy41-host-fit/ranks.tsv",
+    "docs/evidence/2026-12-31-hy41-host-fit/requests.tsv",
+    "docs/evidence/2026-12-31-hy41-host-fit/scalar.tsv",
+    "docs/evidence/2026-12-31-hy41-host-fit/traffic.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "docs/planning/completed/tuning-radiance-engine/reviews/ENG37/RV9914.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/helper_w4.hip",
+    "tools/lab/hy41/hold_kv.patch",
+    "tools/lab/hy41/hy41-shared.yaml",
+    "tools/lab/hy41/owner_seed.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/serve.sh",
+    "tools/lab/hy41/surplus.patch",
+    "tools/lab/hy41/test_owner_seed.py",
+    "tools/lab/hy41/test_shared.py",
+    "tools/lab/hy41/test_traffic.py",
+    "tools/lab/hy41/traffic.py"
+  ],
+  "plan-item-ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Limit spare donor slots after per-card KV recovery in the Hy4.1 lab and add rank traffic probes, an occupied-KV control and a 128/192/192 whole-expert split. With 1536 MiB per spilling rank, host pools shrank from 62796 to 25284 MiB without pool-slot refusals. With KV borrowing disabled the new placement wrote 29.91 versus 22.04 tokens/s. Normal borrowing reversed the ordering. Longer writing texts changed. No production promotion.",
+  "timestamp-utc": "2026-12-31T00:09:48.666216Z",
+  "user-summary-candidate": "Reduce RAM reserved for expert movement in the three-card Hy4.1 experiment and compare how expert placement behaves when KV space is unavailable."
+}

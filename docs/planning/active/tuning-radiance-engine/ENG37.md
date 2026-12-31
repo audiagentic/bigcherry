@@ -22,6 +22,11 @@ After ENG36. Coordinate with [HY01](../run-hy41/HY01.md). Preserve the best dedi
 1. [ ] Port only the model adapter and missing device rows. Check W4A8 packed signed codes, E4M3 activations, per-row scales, shared latent projections, indexed MLA, rotary and sliding state, RAM Engram lookup, DFly2.1 page selection and rank/vocabulary spans. Compare intermediate tensors and acceptance with the original BF16 Engram control where feasible. Keep existing HY01 prerequisites for TP2. Separate model quantization effects from scheduling.
 2. [ ] Start with 32K, drafting off. Compare the dedicated-helper control, conventional whole-expert control and integrated executor. Try one R9700 attention owner first, then independent dense TP2 and TP3. Compare the drafter locally before splitting compatible layers. Refuse invalid head or vocabulary partitions. Check all ranks report the same checkpoint page lists.
 3. [ ] Account for 71.35 GiB of routed experts. Dedicated helpers previously held 60.87 GiB before any dense allocation. Measure the actual deficit after co-location. Test bounded RAM misses and a separate R9700 expert pool. Keep Engram in RAM, weights as resident as possible, host KV off for the matched arm, INT8 KV and measured headroom. Log host swap, process swap and additional pinned copies. Halt on memory pressure.
+   - [x] Capacity pilot (RV9914). On the 168/172/172 per-card layout, price actual overflow after returning unused KV to weights. Cap only spare donor slots at 512 MiB per spilling rank, preserving the safety reserve and all mandatory copies. Compare against uncapped reservations, pressure and correctness at 32K and 1M. Check swap headroom, direct reclaim, pool depletion and rate before extending the test.
+   - [ ] If bounded placement holds, inspect local expert dispatch, host transfers and synchronization separately. Measure per-rank active expert hits, donor churn and bytes on each link before changing the split, prequeue or same-device paths. Require matching answers and a gain outside run spread.
+   - [x] If 512 MiB refuses pool moves, retest with 1,536 MiB. Measure the warm loan against the same workload with KV borrowing disabled. That isolates expert pressure while leaving attention short. Compare 128/192/192 with 168/172/172 if rank zero becomes the bottleneck. Verify both XTX kernel variants against the scalar reference before inference.
+   - [ ] Recheck the 128/192/192 pressure gain with identical forced tokens. Explain changed logits against the 168/172/172 reference before accepting a new partition. Compare 144/184/184 as a compromise only if the pressure effect survives. Hold the 1,536 MiB limit and the KV, batch and Engram settings fixed. Model the switch from borrowed KV to resident KV during real prompt growth and measure recall stalls.
+   - [ ] Price prefill staging on each rank after the KV refund. Count actual staged bytes, mover misses, collective waits and request wall time against direct reads. Verify that the hot owner of a local expert consumes the device pointer without a host round trip. Leave multi-rank next-layer prefetch off until an isolated trial covers the dispatch cost.
 4. [ ] Scale through 128K, 256K, 512K and 1,048,576 total tokens. Repeat cold 1,048,570 plus six retrieval with keys at several depths and a separate near-limit sustained decode. Save and restore exact prefixes, then switch away and back under pressure. At 4 and 8 clients verify the pool is shared, use unequal lengths and equal shares, and record admission beyond capacity. Do not infer eight full sessions from one pool.
 5. [ ] Compare 512 and 1,024 prompt chunks, depth two and the best proven settings with lookup ablated. Rerun Qwen4, Flash-Next, Hy4.1 and existing serving regressions. Document settings, supported formats, measured limits and explicit fallback per model. Rehearse reverting the layout and runtime, including persisted caches. Use Gate E on the release candidate before any owner-approved default change.
 
@@ -57,12 +62,21 @@ Publish the supported-layout matrix, feature evidence, trade-offs, remaining blo
 
 Capacity pilot before qualification. Do not infer completion of ENG33 to ENG36. Single attention owner, two XTX ranks and a prequeued 6900 XT fit every expert at 32K with per-card budgeting. The no-helper screen was much faster at decode even with host weights. See docs/evidence/2026-12-30-integrated-hy41. Trunk only. Retain the prior dedicated helper build.
 
-Capacity pilot before qualification. Do not infer completion of ENG33 to ENG36. Single attention owner, two XTX ranks and a prequeued 6900 XT fit every expert at 32K with per-card budgeting. The no-helper screen was much faster at decode even with host weights. See docs/evidence/2026-12-30-integrated-hy41. Trunk only. Retain the prior dedicated helper build.
-
 In the separate 1M reservation trial with 168/172/172, per-card budgeting and no helper, the median writing rate was 37.81 and prefill 567.08 tokens/s. Initial weights in RAM were 20.18 GiB but pools reserved 61.32 GiB. System swap writes rose by 597.84 MiB and the tighter reserve was refused. Reconcile the admission floor against the actual post-KV spill and leave the RAM guard on. No full traversal or drafting on this arm. Retain the dedicated helper winner.
+
+31 December. [Host-pool and expert placement trials](../../../evidence/2026-12-31-hy41-host-fit/README.md). Limiting spare donor slots to 1,536 MiB per spilling rank kept initial expert residency and reduced pinned host pools by 36.63 GiB on the 1M single-owner TP3 layout. With loans enabled the 168/172/172 partition wrote 37.75 tokens/s versus 33.49 at 128/192/192. Holding KV away from the mover reversed the result (22.04 versus 29.91). Both controls use short prompts. The new partition changed the writing texts. Keep the dedicated-helper reference for now. Test identical token sequences, growth and real recall before a sustained full-cache run.
 
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
 - 2026-12-30T22:53:52.588398+00:00 (updated-by): Updated: section:notes
 - 2026-12-30T23:20:31.810306+00:00 (updated-by): Updated: section:notes
+
+## Reviews
+
+- RV9914
+- 2026-12-30T23:51:16.277947+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-30T23:53:04.596448+00:00 (updated-by): Updated: section:notes
+- 2026-12-30T23:58:29.041435+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T00:08:21.149915+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T00:09:09.206064+00:00 (updated-by): Updated: section:notes

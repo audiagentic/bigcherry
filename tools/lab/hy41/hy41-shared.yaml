@@ -1,0 +1,30 @@
+cards: [0, 1, 2]
+server:
+  kernels: libexchange_gfx11,libexchange,libhy41_gfx11,libr3d-bc,libgeneric_gfx11,libr3d,spechub_gfx11,libr4d-bc,libr3moe_gfx11,libr3moe,libr4d,libgeneric,spechub,libref
+  host: 127.0.0.1
+  port: 18441
+models:
+  hy41:
+    model: hy41-ram.rad
+    tp: 3
+    per-card-budget: "on"
+    tp-wire: exact
+    p2p: "off"
+    tp-ownership: "kv=16,8,8;q=16,8,8;ffn=4608,4608,4608"
+    placement: expert_tiered
+    embedding-placement: vram
+    rope-scaling: none
+    ngram-placement: ram
+    kv-cache-dtype: i8
+    kv-cache-tokens: 1048576
+    max-model-len: 1048576
+    max-num-seqs: 1
+    max-num-batched-tokens: 512
+    num-speculative-tokens: 0
+x-bigcherry:
+  schema: 1
+  min-release: "2140.0.0"
+  description: "HY01 1M TP3 capacity diagnostic, attention forced to rank 0 in plugin"
+  ranks: [{arch: "gfx1201", count: 1}, {arch: "gfx1100", count: 2}]
+  power: {profile: stock}
+  memory: {host-pool-mib: 14336, host-kv-mib: 0, host-system-reserve: 0.26}
