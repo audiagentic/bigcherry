@@ -9,6 +9,9 @@ run=$(mktemp -d "$root/runs/session.XXXXXXXX")
 echo "HY01 session in $run"
 if [[ -f "$root/config/hy41-shared.yaml" ]]; then
   [[ ${1:-hy41-shared} == hy41-shared ]] || exit 2
+  if grep -q '^  helpers:' "$root/config/hy41-shared.yaml"; then
+    test -s "$root/heat/trained.bin" || { echo "Missing cold helper priorities" >&2; exit 1; }
+  fi
   set -- hy41-shared
 elif [[ -f "$root/config/hy41-owner.yaml" ]]; then
   [[ ${1:-hy41-owner} == hy41-owner ]] || exit 2

@@ -1,0 +1,39 @@
+--- a/core/sched/batch.cpp
++++ b/core/sched/batch.cpp
+@@ -545,6 +545,9 @@
+             bidi_grp_ = (int32_t)i;
+     lora_on_ = cfg.lora.enabled();
+     pw_cap_ = prog.plugin_words;
++    // This private build reserves capacity 41 for the single-owner Hy4.1 plugin.
++    if (pw_cap_ == 41 && (!prog.meta.arch_id || std::strcmp(prog.meta.arch_id, "hyv4flash")))
++        return RAD_E_INVAL;
+     return RAD_OK;
+ }
+
+@@ -1481,6 +1484,26 @@
+         if (e.is_prefill) { if (e.n_tokens > max_q_pf) max_q_pf = e.n_tokens; }
+         else               { if (e.n_tokens > max_q_dec) max_q_dec = e.n_tokens; }
+     }
++    // One host decision across every active sequence and TP rank. These words
++    // travel in the existing device batch update, including during graph replay.
++    if (pw_cap_ == 41) {
++        if (n_pw != 0 || plan.draft_pass || n_seq < 1)
++            return fail(RAD_E_INVAL, 0, "HY01 requires ordinary steps and no request plugin data");
++        int64_t used = 0;
++        for (size_t gi = 0; gi < kvgeom_.g.size(); ++gi) {
++            const int64_t bytes = kv.pool_bytes_used((int32_t)gi);
++            if (bytes < 0 || bytes > INT64_MAX - used)
++                return fail(RAD_E_INVAL, 0, "HY01 invalid held KV bytes");
++            used += bytes;
++        }
++        const int64_t mib = used >> 20;
++        if (mib > INT32_MAX) return fail(RAD_E_INVAL, 0, "HY01 KV counter overflow");
++        for (int64_t i = 0; i < n_seq; ++i) {
++            s.h_pw[n_pw++] = (int32_t)mib;
++            s.h_pw[n_pw++] = 0x48593431;
++            s.h_pwcu[i + 1] = (int32_t)n_pw;
++        }
++    }
+     if (k != n_tok) {
+         RAD_ERR("step plan token count %lld does not match its entries (%lld)",
+                 (long long)n_tok, (long long)k);

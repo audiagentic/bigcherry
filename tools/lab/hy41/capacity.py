@@ -21,7 +21,7 @@ def post(data, suffix="", *, port=18441):
         raise
 
 
-def prepare(target, key, position, output):
+def prepare(target, key, position, output, *, port=18441):
     # Leave space to pad with a single-token word. Count the rendered chat
     # afresh to include all template markers and any boundary merges.
     n = target // 16 - 128
@@ -45,7 +45,7 @@ def prepare(target, key, position, output):
             "max_tokens": output,
             "chat_template_kwargs": {"enable_thinking": False},
         }
-        with post(body, "/input_tokens") as response:
+        with post(body, "/input_tokens", port=port) as response:
             count = json.load(response)["input_tokens"]
         print(f"measured {count} target {target}", file=sys.stderr, flush=True)
         if count == target:
@@ -56,14 +56,14 @@ def prepare(target, key, position, output):
     raise ValueError("prompt sizing failed")
 
 
-def run(body):
+def run(body, *, port=18441):
     body.update(
         stream=True, return_progress=True, stream_options={"include_usage": True}
     )
     start = time.monotonic()
     text = ""
     result = {}
-    with post(body) as response:
+    with post(body, port=port) as response:
         for line in response:
             if not line.startswith(b"data:"):
                 continue

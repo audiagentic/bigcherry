@@ -14,7 +14,7 @@
 #endif
 namespace {
 constexpr int local_experts = HY41_LOCAL_EXPERTS;
-static_assert(local_experts == 512 || local_experts == 204 || local_experts == 192 || local_experts == 172);
+static_assert(local_experts == 512 || local_experts == 212 || local_experts == 204 || local_experts == 192 || local_experts == 172);
 struct Planes {
     const uint4* const* codes;
     const unsigned short* const* scales;
@@ -72,8 +72,14 @@ __global__ void direct(const unsigned* x, const float* scale, Planes even, Plane
 }
 
 #ifndef HY_CHECK
+#ifdef HY41_DUAL
+extern "C" int hy_w4_212(const RadArgs*, RadStream);
+#endif
 extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
     auto get = [&](const char* key) { return r4d_geti_or(a, key, -1); };
+#ifdef HY41_DUAL
+    if (get("n_expert") == 212) return hy_w4_212(a, stream);
+#endif
     const auto* t = a->t;
     const unsigned n = get("N");
     const bool down = n == 1536;

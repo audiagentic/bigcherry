@@ -310,3 +310,151 @@ Each row covers the whole request, including prompt processing.
 nonresident expert selections. Neither directly measures PCIe traffic.
 The prefill staging and prefetch counts overlap with H2D. Do not add them
 again. See the [pressure trial](../../../docs/evidence/2026-12-31-hy41-host-fit/README.md).
+
+## Switching whole experts during a request (ENG37)
+
+These are isolated three-rank trials with one R9700 attention owner, two
+XTXs, INT8 KV and Engram in host RAM. They change no installed runtime.
+Use the build procedure above with the following additions.
+
+* Set `HY41_OWNER=172 HY41_DONOR_MIB=1536` for 168/172/172 experts.
+  Change the owner option to 192 for the 128/192/192 control. Switch
+  borrowing off only for a pressure control with `HY41_HOLD_KV=1`.
+* Add `HY41_STAGE=1` to try staging on individual cards after pricing
+  their KV and lending. Count the bytes actually staged and compare
+  full request time. The staging buffer displaces resident experts.
+* With owner 172, `HY41_SWITCH_AT=332` changes the owner at position
+  332 on each sequence independently. This artificially low cutoff
+  exercises both sides in a short forced decode. For a shared pressure
+  threshold use `HY41_OCCUPANCY=1 HY41_SWITCH_AT=8` instead. The unit
+  then becomes whole MiB held in all KV groups, including retained
+  prefixes. Eight MiB is a test trigger, not a tuned threshold.
+  Keep the engine and architecture plugin together. The private
+  scheduler uses the existing batch plugin words with a format marker
+  for the latter mode. A mismatched engine lacks these words and the
+  architecture refuses the step.
+
+The switch changes who computes each expert. The ranges of stored
+weights are [0,168), [128,340), [320,512). This adds 60 copies per
+layer, including both W4 projections. Each local kernel sees a compact
+span. Only the two overlapping bands can change owner. Every rank reads
+the same routing input, masks nonlocal IDs after global selection and
+sorts the remaining IDs before the expert multiplies. The usual heat
+mover still handles physical residency. The XTX kernels distinguish
+192 and 212 stored experts. This experiment uses no new per-token host
+barrier and no separate helper process. A return below the threshold
+reverses the switch. There is no hysteresis.
+
+Use a fresh session per arm, setting `max-num-seqs` to 8 and port
+18417 on the lab copy for the matched trials. The server must be alone
+on the cards. Run the following probes separately for a cold start.
+
+```sh
+mkdir -p "$results"
+python3 "$lab/matched.py" "$results" --port 18417
+python3 "$lab/growth.py" "$results/growth" --port 18417 --tokens 131072 --position 33
+```
+
+Compare prompt counts and output token IDs across runs. The grammar
+constrains the answer, so equality here is a workload control only.
+Check greedy responses separately. Aggregate rates divide all generated
+tokens by wall time including prompts. The growth probe requests six
+output tokens within the total budget, checks the key and cold prefix
+and samples the live counters every five seconds.
+
+For the real crossover, build with normal lending, no extra staging
+and `HY41_OCCUPANCY=1 HY41_SWITCH_AT=4096`. On a fresh session run
+
+```sh
+python3 "$lab/growth.py" "$results/full" --port 18417 --tokens 1048576 --position 67 --warm-tail
+```
+
+This requests a cold retrieval, shortens the prompt at the end only
+and generates 128 tokens against the same prefix. It checks usage and
+requires a cache hit within 4,096 tokens of the shorter prompt. The
+two traces count routed tokens and transfers per rank. Subtract
+successive samples to see the change at the threshold. Keep the
+[observations](../../../docs/evidence/2026-12-31-hy41-adaptive/README.md)
+separate from shorter forced-output trials.
+
+## DFly2.1 on the fixed TP3 control
+
+With `HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1`, the lab build
+selects depth two. Use three ranks and normal lending, without staging
+or the ownership switch. Only the R9700 selects draft pages and reads
+the sparse latent cache. Both XTXs contribute zero to that attention
+reduction. This first implementation still declares full draft
+attention weights on each card. The five draft layers split their
+9,216-wide feed-forward projections three ways. The draft output and
+logit correction follow the explicit vocabulary spans of the trunk,
+including for quantized linears. An even split of 120,832 rows would
+lose a row. Keep all three ranks in the candidate gather.
+
+Run `workload.py decode --trial N` with N from 0 to 2 and inspect
+`timings.draft_n` and `timings.draft_n_accepted`. The ordinary server
+also has prompt lookup enabled. These are whole-request proposal counts,
+not a drafter-only acceptance estimate. Use `quality.py` separately.
+
+## Cold experts on the RX 6900 XT at 1M
+
+For a fixed-owner 172 build with the same 1M budget, add the helpers,
+handoff and helper settings from `hy41-owner.yaml` to the shared layout.
+Use the cold priority file produced by `owner_seed.py` from the training
+histogram as `heat/trained.bin`. Check the final manifest's engine reservation. The helper takes
+the front of the list **after** that reservation, which can remove
+most of the intended cold experts. The input to the script is a count histogram, not an
+already-sorted heat file. Keep prequeue on. Do not combine this with the
+overlapping expert ranges. The three tensor ranks are unchanged.
+
+To cap the optional donor headroom on the helper build too, supply
+`HY41_COLD_HISTOGRAM` pointing at the binary counts when rebuilding the
+fixed 172 control with donor 1536. The build writes the reordered heat
+and adds the 6900 XT settings to its private copy of hy41-shared.yaml.
+The lab launcher refuses a missing ordering. This is a memory diagnostic,
+not a recommendation for latency-sensitive use.
+
+## Next-layer prefetch control
+
+Set `HY41_PREFETCH=1` on the direct-read 172 build with donor 1536,
+without DFly or the cold helper. This isolated trial prices and opens
+a DMA queue for eligible Hy4.1 TP3 devices and connects the 40 adjacent
+routed pairs at declaration. Check for all three rank receipts, active
+copy counts and any rest decisions in the engine log. The prediction
+gate can park a queue on poor reuse. Do not infer prediction activity
+from a zero in the link table or confuse it with helper prequeue.
+
+## Restricting 6900 XT transfers to fewer layers
+
+First run the exact layout and read `engine_resident_units` under
+`spec.handoff.placement` in the final native manifest. Supply that count
+as `HY41_COLD_ENGINE_UNITS` on the real trial (3,799 here). The seed
+writer takes the last N priorities in reverse order and puts them at
+the front where the engine will reserve them. It leaves the helper's
+target IDs immediately after that prefix. This changes the priority
+file only. The runtime still calculates its own reservation. If it
+changes, recheck the actual IDs before making a claim about the result.
+
+Set `HY41_COLD_LAYERS=16` or `10` with `HY41_COLD_HISTOGRAM` to
+prioritize that many evenly spaced routed layers. At 4,422 expert
+slots these groups fit all helper assignments. The other layers can
+avoid the mailbox entirely. This is a preference. Additional slots
+beyond the group's size will draw from the other layers. Leaving the layer count at 41 and reservation at zero reproduces
+the original seed exactly. For a balanced cold run set the measured
+reservation and keep all 41 layers.
+
+Use the same training histogram, 1M layout and cold helper as above.
+Check actual expert count, remote graph layer count, queue settings
+and worker requests. Reducing the number of handoffs makes each one
+heavier, since the helper must also run more popular experts.
+
+After the run compare the actual IDs from the final native manifest
+with the intended range. Use the original count histogram and the
+same owner, reservation and layer count as in the build.
+
+```sh
+python3 "$lab/owner_seed.py" "$histogram" "$seed" --owner 172 \
+  --layers 16 --engine-units 3799 --verify "$manifest"
+```
+
+Verification reads the existing seed without overwriting it. A count
+alone can miss a shift in which experts the card owns.
