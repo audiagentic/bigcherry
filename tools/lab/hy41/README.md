@@ -1013,3 +1013,39 @@ per layer with the two-token split, use the same binary and layout
 and write `queue 20 96 resident` to the policy file. Require the
 engine log to confirm 3,280 resident experts on the owner. The local
 drafter may leave too little room for these pins.
+
+### Draft acceptance by workload
+
+Use the [four-device draft procedure](#single-client-draft-placement-on-four-devices)
+with TP2 projections and `queue 20 96 fixed`. Start once for each
+case, with an empty prefix cache. Use `--trial tuned` for depth zero.
+For depth two use `--trial draft2`. To test the native seven proposals
+change only `num-speculative-tokens` in that layout to 7. In a separate
+seven-token run add `draft-window: adaptive` to the same model section.
+Keep `draft-hybrid: 'off'` and `draft-max-lanes: 1` on draft runs.
+At each start use an empty results folder and run
+`python3 "$lab/draft_workload.py" "$results"`. The three repeats
+rotate writing, maths, Python and copying. The output holds hashes
+of the text, request counts and timings, and engine snapshots.
+Use `traffic.py` on the `.before` files for the per-rank deltas.
+
+The optional candidate uses a **separate** model directory. The
+[converter](draft_weights.py) accepts only the pinned HY01 RAM model,
+the original [Tencent INT4 draft shard](https://huggingface.co/tencent/Hy4.1-flash-INT4/blob/511b3709fccd1889fbc2f5abb8b957fbdbaf1872/model-00132-of-00132.safetensors)
+and [DBlaze V3](https://huggingface.co/nxtlvltech/DBlaze-FT-Hy4.1-Flash/blob/f1a8b9e82c3ed3a0f9a51d57c5540f894ed1c78d/dfly21.safetensors).
+Supply the two local shards after checking the model terms. The script
+checks both SHA-256 values. Omit `--output` to validate the stock
+conversion and count changed planes without copying the full model.
+
+```sh
+python3 "$lab/draft_weights.py" "$stock/hy41-ram.rad" \
+    "$tencent/model-00132-of-00132.safetensors" "$candidate/dfly21.safetensors" \
+    --output "$private/hy41-ram.rad"
+```
+
+Allow 201 GiB of free space for the new container. Launch with
+`--model-root "$private"` and verify the resolved path in the
+native manifest. Keep the original shared model and external expert
+bank unchanged. The private file retains the stock directory, so
+identify it by its separate path and conversion receipt. Never distribute
+it or treat it as the original checkpoint.

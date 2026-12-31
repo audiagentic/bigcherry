@@ -1,0 +1,8 @@
+arm	writing	math	code	copy	all
+depth0	3	3	3	3	12
+depth2	0	0	0	3	3
+depth7	0	0	0	3	3
+adaptive7	0	0	0	3	3
+v3-depth2	1	1	0	3	5
+v3-adaptive7	0	0	0	3	3
+v3-depth7	0	0	0	3	3

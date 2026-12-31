@@ -93,6 +93,10 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [Hy4.1 XTX, cache and drafter measurements](../../../evidence/2026-12-31-hy41-xtx/README.md). Grouped WMMA for signed W4A8 projection rows above eight and the four-part exact exchange cut R9700 all-reduce time including waits from 8.82 s to 1.39 s on the 8,584-token profile. The 1M setup with 4 GiB overlap reached 2,096 / 2,243 / 2,249 input and 40.10 / 121.26 / 194.76 aggregate writing tokens/s. Capped eviction restored 4,096 tokens. Standalone tests rotated all four expert roles and Qwen4 exercised both tensor and expert placements in an engine. A 6900 XT tensor rank in that model still needs an exchange library. With two proposals on the XTX pair and 80 hot experts per layer pinned on the R9700, long prefill rose from 1,470 to 1,694 tokens/s, interactive writing eased from 51.33 to 49.91 and the short checks rose from 19 to 20 out of 20. Keep full-pressure and release qualification open.
 
+2026-12-31. [Review RV9915](../../completed/tuning-radiance-engine/reviews/ENG37/RV9915.md) incorporated in [ENG39](ENG39.md). Lock fourram4 as the throughput reference and keep the two-token TP2 projection path as a separately tested interactive option. Admission, pressure, drift and release checks remain open.
+
+31 December. [Stock and DBlaze acceptance](../../../evidence/2026-12-31-hy41-accept/README.md) by workload supports stock depth two for interactive investigation only. Longer windows lost on normal writing and code. See [ENG39](ENG39.md) for qualification and the throughput target.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -122,3 +126,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T08:23:00.915711+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-31T10:45:59.966781+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T11:57:02.031385+00:00 (updated-by): Updated: section:notes
+- RV9915
+- 2026-12-31T12:14:36.999078+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T12:15:01.188068+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T12:15:17.829285+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T12:36:15.016917+00:00 (updated-by): Updated: section:notes
