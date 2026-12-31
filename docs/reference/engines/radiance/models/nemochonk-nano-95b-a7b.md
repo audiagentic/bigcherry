@@ -34,28 +34,9 @@ Use a matching 2.14.0 build. Set `CFG` to the full path of the native YAML file,
 
 ## Performance and context
 
-The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
-<details>
-<summary>Historical release-test record (not current-release measurements)</summary>
-
-<!-- generated:release -->
-[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
-
-Shared KV cache: 2,674,912 tokens. Longest session: 1,048,576 tokens.
-
-| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
-| ---: | ---: | ---: | ---: |
-| 196.1 | 3839 | 3842 | 33,802 |
-
-| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| ---: | ---: | ---: | ---: | ---: |
-| 194.0 | 599.0 | 308.4 | 1117.4 | 3.09 |
-
-Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
-<!-- /generated -->
-
-</details>
+Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
 Earlier [layout comparisons](../../../../evidence/2026-12-27-nck25/README.md) and [expert-first memory sizing](../../../../evidence/2026-12-27-nck27/README.md) are retained as development evidence. Bundle 2130.8.0 can omit the host expert pool when all ranks prove their experts fit on the cards; it falls back to the ordinary pool if that proof fails. The reported shared cache capacity is an allocation limit, not a long-context quality result.
 

@@ -37,28 +37,9 @@ Available and off: the n-gram table (`ngram-placement: disk`; this model has non
 
 ## Performance
 
-The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
-<details>
-<summary>Historical release-test record (not current-release measurements)</summary>
-
-<!-- generated:release -->
-[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
-
-Shared KV cache: 931,504 tokens. Longest session: 931,504 tokens.
-
-| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
-| ---: | ---: | ---: | ---: |
-| 199.2 | 2656 | 2521 | 35,141 |
-
-| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
-| ---: | ---: | ---: | ---: | ---: |
-| 162.7 | 571.4 | 270.8 | 783.0 | 2.80 |
-
-Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
-<!-- /generated -->
-
-</details>
+Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
 See [detailed metrics](metrics/qwen3.8-27b.md).
 

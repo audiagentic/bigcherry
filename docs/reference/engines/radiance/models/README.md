@@ -13,24 +13,9 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. Eight sessions share a 16/8 KV cache with all experts on the cards [15]. Earlier releases used a smaller cache; see [15]. |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
-The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
-<details>
-<summary>Historical release-test record (not current-release measurements)</summary>
-
-<!-- generated:sizes -->
-Production layouts in the release test of 2140.5.0. Eight sessions share the cache.
-
-| Model | Shared KV cache (tokens) | Longest session (tokens) |
-| --- | ---: | ---: |
-| [Qwen3.8-27B](qwen3.8-27b.md) | 931,504 | 931,504 |
-| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 947,836 | 524,288 |
-| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | not measured | not measured |
-| [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 2,499,040 | 1,048,576 |
-| [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 2,674,912 | 1,048,576 |
-<!-- /generated -->
-
-</details>
+Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
 The configured limits describe shipped settings; earlier resolved automatic limits are historical. Exact-release long-context and simultaneous-session capacity are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
 

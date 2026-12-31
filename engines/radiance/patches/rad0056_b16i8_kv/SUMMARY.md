@@ -19,6 +19,8 @@ their measurements over.
 
 [Patch implementation](patch.py).
 
+Bundle 2140.7.2 preserves upstream-declared row widths for native INT8 KV groups rather than applying the ordinary packed row size to latent groups. The regression checks the 656-byte latent row (512 code bytes, 16 scale bytes and 128 rotary bytes). The [Hy4.1 development evidence](../../../../docs/evidence/2026-12-30-hy41-tp3/README.md) records 146 host KV checks; its GPU measurements used a separate lab build and do not qualify this bundle.
+
 ## RSC46 packed page-four attention
 
 Probe and declaration share the H256 geometry check. The R9700 uses the
