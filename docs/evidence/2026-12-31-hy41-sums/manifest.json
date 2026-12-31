@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "base_revision": "d66e48d9b2f434bbf1034f6c3d369cfccbcdb991",
+  "control": "2026-12-31-hy41-fourth",
+  "build": "Three in-process cold expert channels to one RX 6900 XT. Existing 1M three-rank architecture inputs and occupancy executable, rebuilt architecture and expert plugin. See README for verification scope.",
+  "sha256": {
+    "engine": "6a81368a3df8b3dfd893f1fd5a82f745207fd36d5aa5a4caeff919c05b91bb1a",
+    "front": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "architecture": "7defb381f39e922bb257df03754a33c46c45e042c34120e205727f41b92e4968",
+    "fourth": "8c73b090e689649962093a6f8b62e5f06bc540b2f411c92a191039fc4c0c7f42",
+    "config": "e1fef2ab132f3a10555bed03dafddfb9e3038098079e03f39b3591084d10f2db",
+    "rendered_wide": "ff62b13ffc71fd3c8195dbc7a21475765b597b551b7ef98f27f0d301e0c457cf",
+    "heat": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868",
+    "launcher": "8cb78fbae9d47536c2722fb0b1dc9515122fb2dce54989ce0c7db75315f9edc8",
+    "paired_plugin": "8d6a3759ffd0c2bb755f818948a87228fcf1e917c3a063c810d4886be88df84a",
+    "paired_launcher": "3a05dc4f142286632336f1762386dbb6f8275614769be83b139ce116cddb648b",
+    "device_test": "9849374bd0be85cfee7035999a9034cfe09b5519c2f29b4a60af8d26b3b71745"
+  }
+}

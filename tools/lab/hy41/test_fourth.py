@@ -31,8 +31,8 @@ class Fourth(unittest.TestCase):
             # Intercept the final exec so this works on noexec scratch.
             probe = (
                 'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
-                'echo "$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
-                '${HY41_FOURTH_GRAPH:-0} ${HY41_FOURTH_QUEUES:-0} ${HY41_FOURTH_FLOOR:-none} $1"; exit 0; }; '
+                'echo "${HY41_FOURTH_PAIR:+sync }$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
+                '${HY41_FOURTH_GRAPH:-0} ${HY41_FOURTH_QUEUES:-0} ${HY41_FOURTH_FLOOR:-none} ${HY41_FOURTH_SPREAD:-0} ${HY41_FOURTH_SUM:-0} $1"; exit 0; }; '
                 'source "$0" "$@"'
             )
             for name in ("model", "heat"):
@@ -48,7 +48,7 @@ class Fourth(unittest.TestCase):
 
             inspect = run("--bc-inspect-native-config", mask="-1")
             self.assertEqual(inspect.returncode, 0, inspect.stderr)
-            self.assertEqual(inspect.stdout.strip(), "-1 0 0 0 none --bc-inspect-native-config")
+            self.assertEqual(inspect.stdout.strip(), "-1 0 0 0 none 0 0 --bc-inspect-native-config")
             serve = ["--config", "lab", "--bc-admission-fd", "9"]
             for mode, flags in (
                 ("fp8", "0 0 0"), ("int8", "1 0 0"), ("replay", "1 1 0"),
@@ -57,9 +57,17 @@ class Fourth(unittest.TestCase):
                 (root / "policy").write_text(f"{mode} 8 96\n")
                 result = run(*serve)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.strip(), f"2,0,1,3 {flags} 8 --config")
+                self.assertEqual(result.stdout.strip(), f"2,0,1,3 {flags} 8 0 0 --config")
+            for mode, lanes in (("queue", 1), ("split", 2), ("sync", 1)):
+                for scope, summed in (("all", 0), ("all+sum", 1)):
+                    (root / "policy").write_text(f"{mode} 8 96 {scope}\n")
+                    result = run(*serve)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    prefix = "sync " if mode == "sync" else ""
+                    self.assertEqual(result.stdout.strip(), f"{prefix}2,0,1,3 1 0 {lanes} 8 1 {summed} --config")
             self.assertNotEqual(run(*serve, mask="0,1,2").returncode, 0)
-            for policy in ("bad 8 96", "fp8 97 128", "int8 8 0", "fp8 -1 96"):
+            for policy in ("bad 8 96", "fp8 97 128", "int8 8 0", "fp8 -1 96",
+                           "queue 33 96 all", "int8 8 96 all+sum", "queue 8 96 other", "queue 8 96 all extra"):
                 (root / "policy").write_text(policy + "\n")
                 self.assertNotEqual(run(*serve).returncode, 0)
 

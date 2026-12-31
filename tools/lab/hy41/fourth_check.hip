@@ -52,6 +52,7 @@ template <bool Down> void scalar() {
 }
 
 template <bool I8> void speed(int n) {
+    auto &ex = executors[0];
     hipEvent_t start, stop;
     check(hipEventCreate(&start));
     check(hipEventCreate(&stop));
@@ -70,7 +71,13 @@ template <bool I8> void speed(int n) {
 }
 
 int main(int argc, char **argv) {
-    const int lanes = argc == 1 ? 0 : std::atoi(argv[1]);
+    auto &ex = executors[0];
+    const bool paired = argc > 1 && std::strcmp(argv[1], "sync") == 0;
+    const int lanes = argc == 1 ? 0 : paired ? 1 : std::atoi(argv[1]);
+    const bool sum = argc > 2 && std::strcmp(argv[2], "sum") == 0;
+    int rank = argc > 3 ? std::atoi(argv[3]) : 0;
+    if (rank < 0 || rank >= owners || (argc > 2 && (!sum || !lanes)))
+        fail("expected queued sum and optional TP rank");
     if (lanes < 0 || lanes > 2)
         fail("expect 0, 1 or 2 lanes");
     static_assert(partition(3, 4) == 3 && partition(4, 4) == 2 && partition(5, 4) == 3 &&
@@ -83,7 +90,7 @@ int main(int argc, char **argv) {
     scalar<true>();
     scalar<false>();
     ex.aux = 3;
-    ex.primary = 0;
+    ex.primary = rank;
     ex.w = alloc<Work>();
     ex.weights = alloc<unsigned char>(expert_bytes * copies);
     check(hipMemset(ex.weights, 0x31, expert_bytes * copies));
@@ -101,10 +108,10 @@ int main(int argc, char **argv) {
         speed<false>(n);
         speed<true>(n);
     }
-    check(hipSetDevice(0));
-    check(hipGetDeviceProperties(&p, 0));
-    if (std::strncmp(p.gcnArchName, "gfx1201", 7))
-        fail("expected gfx1201");
+    check(hipSetDevice(rank));
+    check(hipGetDeviceProperties(&p, rank));
+    if (std::strncmp(p.gcnArchName, rank ? "gfx1100" : "gfx1201", 7))
+        fail("wrong producer GPU");
     hipStream_t stream;
     check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
     check(hipHostMalloc(&ex.h, sizeof(Channel),
@@ -114,8 +121,11 @@ int main(int argc, char **argv) {
     for (int i = 0; i < local; i++)
         init.order[1][i] = i;
     init.i8 = true;
+    init.owner = rank;
+    init.capacity = copies;
+    init.sum = sum;
     init.split_at = lanes == 2 ? 4 : 0;
-    check(hipDeviceGetAttribute(&ex.primary_khz, hipDeviceAttributeWallClockRate, 0));
+    check(hipDeviceGetAttribute(&ex.primary_khz, hipDeviceAttributeWallClockRate, rank));
     init.step = 96;
     init.floor = 0;
     ex.d = alloc<Device>();
@@ -123,6 +133,7 @@ int main(int argc, char **argv) {
     auto *ids = alloc<int>(max_routes);
     auto *q = alloc<unsigned>(batch * hidden / 4);
     auto *s = alloc<float>(batch * 12);
+    auto *scores = alloc<float>(max_routes);
     auto *pos = alloc<int>();
     auto *out = alloc<uint16_t>(hidden * max_routes);
     // FP8 448 converts to signed 127. Exercise the actual primary packing
@@ -167,59 +178,98 @@ int main(int argc, char **argv) {
             std::printf("int8 routes=%d replay=%d transfer_compute_us=%.2f\n", n, int(replay), us / 300);
         }
     }
-    for (int row = 0; row < batch; ++row) {
-        auto &in = ex.h->in[row];
-        in.weight = row;
+    // Different down codes for each expert expose score/slot swaps.
+    for (int i = 0; i < top; ++i)
+        check(hipMemsetAsync(ex.weights + size_t(i) * expert_bytes + gate_bytes, 0x31 + i,
+                             hidden * hidden / 2, ex.stream));
+    for (int slot = 0; slot < max_routes; ++slot) {
+        int row = slot / top;
+        auto &in = ex.h->in[slot];
+        in.weight = slot % top;
         for (unsigned &x : in.q)
             x = 0x7f7f7f7f;
         for (float &x : in.s)
             x = scales[12 * row] * (448.f / 127.f);
     }
-    ex.enqueue(batch);
+    ex.enqueue(max_routes);
     check(hipStreamSynchronize(ex.stream));
-    uint16_t reference[batch][hidden];
+    uint16_t reference[max_routes][hidden];
     std::memcpy(reference, ex.h->out, sizeof(reference));
-    if (!reference[0][0] || reference[0][0] == reference[1][0])
+    if (!reference[0][0] || reference[0][0] == reference[1][0] || reference[0][0] == reference[top][0])
         fail("channel reference");
     if (lanes)
-        ex.arm(lanes);
+        ex.arm(lanes, copies, paired);
     else
         ex.thread = std::thread(&Executor::serve, &ex);
-    check(hipSetDevice(0));
+    check(hipSetDevice(rank));
     std::vector<uint16_t> actual(max_routes * hidden);
     for (int i = 0; i < 1000; ++i) {
         // Exercise zero, odd and even counts, both maps and multi-tile
         // continuation up to all 128 top-k slots. Each row differs.
         int before[max_routes] = {}, after[max_routes] = {};
         int rows = i % batch + 1, width = i % 17, held = width * 96;
-        int n = rows * width, base = rows * top - n;
-        for (int j = 0; j < rows * top; ++j)
-            before[j] = j % top;
+        int n = rows * width;
+        float weight[max_routes] = {}, observed[max_routes] = {};
+        for (int j = 0; j < rows * top; ++j) {
+            before[j] = fourth::base(rank) + j % top;
+            weight[j] = (j % 11 + 1) / 64.f;
+        }
+        check(hipMemcpyAsync(scores, weight, sizeof(weight), hipMemcpyHostToDevice, stream));
         check(hipMemcpyAsync(ids, before, sizeof(before), hipMemcpyHostToDevice, stream));
         check(hipMemcpyAsync(pos, &held, 4, hipMemcpyHostToDevice, stream));
-        send<<<1, 256, 0, stream>>>(ex.d, ex.h, ids, q, s, pos, rows, 1);
+        send<<<1, 256, 0, stream>>>(ex.d, ex.h, ids, q, s, pos, scores, rows, 1);
         check(hipMemsetAsync(ids, 0xff, sizeof(before), stream));
         const bool inverse = (i / 136) % 2;
-        join<<<1, 256, 0, stream>>>(ex.d, ex.h, out, ids, rows, inverse);
+        join<<<1, 256, 0, stream>>>(ex.d, ex.h, out, ids, scores, rows, inverse);
+        check(hipMemcpyAsync(observed, scores, sizeof(observed), hipMemcpyDeviceToHost, stream));
         check(hipMemcpyAsync(after, ids, sizeof(after), hipMemcpyDeviceToHost, stream));
         if (n)
-            check(hipMemcpyAsync(actual.data(), out + base * hidden, n * hidden * 2, hipMemcpyDeviceToHost,
-                                 stream));
+            check(hipMemcpyAsync(actual.data(), out, rows * top * hidden * 2, hipMemcpyDeviceToHost, stream));
         check(hipStreamSynchronize(stream));
-        for (int j = 0; j < n; j++) {
-            if (std::memcmp(reference[j / width], actual.data() + j * hidden, hidden * 2) ||
-                ex.h->in[j].weight != j % width || ex.h->in[j].q[0] != 0x7f7f7f7f)
+        // Derive independent group boundaries from the two lane lengths,
+        // tile size and number of selected experts per token.
+        int first = lanes == 2 && n >= 4 ? (n + 1) / 2 : n;
+        std::vector<std::pair<int, int>> groups;
+        for (int j = 0; j < n;) {
+            int start = j < first ? 0 : first;
+            int end = j < first ? first : n;
+            int size = sum ? std::min({end - j, 4 - (j - start) % 4, width - j % width}) : 1;
+            groups.emplace_back(j, size);
+            j += size;
+        }
+        std::array<int, max_routes> expected;
+        expected.fill(-1);
+        int dest = rows * top - int(groups.size());
+        for (auto [j, size] : groups) {
+            int row = j / width, slot = row * top + j % width;
+            expected[inverse ? slot : dest] = inverse ? dest : slot;
+            for (int c = 0; c < hidden; ++c) {
+                uint16_t ref = reference[slot][c];
+                if (size > 1) {
+                    uint32_t bits;
+                    float v, acc = 0;
+                    for (int k = 0; k < size; ++k) {
+                        bits = uint32_t(reference[slot + k][c]) << 16;
+                        std::memcpy(&v, &bits, 4);
+                        acc = std::fma(v, weight[slot + k], acc);
+                    }
+                    std::memcpy(&bits, &acc, 4);
+                    ref = (bits + 0x7fff + ((bits >> 16) & 1)) >> 16;
+                }
+                if (actual[dest * hidden + c] != ref)
+                    fail("weighted return");
+            }
+            if (size > 1)
+                weight[slot] = 1.f;
+            ++dest;
+        }
+        if (std::memcmp(expected.data(), after, sizeof(after)) ||
+            std::memcmp(weight, observed, sizeof(weight)))
+            fail("route or score join");
+        for (int j = 0; j < n; j++)
+            if (ex.h->in[j].weight != j % width || ex.h->in[j].slot != (j / width) * top + j % width ||
+                ex.h->in[j].q[0] != 0x7f7f7f7f)
                 fail("channel data");
-        }
-        for (int j = 0; j < rows * top; j++) {
-            int expected = -1;
-            if (inverse && j % top < width)
-                expected = base + (j / top) * width + j % top;
-            if (!inverse && j >= base)
-                expected = ((j - base) / width) * top + (j - base) % width;
-            if (after[j] != expected)
-                fail("route join");
-        }
         if (i == 480)
             std::this_thread::sleep_for(std::chrono::milliseconds(60));
     }
@@ -233,12 +283,13 @@ int main(int argc, char **argv) {
         std::printf("PASS queued=%d calls=%llu early=%llu splits=%llu\n", lanes, first.calls, first.early,
                     first.splits);
 
-        check(hipSetDevice(0));
+        check(hipSetDevice(rank));
     }
     check(hipStreamDestroy(stream));
     check(hipFree(ids));
     check(hipFree(q));
     check(hipFree(s));
+    check(hipFree(scores));
     check(hipFree(pos));
     check(hipFree(out));
     std::puts("PASS 1000 changing pressure batches");

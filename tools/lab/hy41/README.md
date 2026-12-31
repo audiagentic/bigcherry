@@ -7,6 +7,29 @@ experiments test up to eight clients.
 Keep it out of release bundles. Retire it when the supported lane implements
 the split, table format and admission policy, or when HY01 rejects the trial.
 
+## Layouts
+
+Maintain the model and host settings once in [hy41-shared.yaml](hy41-shared.yaml).
+[layout.py](layout.py) uses PyYAML at build time to write ordinary native
+YAML into the private output. The existing launch names are unchanged.
+The build selects the role to match the compiled architecture.
+
+| Build role | Execution | Layout name |
+|---|---|---|
+| shared | Three engine ranks | hy41-shared |
+| cold | Same three ranks and a separate 6900 XT helper | hy41-shared |
+| engine | Same three ranks and an in-process 6900 XT | hy41-shared |
+| draft, switch | Draft or occupancy experiment | hy41-shared |
+| owner | 32K control with a separate helper | hy41-owner |
+| controls | Earlier TP3 or single-engine helper controls | hy41-tp3, hy41-helpers, hy41-1m-512 |
+
+The shared, cold and engine roles keep the same 1M INT8 pool, Engram
+in RAM, rank order, stock power and R9700 attention. Only a separate
+worker needs a helper manifest. The engine role loads libhyfour and
+uses eight slots, port 18417 and the measured host budget. Select
+queue and placement in the [engine policy](#expert-placement-and-pre-summing).
+Never switch a compiled topology by changing a layout name alone.
+
 ## What changes
 
 * The source for all 14 rows in build.py is Radiance 2.14.0
@@ -398,8 +421,8 @@ not a drafter-only acceptance estimate. Use `quality.py` separately.
 
 ## Cold experts on the RX 6900 XT at 1M
 
-For a fixed-owner 172 build with the same 1M budget, add the helpers,
-handoff and helper settings from `hy41-owner.yaml` to the shared layout.
+For a fixed-owner 172 build with the same 1M budget, use the cold role.
+It adds the same helper settings as the short-context owner control.
 Use the cold priority file produced by `owner_seed.py` from the training
 histogram as `heat/trained.bin`. Check the final manifest's engine reservation. The helper takes
 the front of the list **after** that reservation, which can remove
@@ -561,7 +584,7 @@ ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 "$out/fourth_check"
 bash "$out/serve.sh" hy41-shared
 ```
 
-The three fields in `dev/bin/policy` select the activation path, the
+For the original R9700 control the first three fields in `dev/bin/policy` select the activation path, the
 minimum number of cold experts assigned per layer and the held KV
 MiB per additional expert. Set them only while stopped. For example,
 `fp8 8 96` keeps the model's activation codes. `int8 8 96` converts
@@ -571,7 +594,7 @@ for the down projection to signed INT8. Weights stay signed W4.
 for four or five routes. Other sizes use immediate submission. The
 check times both methods for every size from one to eight routes.
 
-The engine reserves 96 cold copies from rank zero per routed layer
+The original policy reserves 96 cold copies from rank zero per routed layer
 on the 6900 XT. The assignment for a batch is the coldest
 `min(96, floor + held_MiB / step)` using integer division. The KV
 counter sums actual held pools across sequences. The resident copies
@@ -627,4 +650,58 @@ waiting on the GPU at publication, split calls and tiles per lane.
 `HY01 fourth primary` counts the requests ready at the
 first poll and gives the mean interval between send and join, and
 the mean time spent checking and waiting. Its counters travel with
-the next request and use only the R9700 clock.
+the next request and use the clock of the publishing rank.
+
+### Expert placement and pre-summing
+
+Use the same engine layout and build for every row. Only change the
+one-line policy while stopped. The two numbers set the cold floor
+per rank and the held KV MiB per additional expert.
+
+| Policy | 6900 XT copies per layer | Streams per rank | Results |
+|---|---|---:|---|
+| `queue 8 96` | 96 from R9700 | 1 | One per route |
+| `queue 8 96 all` | 32 from each TP rank | 1 | One per route |
+| `queue 8 96 all+sum` | 32 from each TP rank | 1 | Weighted partials |
+| `split 8 96 all+sum` | 32 from each TP rank | 2 | Independent queues |
+| `sync 8 96 all+sum` | 32 from each TP rank | 2 | Paired projections |
+
+`sync` keeps one prequeued graph per owner. After a single receive,
+a HIP event releases the second stream to compute rows 4–7 while the
+first computes rows 0–3. Each checks the actual row count. A second
+event joins the projections before one weighted return and one
+completion signal. No cross-rank barrier is added. Each graph replay
+handles up to eight routes in two four-route tiles.
+
+Each owner sends its own routes over a private channel. Model expert IDs
+0–167 belong to the R9700, 168–339 and 340–511 to the XTXs. Within
+each range the heat order selects 32 cold experts per layer for the
+same fixed total of 3,936 copies. Each rank assigns at most those 32.
+KV pressure changes which copies execute. The original weight tier
+retains fallback access for large prefill and low-pressure steps.
+
+The 6900 XT sums only routes belonging to the same token on the same
+rank, lane and four-route tile. It multiplies each BF16 result by its
+original FP32 router score, accumulates in FP32 and rounds once to BF16.
+The native gather receives the partial in the first slot at weight one.
+Unused slots remain masked. Singletons keep their original score and
+output. Tile splits may return multiple partials for the same token.
+This changes rounding order and requires a quality check.
+
+For a hardware check under the whole-card lease, run the weighted
+reference test for the R9700 and both XTX producers before serving.
+
+```sh
+for rank in 0 1 2; do
+  ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 \
+    "$out/fourth_check" 1 sum "$rank" || exit 1
+  ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 \
+    "$out/fourth_check" sync sum "$rank" || exit 1
+done
+printf '%s\n' 'queue 8 96 all+sum' > "$out/dev/bin/policy"
+bash "$out/serve.sh" hy41-shared
+```
+
+In the log, `owner` is the logical rank. For each lane, subtract
+`returns` from `routes` and multiply by 3,072 to count saved output
+payload bytes. Both counters are cumulative. [Measured results](../../../docs/evidence/2026-12-31-hy41-sums/README.md).

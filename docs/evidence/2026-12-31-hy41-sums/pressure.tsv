@@ -1,0 +1,3 @@
+task	prompt	cached	generated	processed_tps	decode_tps	peak_held_MiB
+reply	131066	8192	6	569.92	25.82	1092.67
+warm	130265	129024	128	607.79	31.92	1104.2

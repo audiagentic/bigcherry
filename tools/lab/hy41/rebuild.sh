@@ -56,7 +56,7 @@ fi
 targets="gfx1100;gfx1201"
 fourth=${HY41_FOURTH:-}
 if [[ -n $fourth ]]; then
-  [[ $fourth =~ ^(fp8|int8|replay|queue|split)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
+  [[ $fourth =~ ^(fp8|int8|replay|queue|split|sync)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
   [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 && ${HY41_PREFETCH:-0} == 0 ]] ||
     { echo "Fourth device requires the 172 draft pair build without a switch or prefetch" >&2; exit 2; }
   model=$(realpath "${HY41_FOURTH_MODEL:?need the RAM conversion}")
@@ -180,31 +180,28 @@ cp archs.yaml dev/data/
 install engine/radiance_home/helpers/r3_moe_worker "$home/helpers/"
 install r2/radiance_home/kernels/libr2d-bc.so r3/radiance_home/kernels/libr3d-bc.so "$home/kernels/"
 python3 "$lab/helper_seed.py" heat/cold.bin
+role=shared
 if [[ $owner == 0 ]]; then
-  cp "$lab/"{hy41-helpers,hy41-1m-512,hy41-tp3}.yaml config/
-elif [[ $donor != 0 ]]; then
-  cp "$lab/hy41-shared.yaml" config/
-  if [[ -n $histogram ]]; then
-    python3 "$lab/owner_seed.py" "$histogram" heat/trained.bin --layers "${HY41_COLD_LAYERS:-41}" --engine-units "${HY41_COLD_ENGINE_UNITS:-0}"
-    sed -n '/^  helpers:/,/^  helper:/p' "$lab/hy41-owner.yaml" > cold-settings
-    sed -i '/^  ranks:/r cold-settings' config/hy41-shared.yaml
-    grep -q 'arch: "gfx1030"' config/hy41-shared.yaml
-  fi
-  if [[ ${HY41_DFLY:-0} == 1 ]]; then
-    sed -i 's/num-speculative-tokens: 0/num-speculative-tokens: 2/;s/host-pool-mib: 14336/host-pool-mib: 16384/' config/hy41-shared.yaml
-  fi
-  if [[ -n $cut ]]; then
-    for arch in gfx1100 gfx1201; do
-      name=libhyroute_$arch
-      hipcc -O3 -std=c++17 -DHY_NAME=\"$name\" -DHY_ARCH=\"$arch\" --offload-arch="$arch" \
-        -Isrc/libr4d -Isrc/kernelcommon -Isrc/abi -Isrc/libquant -fPIC -shared \
-        "$lab/route.hip" -o "$home/kernels/$name.so"
-    done
-    sed -i 's/kernels: /kernels: libhyroute_gfx1100,libhyroute_gfx1201,/;s/host-pool-mib: 14336/host-pool-mib: 16384/' config/hy41-shared.yaml
-  fi
-else
-  cp "$lab/hy41-owner.yaml" config/
+  role=controls
+elif [[ $donor == 0 ]]; then
+  role=owner
+elif [[ -n $fourth ]]; then
+  role=engine
+elif [[ -n $histogram ]]; then
+  role=cold
+  python3 "$lab/owner_seed.py" "$histogram" heat/trained.bin --layers "${HY41_COLD_LAYERS:-41}" --engine-units "${HY41_COLD_ENGINE_UNITS:-0}"
+elif [[ ${HY41_DFLY:-0} == 1 ]]; then
+  role=draft
+elif [[ -n $cut ]]; then
+  role=switch
+  for arch in gfx1100 gfx1201; do
+    name=libhyroute_$arch
+    hipcc -O3 -std=c++17 -DHY_NAME=\"$name\" -DHY_ARCH=\"$arch\" --offload-arch="$arch" \
+      -Isrc/libr4d -Isrc/kernelcommon -Isrc/abi -Isrc/libquant -fPIC -shared \
+      "$lab/route.hip" -o "$home/kernels/$name.so"
+  done
 fi
+python3 "$lab/layout.py" "$role" config
 install front/bin/bc-serve "$home/bin/"
 install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/kernels/"
 install plugin/hyv4flash.so "$home/architectures/"
@@ -220,5 +217,4 @@ if [[ -n $fourth ]]; then
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat
   echo "$fourth 8 96" >dev/bin/policy
-  sed -i 's/kernels: /kernels: libhyfour,/;s/max-num-seqs: 1$/max-num-seqs: 8/;s/num-speculative-tokens: 2/num-speculative-tokens: 0/;s/host-pool-mib: 16384/host-pool-mib: 17927/;s/port: 18441/port: 18417/' config/hy41-shared.yaml
 fi

@@ -1,0 +1,6 @@
+arm	matches_three	accepted	proposed	passed	prefill_tps
+sum	37	0	0	19	551.55
+spread	37	0	0	19	551.24
+split	37	0	0	19	552.44
+wide	38	0	0	19	560.26
+sync	37	0	0	19	552.82
