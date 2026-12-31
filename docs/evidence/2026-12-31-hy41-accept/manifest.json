@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01",
+    "ENG39"
+  ],
+  "observation_date": "2026-12-31",
+  "raw_root": "artifacts/lab/hy41-xtx",
+  "base_revision": "fe2169775cfc04025399920cdcf4639cff07110e",
+  "build": "Same 46-slot TP2 engine, exact tuned exchange and fixed expert policy as fourwidecheckpair2.",
+  "runs": {
+    "fourwideworkpair0": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "26dc1277b7fe222801650e7da33d8abaea62c0c581d27c08656062916c125664",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "808767faa9b95b4c8d43fce94609f452d19a91ac567a5a5ca1b03529964e8c57",
+      "draft": "stock",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwideworkpair2": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "1d09a83b20996d69cb279f8fbaea69d71e6531ab68f6599f199e3fecc4aa9645",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "278018bf1f6de44668b53d1ed4646e1b995137fe1171e42fd3648fb5281106c4",
+      "draft": "stock",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwideworkpair7": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "c5c190413e6852346f9c408ecb8d68be9fef21c9dca8a5f4ff1194691ff4c82f",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "d5c1a3a5b4dd09641d3468be360e93edb09f23c7c830a66ca9e47211988f21fd",
+      "draft": "stock",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwideadaptivepair7": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "eca810c8eea436c08eb798db8bc8b37d5a362322e938e1274dbeb408135e16c1",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "0abab9b217a173842d05b59d55d10c7f3064819d20c6671ffd06c9cf1c687b25",
+      "draft": "stock",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwidedbpair2": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "1d09a83b20996d69cb279f8fbaea69d71e6531ab68f6599f199e3fecc4aa9645",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "249f0225834f8edb8a54eec110e6924ef24a5bf9e4e857026d8e40410a1165ac",
+      "draft": "DBlaze V3",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwidedbwindow7": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "eca810c8eea436c08eb798db8bc8b37d5a362322e938e1274dbeb408135e16c1",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "711e0e15f2395e5e1ff1934785b5ad3a478645c2734c4f9d34b328a7b010050f",
+      "draft": "DBlaze V3",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    },
+    "fourwidedbpair7": {
+      "pressure": "ea23a497d1ed1583eb89b5c455d6a2ab739ad94c75bd68b88b27cf980886efd0",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "libhyfour.so": "8a3fbc92288fbb7cd1583f6f7118d2ecc9b8e42704225468a56eb475c2f4e78a",
+      "hy41-shared.yaml": "c5c190413e6852346f9c408ecb8d68be9fef21c9dca8a5f4ff1194691ff4c82f",
+      "devices": "3ca88bc244e4c87e0cc19e1f842e64333e82a4e5834f9f4dbf5f46ab149163a6",
+      "device_roles.sh": "bc6bebac7c987ef475852bb19ebd918289d2c174951411a028c9c22ba94cc869",
+      "libr3d-bc.so": "60d0d4ab6aef616656162eddebbf9c74aefebe3d93fad7035e522153472b641c",
+      "native_manifest": "dd1eab0bbe6ad39a15f2e25ebff47e345fc1509bd5dc3db657a9814234d8c2fc",
+      "draft": "DBlaze V3",
+      "launcher": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a"
+    }
+  },
+  "validation": {
+    "download.log": "7936a3f538bb1dda8511bc4c241a322e189269f5a44e77a45741e49b99e78793",
+    "tests.log": "bf773cf697c8ebcfbbfe4e46f2bed059ba0d119c615b1f5846efca804bd7c652",
+    "probe.log": "6efde2933a3f613c107222219234d58dcc910892d0a1dcd450ae6f72bb8ba25c",
+    "db.log": "e65585bc37fb50128e64cb26a5e0279ec7e1eb4b5bb7e3871bef7a9e35200021"
+  },
+  "scripts": {
+    "draft_workload.py": "b7897c90381229b6f1abdca316f8cc4460ad9cfbdf56a16d4b3fec5ac6b2ff9a",
+    "draft_weights.py": "b6e55f4c4320e8200ef88995e7c58ff6c56a233819c346ccd19eca753a3632ed",
+    "traffic.py": "8eaf93a322c29c2dca1025687f5c426cfbad914e0be9d05dcddedeba0b41e26c"
+  },
+  "converter_at_copy": "972937d9fcc81cc96ec79ba41dd43bc951b53e26586895402addc598835da546",
+  "draft_inputs": {
+    "db": "bfaec8fba702858be0ab79366f4b5f64c1540b4c952572b0b762bb8c9138af8b",
+    "tencent": "321732aa892fa55f9f430e19162be9e6032a452d0952bd061736dc4efa97e48f"
+  }
+}

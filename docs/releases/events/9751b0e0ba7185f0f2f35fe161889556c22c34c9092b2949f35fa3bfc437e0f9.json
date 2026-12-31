@@ -1,0 +1,34 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_123629_stock-drafting-at-depth-two-re_8435",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-accept/README.md",
+    "docs/evidence/2026-12-31-hy41-accept/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-accept/inputs.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/manifest.json",
+    "docs/evidence/2026-12-31-hy41-accept/memory.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/probes.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/process.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/rates.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/requests.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/texts.tsv",
+    "docs/evidence/2026-12-31-hy41-accept/waits.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "docs/planning/completed/tuning-radiance-engine/reviews/ENG37/RV9915.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/draft_weights.py",
+    "tools/lab/hy41/draft_workload.py",
+    "tools/lab/hy41/test_draft_weights.py"
+  ],
+  "plan-item-ids": [
+    "ENG37",
+    "HY01",
+    "ENG39"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Verify native DFly planes against Tencent and compare DBlaze V3 and stock at fixed and adaptive depths on Hy4.1. Freeze the separate four-device throughput profile for qualification.",
+  "timestamp-utc": "2026-12-31T12:36:29.489480Z",
+  "user-summary-candidate": "Stock drafting at depth two remains the interactive candidate after seven workload trials. No deployment defaults changed."
+}
