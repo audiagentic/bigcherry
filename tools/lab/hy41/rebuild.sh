@@ -53,6 +53,18 @@ if [[ -n $cut ]]; then
   fi
   plugin_args+=(--switch-at "$cut")
 fi
+targets="gfx1100;gfx1201"
+fourth=${HY41_FOURTH:-}
+if [[ -n $fourth ]]; then
+  [[ $fourth =~ ^(fp8|int8|replay|queue|split)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
+  [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 && ${HY41_PREFETCH:-0} == 0 ]] ||
+    { echo "Fourth device requires the 172 draft pair build without a switch or prefetch" >&2; exit 2; }
+  model=$(realpath "${HY41_FOURTH_MODEL:?need the RAM conversion}")
+  heat=$(realpath "${HY41_FOURTH_HEAT:?need the hot-first order}")
+  [[ -f $model && -f $heat && $(stat -c %s "$heat") == 262144 ]]
+  targets+=";gfx1030"
+  plugin_args+=(--fourth)
+fi
 if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then
   [[ -n $cut && $hold == 0 ]] || { echo "Occupancy needs a threshold and normal lending" >&2; exit 2; }
   plugin_args+=(--occupancy)
@@ -103,7 +115,7 @@ if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
   (cd src && git apply --include=core/engine_bringup.cpp "$lab/prefetch.patch")
 fi
 if [[ -n $histogram ]]; then (cd src && git apply "$lab/cold_pool.patch"); fi
-if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then (cd src && git apply "$lab/occupancy.patch"); fi
+if [[ ${HY41_OCCUPANCY:-0} == 1 || -n $fourth ]]; then (cd src && git apply "$lab/occupancy.patch"); fi
 if [[ ${HY41_STAGE:-0} == 1 ]]; then (cd src && git apply "$lab/stage.patch"); fi
 if [[ $donor != 0 ]]; then
   echo "target_compile_definitions(rad_core PRIVATE HY41_DONOR_MIB=$donor)" >>src/core/CMakeLists.txt
@@ -114,7 +126,7 @@ git apply "$lab/helper.patch"
 if [[ ${HY41_PROFILE_HELPERS:-0} == 1 ]]; then git apply "$lab/helper_profile.patch"; fi
 if [[ ${HY41_PROFILE_PASSES:-0} == 1 ]]; then (cd src && git apply "$lab/pass_profile.patch"); fi
 export CXX="${CXX:-g++-14}"
-cmake -G Ninja -S src -B engine -DCMAKE_BUILD_TYPE=Release -DRAD_GPU_TARGETS="gfx1100;gfx1201" \
+cmake -G Ninja -S src -B engine -DCMAKE_BUILD_TYPE=Release -DRAD_GPU_TARGETS="$targets" \
   -DCMAKE_PROJECT_radiance_INCLUDE="$PWD/components/moe-remote/native_build.cmake" \
   -DRAD_HIP_RUNTIME="$ROCM_PATH/lib/libamdhip64.so" -DRAD_BUILD_TESTS=OFF -DRAD_WITH_FFMPEG=ON \
   -DBC_KV_CACHE_CMAKE="$PWD/components/kv-cache/CMakeLists.txt" \
@@ -197,3 +209,16 @@ install front/bin/bc-serve "$home/bin/"
 install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/kernels/"
 install plugin/hyv4flash.so "$home/architectures/"
 cp "$lab"/{serve.sh,retrieve.py} .
+if [[ -n $fourth ]]; then
+  flags=(-O3 -std=c++17 -pthread --offload-arch=gfx1100 --offload-arch=gfx1201 --offload-arch=gfx1030
+         -Isrc/abi -Isrc/libr4d -Isrc/libgeneric -Isrc/kernelcommon -Isrc/libquant)
+  hipcc "${flags[@]}" -fPIC -shared "$lab/fourth.hip" -lcrypto -o "$home/kernels/libhyfour.so"
+  hipcc "${flags[@]}" "$lab/fourth_check.hip" -lcrypto -o fourth_check
+  mv dev/bin/radiance dev/bin/pressure
+  install "$lab/fourth_engine.sh" dev/bin/radiance
+  ln -s "$model" hy41-ram.rad
+  ln -s ../../hy41-ram.rad dev/bin/model
+  ln -s "$heat" dev/bin/heat
+  echo "$fourth 8 96" >dev/bin/policy
+  sed -i 's/kernels: /kernels: libhyfour,/;s/max-num-seqs: 1$/max-num-seqs: 8/;s/num-speculative-tokens: 2/num-speculative-tokens: 0/;s/host-pool-mib: 16384/host-pool-mib: 17927/;s/port: 18441/port: 18417/' config/hy41-shared.yaml
+fi

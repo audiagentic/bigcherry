@@ -31,6 +31,8 @@ After ENG36. Coordinate with [HY01](../run-hy41/HY01.md). Preserve the best dedi
 4. [ ] Scale through 128K, 256K, 512K and 1,048,576 total tokens. Repeat cold 1,048,570 plus six retrieval with keys at several depths and a separate near-limit sustained decode. Save and restore exact prefixes, then switch away and back under pressure. At 4 and 8 clients verify the pool is shared, use unequal lengths and equal shares, and record admission beyond capacity. Do not infer eight full sessions from one pool.
 5. [ ] Compare 512 and 1,024 prompt chunks, depth two and the best proven settings with lookup ablated. Rerun Qwen4, Flash-Next, Hy4.1 and existing serving regressions. Document settings, supported formats, measured limits and explicit fallback per model. Rehearse reverting the layout and runtime, including persisted caches. Use Gate E on the release candidate before any owner-approved default change.
 
+- [x] Fourth-card follow-up. Keep the single in-process worker as the control. Prequeue bounded device waits, split simultaneous routes into disjoint lanes and overlap each lane with the primary. Verify no stale publications, test changing pressure and both gather maps, and time unsplit and split policies at 1, 4 and 8 clients. Record actual split counts, primary wait and accuracy separately. Keep helper processes and drafting off for this comparison.
+
 ## Detailed Solution & Technical Design
 
 
@@ -75,6 +77,10 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [XTX draft pair results](../../../evidence/2026-12-31-hy41-draft-pair/README.md) on one engine with R9700 attention, 1,048,576 shared INT8 KV tokens and Engram in RAM. Two XTXs split the draft FFNs and vocabulary. At 168/172/172 all 40 short probes match the TP3 control, but the pair saves only 22 KiB on a matched 44-step request. At 184/164/164 the pair delivers 43.51/70.43/56.74 aggregate tok/s writing at 1/4/8 clients with five changed probes. At 168/172/172 with drafting off the engine reaches 35.88/107.77/179.50. Keep the private lab build, no production change. Full-window quality and sustained concurrency remain unverified.
 
+2026-12-31. Test an expert-only RX 6900 XT in the same process with the three-rank 1M engine. Use held KV bytes for ownership, preserve native gather, retain a three-device control and measure 1/4/8 clients with greedy checks and transfer counts.
+
+2026-12-31. [RX 6900 XT as a fourth expert-only card](../../../evidence/2026-12-31-hy41-fourth/README.md). The in-process worker served 8 to 96 cold expert IDs per layer as KV grew. GPU prequeue reduced mean join wait from 67.99 to 27.28 microseconds. Two streams split 734 of the first 10,240 calls without a further gain. Each mode passed 1,000 changing device batches. Across seven live arms the forced outputs matched, 19/20 short answers passed and 36/40 INT8 greedy probes matched the three-card control. Most estimated nonresident demand remained on the XTXs. Next measure repeated token IDs before trialling local sums, and investigate XTX misses. Keep the three-card control and quality gates.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -95,3 +101,6 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T03:21:41.948366+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T03:57:38.472300+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T04:26:01.908952+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T04:33:15.098492+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T05:08:10.313484+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T05:58:29.822057+00:00 (updated-by): Updated: section:steps, section:notes

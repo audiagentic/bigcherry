@@ -1,0 +1,120 @@
+arm	feature	state	evidence
+three	live_policy	inactive	no_helpers
+three	mtp	inactive	depth_zero
+three	prefix_cache	active	enabled_by_config
+three	kv_host_tier	inactive	budget_zero
+three	helper_combine	inactive	no_helpers
+three	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+three	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+three	p2p	off	--p2p through pinned host memory
+three	prefill_ring	off	prefill ring: skipped
+three	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+three	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+three	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+three	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+three	fourth_weights	off	control
+three	fourth_int8	off	control
+three	fourth_replay	off	control
+three	engine_prequeue	off	control
+fp8	live_policy	inactive	no_helpers
+fp8	mtp	inactive	depth_zero
+fp8	prefix_cache	active	enabled_by_config
+fp8	kv_host_tier	inactive	budget_zero
+fp8	helper_combine	inactive	no_helpers
+fp8	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+fp8	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+fp8	p2p	off	--p2p through pinned host memory
+fp8	prefill_ring	off	prefill ring: skipped
+fp8	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+fp8	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+fp8	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+fp8	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+fp8	fourth_weights	on	HY01 fourth ready weights=3936
+fp8	fourth_int8	off	control
+fp8	fourth_replay	off	control
+fp8	engine_prequeue	off	control
+i8	live_policy	inactive	no_helpers
+i8	mtp	inactive	depth_zero
+i8	prefix_cache	active	enabled_by_config
+i8	kv_host_tier	inactive	budget_zero
+i8	helper_combine	inactive	no_helpers
+i8	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+i8	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+i8	p2p	off	--p2p through pinned host memory
+i8	prefill_ring	off	prefill ring: skipped
+i8	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+i8	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+i8	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+i8	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+i8	fourth_weights	on	HY01 fourth ready weights=3936
+i8	fourth_int8	on	HY01 fourth INT8=1
+i8	fourth_replay	off	control
+i8	engine_prequeue	off	control
+replay	live_policy	inactive	no_helpers
+replay	mtp	inactive	depth_zero
+replay	prefix_cache	active	enabled_by_config
+replay	kv_host_tier	inactive	budget_zero
+replay	helper_combine	inactive	no_helpers
+replay	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+replay	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+replay	p2p	off	--p2p through pinned host memory
+replay	prefill_ring	off	prefill ring: skipped
+replay	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+replay	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+replay	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+replay	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+replay	fourth_weights	on	HY01 fourth ready weights=3936
+replay	fourth_int8	on	HY01 fourth INT8=1
+replay	fourth_replay	on	HY01 fourth captured routes=4,5
+replay	engine_prequeue	off	control
+submit	live_policy	inactive	no_helpers
+submit	mtp	inactive	depth_zero
+submit	prefix_cache	active	enabled_by_config
+submit	kv_host_tier	inactive	budget_zero
+submit	helper_combine	inactive	no_helpers
+submit	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+submit	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+submit	p2p	off	--p2p through pinned host memory
+submit	prefill_ring	off	prefill ring: skipped
+submit	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+submit	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+submit	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+submit	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+submit	fourth_weights	on	HY01 fourth ready weights=3936
+submit	fourth_int8	on	HY01 fourth INT8=1
+submit	fourth_replay	off	control
+submit	engine_prequeue	off	control
+queue	live_policy	inactive	no_helpers
+queue	mtp	inactive	depth_zero
+queue	prefix_cache	active	enabled_by_config
+queue	kv_host_tier	inactive	budget_zero
+queue	helper_combine	inactive	no_helpers
+queue	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+queue	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+queue	p2p	off	--p2p through pinned host memory
+queue	prefill_ring	off	prefill ring: skipped
+queue	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+queue	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+queue	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+queue	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+queue	fourth_weights	on	HY01 fourth ready weights=3936
+queue	fourth_int8	on	HY01 fourth INT8=1
+queue	fourth_replay	off	control
+queue	engine_prequeue	on	lanes=1 tile=4
+split	live_policy	inactive	no_helpers
+split	mtp	inactive	depth_zero
+split	prefix_cache	active	enabled_by_config
+split	kv_host_tier	inactive	budget_zero
+split	helper_combine	inactive	no_helpers
+split	helper_prequeue	inapplicable	helper_prequeue does not apply no helpers
+split	prefetch	off	expert prefetch 0 B, expert prefetch 0 B
+split	p2p	off	--p2p through pinned host memory
+split	prefill_ring	off	prefill ring: skipped
+split	kv_lending	on	mover: 2472 slots can be lent out of the KV cache
+split	activation_lending	on	mover: 147 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena, mover: 160 slots can be lent out of the activation arena
+split	expert_mover	on	heat engine: 6888 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step, heat engine: 7052 movable units, 64 moves a step
+split	engram	RAM	n-gram table copied into pinned memory, n-gram table copied into pinned memory, n-gram table copied into pinned memory
+split	fourth_weights	on	HY01 fourth ready weights=3936
+split	fourth_int8	on	HY01 fourth INT8=1
+split	fourth_replay	off	control
+split	engine_prequeue	on	lanes=2 tile=4

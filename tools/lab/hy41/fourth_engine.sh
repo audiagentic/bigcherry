@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Private lab engine launcher. The serving front admits the three TP
+# devices. The experiment separately reserves a fourth device for experts.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+# The front also invokes this binary with all cards hidden for its
+# config inspector. Only the admitted engine and its sizing pass need HIP.
+if [[ ${1:-} != --config || ${3:-} != --bc-admission-fd ]]; then
+    exec "$here/pressure" "$@"
+fi
+if [[ ${ROCR_VISIBLE_DEVICES:-} != 2,0,1 || ${HIP_VISIBLE_DEVICES:-} != 0,1,2 ]]; then
+    echo 'HY01 fourth needs the qualified three-rank mask and exclusive use of card 3' >&2
+    exit 2
+fi
+[[ -f $here/model && -f $here/heat ]]
+read -r mode floor step < "$here/policy"
+[[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
+unset HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
+case "$mode" in
+    fp8) ;;
+    int8) export HY41_FOURTH_I8=1 ;;
+    replay) export HY41_FOURTH_I8=1 HY41_FOURTH_GRAPH=1 ;;
+    queue) export HY41_FOURTH_I8=1 HY41_FOURTH_QUEUES=1 ;;
+    split) export HY41_FOURTH_I8=1 HY41_FOURTH_QUEUES=2 ;;
+    *) echo 'HY01 fourth expects fp8, int8, replay, queue or split' >&2; exit 2 ;;
+esac
+export ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3
+export HY41_FOURTH_MODEL="$here/model" HY41_FOURTH_HEAT="$here/heat"
+export HY41_FOURTH_FLOOR="$floor" HY41_FOURTH_STEP="$step"
+exec "$here/pressure" "$@"

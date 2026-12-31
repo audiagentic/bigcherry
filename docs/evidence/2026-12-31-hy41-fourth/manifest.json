@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "base_revision": "e253f33a49c3f4686d4ebf9d23f0ed3eecdcd826",
+  "control": "2026-12-31-hy41-draft-pair",
+  "build": "Single-engine Hy4.1-Flash cold expert experiment. Three-card control with drafting disabled, plus RX 6900 XT over the same three trunk ranks. See README for matching settings and pressure checks.",
+  "sha256": {
+    "three/radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+    "three/hyv4flash.so": "ed25d1f046f868a429b89a5a66fed0875173b5215e64b2f717f2449becef5f83",
+    "four/pressure": "6a81368a3df8b3dfd893f1fd5a82f745207fd36d5aa5a4caeff919c05b91bb1a",
+    "four/hyv4flash.so": "ac6df56f9cc3813770ca09b5dcbd31464ae14307b5da4baeda4c6e1498258cf2",
+    "immediate/libhyfour.so": "6576cfc7fdd3c6f26f68edd2ade56be61cc818610bb1198de5f789f3492a99c2",
+    "graphs/libhyfour.so": "bebeeb70d4d5213d72ff399172313041b90194f86402e5e1e8548a89d125774e",
+    "prequeue/libhyfour.so": "f5017c44106c3f300046ef530f5dfb6ab6352805ab29e33fcca3d03fe77926b9",
+    "four/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "config/three.yaml": "ab930e15bafb44ffb3f9d7311db87296d537786d32b4b13af6f43047faf3e84e",
+    "config/four.yaml": "e1fef2ab132f3a10555bed03dafddfb9e3038098079e03f39b3591084d10f2db",
+    "heat/trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868"
+  }
+}

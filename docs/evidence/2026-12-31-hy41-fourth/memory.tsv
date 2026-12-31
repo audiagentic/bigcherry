@@ -1,0 +1,8 @@
+arm	min_free_ram_GiB	swap_in	swap_out	swap_process_max_kib	oom_kills	free_XTX_1_MiB	free_XTX_2_MiB	free_R9700_MiB	free_6900_MiB
+three	90.35	113	0	0	0	273.6	273.6	193.6	16351.6
+fp8	90.19	43	0	0	0	273.5	273.5	197.4	2508.8
+i8	90.39	92	0	0	0	273.5	273.5	197.4	2508.8
+replay	90.08	357	0	0	0	273.6	273.6	197.4	2508.6
+submit	90.5	67	0	0	0	273.5	273.5	197.4	2508.8
+queue	90.48	22	0	0	0	273.5	273.5	197.4	2506.6
+split	90.32	69	0	0	0	273.5	273.5	197.4	2504.5
