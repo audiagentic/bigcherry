@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 # Rebuild this trial from a BC lane source, its SDK and a matching reference bundle.
 set -euo pipefail
+locked=0
+if [[ ${1:-} == --locked ]]; then
+  [[ $# == 7 ]] || {
+    echo "usage: $0 --locked MODEL HEAT COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
+    exit 2
+  }
+  # This preset is a separate native executable. Ambient experiments must
+  # never leak into a qualification build.
+  for key in "${!HY41_@}"; do unset "$key"; done
+  locked=1
+  HY41_FOURTH_MODEL=$2 HY41_FOURTH_HEAT=$3
+  HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1
+  HY41_FOURTH=queue HY41_FOURTH_ROWS=1024 HY41_XTX_COLD=39 HY41_XTX_PROMPT=1
+  shift 3
+fi
 if [[ $# != 4 ]]; then
   echo "usage: $0 COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
   exit 2
@@ -140,6 +155,9 @@ grep -q 'rad_kv_group_row_elems(&d)' "$src/core/runtime/kvbind.cpp" || {
 }
 mkdir "$out"
 cd "$out"
+if ((locked)); then
+  python3 "$lab/lock_target.py" config locked_target.h --inputs "$model" "$heat"
+fi
 cp -R "$src" src
 cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
 cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
@@ -167,6 +185,11 @@ if [[ $donor != 0 ]]; then
   if [[ $hold == 1 ]]; then (cd src && git apply "$lab/hold_kv.patch"); fi
 fi
 (cd components && git apply -p4 "$lab/host_pool.patch")
+if ((locked)); then
+  cp "$lab/locked_profile.h" locked_target.h components/serving/
+  (cd src && git apply "$lab/shared_pool.patch")
+  (cd components && git apply "$lab/locked.patch")
+fi
 git apply "$lab/helper.patch"
 if [[ ${HY41_PROFILE_HELPERS:-0} == 1 ]]; then git apply "$lab/helper_profile.patch"; fi
 if [[ ${HY41_PROFILE_PASSES:-0} == 1 ]]; then (cd src && git apply "$lab/pass_profile.patch"); fi
@@ -220,9 +243,39 @@ cmake --build front -j6 --target bc-serve
 python3 "$lab/build.py" src plugin "${plugin_args[@]}"
 "$CXX" -O3 -march=native -std=c++20 -fopenmp -Isrc/abi "$lab/engram.cpp" -lcrypto -o engram
 mkdir -p dev/bin config heat
-cp -R "$base/radiance_home" "$base/data" dev/
+# The native front checks the SDK before it inspects a layout. Publish the
+# SDK used here, without copying the reference build's binary identity.
+python3 - "$base" "$ROCM_PATH" "$(command -v hipcc)" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[2]).resolve(strict=True)
+if Path(sys.argv[3]).resolve(strict=True) != (root / "bin/hipcc").resolve(strict=True):
+    raise ValueError("hipcc and the requested ROCm SDK disagree")
+name = "bigcherry-build-metadata-radiance.json"
+source = Path(sys.argv[1]) / name
+if source.is_file():
+    recorded = dict(json.loads(source.read_text())["toolchain"])["rocm_root"]
+    if root != Path(recorded).resolve(strict=True):
+        raise ValueError("reference bundle and build ROCm SDK disagree")
+receipt = {"kind": "hy41-private", "toolchain": [["rocm_root", str(root)]]}
+(Path("dev") / name).write_text(json.dumps(receipt) + "\n")
+PY
+cp -R "$base/radiance_home" dev/
+# Releases put data beside the runtime home. Local lane builds keep
+# the same payload in the home itself.
+if [[ -d $base/data ]]; then
+  cp -R "$base/data/." dev/data/
+else
+  cp -R "$base/radiance_home/data/." dev/data/
+fi
+chmod -R u+w dev/data
 home=dev/radiance_home
 chmod -R u+w "$home"
+# A build prefix may carry a directory here. Keep that copy outside
+# the assembled home and select the patched data files in both cases.
+if [[ -d $home/data && ! -L $home/data ]]; then mv "$home/data" reference-data; fi
 ln -sfnT ../data "$home/data"
 install engine/bin/radiance dev/bin/
 cp archs.yaml dev/data/
@@ -251,7 +304,7 @@ elif [[ -n $cut ]]; then
       "$lab/route.hip" -o "$home/kernels/$name.so"
   done
 fi
-python3 "$lab/layout.py" "$role" config
+if ((!locked)); then python3 "$lab/layout.py" "$role" config; fi
 install front/bin/bc-serve "$home/bin/"
 install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/kernels/"
 install plugin/hyv4flash.so "$home/architectures/"
@@ -261,6 +314,16 @@ if [[ -n $fourth ]]; then
          -Isrc/abi -Isrc/libr4d -Isrc/libgeneric -Isrc/kernelcommon -Isrc/libquant)
   hipcc "${flags[@]}" -fPIC -shared "$lab/fourth.hip" -lcrypto -o "$home/kernels/libhyfour.so"
   hipcc "${flags[@]}" "$lab/fourth_check.hip" -lcrypto -o fourth_check
+  ln -s "$model" hy41-ram.rad
+  ln -s ../../hy41-ram.rad dev/bin/model
+  ln -s "$heat" dev/bin/heat
+  if ((locked)); then
+    # No shell between bc-serve and the engine. Bind the binary and
+    # plugin inventory for offline verification before each trial.
+    (cd dev && find bin radiance_home data bigcherry-build-metadata-radiance.json -type f -print0 | LC_ALL=C sort -z |
+      xargs -0 sha256sum) > runtime.sha256
+    exit 0
+  fi
   mv dev/bin/radiance dev/bin/pressure
   install "$lab/fourth_engine.sh" dev/bin/radiance
   install -m 644 "$lab/../integrated/device_roles.sh" "$lab/devices" dev/bin/
@@ -268,9 +331,6 @@ if [[ -n $fourth ]]; then
     # Event timestamps require queue profiling from engine startup.
     sed -i '2i export RADIANCE_AQL_PROFILE=1' dev/bin/radiance
   fi
-  ln -s "$model" hy41-ram.rad
-  ln -s ../../hy41-ram.rad dev/bin/model
-  ln -s "$heat" dev/bin/heat
   if [[ $rows == 1024 ]]; then
     echo "queue $((bank > 44 ? 112 - 2 * bank : 24)) 96 pinned" >dev/bin/policy
   else

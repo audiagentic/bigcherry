@@ -1,0 +1,9 @@
+arm	clients	distribution	verbatim	exact	case_insensitive	letters_correct	digits_correct	max_reply_s	input_tokens	generated_tokens
+lockold	4	equal	0	4	4	4	4	135.57	131048	24
+lockgroups	4	equal	0	2	4	2	4	67.23	131048	24
+lockkernel	4	equal	0	3	4	3	4	182.98	131048	24
+lockold	8	equal	0	8	8	8	8	130.29	131024	48
+lockgroups	8	equal	0	2	8	2	8	65.96	131024	48
+lockkernel	8	equal	0	3	8	3	8	179.57	131024	48
+lockold	4	unequal	1	4	4	4	4	136.18	131048	24
+lockcopy	4	unequal	1	0	4	0	4	65.42	131048	24

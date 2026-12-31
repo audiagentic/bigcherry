@@ -1,0 +1,73 @@
+--- a/serving/session.cpp
++++ b/serving/session.cpp
+@@ -24,6 +24,7 @@
+ #include "resources.h"
+ #include "s8_replay.h"
+ #include "sha256.h"
++#include "locked_profile.h"
+ #include "stored_manifest.h"
+ #include "stored_manifest_cache.h"
+ #include "effective_history.h"
+@@ -529,7 +530,7 @@
+
+ // Variables that carry bigcherry configuration or choose devices: a child never inherits them.
+ bool stripped(const std::string& name) {
+-    for (const char* p : {"R3_", "RAD_", "BC_", "BIGCHERRY_", "RADIANCE_"})
++    for (const char* p : {"R3_", "RAD_", "BC_", "BIGCHERRY_", "RADIANCE_", "HY41_"})
+         if (starts_with(name, p))
+             return true;
+     return name == "ROCR_VISIBLE_DEVICES" || name == "HIP_VISIBLE_DEVICES" || name == "CUDA_VISIBLE_DEVICES" ||
+@@ -4038,19 +4039,13 @@
+                                                       fs::absolute(sys_root));
+ }
+
+-Env engine_visibility(const fs::path& home, const std::vector<std::string>& cards, const Json& facts) {
+-    std::string rocr, hip;
+-    for (size_t i = 0; i < cards.size(); ++i) {
+-        const auto& inventory = facts.at("gpus");
+-        const auto gpu = std::find_if(inventory.begin(), inventory.end(), [&](const auto& card) {
+-            return card.at("bdf") == cards[i];
+-        });
+-        if (gpu == inventory.end())
+-            throw PlanFailed("native config admission: engine BDF not found in current inventory: " + cards[i]);
+-        rocr += (i ? "," : "") + std::to_string(gpu->at("hip_ordinal").get<int64_t>());
+-        hip += (i ? "," : "") + std::to_string(i);
+-    }
+-    return {{"RADIANCE_HOME", home.string()}, {"ROCR_VISIBLE_DEVICES", rocr}, {"HIP_VISIBLE_DEVICES", hip}};
++Env engine_visibility(const fs::path& home, const std::vector<std::string>& cards, const Json& facts,
++                      const NativeConfigSnapshot& snapshot) {
++    try {
++        return hy41::launch(home, cards, facts, snapshot.yaml_utf8(), snapshot.resolution_root());
++    } catch (const std::exception& e) {
++        throw PlanFailed(e.what());
++    }
+ }
+
+ static bool native_settings_match(const NativeEngineSettings& native, const v2::Spec& spec) {
+@@ -4300,7 +4295,7 @@
+
+     // Rank order is the resolver's card order; the process sees its cards as HIP devices 0..n-1.
+     const Json& cards = v.at("layout").at("engine_cards");
+-    const Env visibility = engine_visibility(home, cards.get<std::vector<std::string>>(), facts);
++    const Env visibility = engine_visibility(home, cards.get<std::vector<std::string>>(), facts, sealed_snapshot);
+     EngineStart out;
+     out.port = int(v.at("engine").at("port").get<int64_t>());
+     out.runtime = visibility;
+@@ -4321,6 +4316,8 @@
+         if (in.self != owner || fs::canonical(owner) != owner)
+             throw PlanFailed("quality requires the matched runtime home's bc-serve executable");
+     }
++    out.summary["admitted_devices"] = out.runtime.at("ROCR_VISIBLE_DEVICES");
++    out.summary["expert_only_ranks"] = 1;
+     out.native_launch = prepare_native_launch(admission.resolution_root, frozen_runtime_home,
+                                               out.runtime, admission.runtime_overrides,
+                                               in.options.sys_root);
+@@ -5448,7 +5445,7 @@
+     if (fs::canonical(e.at("radiance_home").get<std::string>()) != native_runtime_home)
+         throw PlanFailed("replay: native runtime home differs from the current configuration");
+     const auto bdfs = resolved.values.at("layout").at("engine_cards").get<std::vector<std::string>>();
+-    const auto selected = engine_visibility(native_runtime_home, bdfs, fresh);
++    const auto selected = engine_visibility(native_runtime_home, bdfs, fresh, *native_snapshot);
+     native_launch = expected_native ? expected_native->launch : prepare_native_launch(
+         native_snapshot->resolution_root(), native_runtime_home, selected,
+         given.native_admission ? given.native_admission->runtime_overrides : Env{}, in.options.sys_root);

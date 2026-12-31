@@ -11,7 +11,7 @@ from capacity import post, prepare, run
 from traffic import COUNTERS
 
 
-def sample(port, start):
+def sample(port, start, *, expected_ranks=3):
     with urlopen(f"http://127.0.0.1:{port}/stats", timeout=25) as reply:
         data = json.load(reply)
     result = {
@@ -23,8 +23,8 @@ def sample(port, start):
         {k: rank[k] for k in (*COUNTERS, "units_vram")}
         for rank in data["link"]["ranks"]
     ]
-    if len(result["ranks"]) != 3:
-        raise ValueError("requires a three-rank engine")
+    if data["link"]["world"] != expected_ranks or len(result["ranks"]) != expected_ranks:
+        raise ValueError(f"expected {expected_ranks} engine ranks")
     return result
 
 
@@ -45,6 +45,18 @@ def measure(args, body, trace, reply):
     return result
 
 
+def check_warm_capacity(args, count):
+    # /stats counts device KV. Overlap can already be moving an idle
+    # conversation to RAM by the time the follow-up is tokenized.
+    if sample(args.port, time.monotonic())["kv_tokens_used"] >= count - 4096:
+        return
+    with urlopen(f"http://127.0.0.1:{args.port}/sessions?fresh=1", timeout=30) as reply:
+        state = json.load(reply)
+    (args.out / "before-warm.json").write_text(json.dumps(state) + "\n")
+    if not any(s["resume_tokens"] >= count - 4096 for s in state["sessions"]):
+        raise ValueError("too little resumable KV for the warm follow-up")
+
+
 def warm_tail(args, body):
     # Keep the exact prefix. Rebuilding at a smaller target moves the key
     # earlier and invalidates all subsequent cached pages.
@@ -60,8 +72,7 @@ def warm_tail(args, body):
         count = json.load(response)["input_tokens"]
     if not args.tokens - 4096 <= count <= args.tokens - 128:
         raise ValueError("warm tail outside the intended window")
-    if sample(args.port, time.monotonic())["kv_tokens_used"] < count - 4096:
-        raise ValueError("too little KV remains for the warm follow-up")
+    check_warm_capacity(args, count)
     result = measure(args, body, "warm.jsonl", "warm.json")
     usage = result["usage"]
     cached = usage["prompt_tokens_details"]["cached_tokens"]
@@ -74,10 +85,31 @@ def warm_tail(args, body):
     print("warm", count, cached, result["timings"]["predicted_per_second"], flush=True)
 
 
+def restore_probe(args, *, returning):
+    # Use the same conversation, answers and restored-token check as Gate E.
+    # Add tools/lab/radiance to PYTHONPATH only for this optional probe.
+    import cache_restore
+
+    url = f"http://127.0.0.1:{args.port}"
+    notes = "\n".join(cache_restore.gate_e_load.REAL * 24)[:20500]
+    state = cache_restore.snapshot(url)
+    total = state["pool"]["tokens_total"]
+    if not args.tokens <= total < args.tokens + 1024:
+        raise ValueError("fill must cover the configured KV pool")
+    name = "before-return" if returning else "before-seed"
+    (args.out / (name + ".json")).write_text(json.dumps(state) + "\n")
+    cache_restore.conversation(url, "hy41", 0, notes, "juniper", returning=returning)
+    updated = cache_restore.snapshot(url)
+    name = "after-return" if returning else "after-seed"
+    (args.out / (name + ".json")).write_text(json.dumps(updated) + "\n")
+
+
 def trial(args):
     prompt = args.tokens - 6
     body = prepare(prompt, args.key, args.position, 6, port=args.port)
     args.out.mkdir()
+    if args.restore:
+        restore_probe(args, returning=False)
     result = measure(args, body, "movement.jsonl", "reply.json")
     usage = result["usage"]
     if (
@@ -93,6 +125,8 @@ def trial(args):
     )
     if args.warm_tail:
         warm_tail(args, body)
+    if args.restore:
+        restore_probe(args, returning=True)
     if result["answer"] != args.key:
         raise ValueError("retrieval failed")
 
@@ -106,6 +140,7 @@ if __name__ == "__main__":
     )
     cli.add_argument("--expected-cached", type=int, default=0, help="Exact prefix hits required (zero for cold)")
     cli.add_argument("--warm-tail", action="store_true")
+    cli.add_argument("--restore", action="store_true", help="Seed a conversation and demand a RAM restore after filling KV")
     cli.add_argument("--position", type=int, default=67)
     cli.add_argument("--key", default="LEMON-7193")
     args = cli.parse_args()

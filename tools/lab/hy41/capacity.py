@@ -21,7 +21,7 @@ def post(data, suffix="", *, port=18441):
         raise
 
 
-def prepare(target, key, position, output, *, port=18441):
+def prepare(target, key, position, output, *, port=18441, lead="", verbatim=False):
     # Leave space to pad with a single-token word. Count the rendered chat
     # afresh to include all template markers and any boundary merges.
     n = target // 16 - 128
@@ -30,13 +30,17 @@ def prepare(target, key, position, output, *, port=18441):
         for i in range(n)
     )
     split = len(text) * position // 100
-    prefix = text[:split] + f"\nThe retrieval key is {key}.\n" + text[split:]
+    prefix = lead + text[:split] + f"\nThe retrieval key is {key}.\n" + text[split:]
+    instruction = "What is the retrieval key? Return the key alone."
+    if verbatim:
+        instruction = ("What is the retrieval key? Copy it exactly, preserving uppercase "
+                       "letters and digits. Output the key alone.")
     pad = 0
     for _ in range(6):
         prompt = (
             prefix
             + " rain" * pad
-            + "\nWhat is the retrieval key? Return the key alone."
+            + "\n" + instruction
         )
         body = {
             "model": "hy41",

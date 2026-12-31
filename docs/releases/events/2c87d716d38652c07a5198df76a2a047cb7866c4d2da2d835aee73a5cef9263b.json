@@ -1,0 +1,35 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_132649_the-four-card-hy41-trial-reac_7845",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/capacity.py",
+    "tools/lab/hy41/fourth.hip",
+    "tools/lab/hy41/fourth_prefill.h",
+    "tools/lab/hy41/growth.py",
+    "tools/lab/hy41/layout.py",
+    "tools/lab/hy41/lock_target.py",
+    "tools/lab/hy41/locked.patch",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/pool_probe.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/shared_pool.patch",
+    "tools/lab/hy41/target.json",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/test_layout.py",
+    "tools/lab/hy41/test_lock_target.py",
+    "tools/lab/hy41/test_pool_probe.py",
+    "tools/lab/hy41/tool_probe.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Bind the isolated Hy4.1 native front to the measured model, role map, heat, queue budget and shared INT8 pool. Reserve expert decode streams before prefill and exercise dynamic placement, pressure and recovery with the dedicated lab build.",
+  "timestamp-utc": "2026-12-31T13:26:49.365775Z",
+  "user-summary-candidate": "The four-card Hy4.1 trial reached 41, 129 and 212 aggregate writing tokens per second at one, four and eight clients. The release defaults are unchanged."
+}

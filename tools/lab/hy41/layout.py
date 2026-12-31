@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 BASE = Path(__file__).with_name("hy41-shared.yaml")
-TRIALS = ("tuned", "overlap", "draft2", "draft4")
+TRIALS = ("tuned", "overlap", "locked", "draft2", "draft4")
 ROLES = ("shared", "engine", "prefill", "cold", "owner", "draft", "switch", "tp3", "helpers", "1m-512")
 
 
@@ -75,9 +75,11 @@ def layout(role, trial=None):
             server["kernels"] = "libhyroute_gfx1100,libhyroute_gfx1201," + server["kernels"]
     if trial:
         bc["tuning"] = {"tune-pin": "all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1"}
-        if trial == "overlap":
+        if trial in ("overlap", "locked"):
             memory["host-kv-mib"] = 4096
             model["kv-cache-method"] = "overlap"
+            if trial == "locked":
+                bc["description"] = "Hy4.1 with one shared 1M INT8 pool and an integrated expert device"
         elif trial.startswith("draft"):
             model.update({"num-speculative-tokens": int(trial[-1]), "draft-max-lanes": 1, "draft-hybrid": "off"})
     return cfg

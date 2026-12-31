@@ -1,0 +1,571 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01",
+    "ENG39"
+  ],
+  "observation_date": "2026-12-31",
+  "raw_root": "artifacts/lab/hy41-locked",
+  "base_revision": "e60d2949a7d69169fdb6e16abd9fdde33801e4c4",
+  "build": "Dedicated native profile built from the reference SDK and composed source. See README for controls and qualification limits.",
+  "runs": {
+    "clean02": {
+      "start": "2026-12-31T12:53:50+00:00",
+      "stop": "2026-12-31T12:55:24+00:00",
+      "build": "build39",
+      "inputs": {
+        "radiance": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "bc29c2aa50bd677dbd12e1377a26418263324abf3cf100d17fcb10ad9088cb59",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "474572481e9943583bf651e5c3dac34294a053c756fc751a91eb66e4c07e284f",
+      "log": "3523d9f5e1861491e98db4f24ca2c5bda83cd80ecbffe473229880d85cfc75e5",
+      "raw_inventory_sha256": "8fe08c4c92a19d6e3a48f6b1263b51d0f13436eb1337d52168f56762a8b7fde1"
+    },
+    "direct01": {
+      "start": "2026-12-31T12:57:47+00:00",
+      "stop": "2026-12-31T12:59:27+00:00",
+      "build": "candidate1",
+      "inputs": {
+        "radiance": "818ffe0c153d0ebba71af13e465321be70b26c46cd28dbc816427b9147d51ab5",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "07a1ed4d27c6b817b93a8041288334124ac6c4032f471502b00a534f58e58db0",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "33865dd719b4c21d495215ecf45fb14fd5966c585731e42117628c3bc8640358",
+      "log": "3fda5201cc1681e59bd0256786151bef10fcbd2392a3f51fbdeaf3ed9a23dc18",
+      "raw_inventory_sha256": "d491ca9ab6cfe785616a54b7ab977cbc4935b57c61adf5f828dd42aa8f60ed41"
+    },
+    "direct12": {
+      "start": "2026-12-31T13:07:18+00:00",
+      "stop": "2026-12-31T13:10:12+00:00",
+      "build": "candidate1",
+      "inputs": {
+        "radiance": "818ffe0c153d0ebba71af13e465321be70b26c46cd28dbc816427b9147d51ab5",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "07a1ed4d27c6b817b93a8041288334124ac6c4032f471502b00a534f58e58db0",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "bc608aae2b34e5245d6bdc2f6be4dab466f268a307f573a82681fe655cf73858",
+      "log": "42b5d33d4069b05c950091612e7ae77fab21efe087343886cb4344d924277c84",
+      "device_environment": [
+        "GPU_MAX_HW_QUEUES=12",
+        "HIP_VISIBLE_DEVICES=0,1,2,3",
+        "HY41_FOURTH_QUEUES=1",
+        "RADIANCE_AQL_PROFILE=1",
+        "ROCR_VISIBLE_DEVICES=2,0,1,3"
+      ],
+      "raw_inventory_sha256": "4dc7b4c9093d8dcf4de0c17fef7aee411df26d7f7c698189285387a1d8a4cf3a"
+    },
+    "nativeshort": {
+      "start": "2026-12-31T13:12:27+00:00",
+      "stop": "2026-12-31T13:14:01+00:00",
+      "build": "validated",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "08b11cecc6ad5f269a7975ce624cbe556fa63d5c93975b2634e6304e4ce1bcd8",
+        "bc-serve": "d1ad8ac9c580736a4448c8a9eeb94665cab57335e5b9f1eeaf01ee213a836676",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "76c0c01806c15dacff7a220106b4db4298b106e20b56dc67c3bebc67e0051d9e",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "308a6065f26026bf79986a377454b2dad650dae9c8001592ca799a1847da2296",
+      "log": "fe0ef60009da0cfc36a0a0f32d0fc7fc860733bf83a157134944a1cab8da8a51",
+      "device_environment": [
+        "HIP_VISIBLE_DEVICES=0,1,2,3",
+        "HY41_FOURTH_QUEUES=1",
+        "ROCR_VISIBLE_DEVICES=2,0,1,3"
+      ],
+      "raw_inventory_sha256": "35d0058923666f899f4855a86d918016f4ccaf986519719374970c3092ce69e9"
+    },
+    "priorityshort": {
+      "start": "2026-12-31T13:17:00+00:00",
+      "stop": "2026-12-31T13:18:32+00:00",
+      "build": "lane1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "08b11cecc6ad5f269a7975ce624cbe556fa63d5c93975b2634e6304e4ce1bcd8",
+        "bc-serve": "d1ad8ac9c580736a4448c8a9eeb94665cab57335e5b9f1eeaf01ee213a836676",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "89fddfc6f96ebc280bb92b088557d68bb37679b0f0aee342c1c3a4870798eb66",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "fa5ea9cd245cf49ea505f9f7d5e0588ad321c27a3dbfd174a47cf588bd5c7b40",
+      "log": "1bd5237cd7c0ae3afdf8fae5013bb8f43e50c91dff741e60af2216b9cf7b4832",
+      "device_environment": [
+        "HIP_VISIBLE_DEVICES=0,1,2,3",
+        "HY41_FOURTH_QUEUES=1",
+        "ROCR_VISIBLE_DEVICES=2,0,1,3"
+      ],
+      "raw_inventory_sha256": "0b93e7a0fbeeb59c2bb16011e5e56aec5340ed44af75aa7f6efd46720fb30578"
+    },
+    "lockshort": {
+      "start": "2026-12-31T13:20:56+00:00",
+      "stop": "2026-12-31T13:22:26+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "86d9eb3e77ec08e621d76e4fdbb93ce4ab4b41aa5111bde68578527b5a9ebfc7",
+      "log": "81a3dc8220f18da66e29b50db1f63344afd0c7e64fdc282350f8bdd2c3a00351",
+      "device_environment": [
+        "GPU_MAX_HW_QUEUES=4",
+        "HIP_VISIBLE_DEVICES=0,1,2,3",
+        "HY41_FOURTH_QUEUES=1",
+        "ROCR_VISIBLE_DEVICES=2,0,1,3"
+      ],
+      "raw_inventory_sha256": "10864084ef05c6d62d55973f939adcbf8419c32e82ebc3066d622af43d223168",
+      "quality": {
+        "count": 20,
+        "case_insensitive": 20,
+        "exact": 18
+      }
+    },
+    "lockagain": {
+      "start": "2026-12-31T13:24:22+00:00",
+      "stop": "2026-12-31T13:25:54+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "744a2b0dd5511a62a3038cb0da972c1a9d94fcba8438ce4aff65a0e88cb96125",
+      "log": "28be635a6d85c4d5d9872681dfbefc19d530dea15dee1b6f10e3977ae6c03786",
+      "raw_inventory_sha256": "0393637520c976ffb3ae5e51cca28622c401baba5dc8df15290bef9559dd6fec",
+      "quality": {
+        "count": 20,
+        "case_insensitive": 20,
+        "exact": 18
+      }
+    },
+    "lockfull": {
+      "start": "2026-12-31T13:32:03+00:00",
+      "stop": "2026-12-31T13:45:21+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "f87ea8383e6c1a36671f1bb67a2469d60a586697497d3192046da4323844da1d",
+      "log": "e44bfe6bbf58d178e7fe816855ab971ff79780a02c9b4520dd1d89cca0fef8e0",
+      "raw_inventory_sha256": "dba3017d12c312cbc48a340e13df77532c538bcb3952dfeaa926b17dc4b1f605"
+    },
+    "lockreturn": {
+      "start": "2026-12-31T13:51:18+00:00",
+      "stop": "2026-12-31T14:04:50+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "84942ec1dce02cbcd4c71616983466789b62ff332752070d4f5569db4ab24bb9",
+      "log": "b007abb9da1ea8d76067a9c6c3d183ee22e9bde27b162c7c53f24808e95d0640",
+      "raw_inventory_sha256": "946237d974a46102ae0221d53a51dc9284e30ac80dba7a65cb37641db86b7d94"
+    },
+    "lockclients": {
+      "start": "2026-12-31T13:47:42+00:00",
+      "stop": "2026-12-31T13:48:54+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "6f34777d53414b33f121f6d40f20c09b645cad6fbb8e751794af8cf9bd44f71a",
+      "log": "b29e94f3cc8be7ad863cb30364507901a41432b401eab8182ed6edd01c8a9582",
+      "raw_inventory_sha256": "da883378dbcd7307784d5f8e1683466f0d4b8300fd1ccd27c7dec5d5b0e28d99"
+    },
+    "lockserial": {
+      "start": "2026-12-31T14:07:14+00:00",
+      "stop": "2026-12-31T14:08:24+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "eea77a902ce84bd3ee6d5e943c3bf2d70b3a723b61d3b29636da79f900748b0c",
+      "log": "a59ece6f5d838286ddad7030a627280d2643679a88f12902fee57513cadece7c",
+      "raw_inventory_sha256": "f631181336f9dec1c40eb6cbf954db1673e70195974c4c94874569b4eb9029dd"
+    },
+    "lockgroups": {
+      "start": "2026-12-31T14:10:29+00:00",
+      "stop": "2026-12-31T14:16:59+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "c3b762ef94a4eed9fb12f520f095dedb4bf887b7ba6cc0c1d112ae2dab276022",
+      "log": "d935fb5240922ae3323e3279fd3076dc52a95c78535df3852e9a3581798b6c8f",
+      "raw_inventory_sha256": "c9f33db8cce70036a6278e738adc5ad8fb177c1448ef062d82cd322fdcc15065"
+    },
+    "lockcopy": {
+      "start": "2026-12-31T14:31:14+00:00",
+      "stop": "2026-12-31T14:35:42+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "cd1308176d4a0d400844393a2328be255b4b8e4a321af51bc4b4049089b7031d",
+      "log": "2af2ec8f8ee0ea5c8325ee70308b3ebc6607a2f1dc34463bb9fcafcb8b2e4af2",
+      "raw_inventory_sha256": "4357dc6dc8358b5d6118b4fe86edbeace9c00d1515ab98690693b12247299e2b"
+    },
+    "lockquarter": {
+      "start": "2026-12-31T14:19:15+00:00",
+      "stop": "2026-12-31T14:21:41+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "fbefd6080ac7e22cd1e7536d842558fd682a15cfb45a3e52cfd05ec8dea167e5",
+      "log": "f9789d879910ef5379eabc529f53bd9d0f461a04b499dfa1ed70e66ac2b72be1",
+      "raw_inventory_sha256": "42bcfab4edceaea83b12253ca6ffa1e7e93a2608aaf038d78555eb98bd04a8f7"
+    },
+    "lockhalf": {
+      "start": "2026-12-31T14:23:55+00:00",
+      "stop": "2026-12-31T14:29:02+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "29c77f34bbae545ccd883d7809789fdb4f6522a691fbbf232ed33d9187b2cc24",
+      "log": "485f735a4aa8ad8a0ba9d9dd919b085aa4effd3eb481e6f96655d25583f375e5",
+      "raw_inventory_sha256": "e6a26b69550cc624b9fbcf213a48bd3ab01c3a873438009634c7085653ccbce2"
+    },
+    "lockrepeat": {
+      "start": "2026-12-31T14:37:47+00:00",
+      "stop": "2026-12-31T14:51:15+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "583e22d7cd2469f6a9db3ae0d8b6d5b37081a929b57834577611a47e05eab305",
+      "log": "1fa5cce04db8c77f9f645ad51c31ab58d72edda18aec69aa39e43277c0f15d08",
+      "raw_inventory_sha256": "84ed10d53e4211a44852294c5b6ee621b389865a30be3c6d8aa81bed5bad994f"
+    },
+    "lockmany": {
+      "start": "2026-12-31T14:53:33+00:00",
+      "stop": "2026-12-31T15:02:52+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "e12c71fb5078c5cf144a1c998fa62b78d2294d9d216f85309836a0b7518209d4",
+      "log": "dd6eb264ed489c7640d0e843a75b47ab286a7bd09c68f247ae49646a2a6a360d",
+      "raw_inventory_sha256": "054d2aee0b0f13d35625484ad84f04552be2f1737ebe7d93a2fb0e7afd655427"
+    },
+    "lockold": {
+      "start": "2026-12-31T15:05:42+00:00",
+      "stop": "2026-12-31T15:13:46+00:00",
+      "build": "fallback",
+      "inputs": {
+        "radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+        "r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+        "helper.yaml": "49614425e18cc8c66e97c7fc5dbd7367c31d216c70fab34f38eadae2c44a69b8",
+        "trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868"
+      },
+      "native_manifest": "a6648318f27adf8bcbfe56e318ae8db2137912b62929db87d837d2fc90a7b786",
+      "log": "2330abddc43baa043257564798ee40333cf21548bd7ccfbfb1df0ee41a0f4939",
+      "raw_inventory_sha256": "34a92bf61a80a60afe50d8e28269dc4c1995d6a6116ef982c12293ca425759b8",
+      "helper_logs": {
+        "helper0-20261231T150412Z-2116204.log": "6ec399193985e8c2341fc14d21b7de7a52292658ec3794448815a1080836df58",
+        "helper0-measuring-20261231T150256Z-2116204.log": "58ebf7e3199ef3047327b22e8a83feaa7b4dacfe73c511cfef6f8b58ecd43d56",
+        "helper0-measuring-20261231T150320Z-2116204.log": "96c41ffd1b949cd2a13296a9e21b6a3bebea24442b02ba33d67612be4e4f3fa0",
+        "helper0-measuring-20261231T150346Z-2116204.log": "f07df257a7fbfe82a8daf29de5e994d8ab2cd4ef8afc9f29e0a88f55c6a8ac00",
+        "helper1-20261231T150413Z-2116204.log": "2f463e449ea7b2de2481b1b64d7eedb439695308db6d1789dbf76e5dc234b296",
+        "helper1-measuring-20261231T150257Z-2116204.log": "a8b1a16f71f0816c908680dc8633a7cc7b144846b795021a02798315b7e0ae10",
+        "helper1-measuring-20261231T150320Z-2116204.log": "f7d3e08df9957b0ca9ffda7d7ed606f82cd62c29c0f9b44cd1c3c73d8809409e",
+        "helper1-measuring-20261231T150347Z-2116204.log": "0b58e1bd1bfa281ffb9ae6188cb2359fd7eb59d38a18057d223098339ff4ad2a",
+        "helper2-20261231T150413Z-2116204.log": "1da2c9db87c4fc372cb141ded38b9083e1b6c5a2a3d955ac810593607f4720b5",
+        "helper2-measuring-20261231T150257Z-2116204.log": "cd4e57569a0820af48d8be0aa948ac110515b5ba80759c1da7fca93adbefccd0",
+        "helper2-measuring-20261231T150321Z-2116204.log": "2ef53a23d5e5139839dded856607e73cec7cbf38c1c4608b4a94bbf870109dda",
+        "helper2-measuring-20261231T150347Z-2116204.log": "690758ba6de80f19c3b26d7aa7548c087d15a65de427d3e9a2de753ca860c044"
+      },
+      "quality": {
+        "count": 20,
+        "case_insensitive": 20,
+        "exact": 18
+      }
+    },
+    "locktokens": {
+      "start": "2026-12-31T15:16:27+00:00",
+      "stop": "2026-12-31T15:17:04+00:00",
+      "build": "final1",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "1a1c127e6b4f3e0e3156c6075566fea5f996da78cfb4de8d554a2cde1b196b85",
+      "log": "599313756a6db809af9ec1fc99778de830f06c71054b1f22022fdcaac9c42ab3",
+      "raw_inventory_sha256": "a932ec60cf3332f6a0929b0cc522937726bd7837dd352754af6a889b1562c4eb"
+    },
+    "lockkernel": {
+      "start": "2026-12-31T15:19:35+00:00",
+      "stop": "2026-12-31T15:27:12+00:00",
+      "build": "oldmodule",
+      "inputs": {
+        "radiance": "5b0eae4cf1a91136577cf9483c4f11eded72c2426d7b79861ebff4bb08ab9b6a",
+        "hy41-shared.yaml": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+        "bc-serve": "9a8dd76ba0c1ce57a09ce1ab1e731da377aea9b6319a1951cbe64ac3b972aef4",
+        "libr3d-bc.so": "64b7054f840ec353b5d9192299f1a3c5cadeab3b9cbc3d42b67d42b21ef34280",
+        "libhyfour.so": "78e435a596333377e991b443f97d7b2b337846c6179aefc3b4653bb1f25f2be9",
+        "libhy41_gfx11.so": "cdf62a1a29e0bf4b385cb54971aa5340e8774a5ef7127cdb4618d7efcdefb066",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "4c3fe5fd9e27834aed0d8d084dc5cbad843cf350ddef246dacbc37cbd49e52dc",
+      "log": "b0a905272b819b9876adca0348426920b4dd9abe27d531ae09fe2035b3262258",
+      "raw_inventory_sha256": "d296a7b134516a956897896c679eb90cf5a44db7f750da9ad94a4814defe31e5"
+    },
+    "lockthree": {
+      "start": "2026-12-31T15:28:34+00:00",
+      "stop": "2026-12-31T15:30:30+00:00",
+      "build": "three",
+      "inputs": {
+        "radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+        "bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+        "hyv4flash.so": "ed25d1f046f868a429b89a5a66fed0875173b5215e64b2f717f2449becef5f83",
+        "libr3d-bc.so": "64b7054f840ec353b5d9192299f1a3c5cadeab3b9cbc3d42b67d42b21ef34280",
+        "three.yaml": "ab930e15bafb44ffb3f9d7311db87296d537786d32b4b13af6f43047faf3e84e"
+      },
+      "native_manifest": "b3d583e31c30561ac787cdaba0602d16f6bbfc7fff06a8d04bf2f328bd248e18",
+      "log": "e315a5b9d307fc6b22ba748cb1fca08f5dbfce90c1530f087cd9083a532ae584",
+      "raw_inventory_sha256": "8ac105de7a4b413e70d07e5f8ccff66161a84d16102d7a25a9d615215d0eb94b"
+    },
+    "lock512": {
+      "start": "2026-12-31T15:32:40+00:00",
+      "stop": "2026-12-31T15:33:20+00:00",
+      "build": "pilot512",
+      "inputs": {
+        "radiance": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a",
+        "hy41-shared.yaml": "ba7af57ed3b5f10d9d880b778c72e316f34be61810627299e932b067fda11918",
+        "bc-serve": "bc29c2aa50bd677dbd12e1377a26418263324abf3cf100d17fcb10ad9088cb59",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "695e8017e551979b177f7cc18ab712d5c5d03412e695065a9cd495af3fcc09e8",
+      "log": "0ccbf96889a98f24b2185529dc2ff845a42101ec22468ab25d0d3d1ff317fc25",
+      "raw_inventory_sha256": "c5698145d56c44f5cdbb58d36e4850bf5956c9520b94b2b13f9edc1ec91e5425",
+      "policy": "queue 34 96 resident",
+      "runtime_record": "pilot512/runtime.sha256",
+      "prompt_samples": 109,
+      "latest_prompt_by_owner": [
+        "HY01 prompt sample owner=0 calls=4608 routes=369497 service_us=2710209 wait_us=868801",
+        "HY01 prompt sample owner=1 calls=4608 routes=349200 service_us=2594231 wait_us=723935",
+        "HY01 prompt sample owner=2 calls=4736 routes=353671 service_us=2660264 wait_us=728723"
+      ]
+    },
+    "lock1024": {
+      "start": "2026-12-31T15:35:26+00:00",
+      "stop": "2026-12-31T15:36:04+00:00",
+      "build": "pilot1024",
+      "inputs": {
+        "radiance": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "bc29c2aa50bd677dbd12e1377a26418263324abf3cf100d17fcb10ad9088cb59",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "c8f73725bf6671d7249c96d098cf60a133bb11c6b3faf7ce3272ae541d595843",
+      "log": "10697a59db79c2d9d38bc96c6fccdfb813ca000fc6b16aeb9e761b5526edd113",
+      "raw_inventory_sha256": "dedad18eff2cefcf92236dfb212c210da870b0b9a7b12b72e18df960b9c0f232",
+      "policy": "queue 34 96 resident",
+      "runtime_record": "pilot1024/runtime.sha256",
+      "prompt_samples": 57,
+      "latest_prompt_by_owner": [
+        "HY01 prompt sample owner=0 calls=2432 routes=351945 service_us=2185084 wait_us=707435",
+        "HY01 prompt sample owner=1 calls=2432 routes=344005 service_us=1916439 wait_us=547493",
+        "HY01 prompt sample owner=2 calls=2432 routes=325505 service_us=1884756 wait_us=559552"
+      ]
+    },
+    "lockzero": {
+      "start": "2026-12-31T15:38:33+00:00",
+      "stop": "2026-12-31T15:39:24+00:00",
+      "build": "idle2",
+      "inputs": {
+        "radiance": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "bc29c2aa50bd677dbd12e1377a26418263324abf3cf100d17fcb10ad9088cb59",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "ef8e0e7ab98b69abfc6812cf400899972659353791c71a9456c0465c7ca7ba5d",
+      "log": "2a5b51392740001a746916a37dd1e0db62b6f15153c2cb8555252856fececacc",
+      "raw_inventory_sha256": "dfe48d1580f68fdb16ed16f1db2120dca5302920eddeb2e8c16c9e3b929ed8f0",
+      "policy": "queue 0 9999 all+sum",
+      "runtime_record": "idle2/runtime.sha256",
+      "prompt_samples": 0,
+      "latest_prompt_by_owner": [
+        null,
+        null,
+        null
+      ]
+    },
+    "lockbank": {
+      "start": "2026-12-31T15:41:31+00:00",
+      "stop": "2026-12-31T15:42:21+00:00",
+      "build": "active32",
+      "inputs": {
+        "radiance": "56d533c96987fc39965f9bf9256271efcc6a28002f67e94d83e22fafd725a98a",
+        "hy41-shared.yaml": "261836b465e90c942ca32bfc08702f7dad84145d9c7048b393f9a0fb603f6a4c",
+        "bc-serve": "bc29c2aa50bd677dbd12e1377a26418263324abf3cf100d17fcb10ad9088cb59",
+        "libr3d-bc.so": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+        "libhyfour.so": "55443bafbddea98d8737850732359195a0547f43e45f41a9db9704ff8367dbb0",
+        "libhy41_gfx11.so": "e89ddc0bd84a0726fe57688bf08b422f2f95fcfc2607a44428e02afbb29ec4bb",
+        "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265"
+      },
+      "native_manifest": "0725a5e6363e2aa0f532b12fac38e02b8201cad141e3112b9de42d71aee6c7d1",
+      "log": "f7c6faf5961363796a56a706b547f9f16406b3494d0f9cdf26a54c4bcd52add5",
+      "raw_inventory_sha256": "bdedd28867497df27f57c318cc19a888b4777e500cc2f0848d2433f8b6e5a0ad",
+      "policy": "queue 32 9999 all+sum",
+      "runtime_record": "active32/runtime.sha256",
+      "prompt_samples": 57,
+      "latest_prompt_by_owner": [
+        "HY01 prompt sample owner=0 calls=2432 routes=332935 service_us=1966016 wait_us=594463",
+        "HY01 prompt sample owner=1 calls=2432 routes=273043 service_us=1770416 wait_us=347737",
+        "HY01 prompt sample owner=2 calls=2432 routes=274067 service_us=1761525 wait_us=334872"
+      ]
+    }
+  },
+  "final_build": "final1",
+  "source_commit": "2437eca8a6c53e6404bae82d03ec400451e22f3c",
+  "recovery_files": {
+    "lockcycle/loss.log": "58915d04c9f94c4ed1e95871d19f717d43d37e1d33f993e867eec5efd54decbc",
+    "lockcycle/loss.sessions": "37db46f2be854742db03baa6f1d746c7341724da075874c9a282b696dac0b289",
+    "lockcycle/restart.log": "2e957eb2be84079c9028e3aaef62743b6056717c697e41af0e79da739f9b3839",
+    "lockcycle/restart.sessions": "37db46f2be854742db03baa6f1d746c7341724da075874c9a282b696dac0b289"
+  },
+  "identities": {
+    "final1.sources": "af43219f950e8a3b958707e7e304645664f0cc92965fd16950ef3bd89b23ed7a",
+    "final1/runtime.sha256": "a0c576dac7acbc8ed5f135242761cd01447c47bef9d6652022a9acb2756a6a54",
+    "final1/locked_target.h": "be81566a96e7e34745bc826affe948a4e4f327f114fe582612433d53c87ffd14",
+    "final1/owner-0.log": "83cf75fd8919b682529cd9b9ae39cc0c2ca518b46e2828b2df8af00158d8ec60",
+    "final1/owner-1.log": "9dcb11dd6adcf6c53c4b77a3e5c92957183f9c0673358d0fae27b01b891e320a",
+    "final1/owner-2.log": "3ca1e0064d36400f0a6bae9b5e27f258fe737ba86cc6321b54e8bc737af86397",
+    "final1/reject/layout.log": "0a9340933c6fb990033c65d88b3f3ea6078bbe582c1990e5e61f388d06acab61",
+    "final1/reject/wrong.log": "ca894e6320e60ca88b8b51241d026dece83994657e8010c0d1b57bbaafc28f0f",
+    "verify-all.log": "efd142d211a0c8e9c2ecb7402bd2cbebbe88bd392b5c6b6cea51e9063f3ababd",
+    "refresh.log": "7095c1e3bd30ad9357eaaee978707c9d44333a5edbfec135aaf27ccb6fa44c11",
+    "final-build.log": "646038c8d4e5d70572369257153743b6d2a5c85bca0ac9fa5b925676eacf2d74",
+    "postverify.log": "447d68f6b062cb0798be1c1f073799c150d2c31fdd5d77c98772b5851b957e10",
+    "inspect-keys": "0a22849b458ce588dbb8bfb353f2824827f70152bf2da2edba6129775295abbd",
+    "token-table.py": "194fe8fef21e61f5deeb3588daa4221f860b03c2d859a201772b8e6b43f09270",
+    "matched.py": "2e7b97f2c0f7a07aaadf95c8f6a0857331aea4814163f9d32db336cb2502bd6f",
+    "oldmodule/runtime.sha256": "a7033dca902d541234da681978e8a0c09c9ea857d6ffaa81e096667521fa3156",
+    "pilot512/runtime.sha256": "46c796aa46395f032a46a2315dd5d6b154af563b8a6560fcd030e65e88e82c3b",
+    "pilot1024/runtime.sha256": "46c796aa46395f032a46a2315dd5d6b154af563b8a6560fcd030e65e88e82c3b",
+    "idle2/runtime.sha256": "d7cb7ff3f4d5a1d7370ad8447b0ee4a50752a6896107463e08f5f19cd5ff69d0",
+    "active32/runtime.sha256": "13031fcab7e5f73a934cd88ec8e96749e816a8633dec08b79e1177c882e33870"
+  },
+  "result": "Qualification measurements only. See README for passed checks, limitations and production decision.",
+  "probe_sha256": {
+    "growth.py": "c6619e57f68dc13d5f65d6a58d450ce28d4a037d562aed8bdb7d631fd9536d1d",
+    "capacity.py": "2662c3d07ea8b647116a2eb722bccf5c24595b278eb308843d8488b87ef50cce",
+    "pool_probe.py": "bcbaf7c66e92b63af68bd0e59f9c69514d22f1986ec2511522c93cf847294185",
+    "quality.py": "9a637a1325b49ec5074fa26c9cd2858cbc322a55539e6657aa8e9685d5311d6c",
+    "tool_probe.py": "7272c0b6b0ca7c57dafe870f95f340ad48541ea7f74de6b5ec0089cd6a22d378"
+  },
+  "controls": {
+    "helper": "Earlier lab results from artifacts/lab/hy41-xtx/runs/helper at fe2169775",
+    "fourram4": "Earlier lab results from artifacts/lab/hy41-xtx/runs/fourram4 at fe2169775"
+  }
+}

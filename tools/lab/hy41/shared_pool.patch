@@ -1,0 +1,17 @@
+--- a/core/mem/vram_budget.cpp
++++ b/core/mem/vram_budget.cpp
+@@ -64,4 +64,7 @@
+ }
+ std::string ceiling_case(const Config& cfg) {
++    if (cfg.kv_cache_tokens > 0)
++        return fmt("--kv-cache-tokens %lld shared by %lld sequences of up to %lld tokens",
++                   (long long)cfg.kv_cache_tokens, (long long)cfg.max_seqs, (long long)cfg.max_ctx);
+     if (ceiling_budgeted(cfg))
+         return fmt("--kv-host-tokens %lld shared by %lld sequences of up to %lld tokens",
+@@ -70,4 +73,6 @@
+ }
+ double ceiling_sessions(const Config& cfg) {
++    if (cfg.kv_cache_tokens > 0 && cfg.max_ctx > 0)
++        return (double)cfg.kv_cache_tokens / (double)cfg.max_ctx;
+     if (ceiling_budgeted(cfg)) return (double)cfg.kv_host_tokens / (double)cfg.max_ctx;
+     return (double)cfg.max_seqs;

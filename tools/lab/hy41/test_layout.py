@@ -61,10 +61,13 @@ class Layout(unittest.TestCase):
                 cfg = yaml.safe_load(self.module.render("prefill", Path(tmp), trial).read_text())
                 bc, model = cfg["x-bigcherry"], cfg["models"]["hy41"]
                 self.assertIn("ts_pieces=4", bc.pop("tuning")["tune-pin"])
-                if trial == "overlap":
+                if trial in ("overlap", "locked"):
                     self.assertEqual(model.pop("kv-cache-method"), "overlap")
                     self.assertEqual(bc["memory"]["host-kv-mib"], 4096)
                     bc["memory"]["host-kv-mib"] = 0
+                    if trial == "locked":
+                        self.assertEqual(bc["memory"]["host-pool-mib"], 17927)
+                        bc["description"] = self.module.layout("prefill")["x-bigcherry"]["description"]
                 if trial in ("draft2", "draft4"):
                     self.assertEqual(model["num-speculative-tokens"], int(trial[-1]))
                     self.assertEqual(model.pop("draft-max-lanes"), 1)

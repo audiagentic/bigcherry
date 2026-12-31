@@ -1,0 +1,8 @@
+{
+  "id": "hy41-overlap-1m",
+  "layout_sha256": "46879207a7779e750ae71ed356d9d449acd7faad8093848d0d45c280e9628f10",
+  "engine_archs": ["gfx1201", "gfx1100", "gfx1100"],
+  "expert_device": {"arch": "gfx1030", "min_free_mib": 16300},
+  "cold_experts_per_layer": [34, 39, 39],
+  "heat_sha256": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868"
+}
