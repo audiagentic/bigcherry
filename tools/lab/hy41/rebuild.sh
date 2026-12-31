@@ -9,13 +9,24 @@ owner=${HY41_OWNER:-0}
 plugin_args=()
 case "$owner" in
   0) ;;
-  172|204) plugin_args+=(--owner "$owner") ;;
-  *) echo "HY41_OWNER must be 0, 172 or 204" >&2; exit 2 ;;
+  172|192|204) plugin_args+=(--owner "$owner") ;;
+  *) echo "HY41_OWNER must be 0, 172, 192 or 204" >&2; exit 2 ;;
 esac
 if [[ ${HY41_OVERLAP:-0} == 1 ]]; then
   [[ $owner != 0 ]] || { echo "HY41_OVERLAP requires HY41_OWNER" >&2; exit 2; }
   plugin_args+=(--overlap)
 fi
+donor=${HY41_DONOR_MIB:-0}
+hold=${HY41_HOLD_KV:-0}
+case "$donor/$hold" in
+  0/0) ;;
+  512/[01]|1536/[01])
+    if [[ $owner != 172 && $owner != 192 ]] || [[ ${HY41_OVERLAP:-0} == 1 ]]; then
+      echo "The donor experiment requires HY41_OWNER=172 or 192 without helper overlap" >&2
+      exit 2
+    fi ;;
+  *) echo "Use HY41_DONOR_MIB=512 or 1536 with optional HY41_HOLD_KV=1" >&2; exit 2 ;;
+esac
 lab=$(cd "$(dirname "$0")" && pwd)
 src=$(realpath "$1")
 sdk=$(realpath "$2")
@@ -32,6 +43,10 @@ cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
 cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
 chmod -R u+w src components
 (cd src && git apply "$lab/surplus.patch" "$lab/fp8.patch" "$lab/cache_fixture.patch")
+if [[ $donor != 0 ]]; then
+  echo "target_compile_definitions(rad_core PRIVATE HY41_DONOR_MIB=$donor)" >>src/core/CMakeLists.txt
+  if [[ $hold == 1 ]]; then (cd src && git apply "$lab/hold_kv.patch"); fi
+fi
 (cd components && git apply -p4 "$lab/host_pool.patch")
 git apply "$lab/helper.patch"
 if [[ ${HY41_PROFILE_HELPERS:-0} == 1 ]]; then git apply "$lab/helper_profile.patch"; fi
@@ -86,6 +101,8 @@ install r2/radiance_home/kernels/libr2d-bc.so r3/radiance_home/kernels/libr3d-bc
 python3 "$lab/helper_seed.py" heat/cold.bin
 if [[ $owner == 0 ]]; then
   cp "$lab/"{hy41-helpers,hy41-1m-512,hy41-tp3}.yaml config/
+elif [[ $donor != 0 ]]; then
+  cp "$lab/hy41-shared.yaml" config/
 else
   cp "$lab/hy41-owner.yaml" config/
 fi

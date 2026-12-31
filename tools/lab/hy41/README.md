@@ -250,3 +250,63 @@ Starting measurement with host-pool-mib 14336 admitted a 20932 MiB pool
 per rank on the test machine, but the system wrote to swap. Raising the
 reserve to 37 percent refused the layout. Treat these as diagnostics,
 not safe memory defaults. Keep the dedicated layout for full-length use.
+
+## Three-card host pool and KV pressure controls (ENG37)
+
+Use the same converted model and runtime as above. Set the following
+variables **before** running the rebuild. Each arm needs a separate output.
+The 172 and 192 builds have different expert pointer tables on both XTXs.
+Use the matching scalar check on each card before inference.
+
+```sh
+HY41_OWNER=172 HY41_DONOR_MIB=1536 bash "$lab/rebuild.sh" "$composed" "$sdk" "$bundle" "$out"
+```
+
+Link the converted file at `$out/hy41-ram.rad`. Run `bash "$out/serve.sh"`
+inside an exclusive timing lease. With a donor limit the builder selects
+`hy41-shared.yaml` and requires no helper heat file. Leave the 6900 XT idle.
+The R9700 has all the attention and KV, and the three ranks share dense
+work and own disjoint whole experts. The launcher's explicit host-pool
+value seeds measurement. The engine recalculates placement at startup.
+Check the actual rank bytes and the entry for donor headroom in the log.
+
+* `HY41_OWNER=172` gives 168/172/172 experts per layer. The alternative
+  `192` gives 128/192/192. Keep the architecture plugin and W4A8 kernel
+  from the same build. For separate helper experiments the seed script
+  takes the corresponding `--owner` value.
+* `HY41_DONOR_MIB=1536` limits extra demotion slots after mandatory
+  spill. The admission floor, host guard, KV sizing and expert working
+  sets stay intact. Use 512 to reproduce pool-slot refusals. A refusal
+  means a candidate move could not proceed, not a failed generation.
+* Add `HY41_HOLD_KV=1` to prevent the expert mover borrowing empty KV
+  stripes for this 1M control. Check the three log markers. The activation
+  arena can still lend space. This only isolates the loss of spare KV,
+  so it cannot substitute for a full-context retrieval or decode.
+* Keep system swap writes, available RAM, engine swap, direct reclaim
+  and allocation stalls under observation from startup to shutdown.
+  Compare the mover's slab and host pool refusals on **each** device.
+  Use a fresh session for each case and stop if memory pressure develops.
+
+Run one client. For each trial 0, 1 and 2, alternate decode then prefill,
+capturing the cumulative stats on both sides of each request. Use an
+empty results directory. Run the usual quality and tool checks afterwards.
+
+```sh
+for trial in 0 1 2; do
+  for phase in decode prefill; do
+    name="$phase-$trial"
+    curl -fsS http://127.0.0.1:18441/stats >"$name.before"
+    python3 "$lab/workload.py" "$phase" --trial "$trial" >"$name.json"
+    curl -fsS http://127.0.0.1:18441/stats >"$name.after"
+  done
+done
+python3 "$lab/traffic.py" *.before >traffic.tsv
+python3 "$lab/quality.py" quality.jsonl
+python3 "$lab/tool_probe.py"
+```
+
+Each row covers the whole request, including prompt processing.
+`ar_bytes` is logical collective payload. `stream_bytes` is demand from
+nonresident expert selections. Neither directly measures PCIe traffic.
+The prefill staging and prefetch counts overlap with H2D. Do not add them
+again. See the [pressure trial](../../../docs/evidence/2026-12-31-hy41-host-fit/README.md).

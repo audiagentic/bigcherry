@@ -201,7 +201,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, choices=range(9), default=6)
-    parser.add_argument("--owner", type=int, choices=(172, 204), default=0,
+    parser.add_argument("--owner", type=int, choices=(172, 192, 204), default=0,
                         help="Single-owner TP3 trunk, experts per XTX")
     parser.add_argument("--overlap", action="store_true")
     args = parser.parse_args()
