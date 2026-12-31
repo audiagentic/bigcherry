@@ -33,6 +33,8 @@ After ENG36. Coordinate with [HY01](../run-hy41/HY01.md). Preserve the best dedi
 
 - [x] Fourth-card follow-up. Keep the single in-process worker as the control. Prequeue bounded device waits, split simultaneous routes into disjoint lanes and overlap each lane with the primary. Verify no stale publications, test changing pressure and both gather maps, and time unsplit and split policies at 1, 4 and 8 clients. Record actual split counts, primary wait and accuracy separately. Keep helper processes and drafting off for this comparison.
 
+- [x] Spread the 6900 XT bank over all three owners. Compare route returns with weighted local pre-summing and with the R9700-only control at 1, 4 and 8 clients. Check both gather maps, pressure changes, route and return counts, first-token and decode rates, answer drift and host demand. Reuse one layout and keep the lab policy separate.
+
 ## Detailed Solution & Technical Design
 
 
@@ -81,6 +83,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [RX 6900 XT as a fourth expert-only card](../../../evidence/2026-12-31-hy41-fourth/README.md). The in-process worker served 8 to 96 cold expert IDs per layer as KV grew. GPU prequeue reduced mean join wait from 67.99 to 27.28 microseconds. Two streams split 734 of the first 10,240 calls without a further gain. Each mode passed 1,000 changing device batches. Across seven live arms the forced outputs matched, 19/20 short answers passed and 36/40 INT8 greedy probes matched the three-card control. Most estimated nonresident demand remained on the XTXs. Next measure repeated token IDs before trialling local sums, and investigate XTX misses. Keep the three-card control and quality gates.
 
+2026-12-31. [Multi-rank cold expert pre-summing](../../../evidence/2026-12-31-hy41-sums/README.md). One 6900 XT bank split equally across the three owners. At floor 24 with one queue per rank, pre-summing saved 10.69% of sampled return bytes and the engine reached 35.73/110.86/185.17 writing tokens/s at 1/4/8 clients. Paired HIP graph streams recovered part of the matched split loss at eight but trailed single queues. Keep one queue per owner for further trials. All nine device checks passed. Investigate the residual nonresident expert demand on the XTXs and repeat with interleaved controls before rollout.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -104,3 +108,5 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T04:33:15.098492+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T05:08:10.313484+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T05:58:29.822057+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-31T06:03:31.731226+00:00 (updated-by): Updated: section:steps
+- 2026-12-31T06:34:29.105542+00:00 (updated-by): Updated: section:steps, section:notes

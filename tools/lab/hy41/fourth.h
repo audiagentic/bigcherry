@@ -1,8 +1,9 @@
 #pragma once
-// One private, single-model decode stream. Top-16 routes keep their
-// original score and slot. The primary can execute every route locally.
+// One private decode channel per TP rank. Each rank retains the
+// ability to execute all of its own routes locally.
 namespace fourth {
-constexpr int layers = 41, local = 168, copies = 96, hidden = 1536;
+constexpr int layers = 41, local = 172, copies = 96, hidden = 1536;
+constexpr int owners = 3, experts = 512, tile_size = 4;
 constexpr int batch = 8, top = 16, max_routes = batch * top;
 constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #ifdef __HIPCC__
@@ -10,6 +11,17 @@ constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #else
 #define FOURTH_FN
 #endif
+// Original model IDs, before the per-rank scatter subtracts the base.
+FOURTH_FN constexpr int base(int owner) {
+    return owner ? 168 + (owner - 1) * local : 0;
+}
+static_assert(base(owners) == experts && copies % (8 * owners) == 0);
+// A group cannot cross a stream or a graph replay boundary. The first
+// slot of each group carries its partial sum back to the owning rank.
+FOURTH_FN constexpr bool starts_group(int i, int first, int slot, int prev) {
+    int start = i >= first ? first : 0;
+    return (i - start) % tile_size == 0 || slot / top != prev / top;
+}
 // Split only a sufficiently wide group. A zero threshold keeps one lane.
 FOURTH_FN constexpr int partition(int n, int threshold) {
     return threshold > 1 && n >= threshold ? (n + 1) / 2 : n;

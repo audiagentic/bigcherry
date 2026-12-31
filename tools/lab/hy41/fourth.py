@@ -23,27 +23,27 @@ def inject(out):
     anchor = "    /* The gather last,"
     code = once(code, anchor, """    if (cold_join && rows <= 8)
         RAD_ISSUE_N(c_, cold_join, rows, brows(w.edn, rows * k),
-                    brows(gather_inv ? w.inv : w.sorted, rows * k));
+                    brows(gather_inv ? w.inv : w.sorted, rows * k), brow_slice(w.ew, r0, rows, k));
 """ + anchor)
     anchor = "        gather_inv = !form;"
     code = once(code, anchor, anchor + """
-        if (!g.rank && op_gather) {
-            if (g.world != 3 || c.n_expert != 168 || c.top_k != 16 || g.n_embd != 1536 ||
+        if ((!g.rank || std::getenv("HY41_FOURTH_SPREAD")) && op_gather) {
+            if (g.world != 3 || c.n_expert != (g.rank ? 172 : 168) || c.top_k != 16 || g.n_embd != 1536 ||
                 !op_scatter || !gin_q || !gin_s || l < 1 || l > 41) return RAD_E_INVAL;
             cold_send = rw(b, RAD_OP(b, "hy41_send",
-                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l)), RAD_NOWEIGHTS),
-                {w.ids,gin_q,gin_s}, {w.ids});
+                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),RAD_INT("owner",g.rank)), RAD_NOWEIGHTS),
+                {w.ids,gin_q,gin_s,w.ew}, {w.ids});
             cold_join = rw(b, RAD_OP(b, "hy41_join",
-                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),
+                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),RAD_INT("owner",g.rank),
                            RAD_INT("inverse",int(gather_inv))), RAD_NOWEIGHTS),
-                {w.edn,grd[2]}, {w.edn,grd[2]});
+                {w.edn,grd[2],w.ew}, {w.edn,grd[2],w.ew});
             if (!cold_send || !cold_join) return RAD_E_INVAL;
         }""")
     anchor = "    bc_remote.after_route("
     code = once(code, anchor, """    if (cold_send && rows <= 8) {
         RAD_ISSUE_N(c_, cold_send, rows, brow_slice(w.ids, r0, rows, k),
                     brow_slice(gin_q, r0, rows, 1536), brow_slice(gin_s, r0, rows, 12),
-                    praw(cold_kv, RAD_I32, 1));
+                    praw(cold_kv, RAD_I32, 1), brow_slice(w.ew, r0, rows, k));
         if (scatter_inv)
             RAD_ISSUE_N(c_, op_scatter, rows, brow_slice(w.ids,r0,rows,k),
                         brows(w.sorted,rows*k), brows(w.eoff,ne+1), ecnt, brows(w.inv,rows*k));

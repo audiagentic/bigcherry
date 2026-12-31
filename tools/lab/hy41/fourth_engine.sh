@@ -13,16 +13,26 @@ if [[ ${ROCR_VISIBLE_DEVICES:-} != 2,0,1 || ${HIP_VISIBLE_DEVICES:-} != 0,1,2 ]]
     exit 2
 fi
 [[ -f $here/model && -f $here/heat ]]
-read -r mode floor step < "$here/policy"
+read -r mode floor step scope < "$here/policy"
 [[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
-unset HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
+unset HY41_FOURTH_PAIR HY41_FOURTH_SPREAD HY41_FOURTH_SUM HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
 case "$mode" in
     fp8) ;;
     int8) export HY41_FOURTH_I8=1 ;;
     replay) export HY41_FOURTH_I8=1 HY41_FOURTH_GRAPH=1 ;;
     queue) export HY41_FOURTH_I8=1 HY41_FOURTH_QUEUES=1 ;;
+    sync) export HY41_FOURTH_I8=1 HY41_FOURTH_QUEUES=1 HY41_FOURTH_PAIR=1 ;;
     split) export HY41_FOURTH_I8=1 HY41_FOURTH_QUEUES=2 ;;
-    *) echo 'HY01 fourth expects fp8, int8, replay, queue or split' >&2; exit 2 ;;
+    *) echo 'HY01 fourth expects fp8, int8, replay, queue, sync or split' >&2; exit 2 ;;
+esac
+# One policy line. Other modes are the original R9700-only controls.
+case "$scope" in
+    "") ;;
+    all|all+sum)
+        [[ $mode == queue || $mode == sync || $mode == split ]] && ((floor <= 32)) || exit 2
+        export HY41_FOURTH_SPREAD=1
+        if [[ $scope == all+sum ]]; then export HY41_FOURTH_SUM=1; fi ;;
+    *) echo 'Expected all or all+sum' >&2; exit 2 ;;
 esac
 export ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3
 export HY41_FOURTH_MODEL="$here/model" HY41_FOURTH_HEAT="$here/heat"

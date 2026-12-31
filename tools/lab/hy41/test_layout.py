@@ -1,0 +1,51 @@
+"""The private launcher uses the same model settings with different executors."""
+import importlib
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import yaml
+
+
+class Layout(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(sys, "path", [str(Path(__file__).parent), *sys.path]):
+            cls.module = importlib.import_module("layout")
+
+    def test_one_layout_per_build(self):
+        for role in self.module.ROLES:
+            with self.subTest(role=role), tempfile.TemporaryDirectory() as d:
+                path = self.module.render(role, Path(d))
+                cfg = yaml.safe_load(path.read_text())
+                self.assertEqual(cfg, self.module.layout(role))
+                model = cfg["models"]["hy41"]
+                bc = cfg["x-bigcherry"]
+                self.assertEqual(cfg["cards"], list(range(model["tp"])))
+                self.assertEqual(sum(rank["count"] for rank in bc["ranks"]), model["tp"])
+                self.assertEqual(model["ngram-placement"], "ram")
+                self.assertEqual(model["kv-cache-dtype"], "i8")
+                self.assertEqual(model["kv-cache-tokens"], 32768 if role == "owner" else 1048576)
+                self.assertEqual(model["max-model-len"], model["kv-cache-tokens"])
+                helper = role in {"cold", "owner", "helpers", "1m-512"}
+                for key in ("helpers", "helper", "handoff"):
+                    self.assertEqual(key in bc, helper)
+                if helper:
+                    self.assertEqual(bc["handoff"]["max-rows"], model["max-num-batched-tokens"])
+                self.assertEqual("libhyfour" in cfg["server"]["kernels"], role == "engine")
+
+    def test_shared_model(self):
+        control = self.module.layout("shared")
+        self.assertEqual(self.module.layout("cold")["models"], control["models"])
+        engine = self.module.layout("engine")
+        self.assertEqual(engine["models"]["hy41"].pop("max-num-seqs"), 8)
+        control["models"]["hy41"].pop("max-num-seqs")
+        self.assertEqual(engine["models"], control["models"])
+        self.assertEqual(engine["x-bigcherry"]["ranks"], control["x-bigcherry"]["ranks"])
+        self.assertEqual(engine["x-bigcherry"]["power"], control["x-bigcherry"]["power"])
+
+    def test_unrecognised_role(self):
+        with self.assertRaises(ValueError):
+            self.module.layout("unknown")
