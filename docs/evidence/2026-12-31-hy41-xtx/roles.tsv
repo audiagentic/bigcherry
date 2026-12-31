@@ -1,0 +1,5 @@
+sender_ordinal	sender_isa	expert_ordinal	expert_isa	projection_checks	queued_calls	early	pressure_batches
+1	gfx1100	3	gfx1030	2	941	938	1000
+3	gfx1030	1	gfx1100	2	941	923	1000
+3	gfx1030	2	gfx1201	2	941	922	1000
+3	gfx1030	0	gfx1100	2	941	918	1000

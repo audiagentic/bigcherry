@@ -29,12 +29,20 @@ case "$donor/$hold" in
 esac
 cut=${HY41_SWITCH_AT:-}
 pair=${HY41_DRAFT_PAIR:-0}
+projection=--draft-pair
+if [[ ${HY41_DRAFT_RANKS:-} == 1 && $pair == 0 ]]; then
+  pair=1
+  projection=--draft-local
+elif [[ -n ${HY41_DRAFT_RANKS:-} ]]; then
+  echo "Use HY41_DRAFT_RANKS=1 for local projections or HY41_DRAFT_PAIR=1 for two ranks" >&2
+  exit 2
+fi
 if [[ $pair == 1 ]]; then
   [[ ${HY41_DFLY:-0} == 1 && ( $owner == 164 || $owner == 172 || $owner == 184 || $owner == 192 ) ]] || {
     echo "Draft pair needs HY41_DFLY=1 and owner 164, 172, 184 or 192" >&2
     exit 2
   }
-  plugin_args+=(--draft-pair)
+  plugin_args+=("$projection")
 elif [[ $pair != 0 || $owner == 164 || $owner == 184 ]]; then
   echo "Use HY41_DRAFT_PAIR=0 or 1. Owner 164 or 184 requires the pair." >&2
   exit 2
@@ -55,6 +63,11 @@ if [[ -n $cut ]]; then
 fi
 targets="gfx1100;gfx1201"
 fourth=${HY41_FOURTH:-}
+xtx_prompt=${HY41_XTX_PROMPT:-0}
+if [[ $xtx_prompt != 0 && ( $xtx_prompt != 1 || $fourth != queue || ${HY41_FOURTH_ROWS:-8} != 1024 ) ]]; then
+  echo "HY41_XTX_PROMPT=1 requires the 1024-row fourth-card queue" >&2
+  exit 2
+fi
 if [[ -n $fourth ]]; then
   [[ $fourth =~ ^(fp8|int8|replay|queue|split|sync)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
   [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 ]] ||
@@ -69,7 +82,7 @@ if [[ -n $fourth ]]; then
     default_bank=39
   fi
   bank=${HY41_XTX_COLD:-$default_bank}
-  [[ $bank =~ ^(3[6-9]|4[0-4])$ ]] || { echo "HY41_XTX_COLD must be 36 to 44" >&2; exit 2; }
+  [[ $bank =~ ^(3[6-9]|4[0-6])$ ]] || { echo "HY41_XTX_COLD must be 36 to 46" >&2; exit 2; }
   targets+=";gfx1030"
   [[ $rows == 8 || $rows == 24 || $rows == 1024 ]] || { echo "HY41_FOURTH_ROWS must be 8, 24 or 1024" >&2; exit 2; }
   plugin_args+=(--fourth --fourth-rows "$rows")
@@ -174,6 +187,10 @@ for card in 2 3; do
   if [[ $card == 3 ]]; then
     arch=gfx1100
     rows_file=moe/moe_helper_rows.cpp
+    if [[ $xtx_prompt == 1 ]]; then
+      cp "$lab/xtx_prompt.h" "$dir/"
+      echo "set_source_files_properties(helper_w4.hip PROPERTIES COMPILE_DEFINITIONS HY41_XTX_PROMPT)" >>"$dir/CMakeLists.txt"
+    fi
     if [[ -n $cut ]]; then
       cat >>"$dir/CMakeLists.txt" <<'CMAKE'
 target_sources(libr3d-bc PRIVATE helper_w4_secondary.hip)
@@ -246,6 +263,7 @@ if [[ -n $fourth ]]; then
   hipcc "${flags[@]}" "$lab/fourth_check.hip" -lcrypto -o fourth_check
   mv dev/bin/radiance dev/bin/pressure
   install "$lab/fourth_engine.sh" dev/bin/radiance
+  install -m 644 "$lab/../integrated/device_roles.sh" "$lab/devices" dev/bin/
   if [[ ${HY41_STAGE_TIMING:-0} == 1 ]]; then
     # Event timestamps require queue profiling from engine startup.
     sed -i '2i export RADIANCE_AQL_PROFILE=1' dev/bin/radiance
@@ -254,7 +272,7 @@ if [[ -n $fourth ]]; then
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat
   if [[ $rows == 1024 ]]; then
-    echo "queue 24 96 pinned" >dev/bin/policy
+    echo "queue $((bank > 44 ? 112 - 2 * bank : 24)) 96 pinned" >dev/bin/policy
   else
     echo "$fourth 8 96" >dev/bin/policy
   fi

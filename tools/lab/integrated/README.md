@@ -99,3 +99,26 @@ queues. The original order of the local kernels supplies the dependency,
 so there is no extra event pair. The ENG33 tables message shows the
 local span and the empty original table after transfer. The exchange of
 partial results across tensor ranks is unchanged.
+
+## Checking a device assignment
+
+[device_roles.sh](device_roles.sh) checks two ordered lists of physical
+GPU ordinals against the visibility masks. Use a private file with one
+line, such as `0,1 2,3` for two tensor ranks and two expert devices.
+This check runs in the engine launcher before HIP starts. The first
+field must match the tensor group chosen by the native layout. Each
+device may appear only once.
+
+* For ENG32 the serving front already supplies both groups. Source the
+  script and call `device_roles "$map" complete "$ranks" "$workers"`
+  before executing the engine. Use the tensor count after `--eng32`
+  and the number of following worker descriptors. Refuse the start
+  on error. This mode never changes the front's masks.
+* For the private [Hy4.1 plugin](../hy41/README.md#device-roles-and-cache-controls)
+  the front admits only the tensor group. The launcher uses `append`
+  to expose the separately reserved expert device. This requires
+  exclusive use of all GPUs. Never apply it to an arbitrary service.
+
+Device selection and kernel availability are independent checks. For
+example, a card may implement the route sender in a standalone check
+and still lack a kernel needed for a model's tensor rank.

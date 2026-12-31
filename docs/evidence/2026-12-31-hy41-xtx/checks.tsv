@@ -1,0 +1,11 @@
+layout	short_pass20	greedy_agree40
+helper	20	33
+control	20	40
+matrix	20	35
+fourfast	20	35
+fourram4	20	35
+fourwidefixedpair0	19	34
+fourwidefixlocal2	19	34
+fourwidecheckpair2	19	34
+fourwidehigherpair4	19	34
+fourwideanchorpair2	20	35

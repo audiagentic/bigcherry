@@ -1,0 +1,11 @@
+arm	step_slot	reached	accepted	overall_gated_steps
+fourwidefixlocal2	1	217	113	773
+fourwidefixlocal2	2	113	51	773
+fourwidecheckpair2	1	217	112	772
+fourwidecheckpair2	2	112	52	772
+fourwidehigherpair4	1	210	97	774
+fourwidehigherpair4	2	97	45	774
+fourwidehigherpair4	3	45	22	774
+fourwidehigherpair4	4	22	9	774
+fourwideanchorpair2	1	228	104	776
+fourwideanchorpair2	2	104	48	776

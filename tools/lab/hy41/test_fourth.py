@@ -37,6 +37,9 @@ class Fourth(unittest.TestCase):
             root = Path(tmp)
             launcher = root / "radiance"
             launcher.write_bytes((HERE / "fourth_engine.sh").read_bytes())
+            (root / "device_roles.sh").write_bytes((HERE.parent / "integrated/device_roles.sh").read_bytes())
+            devices = root / "devices"
+            devices.write_bytes((HERE / "devices").read_bytes())
             # Intercept the final exec so this works on noexec scratch.
             probe = (
                 'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
@@ -82,6 +85,13 @@ class Fourth(unittest.TestCase):
             (root / "policy").write_text("queue 32 96 resident\n")
             self.assertEqual(run(*serve).stdout.strip(), "owner xtx pin fixed 2,0,1,3 1 0 1 32 1 1 --config")
             self.assertNotEqual(run(*serve, mask="0,1,2").returncode, 0)
+            devices.write_text("3,2,0 1\n")
+            self.assertIn("3,2,0,1 ", run(*serve, mask="3,2,0").stdout)
+            for bad in ("2,0,1 1", "2,0,1 03", "2,0,1 -1", "2,0,1 3,4", "2,0,1 3 extra",
+                        "2,0,1 3\n2,0,1 3", "2,0,1 ", "2,0 1", ""):
+                devices.write_text(bad + "\n")
+                self.assertNotEqual(run(*serve).returncode, 0, bad)
+            devices.write_bytes((HERE / "devices").read_bytes())
             (root / "policy").write_text("queue 40 96 pinned\n")
             self.assertEqual(run(*serve).returncode, 0)
             for count in (0, 1, 2, 41):
@@ -92,6 +102,21 @@ class Fourth(unittest.TestCase):
                            "queue 33 96 all", "int8 8 96 all+sum", "queue 8 96 other", "queue 8 96 all extra"):
                 (root / "policy").write_text(policy + "\n")
                 self.assertNotEqual(run(*serve).returncode, 0)
+
+    def test_combined_admission(self):
+        source = HERE.parent / "integrated/device_roles.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            devices = Path(tmp) / "devices"
+            devices.write_text("0,1 2,3\n")
+            for mask, logical, valid in (("0,1,2,3", "0,1,2,3", True), ("0,1,3,2", "0,1,2,3", False),
+                                         ("0,1", "0,1", False), ("0,1,2,3", "0,1,3,2", False)):
+                result = subprocess.run(
+                    ["bash", "-eu", "-c", 'source "$0"; device_roles "$1" complete 2 2', source, devices],
+                    env={"PATH": os.environ["PATH"], "ROCR_VISIBLE_DEVICES": mask,
+                         "HIP_VISIBLE_DEVICES": logical},
+                    capture_output=True, check=False, text=True,
+                )
+                self.assertEqual(result.returncode == 0, valid, result.stderr)
 
     def test_shared_prefix_is_explicit(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(sys, "path", [str(HERE), *sys.path]):

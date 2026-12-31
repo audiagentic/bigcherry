@@ -74,6 +74,10 @@ __global__ void direct(const unsigned* x, const float* scale, Planes even, Plane
         y[row * width + col] = (v + 0x7fff + ((v >> 16) & 1)) >> 16;
     }
 }
+
+#ifdef HY41_XTX_PROMPT
+#include "xtx_prompt.h"
+#endif
 }
 
 #ifndef HY_CHECK
@@ -99,7 +103,7 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
               get("parts") == (down ? 1 : 2) && r4d_numel(&t[5]) >= local_experts + 1;
     long long rows = 0, routes = 0;
     ok = ok && r4d_rows_pitch(&t[8], n, &routes) == n &&
-         (routes >= 16 && routes <= 128 && routes % 16 == 0) &&
+         (routes >= 16 && routes <= 16384 && routes % 16 == 0) &&
          t[4].dtype == RAD_I32 && r4d_numel(&t[4]) >= routes &&
          rad_tensor_is_contiguous(&t[4]) && rad_tensor_is_contiguous(&t[5]) &&
          r4d_rows_pitch(&t[0], 1536, &rows) == 1536 && rows == (down ? routes : routes / 16) &&
@@ -112,8 +116,25 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
              t[i].shape[0] >= local_experts / 2 && t[i].shape[1] >= n && t[i].shape[2] >= width &&
              t[i].stride[0] == 0 && t[i].stride[1] == width && t[i].stride[2] == 1;
     }
+#ifndef HY41_XTX_PROMPT
+    ok = ok && routes <= 128;
+#endif
     if (!ok) return r4d_rad_moe_gemm_w4a8(a, stream);
     auto planes = [&](int i) { return Planes{(const uint4* const*)t[i].data, (const unsigned short* const*)t[i+1].data}; };
+
+#ifdef HY41_XTX_PROMPT
+    if (routes > 128) {
+        static thread_local bool called[2]{};
+        if (!called[down]) {
+            called[down] = true;
+            fprintf(stderr, "HY01 prompt WMMA N=%u rows=%lld\n", n, routes/16);
+        }
+        return R4D_EMIT(stream, xtx_prompt, dim3(n/xtx_columns, unsigned(routes/16) + local_experts),
+                        dim3(32), 0, (const unsigned*)t[0].data, (const float*)t[1].data, planes(2),
+                        planes(6), (const int*)t[5].data, (unsigned short*)t[8].data, n, down,
+                        (const int*)t[4].data, unsigned(routes));
+    }
+#endif
     static thread_local bool seen[9][2]{};
     if (!seen[routes/16][down]) {
         seen[routes/16][down] = true;
