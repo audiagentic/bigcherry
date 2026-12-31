@@ -24,23 +24,8 @@ __device__ __forceinline__ float e4(unsigned v) {
     unsigned short bits = ((v & 127) << 7) | ((v & 128) << 8);
     return float(__builtin_bit_cast(_Float16, bits)) * 256.f;
 }
-__global__ void direct(const unsigned* x, const float* scale, Planes even, Planes odd, const int* offsets,
-                       unsigned short* y, unsigned width, bool down, const int* sorted) {
-    const unsigned row = blockIdx.y, lane = threadIdx.x;
-    const unsigned tile = blockIdx.x;
-    const unsigned col = tile * 16 + (lane % 16);
-    if (row >= unsigned(offsets[local_experts])) {
-        if (lane < 16) y[row * width + col] = 0;
-        return;
-    }
-    unsigned lo = 0;
-#pragma unroll
-    for (unsigned bit = local_experts == 512 ? 256 : 128; bit; bit >>= 1)
-        if (lo + bit < local_experts && unsigned(offsets[lo + bit]) <= row) lo += bit;
-    const Planes p = (lo & 1) ? odd : even;
-    const uint4* w = p.codes[lo / 2] + tile * 24 * 32 + lane;
-    const unsigned short* ws = p.scales[lo / 2] + col * 12;
-    const unsigned ar = down ? row : (gridDim.y == 16 ? 0 : unsigned(sorted[row]) / 16);
+__device__ __forceinline__ float hy_dot(const unsigned* x, const float* scale, const uint4* w,
+                                         const unsigned short* ws, unsigned ar, unsigned lane) {
     float sum = 0;
 #pragma unroll 3
     for (unsigned g = 0; g < 12; ++g) {
@@ -64,6 +49,26 @@ __global__ void direct(const unsigned* x, const float* scale, Planes even, Plane
         sum += dot * scale[ar * 12 + g] * __uint_as_float(unsigned(ws[g]) << 16);
     }
     sum += __shfl_xor(sum, 16, 32);
+    return sum;
+}
+__global__ void direct(const unsigned* x, const float* scale, Planes even, Planes odd, const int* offsets,
+                       unsigned short* y, unsigned width, bool down, const int* sorted) {
+    const unsigned row = blockIdx.y, lane = threadIdx.x;
+    const unsigned tile = blockIdx.x;
+    const unsigned col = tile * 16 + (lane % 16);
+    if (row >= unsigned(offsets[local_experts])) {
+        if (lane < 16) y[row * width + col] = 0;
+        return;
+    }
+    unsigned lo = 0;
+#pragma unroll
+    for (unsigned bit = local_experts == 512 ? 256 : 128; bit; bit >>= 1)
+        if (lo + bit < local_experts && unsigned(offsets[lo + bit]) <= row) lo += bit;
+    const Planes p = (lo & 1) ? odd : even;
+    const uint4* w = p.codes[lo / 2] + tile * 24 * 32 + lane;
+    const unsigned short* ws = p.scales[lo / 2] + col * 12;
+    const unsigned ar = down ? row : (gridDim.y == 16 ? 0 : unsigned(sorted[row]) / 16);
+    const float sum = hy_dot(x, scale, w, ws, ar, lane);
     if (lane < 16) {
         unsigned v = __float_as_uint(sum);
         y[row * width + col] = (v + 0x7fff + ((v >> 16) & 1)) >> 16;

@@ -1,0 +1,71 @@
+"""Add a fourth expert-only device to the private 168/172/172 architecture."""
+import argparse
+from pathlib import Path
+
+from adapt import once
+
+
+def inject(out):
+    # Force the same shape as the three-device baseline. The scheduler writes
+    # aggregate held KV to the plugin words for every rank on every replay.
+    h = out / "hyv4flash_moe.h"
+    if "s.rank == 0 ? 168 : 172" not in h.read_text():
+        raise ValueError("expected the 168/172/172 split")
+    h.write_text(once(h.read_text(), "#include <arch/rad_block_moe_q.h>", '#include "hy_moe_q.h"'))
+    cpp = out / "hyv4flash.cpp"
+    anchor = "    const bool dfly = s.dfly_layers > 0 && rad_ctx_draft_head(ctx);"
+    cpp.write_text(once(cpp.read_text(), anchor, "    RAD_ARCH_TRY(rad_declare_plugin_words(b, 41));\n" + anchor))
+    code = (out / "arch/rad_block_moe_q.h").read_text()
+    anchor = "    rad_op op_router = 0,"
+    code = once(code, anchor, """    rad_op cold_send = 0, cold_join = 0;
+    mutable const int32_t* cold_kv = nullptr;
+""" + anchor)
+    anchor = "    /* The gather last,"
+    code = once(code, anchor, """    if (cold_join && rows <= 8)
+        RAD_ISSUE_N(c_, cold_join, rows, brows(w.edn, rows * k),
+                    brows(gather_inv ? w.inv : w.sorted, rows * k));
+""" + anchor)
+    anchor = "        gather_inv = !form;"
+    code = once(code, anchor, anchor + """
+        if (!g.rank && op_gather) {
+            if (g.world != 3 || c.n_expert != 168 || c.top_k != 16 || g.n_embd != 1536 ||
+                !op_scatter || !gin_q || !gin_s || l < 1 || l > 41) return RAD_E_INVAL;
+            cold_send = rw(b, RAD_OP(b, "hy41_send",
+                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l)), RAD_NOWEIGHTS),
+                {w.ids,gin_q,gin_s}, {w.ids});
+            cold_join = rw(b, RAD_OP(b, "hy41_join",
+                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),
+                           RAD_INT("inverse",int(gather_inv))), RAD_NOWEIGHTS),
+                {w.edn,grd[2]}, {w.edn,grd[2]});
+            if (!cold_send || !cold_join) return RAD_E_INVAL;
+        }""")
+    anchor = "    bc_remote.after_route("
+    code = once(code, anchor, """    if (cold_send && rows <= 8) {
+        RAD_ISSUE_N(c_, cold_send, rows, brow_slice(w.ids, r0, rows, k),
+                    brow_slice(gin_q, r0, rows, 1536), brow_slice(gin_s, r0, rows, 12),
+                    praw(cold_kv, RAD_I32, 1));
+        if (scatter_inv)
+            RAD_ISSUE_N(c_, op_scatter, rows, brow_slice(w.ids,r0,rows,k),
+                        brows(w.sorted,rows*k), brows(w.eoff,ne+1), ecnt, brows(w.inv,rows*k));
+        else
+            RAD_ISSUE_N(c_, op_scatter, rows, brow_slice(w.ids,r0,rows,k),
+                        brows(w.sorted,rows*k), brows(w.eoff,ne+1), ecnt);
+    }
+""" + anchor)
+    anchor = "inline void MoeQ::step(RadCtx* c_, const RadBatch* batch, bool ext_scatter) const {"
+    code = once(code, anchor, anchor + """
+    if (cold_send) {
+        if (batch->n_plugin_words < 2 || !batch->plugin_words || !batch->plugin_words_h ||
+            batch->plugin_words_h[1] != 0x48593431) {
+            rad_step_fail(c_, "HY01 needs live KV pressure");
+            return;
+        }
+        cold_kv = batch->plugin_words;
+    }""")
+    (out / "hy_moe_q.h").write_text(code)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("out", type=Path)
+    inject(cli.parse_args().out)

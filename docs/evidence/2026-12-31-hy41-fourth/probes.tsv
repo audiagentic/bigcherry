@@ -1,0 +1,8 @@
+arm	matches_three	accepted	proposed	passed	prefill_tps
+three	40	0	0	19	547.96
+fp8	37	0	0	19	555.16
+i8	36	0	0	19	553.74
+replay	36	0	0	19	552.14
+submit	36	0	0	19	552.66
+queue	36	0	0	19	549.31
+split	36	0	0	19	548.74

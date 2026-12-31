@@ -2,7 +2,8 @@
 
 HY01 owns this temporary experiment. Can two RX 7900 XTX cards and a Radeon
 PRO R9700 serve Hy4.1-Flash with a million INT8 KV positions and RAM-resident
-Engram tables? This is a development runtime for one model and one client.
+Engram tables? The development runtime serves one model. The shared-pool
+experiments test up to eight clients.
 Keep it out of release bundles. Retire it when the supported lane implements
 the split, table format and admission policy, or when HY01 rejects the trial.
 
@@ -521,3 +522,109 @@ XTXs. The R9700 alone executes that attention and holds its KV pages.
 
 [Placement, traffic and client measurements](../../../docs/evidence/2026-12-31-hy41-draft-pair/README.md)
 include a separate four-card helper comparison.
+
+## RX 6900 XT inside the three-rank engine (ENG37)
+
+A private Hy4.1-Flash run can use the 6900 XT for individual routed
+experts. It starts one engine and zero helper processes. The three
+TP ranks retain the fixed 168/172/172 split and the R9700 owns all
+attention and the shared 1,048,576-token INT8 pool. Drafting must be
+off. The build uses the previous draft-pair binary configuration to
+match the depth-zero baseline. The fourth device has no dense or
+attention work, TP rank, KV allocation or collective participation.
+
+This experiment needs the **whole four-card lease** even though the
+front lists three devices. Its private launcher adds the fourth card
+only for the admitted engine and its sizing starts. The physical
+ordinals must be the two XTXs, R9700 and RX 6900 XT in that order.
+The serving front does not budget the extra device. Use stock power,
+a dedicated lab output and a free loopback port. Do not install it.
+
+Supply the exact FP8 Engram RAM conversion and the 65,536-entry
+uint32 priority order from `helper_seed.py` with a trained histogram.
+The fourth device reads the same model as the primary. It checks the
+converted header digest before following expert offsets. Use the
+normal rebuild inputs and a fresh output directory.
+
+```sh
+HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1 \
+  HY41_FOURTH=int8 HY41_FOURTH_MODEL="$model" HY41_FOURTH_HEAT="$heat" \
+  bash "$lab/rebuild.sh" "$src" "$sdk" "$base" "$out"
+```
+
+Under the card lease, first run the standalone channel and dot-product
+check, then start the lab server. For a controlled comparison keep the
+same port, prompt order and temperatures and restart between policies.
+
+```sh
+ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 "$out/fourth_check"
+bash "$out/serve.sh" hy41-shared
+```
+
+The three fields in `dev/bin/policy` select the activation path, the
+minimum number of cold experts assigned per layer and the held KV
+MiB per additional expert. Set them only while stopped. For example,
+`fp8 8 96` keeps the model's activation codes. `int8 8 96` converts
+only the selected gate inputs and quantises the clamped activation
+for the down projection to signed INT8. Weights stay signed W4.
+`replay 8 96` additionally replays transfers and kernels together
+for four or five routes. Other sizes use immediate submission. The
+check times both methods for every size from one to eight routes.
+
+The engine reserves 96 cold copies from rank zero per routed layer
+on the 6900 XT. The assignment for a batch is the coldest
+`min(96, floor + held_MiB / step)` using integer division. The KV
+counter sums actual held pools across sequences. The resident copies
+remain fixed while responsibility moves both ways. The primary
+retains local fallback access and continues to lend unused KV space.
+Passes larger than eight rows stay local.
+
+The route kernel publishes just the selected 1,536 activation bytes
+and 12 group scales per route plus metadata, then the primary sorts
+its remaining routes. The fourth device runs both projections and
+the clamped activation while the primary does local work. It returns
+one BF16 row per route. The join restores each row to a free slot and
+sets the original gather mapping. A single model and ordered stream
+are required. A stalled active request fails the lab process since
+its routes have already been removed from the local computation.
+
+[Trial data and limitations](../../../docs/evidence/2026-12-31-hy41-fourth/README.md)
+
+### Fourth-card prequeue and route splitting
+
+Use `queue 8 96` for one prequeued stream or `split 8 96` for two.
+Use `int8 8 96` for host submission. The first number sets the
+minimum cold experts per layer. The second is the KV step in MiB. Check
+the 6900 XT launcher under the same full lease with all three modes.
+
+```sh
+for lanes in 0 1 2
+do
+  ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 \
+    "$out/fourth_check" "$lanes" || exit 1
+done
+```
+
+These modes reuse the native helper weight claim and device publication
+operations. Each stream owns private scratch and the two streams share
+one stable bank of expert weights. A bounded device wait is followed by
+an input copy, the same three INT8 kernels and a completion kernel. Idle
+graphs return without publishing. The worker drains its stream before
+releasing its claim. After 40 ms without work it sleeps between host
+polls until a request arrives.
+
+Each tile carries up to four selected routes. The two-stream policy
+gives the first lane the whole request below four routes. From four
+upwards it assigns half to each lane, with an odd extra route on the
+first. Each writes a disjoint range of the result. Only the final tile
+publishes completion. Local and fourth-card experts run between route
+publication and the original gather. The primary waits for every
+participating lane before it can reuse the channel. No next-layer
+activation is predicted.
+
+`HY01 queue` samples give cumulative calls, routes, calls already
+waiting on the GPU at publication, split calls and tiles per lane.
+`HY01 fourth primary` counts the requests ready at the
+first poll and gives the mean interval between send and join, and
+the mean time spent checking and waiting. Its counters travel with
+the next request and use only the R9700 clock.

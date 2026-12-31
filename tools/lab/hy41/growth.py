@@ -1,4 +1,4 @@
-"""Cold key retrieval with KV and movement samples from a single isolated lab engine."""
+"""Key retrieval with an exact cached-prefix requirement, KV and movement samples from a single isolated lab engine."""
 
 import argparse
 import json
@@ -82,9 +82,9 @@ def trial(args):
     usage = result["usage"]
     if (
         usage["prompt_tokens"] != prompt
-        or usage["prompt_tokens_details"]["cached_tokens"]
+        or usage["prompt_tokens_details"]["cached_tokens"] != args.expected_cached
     ):
-        raise ValueError("length or cold prefix check failed")
+        raise ValueError("length or expected cached prefix check failed")
     print(
         args.tokens,
         result["answer"],
@@ -104,10 +104,13 @@ if __name__ == "__main__":
     cli.add_argument(
         "--tokens", type=int, choices=(131072, 262144, 524288, 1048576), required=True
     )
+    cli.add_argument("--expected-cached", type=int, default=0, help="Exact prefix hits required (zero for cold)")
     cli.add_argument("--warm-tail", action="store_true")
     cli.add_argument("--position", type=int, default=67)
     cli.add_argument("--key", default="LEMON-7193")
     args = cli.parse_args()
     if not 0 < args.position < 100:
         cli.error("position must be a percentage inside the prompt")
+    if not 0 <= args.expected_cached < args.tokens - 6:
+        cli.error("expected prefix must be shorter than the prompt")
     trial(args)

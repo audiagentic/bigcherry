@@ -1,0 +1,90 @@
+"""Offline tests of the private fourth device launcher and build guards."""
+import argparse
+import importlib
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+
+
+class Fourth(unittest.TestCase):
+    def test_invalid_builds_refused_before_copy(self):
+        for flags in ([], ["--owner", "172"], ["--owner", "164", "--dfly", "--draft-pair"],
+                      ["--owner", "172", "--dfly", "--draft-pair", "--prefetch"]):
+            run = subprocess.run(
+                [sys.executable, HERE / "build.py", "missing", "unused", "--fourth", *flags],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertIn("--fourth requires", run.stderr)
+
+    def test_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            launcher = root / "radiance"
+            launcher.write_bytes((HERE / "fourth_engine.sh").read_bytes())
+            # Intercept the final exec so this works on noexec scratch.
+            probe = (
+                'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
+                'echo "$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
+                '${HY41_FOURTH_GRAPH:-0} ${HY41_FOURTH_QUEUES:-0} ${HY41_FOURTH_FLOOR:-none} $1"; exit 0; }; '
+                'source "$0" "$@"'
+            )
+            for name in ("model", "heat"):
+                (root / name).touch()
+
+            def run(*args, mask="2,0,1"):
+                return subprocess.run(
+                    ["bash", "-c", probe, launcher, *args],
+                    env={"PATH": os.environ["PATH"], "ROCR_VISIBLE_DEVICES": mask,
+                         "HIP_VISIBLE_DEVICES": "0,1,2"},
+                    capture_output=True, check=False, text=True,
+                )
+
+            inspect = run("--bc-inspect-native-config", mask="-1")
+            self.assertEqual(inspect.returncode, 0, inspect.stderr)
+            self.assertEqual(inspect.stdout.strip(), "-1 0 0 0 none --bc-inspect-native-config")
+            serve = ["--config", "lab", "--bc-admission-fd", "9"]
+            for mode, flags in (
+                ("fp8", "0 0 0"), ("int8", "1 0 0"), ("replay", "1 1 0"),
+                ("queue", "1 0 1"), ("split", "1 0 2"),
+            ):
+                (root / "policy").write_text(f"{mode} 8 96\n")
+                result = run(*serve)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), f"2,0,1,3 {flags} 8 --config")
+            self.assertNotEqual(run(*serve, mask="0,1,2").returncode, 0)
+            for policy in ("bad 8 96", "fp8 97 128", "int8 8 0", "fp8 -1 96"):
+                (root / "policy").write_text(policy + "\n")
+                self.assertNotEqual(run(*serve).returncode, 0)
+
+    def test_shared_prefix_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sys, "path", [str(HERE), *sys.path]):
+            growth = importlib.import_module("growth")
+
+            args = argparse.Namespace(
+                tokens=131072, expected_cached=0, position=33, key="key",
+                out=Path(tmp) / "cold", port=18417, warm_tail=True,
+            )
+            reply = {
+                "usage": {"prompt_tokens": 131066, "prompt_tokens_details": {"cached_tokens": 8192}},
+                "answer": "key", "timings": {"prompt_per_second": 1},
+            }
+            with (
+                patch.object(growth, "prepare", return_value={}),
+                patch.object(growth, "measure", return_value=reply),
+                patch.object(growth, "warm_tail") as warm,
+                patch("builtins.print"),
+            ):
+                with self.assertRaisesRegex(ValueError, "cached prefix"):
+                    growth.trial(args)
+                warm.assert_not_called()
+                args.out = Path(tmp) / "shared"
+                args.expected_cached = 8192
+                growth.trial(args)
+                warm.assert_called_once()

@@ -1,0 +1,4 @@
+lanes	batches	nonempty	routes	splits	early0	routes0	tiles0	early1	routes1	tiles1
+0	1000	941	35996	0	-	35996	-	-	-	-
+1	1000	941	35996	0	940	35996	9232	-	-	-
+2	1000	941	35996	904	935	18144	4822	899	17852	4736
