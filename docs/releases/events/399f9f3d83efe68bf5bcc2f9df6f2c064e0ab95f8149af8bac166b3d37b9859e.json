@@ -1,0 +1,33 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_161012_the-four-device-hy41-experime_9021",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-parity/README.md",
+    "docs/evidence/2026-12-31-hy41-parity/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-parity/manifest.json",
+    "docs/evidence/2026-12-31-hy41-parity/memory.tsv",
+    "docs/evidence/2026-12-31-hy41-parity/requests.tsv",
+    "docs/evidence/2026-12-31-hy41-parity/rows.tsv",
+    "docs/evidence/2026-12-31-hy41-parity/tokens.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/fourth.hip",
+    "tools/lab/hy41/fourth_check.hip",
+    "tools/lab/hy41/fourth_engine.sh",
+    "tools/lab/hy41/fourth_weights.h",
+    "tools/lab/hy41/fourth_weights_test.cpp",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_fourth.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Pack canonical Hy4.1 signed I4 gate/up and down weights into native fragments at direct upload. Check both projections and scales against Radiance and block unpinned grouped prompt trials. Record the remaining hardware qualification after a GPU fault.",
+  "timestamp-utc": "2026-12-31T16:10:12.511334Z",
+  "user-summary-candidate": "The four-device Hy4.1 experiment now loads expert weights in the same order as Radiance. Hardware qualification is still open."
+}

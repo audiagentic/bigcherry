@@ -4,6 +4,7 @@
 #define HY_CHECK
 #include "helper_w4.hip"
 #include "fourth_order.h"
+#include "fourth_weights.h"
 #include "../../../engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h"
 #include "../../../engines/radiance/components/moe-remote/moe_lane_common.h"
 #include "../../../engines/radiance/components/moe-remote/native_prequeue_contract.h"
@@ -184,8 +185,8 @@ __global__ void join(Device *d, Channel *h, uint16_t *y, int *map, float *scores
             lane_store_sys_rel(&h->lane[i].state, 0u);
 }
 
-// One wave per sixteen outputs. The pinned model stores adjacent gate/up
-// and down planes in the canonical signed I4 fragment order.
+// One wave per sixteen outputs. The upload packs the adjacent gate/up
+// and down planes into signed I4 fragment order.
 // Unpack eight signed nibbles into two signed byte vectors using the
 // same fragment address and per-128 scales as hy_dot.
 __device__ float i8_dot(const unsigned *x, const float *scale, const uint4 *code, const uint16_t *scales,
@@ -312,6 +313,7 @@ void upload(unsigned char *dst, Device &d) {
                 const auto pos = first[l][ids[i + j]];
                 if (!pos || !model.seekg(pos).read((char *)buf.data() + j * expert_bytes, expert_bytes))
                     fail("short expert read");
+                pack_expert(buf.data() + j * expert_bytes);
             }
             check(hipMemcpy(dst + size_t((l - 1) * d.capacity + i) * expert_bytes, buf.data(),
                             size_t(count) * expert_bytes, hipMemcpyHostToDevice));

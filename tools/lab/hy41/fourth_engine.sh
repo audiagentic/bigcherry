@@ -15,6 +15,13 @@ device_roles "$here/devices" append 3 1 || {
 }
 [[ -f $here/model && -f $here/heat ]]
 read -r mode floor step scope initial < "$here/policy"
+# Restrict grouped prompt experiments to fixed local residency.
+# The builder sets this from the compiled kernel choice, never the environment.
+readonly grouped_prompt=0
+if ((grouped_prompt)) && [[ $scope != fixed && $scope != resident ]]; then
+    echo 'HY01 grouped prompts require fixed or resident expert placement' >&2
+    exit 2
+fi
 [[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
 unset HY41_PIN_OWNER HY41_INITIAL_LAYERS HY41_XTX_FIXED HY41_XTX_BANK HY41_XTX_PIN HY41_FOURTH_PAIR HY41_FOURTH_SPREAD HY41_FOURTH_SUM HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
 if [[ -n $initial ]]; then

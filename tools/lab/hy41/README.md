@@ -83,8 +83,8 @@ uncached counts. Its requested budgets count output positions too.
 Record the actual pool occupancy separately from the sum of requests.
 On a separate cold start, repeat a group with `--verbatim` to request
 case preservation explicitly. Keep scoring case-sensitive on both
-arms. The original key-copy prompt and the more explicit one both
-produced case errors in concurrent trials. Pass `--ranks 1` to
+arms. Both phrasings exposed errors in the earlier
+build that skipped W4 weight packing. Pass `--ranks 1` to
 `pool_probe.py` only for the previous single-rank engine with external
 helpers. The default requires all three engine ranks in the response.
 
@@ -659,8 +659,16 @@ a dedicated lab output and a free loopback port. Do not install it.
 Supply the exact FP8 Engram RAM conversion and the 65,536-entry
 uint32 priority order from `helper_seed.py` with a trained histogram.
 The fourth device reads the same model as the primary. It checks the
-converted header digest before following expert offsets. Use the
-normal rebuild inputs and a fresh output directory.
+converted header digest before following expert offsets. Its direct
+reader must convert both signed I4 code planes to the native 16 by 64
+fragment order before upload. BF16 scales stay in file order. Rebuild
+any older four-device trial before using its outputs for comparison.
+
+The locked build compares all bytes against the native loader on
+the host before writing the runtime inventory. Run `"$out/check-weights"`
+to repeat that check under a shared build lease. The HIP check below
+now starts from the file nibble order too. For a separate trial use
+the normal inputs and a new output folder.
 
 ```sh
 HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1 \
@@ -980,7 +988,11 @@ divided by total prompt time. Measure decode separately.
 ### Grouped expert prefill on the XTX pair
 
 Use the preceding 39-slot build with `HY41_XTX_PROMPT=1` to test
-the XTX kernel. This flag requires the 1,024-row queue. Keep the
+the XTX kernel. This flag requires the 1,024-row queue and fixed XTX
+residency. The lab wrapper accepts only `fixed` and `resident` for
+this build. An unpinned concurrent diagnostic faulted in the grouped
+kernel. The faulting address could not be attributed to a particular
+transfer. Do not reuse an older wrapper to run that combination. Keep the
 trained hot-first order and the `queue 34 96 resident` policy.
 Nothing changes on the R9700 or the 6900 XT. This build has no
 external helpers. Compare with the same layout without the build

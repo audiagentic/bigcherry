@@ -318,6 +318,13 @@ if [[ -n $fourth ]]; then
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat
   if ((locked)); then
+    # The standalone reader bypasses the engine loader. Compare its
+    # packing against this SDK before sealing the executable inventory.
+    "$CXX" -O2 -ffunction-sections -fdata-sections -std=c++17 -Wl,--gc-sections \
+      -Isrc/abi -Isrc/libr4d -Isrc/kernelcommon -I"$ROCM_PATH/include" \
+      "$lab/fourth_weights_test.cpp" -L"$home/kernels" -Wl,-rpath,'$ORIGIN/dev/radiance_home/kernels' \
+      -lr4d -o check-weights
+    ./check-weights
     # No shell between bc-serve and the engine. Bind the binary and
     # plugin inventory for offline verification before each trial.
     (cd dev && find bin radiance_home data bigcherry-build-metadata-radiance.json -type f -print0 | LC_ALL=C sort -z |
@@ -332,7 +339,13 @@ if [[ -n $fourth ]]; then
     sed -i '2i export RADIANCE_AQL_PROFILE=1' dev/bin/radiance
   fi
   if [[ $rows == 1024 ]]; then
-    echo "queue $((bank > 44 ? 112 - 2 * bank : 24)) 96 pinned" >dev/bin/policy
+    scope=pinned
+    if [[ $xtx_prompt == 1 ]]; then
+      sed -i 's/^readonly grouped_prompt=0$/readonly grouped_prompt=1/' dev/bin/radiance
+      grep -qx 'readonly grouped_prompt=1' dev/bin/radiance
+      scope=fixed
+    fi
+    echo "queue $((bank > 44 ? 112 - 2 * bank : 24)) 96 $scope" >dev/bin/policy
   else
     echo "$fourth 8 96" >dev/bin/policy
   fi
