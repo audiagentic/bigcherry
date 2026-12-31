@@ -4,7 +4,7 @@ Back to [Qwen3.8-27B](../qwen3.8-27b.md).
 
 ## Current release
 
-The current published bundle is [2140.7.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.0) (30 December 2026), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
 Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified. See the [retained release evidence](../../../../../evidence/2026-11-24-gate-e-runs/README.md) for earlier client throughput and separate engine step counters.
 
