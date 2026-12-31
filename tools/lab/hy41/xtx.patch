@@ -6,7 +6,7 @@
 +#include "fourth_order.h"
  #include "place/bc_moe_remote_place.h"
  #include <dlfcn.h>
-@@ -3697,4 +3698,26 @@
+@@ -3697,4 +3698,29 @@
          auto& r = ranks_[ri];
          /* This rank's own split: cfg_ field for field unless the block above re-split it. */
 +        int first = 0;
@@ -19,9 +19,12 @@
 +        }
 +        const bool pin_xtx = ri > 0 && std::getenv("HY41_XTX_PIN");
 +        const int units = fourth::base((int)ri + 1) - fourth::base((int)ri);
-+        const int wanted = pin_xtx ? fourth::xtx_hot * fourth::layers +
-+                                     first * fourth::xtx_cold : first * units;
-+        if (pin_xtx || first) {
++        const bool anchor = ri == 0 && std::getenv("HY41_PIN_OWNER");
++        if (anchor && (first || !std::getenv("HY41_XTX_FIXED"))) return RAD_E_INVAL;
++        const int keep = pin_xtx ? fourth::xtx_hot : anchor ? 80 : 0;
++        const int threshold = units - keep;
++        const int wanted = keep * fourth::layers + first * threshold;
++        if (wanted) {
 +            if (!std::getenv("HY41_XTX_BANK") || !std::getenv("HY41_FOURTH_SPREAD") ||
 +                !meta_.arch_id || std::string(meta_.arch_id) != "hyv4flash" || ranks_.size() != 3 ||
 +                cfg_.placement != "expert_tiered" || cfg_.expert_helpers || cfg_.expert_pin_top ||
@@ -33,16 +36,16 @@
 +        }
          const Config& rc = rank_cfg_[ri];
          if (ri == 0) {
-@@ -3757,4 +3780,16 @@
+@@ -3757,4 +3783,16 @@
              }
          }
-+        if (pin_xtx || first) {
++        if (wanted) {
 +            fourth::Order order;
 +            if (!order.load(std::getenv("HY41_FOURTH_HEAT"), (int)ri)) return RAD_E_INVAL;
 +            local_profile.clear();
 +            for (int l = 1; l <= fourth::layers; ++l)
 +                for (int e = 0; e < units; ++e) {
-+                    const float demand = ri ? (float)order.index[l][e] / units : 0.0f;
++                    const float demand = keep ? (float)order.index[l][e] / units : 0.0f;
 +                    local_profile.push_back({l, e, l <= first ? 1.0f : demand, 0});
 +                }
 +            in.profile = local_profile.data();
@@ -50,23 +53,24 @@
 +        }
          in.container = file_ != nullptr;
          in.file_relayout = file_ != nullptr;
-@@ -3765,4 +3800,22 @@
+@@ -3765,4 +3803,23 @@
              fputs(r->plan.report(r->program).c_str(), stderr);
          if (s < 0) return s;
-+        if (pin_xtx || first) {
++        if (wanted) {
 +            int hot = 0, cold = 0;
 +            for (const auto& mu : r->plan.units) {
 +                if (mu.expert < 0) continue;
 +                if (mu.layer < 1 || mu.layer > fourth::layers || mu.expert >= units)
 +                    return RAD_E_INVAL;
 +                const auto& entry = local_profile[(mu.layer - 1) * units + mu.expert];
-+                if (entry.share >= (float)fourth::xtx_cold / fourth::local) {
++                if (entry.share >= (float)threshold / units) {
 +                    if (!mu.pinned || mu.tier != Tier::VRAM) return RAD_E_INVAL;
 +                    ++hot;
 +                } else ++cold;
 +            }
 +            if (hot != wanted || cold != units * fourth::layers - wanted)
 +                return RAD_E_INVAL;
++            if (anchor) RAD_INFO("HY01 attention owner pinned %d hot experts", hot);
 +            if (first) RAD_INFO("HY01 first rank %d layers=%d pinned=%d total=%d", (int)ri, first, first * units, hot);
 +            if (ri) RAD_INFO("HY01 XTX rank %d pinned %d local, %d fourth-card copies",
 +                             (int)ri, hot, fourth::xtx_cold * fourth::layers);

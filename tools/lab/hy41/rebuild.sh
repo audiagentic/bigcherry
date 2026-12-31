@@ -62,11 +62,16 @@ if [[ -n $fourth ]]; then
   model=$(realpath "${HY41_FOURTH_MODEL:?need the RAM conversion}")
   heat=$(realpath "${HY41_FOURTH_HEAT:?need the hot-first order}")
   [[ -f $model && -f $heat && $(stat -c %s "$heat") == 262144 ]]
-  bank=${HY41_XTX_COLD:-36}
+  rows=${HY41_FOURTH_ROWS:-8}
+  default_bank=36
+  if [[ $rows == 1024 ]]; then
+    [[ $fourth == queue ]] || { echo "Prompt execution needs HY41_FOURTH=queue" >&2; exit 2; }
+    default_bank=39
+  fi
+  bank=${HY41_XTX_COLD:-$default_bank}
   [[ $bank =~ ^(3[6-9]|4[0-4])$ ]] || { echo "HY41_XTX_COLD must be 36 to 44" >&2; exit 2; }
   targets+=";gfx1030"
-  rows=${HY41_FOURTH_ROWS:-8}
-  [[ $rows == 8 || $rows == 24 ]] || { echo "HY41_FOURTH_ROWS must be 8 or 24" >&2; exit 2; }
+  [[ $rows == 8 || $rows == 24 || $rows == 1024 ]] || { echo "HY41_FOURTH_ROWS must be 8, 24 or 1024" >&2; exit 2; }
   plugin_args+=(--fourth --fourth-rows "$rows")
 fi
 if [[ ${HY41_OCCUPANCY:-0} == 1 ]]; then
@@ -165,10 +170,10 @@ cmake --build engine -j6 --target radiance libr3d rad-kbench r3_moe_worker
 for card in 2 3; do
   dir="components/libr${card}d-bc"
   arch=gfx1030
-  rows=extra_rows.cpp
+  rows_file=extra_rows.cpp
   if [[ $card == 3 ]]; then
     arch=gfx1100
-    rows=moe/moe_helper_rows.cpp
+    rows_file=moe/moe_helper_rows.cpp
     if [[ -n $cut ]]; then
       cat >>"$dir/CMakeLists.txt" <<'CMAKE'
 target_sources(libr3d-bc PRIVATE helper_w4_secondary.hip)
@@ -182,8 +187,8 @@ CMAKE
   fi
   cp "$lab/helper_w4.hip" "$dir/"
   sed -i '/^namespace {/i extern "C" int hy_w4(const RadArgs*, RadStream);
-          s/^     r4d_rad_moe_gemm_w4a8,/     hy_w4,/' "$dir/$rows"
-  grep -q '^     hy_w4,' "$dir/$rows"
+          s/^     r4d_rad_moe_gemm_w4a8,/     hy_w4,/' "$dir/$rows_file"
+  grep -q '^     hy_w4,' "$dir/$rows_file"
   echo "target_sources(libr${card}d-bc PRIVATE helper_w4.hip)" >>"$dir/CMakeLists.txt"
   cmake -G Ninja -S "$dir" -B "r$card" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_PREFIX_PATH="$sdk" -DRADIANCE_SRC="$PWD/src" -DCMAKE_HIP_ARCHITECTURES="$arch" \
@@ -214,6 +219,7 @@ elif [[ $donor == 0 ]]; then
   role=owner
 elif [[ -n $fourth ]]; then
   role=engine
+  if [[ $rows == 1024 ]]; then role=prefill; fi
 elif [[ -n $histogram ]]; then
   role=cold
   python3 "$lab/owner_seed.py" "$histogram" heat/trained.bin --layers "${HY41_COLD_LAYERS:-41}" --engine-units "${HY41_COLD_ENGINE_UNITS:-0}"
@@ -247,5 +253,9 @@ if [[ -n $fourth ]]; then
   ln -s "$model" hy41-ram.rad
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat
-  echo "$fourth 8 96" >dev/bin/policy
+  if [[ $rows == 1024 ]]; then
+    echo "queue 24 96 pinned" >dev/bin/policy
+  else
+    echo "$fourth 8 96" >dev/bin/policy
+  fi
 fi

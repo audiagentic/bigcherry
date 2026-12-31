@@ -8,7 +8,9 @@ constexpr int owners = 3, experts = 512, tile_size = 4;
 #ifndef HY41_FOURTH_ROWS
 #define HY41_FOURTH_ROWS 8
 #endif
-constexpr int batch = HY41_FOURTH_ROWS, top = 16, max_routes = batch * top;
+// The 1024-row variant keeps the 8-row decode queue intact.
+constexpr int row_limit = HY41_FOURTH_ROWS;
+constexpr int batch = row_limit == 1024 ? 8 : row_limit, top = 16, max_routes = batch * top;
 static_assert(batch == 8 || batch == 24);
 constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #ifdef __HIPCC__

@@ -1,10 +1,29 @@
 """The cold helper must not overfill any one dense rank."""
 import unittest
 
+from helper_seed import seed, warm_fourth
 from owner_seed import SHAPE, cold, concentrate, reserve_engine, verify
 
 
 class Ownership(unittest.TestCase):
+    def test_warm_bank(self):
+        original = seed()
+        before = SHAPE.unpack(original)
+        after = SHAPE.unpack(warm_fourth(original))
+        self.assertEqual(before[:512], after[:512])
+        self.assertEqual(before[42*512:], after[42*512:])
+        for layer in range(1, 42):
+            start = layer * 512
+            self.assertEqual(before[start:start+168], after[start:start+168])
+            for offset in (168, 340):
+                first = start + offset
+                ids = range(first, first + 172)
+                self.assertEqual(sorted(before[i] for i in ids), sorted(after[i] for i in ids))
+                new = sorted(ids, key=after.__getitem__)[-39:]
+                self.assertEqual([i-first for i in new], [*range(7, 64, 8), *range(141, 172)])
+        with self.assertRaises(ValueError):
+            warm_fourth(bytes(SHAPE.size))
+
     def test_interleaving(self):
         histogram = SHAPE.pack(*[512 - i % 512 for i in range(65536)])
         order = SHAPE.unpack(cold(histogram))

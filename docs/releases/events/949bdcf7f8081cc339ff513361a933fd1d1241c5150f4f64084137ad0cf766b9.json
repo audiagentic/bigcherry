@@ -1,0 +1,42 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_104847_hy41-lab-trials-raised-integr_7035",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-prefill/README.md",
+    "docs/evidence/2026-12-31-hy41-prefill/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-prefill/checks.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/groups.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/manifest.json",
+    "docs/evidence/2026-12-31-hy41-prefill/memory.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/ops.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/prefill.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/prompt_channel.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/receipts.tsv",
+    "docs/evidence/2026-12-31-hy41-prefill/traffic.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/fourth.h",
+    "tools/lab/hy41/fourth.hip",
+    "tools/lab/hy41/fourth.py",
+    "tools/lab/hy41/fourth_check.hip",
+    "tools/lab/hy41/fourth_engine.sh",
+    "tools/lab/hy41/fourth_prefill.h",
+    "tools/lab/hy41/helper_seed.py",
+    "tools/lab/hy41/layout.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/test_layout.py",
+    "tools/lab/hy41/test_owner_seed.py",
+    "tools/lab/hy41/xtx.patch"
+  ],
+  "plan-item-ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare 512 and 1024 row batches and add an opt-in 6900 XT prompt stream per engine rank in HY01. Check 144 synthetic prompt cases and 6000 decode batches. Measure helper and in-process paths, changing XTX expert placement, and profile the grouped W4A8 projections and collective waits.",
+  "timestamp-utc": "2026-12-31T10:48:47.700832Z",
+  "user-summary-candidate": "Hy4.1 lab trials raised integrated prompt throughput from 559 to 723 tokens/s. Dedicated helpers still processed prompts fastest. The integrated engine served more concurrent output. No release defaults changed."
+}

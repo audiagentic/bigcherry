@@ -69,18 +69,19 @@ struct Device {
     Wait wait;
     int order[layers + 1][local], count, slots[max_routes], floor, step;
 };
-struct Work {
+template <int Capacity> struct Scratch {
     // Only the device front and finish change this cursor. A large
     // request can span several bounded tiles but publishes just once.
     int cursor, rows;
     unsigned long long started;
     bool early;
-    Input in[max_routes];
-    uint16_t gu[max_routes][2 * hidden];
-    unsigned q[max_routes][hidden / 4];
-    float s[max_routes][12];
-    uint16_t out[max_routes][hidden];
+    Input in[Capacity];
+    uint16_t gu[Capacity][2 * hidden];
+    unsigned q[Capacity][hidden / 4];
+    float s[Capacity][12];
+    uint16_t out[Capacity][hidden];
 };
+using Work = Scratch<max_routes>;
 __global__ void send(Device *d, Channel *h, int *ids, const unsigned *q, const float *scales, const int *held,
                      const float *scores, int rows, int layer) {
     const int t = threadIdx.x;
@@ -216,8 +217,8 @@ __device__ float i8_dot(const unsigned *x, const float *scale, const uint4 *code
     }
     return sum + __shfl_xor(sum, 16, 32);
 }
-template <bool Down, bool I8, bool Queued = false, int Offset = 0>
-__global__ void project(const unsigned char *weights, Work *w) {
+template <bool Down, bool I8, bool Queued = false, int Offset = 0, int Capacity = max_routes>
+__global__ void project(const unsigned char *weights, Scratch<Capacity> *w) {
     constexpr int N = Down ? hidden : 2 * hidden;
     unsigned r = blockIdx.y + Offset, t = threadIdx.x, tile = blockIdx.x * 4 + t / 32, lane = t % 32;
     if (Queued && r >= unsigned(w->rows))
@@ -232,7 +233,7 @@ __global__ void project(const unsigned char *weights, Work *w) {
     if (lane < 16)
         (Down ? w->out[r] : w->gu[r])[col] = f32_to_bf16(v);
 }
-template <bool I8, bool Queued = false, int Offset = 0> __global__ void gate(Work *w) {
+template <bool I8, bool Queued = false, int Offset = 0, int Capacity = max_routes> __global__ void gate(Scratch<Capacity> *w) {
     int r = blockIdx.x + Offset, group = threadIdx.x / 32, lane = threadIdx.x % 32;
     if (Queued && r >= w->rows)
         return;
@@ -318,7 +319,9 @@ void upload(unsigned char *dst, Device &d) {
 }
 #include "fourth_queue.h"
 
+#include "fourth_prefill.h"
 struct Executor {
+    Prefill prompt;
     Queue queues[2];
     int queued = 0, primary_khz = 0;
     void arm(int lanes, int weight_count, bool paired) {
@@ -475,6 +478,10 @@ struct Executor {
             capture();
             std::fprintf(stderr, "HY01 fourth captured routes=4,5\n");
         }
+        if constexpr (row_limit > batch) {
+            if (!i8 || !lanes || !spread) fail("prompt needs queued INT8 and spread");
+            prompt.start(primary, aux, weights, stop);
+        }
         if (lanes)
             arm(lanes, init.capacity * layers, std::getenv("HY41_FOURTH_PAIR") != nullptr);
         else
@@ -487,6 +494,7 @@ struct Executor {
         if (!thread.joinable() && !queued)
             return;
         stop.store(true);
+        prompt.close();
         if (thread.joinable())
             thread.join();
         for (int i = 0; i < queued; ++i)
@@ -528,7 +536,7 @@ int launch_send(const RadArgs *a, RadStream s) {
     auto &ex = *channel(a);
     const auto *t = a->t;
     const int layer = r4d_geti_or(a, "block_id", -1), rows = t[0].shape[0];
-    if (layer < 1 || layer > layers || rows < 1 || rows > batch || t[0].dtype != RAD_I32 ||
+    if (layer < 1 || layer > layers || rows < 1 || rows > row_limit || t[0].dtype != RAD_I32 ||
         t[1].dtype != RAD_F8E4M3 || t[2].dtype != RAD_F32 || t[3].dtype != RAD_I32 ||
         r4d_numel(t) != rows * top || r4d_numel(t + 1) != rows * hidden || r4d_numel(t + 2) != rows * 12 ||
         r4d_numel(t + 3) != 1 || t[4].dtype != RAD_F32 || r4d_numel(t + 4) != rows * top)
@@ -536,6 +544,8 @@ int launch_send(const RadArgs *a, RadStream s) {
     for (int i = 0; i < 5; ++i)
         if (!t[i].data || !rad_tensor_is_contiguous(t + i))
             return RAD_E_SHAPE;
+    if (rows > batch)
+        return ex.prompt.send(ex.d, t, rows, layer, (hipStream_t)s);
     send<<<1, 256, 0, (hipStream_t)s>>>(ex.d, ex.h, (int *)t[0].data, (unsigned *)t[1].data,
                                         (float *)t[2].data, (int *)t[3].data, (float *)t[4].data, rows,
                                         layer);
@@ -548,10 +558,12 @@ int launch_join(const RadArgs *a, RadStream s) {
     const auto *t = a->t;
     auto nr = r4d_numel(t + 1);
     if (!t[2].data || t[2].dtype != RAD_F32 || r4d_numel(t + 2) != nr || !rad_tensor_is_contiguous(t + 2) ||
-        nr < top || nr > max_routes || nr % top || t[0].dtype != RAD_BF16 || t[1].dtype != RAD_I32 ||
+        nr < top || nr > row_limit * top || nr % top || t[0].dtype != RAD_BF16 || t[1].dtype != RAD_I32 ||
         r4d_numel(t) != nr * hidden || !t[0].data || !t[1].data || !rad_tensor_is_contiguous(t) ||
         !rad_tensor_is_contiguous(t + 1))
         return RAD_E_SHAPE;
+    if (nr > max_routes)
+        return ex.prompt.join(t, nr, r4d_geti_or(a, "inverse", 0) != 0, (hipStream_t)s);
     join<<<1, 256, 0, (hipStream_t)s>>>(ex.d, ex.h, (uint16_t *)t[0].data, (int *)t[1].data,
                                         (float *)t[2].data, nr / top, r4d_geti_or(a, "inverse", 0) != 0);
     return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
