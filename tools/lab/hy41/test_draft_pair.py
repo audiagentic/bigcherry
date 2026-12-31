@@ -1,0 +1,53 @@
+"""Card-free checks for the DFly2.1 split experiment."""
+
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from check_draft_pair import verify
+
+HERE = Path(__file__).resolve().parent
+ENGINE = """--kv-cache-dtype i8
+--ngram-placement ram
+I speculation: 'dfly2.1' proposes 2 token(s)
+HY01 draft rank=0 attention=1 ffn=0 vocab=[0,0) local_correction=1
+HY01 draft rank=1 attention=0 ffn=4608 vocab=[0,60416) local_correction=1
+HY01 draft rank=2 attention=0 ffn=4608 vocab=[60416,120832) local_correction=1
+"""
+SIZES = [9228471680, 295040, 295040]
+LAUNCH = "kv-cache-tokens 1048576 config\n" + "".join(
+    f"weights in RAM 12 bytes  host pool 42 bytes  KV {n} bytes\n" for n in SIZES
+)
+
+
+class PairChecks(unittest.TestCase):
+    def test_partitions(self):
+        self.assertEqual(verify(LAUNCH, ENGINE), SIZES)
+        for before, after in (
+            ("[60416", "[60417"), ("[60416", "[60415"), ("120832", "120831"),
+            ("rank=1", "rank=2"), ("attention=0", "attention=1"), ("ffn=4608", "ffn=3072"),
+            ("proposes 2", "proposes 0"), ("i8", "bf16"), ("ram\n", "disk\n"),
+        ):
+            with self.subTest(change=before), self.assertRaises(ValueError):
+                verify(LAUNCH, ENGINE.replace(before, after, 1))
+
+    def test_pool(self):
+        for before, after in (("1048576", "32768"), ("295040", "9228471680")):
+            with self.assertRaises(ValueError):
+                verify(LAUNCH.replace(before, after), ENGINE)
+
+    def test_reject_incompatible_modes_before_build(self):
+        for flags in (
+            ["--draft-pair", "--owner", "172"],
+            ["--dfly", "--draft-pair", "--owner", "204"],
+            ["--dfly", "--draft-pair", "--owner", "172", "--overlap"],
+            ["--dfly", "--draft-pair", "--owner", "172", "--switch-at", "8"],
+            ["--owner", "184"],
+        ):
+            run = subprocess.run(
+                [sys.executable, HERE / "build.py", "missing", "unused", *flags],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(run.returncode, 2, run.stderr)
+            self.assertNotIn("unrecognized arguments", run.stderr)

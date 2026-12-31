@@ -9,8 +9,8 @@ owner=${HY41_OWNER:-0}
 plugin_args=()
 case "$owner" in
   0) ;;
-  172|192|204) plugin_args+=(--owner "$owner") ;;
-  *) echo "HY41_OWNER must be 0, 172, 192 or 204" >&2; exit 2 ;;
+  164|172|184|192|204) plugin_args+=(--owner "$owner") ;;
+  *) echo "HY41_OWNER must be 0, 164, 172, 184, 192 or 204" >&2; exit 2 ;;
 esac
 if [[ ${HY41_OVERLAP:-0} == 1 ]]; then
   [[ $owner != 0 ]] || { echo "HY41_OVERLAP requires HY41_OWNER" >&2; exit 2; }
@@ -21,16 +21,27 @@ hold=${HY41_HOLD_KV:-0}
 case "$donor/$hold" in
   0/0) ;;
   512/[01]|1536/[01])
-    if [[ $owner != 172 && $owner != 192 ]] || [[ ${HY41_OVERLAP:-0} == 1 ]]; then
-      echo "The donor experiment requires HY41_OWNER=172 or 192 without helper overlap" >&2
+    if [[ $owner != 164 && $owner != 172 && $owner != 184 && $owner != 192 ]] || [[ ${HY41_OVERLAP:-0} == 1 ]]; then
+      echo "The donor experiment requires HY41_OWNER=164, 172, 184 or 192 without helper overlap" >&2
       exit 2
     fi ;;
   *) echo "Use HY41_DONOR_MIB=512 or 1536 with optional HY41_HOLD_KV=1" >&2; exit 2 ;;
 esac
 cut=${HY41_SWITCH_AT:-}
+pair=${HY41_DRAFT_PAIR:-0}
+if [[ $pair == 1 ]]; then
+  [[ ${HY41_DFLY:-0} == 1 && ( $owner == 164 || $owner == 172 || $owner == 184 || $owner == 192 ) ]] || {
+    echo "Draft pair needs HY41_DFLY=1 and owner 164, 172, 184 or 192" >&2
+    exit 2
+  }
+  plugin_args+=(--draft-pair)
+elif [[ $pair != 0 || $owner == 164 || $owner == 184 ]]; then
+  echo "Use HY41_DRAFT_PAIR=0 or 1. Owner 164 or 184 requires the pair." >&2
+  exit 2
+fi
 if [[ ${HY41_DFLY:-0} == 1 ]]; then
-  if [[ $owner != 172 || $donor != 1536 || -n $cut || $hold != 0 || ${HY41_STAGE:-0} != 0 ]]; then
-    echo "DFly requires fixed owner 172, donor 1536 and normal lending without staging" >&2
+  if [[ ( $pair == 0 && $owner != 172 ) || $donor != 1536 || -n $cut || $hold != 0 || ${HY41_STAGE:-0} != 0 ]]; then
+    echo "DFly requires fixed ownership, donor 1536 and normal lending without staging" >&2
     exit 2
   fi
   plugin_args+=(--dfly)

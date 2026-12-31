@@ -55,7 +55,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     )
 
 
-def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False):
+def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False, draft_pair=False):
     if (
         not (src / "abi/rad_builder.h").is_file()
         or "rad_weight_shard_span" not in (src / "abi/rad_builder.h").read_text()
@@ -123,6 +123,8 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
     if dfly:
         (out / "hyv4flash_dfly.h").write_bytes((arch / "hyv4flash_dfly.h").read_bytes())
         run("git", "apply", HERE / "dfly.patch")
+        if draft_pair:
+            run("git", "apply", HERE / "draft_pair.patch")
     if switch_at is not None:
         from adapt import adapt
         adapt(out, switch_at, occupancy)
@@ -209,22 +211,28 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, choices=range(9), default=6)
-    parser.add_argument("--owner", type=int, choices=(172, 192, 204), default=0,
+    parser.add_argument("--owner", type=int, choices=(164, 172, 184, 192, 204), default=0,
                         help="Single-owner TP3 trunk, experts per XTX")
     parser.add_argument("--overlap", action="store_true")
     parser.add_argument("--switch-at", type=int, help="Lab only, switch expert owners at this position")
     parser.add_argument("--occupancy", action="store_true", help="Use held KV MiB instead of position")
     parser.add_argument("--dfly", action="store_true", help="Split DFly FFN with rank-zero attention")
     parser.add_argument("--prefetch", action="store_true", help="Probe the TP3 next-layer prefetch")
+    parser.add_argument("--draft-pair", action="store_true", help="Use XTX ranks 1 and 2 for draft projections")
     args = parser.parse_args()
+    if args.draft_pair and not args.dfly:
+        parser.error("--draft-pair requires --dfly")
+    if args.owner in (164, 184) and not args.draft_pair:
+        parser.error("--owner 164 or 184 is for the draft pair trial only")
     if args.prefetch and (args.dfly or args.owner != 172 or args.overlap or args.switch_at is not None):
         parser.error("--prefetch requires the fixed --owner 172 trunk")
-    if args.dfly and (args.owner != 172 or args.overlap or args.switch_at is not None):
-        parser.error("--dfly requires the fixed --owner 172 control")
+    allowed = (164, 172, 184, 192) if args.draft_pair else (172,)
+    if args.dfly and (args.owner not in allowed or args.overlap or args.switch_at is not None):
+        parser.error("--dfly requires fixed expert ranges and no overlap")
     if args.occupancy and args.switch_at is None:
         parser.error("--occupancy needs a switch threshold")
     if args.switch_at is not None and (args.owner != 172 or args.overlap):
         parser.error("--switch-at requires --owner 172 without overlap")
     if args.overlap and not args.owner:
         parser.error("--overlap requires --owner")
-    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch)
+    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch, args.draft_pair)

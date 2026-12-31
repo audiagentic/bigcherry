@@ -458,3 +458,66 @@ python3 "$lab/owner_seed.py" "$histogram" "$seed" --owner 172 \
 
 Verification reads the existing seed without overwriting it. A count
 alone can miss a shift in which experts the card owns.
+
+## XTX draft projection pair (ENG37)
+
+The question is whether a pair of XTXs can take the five DFly2.1
+feed-forward layers and the draft vocabulary work while the R9700
+keeps attention, the sparse cache and the checkpoint schedule. Use
+the same FP8 Engram conversion in RAM, stock power, exact wire and
+shared 1,048,576-token INT8 pool as the fixed TP3 experiment. This is
+a lab build for Hy4.1-Flash with a separate draft output head. It
+does not change the installed engine.
+
+Build and start the isolated trial as above. For example, with the
+same source, SDK, reference and a new output directory, run
+
+```sh
+HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1 \
+  bash "$lab/rebuild.sh" "$src" "$sdk" "$base" "$out"
+```
+
+The engine world still has three ranks. Draft attention on rank 0
+uses the trunk's selections and sparse pages. The residual exchange
+still includes all three ranks. For each draft FFN the two XTXs own
+the corresponding halves of both stacked gate and up projections
+and matching down columns, 4,608 channels each. For the language head
+and logit correction output they take vocabulary rows [0,60416) and
+[60416,120832). Rank 0 supplies zero to the FFN sum. Its candidate
+scores are set below any normal logit. The gather retains the normal
+three-rank shape. Each XTX computes the low-rank correction locally,
+removing its all-reduce from the proposal loop. The correction output
+still covers only the rank's own vocabulary.
+
+To check the serving run use the launch log from bc-serve and the
+actual engine log, excluding the sizing passes. Run the constrained
+and unconstrained probes from separate client processes in sequence
+on an otherwise idle engine.
+
+```sh
+python3 "$lab/check_draft_pair.py" "$launch" "$engine_log"
+mkdir -p "$results"
+python3 "$lab/matched.py" "$results" --port "$port"
+python3 "$lab/free_clients.py" "$results" --port "$port"
+```
+
+The second probe asks for three 128-token writing trials with 1, 4
+and 8 concurrent clients. It rejects short or cached responses. Save
+the prompt and completion counts, content hashes, wall time, first
+token, decode rates and proposal counts alongside the short greedy
+checks. A matching partition receipt checks declarations, not logits.
+Compare draft activation and outputs before drawing conclusions.
+
+Use `HY41_OWNER=164` or `184` in that same build to change the
+number of whole experts assigned to **each XTX per layer**. The R9700
+owns the remaining 184 or 144 respectively. Build each width with
+the matching W4 kernel. Check both XTXs with the W4 comparison before
+serving. For the three-way draft control use owner 172 and omit
+`HY41_DRAFT_PAIR`. For the no-draft control run the pair binary with
+`num-speculative-tokens: 0`. Each variant runs one engine without
+helpers. The 1,048,576 tokens are one shared pool for up to eight
+clients. The engine still declares the draft attention weights on the
+XTXs. The R9700 alone executes that attention and holds its KV pages.
+
+[Placement, traffic and client measurements](../../../docs/evidence/2026-12-31-hy41-draft-pair/README.md)
+include a separate four-card helper comparison.
