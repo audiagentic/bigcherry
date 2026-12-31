@@ -54,3 +54,23 @@ class Layout(unittest.TestCase):
     def test_unrecognised_role(self):
         with self.assertRaises(ValueError):
             self.module.layout("unknown")
+
+    def test_four_device_trials_share_one_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for trial in self.module.TRIALS:
+                cfg = yaml.safe_load(self.module.render("prefill", Path(tmp), trial).read_text())
+                bc, model = cfg["x-bigcherry"], cfg["models"]["hy41"]
+                self.assertIn("ts_pieces=4", bc.pop("tuning")["tune-pin"])
+                if trial == "overlap":
+                    self.assertEqual(model.pop("kv-cache-method"), "overlap")
+                    self.assertEqual(bc["memory"]["host-kv-mib"], 4096)
+                    bc["memory"]["host-kv-mib"] = 0
+                if trial in ("draft2", "draft4"):
+                    self.assertEqual(model["num-speculative-tokens"], int(trial[-1]))
+                    self.assertEqual(model.pop("draft-max-lanes"), 1)
+                    self.assertEqual(model.pop("draft-hybrid"), "off")
+                    model["num-speculative-tokens"] = 0
+                self.assertEqual(cfg, self.module.layout("prefill"))
+        for role in ("tp3", "helpers", "engine"):
+            with self.assertRaises(ValueError):
+                self.module.layout(role, "draft2")

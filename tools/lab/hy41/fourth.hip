@@ -1,6 +1,6 @@
 // ENG37. A single-producer, single-consumer channel per participating rank.
 // Each rank publishes selected top-16 slots before local expert dispatch.
-// The RX 6900 XT returns BF16 rows into the normal gather's unused tail.
+// The expert-only device returns BF16 rows into the normal gather's unused tail.
 #define HY_CHECK
 #include "helper_w4.hip"
 #include "fourth_order.h"
@@ -209,7 +209,8 @@ __device__ float i8_dot(const unsigned *x, const float *scale, const uint4 *code
                 partial = __builtin_amdgcn_sdot4(x[i], a, partial, false);
                 partial = __builtin_amdgcn_sdot4(x[i + 1], c, partial, false);
 #else
-                __builtin_trap();
+                partial = __builtin_amdgcn_sudot4(true, x[i], true, a, partial, false);
+                partial = __builtin_amdgcn_sudot4(true, x[i + 1], true, c, partial, false);
 #endif
             }
         }
@@ -420,22 +421,16 @@ struct Executor {
         int old = -1, count = 0;
         check(hipGetDevice(&old));
         check(hipGetDeviceCount(&count));
-        if (count != 4)
-            fail("expected four cards");
-        for (int i = 0; i < count; ++i) {
-            hipDeviceProp_t p{};
-            check(hipGetDeviceProperties(&p, i));
-            if ((i == 1 || i == 2) && std::strncmp(p.gcnArchName, "gfx1100", 7))
-                fail("expected the two XTXs at ranks 1 and 2");
-            if (!std::strncmp(p.gcnArchName, "gfx1030", 7))
-                aux = i;
-            if (!std::strncmp(p.gcnArchName, "gfx1201", 7))
-                primary = i;
-        }
-        if (primary != 0 || aux != 3)
-            fail("unexpected physical device order");
+        // Front-admitted tensor ranks come first. The launcher appends
+        // one expert-only device from the role map, irrespective of ISA.
+        if (count != owners + 1 || unsigned(owner) >= owners)
+            fail("expected the tensor group and one expert-only device");
+        aux = owners;
         primary = owner;
         check(hipSetDevice(aux));
+        hipFuncAttributes attr{};
+        check(hipFuncGetAttributes(&attr, reinterpret_cast<const void *>(project<false, true>)));
+        check(hipFuncGetAttributes(&attr, reinterpret_cast<const void *>(project<true, true>)));
         Device init{};
         init.owner = owner;
         init.capacity = spread ? copies / owners : copies;
@@ -453,7 +448,7 @@ struct Executor {
         if (std::getenv("HY41_XTX_BANK")) {
             if (!spread || !lanes)
                 fail("XTX bank needs three queues");
-            // Only the R9700 lends its KV. Cover the two XTX spills at every pressure.
+            // Rank zero lends its KV. Cover the other ranks at every pressure.
             if (owner)
                 init.floor = init.capacity = xtx_cold;
             else
@@ -579,7 +574,7 @@ const RadOperandSpec a[] = {{"ids", RAD_OPD_INOUT, 0},
                             {"scores", RAD_OPD_IN, 0}};
 const RadOperandSpec b[] = {
     {"down", RAD_OPD_INOUT, 0}, {"map", RAD_OPD_INOUT, 0}, {"scores", RAD_OPD_INOUT, 0}};
-const RadOpSchema schemas[] = {{"hy41_send", params, 3, a, 5, "Cold routes to RDNA2"},
+const RadOpSchema schemas[] = {{"hy41_send", params, 3, a, 5, "Cold routes to the expert device"},
                                {"hy41_join", params, 4, b, 3, "Fold into original gather"}};
 RadKernelInfo info(bool finish) {
     RadKernelInfo k{};
@@ -602,7 +597,7 @@ extern "C" uint32_t rad_plugin_abi_version() {
 RAD_PLUGIN_ABI_LAYOUT_EXPORT
 extern "C" const RadPluginInfo *rad_plugin_info() {
     static const RadPluginInfo info = {RAD_PLUGIN_KERNEL, "libhyfour", "0.1.0", "Hy4.1 fourth card",
-                                       "gfx1201,gfx1100"};
+                                       "gfx1201,gfx1100,gfx1030"};
     return &info;
 }
 extern "C" int rad_kernel_count() {

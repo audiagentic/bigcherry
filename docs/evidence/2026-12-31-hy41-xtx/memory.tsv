@@ -1,0 +1,11 @@
+layout	min_host_gib	swapout_pages	oom_kills	xtx0_free_mib	xtx1_free_mib	r9700_free_mib	rx6900_free_mib
+helper	113.14	0	0	519	519	212	432
+control	87.89	0	0	277	277	201	172
+matrix	87.95	0	0	284	284	201	172
+fourfast	88.19	0	0	284	284	201	172
+fourram4	83.96	0	0	284	284	229	172
+fourwidefixedpair0	88.06	0	0	284	284	201	170
+fourwidefixlocal2	85.44	0	0	283	283	194	170
+fourwidecheckpair2	85.37	0	0	272	272	200	170
+fourwidehigherpair4	85.23	0	0	272	272	198	170
+fourwideanchorpair2	85.32	0	0	272	272	200	170

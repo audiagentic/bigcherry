@@ -1,4 +1,4 @@
-// Standalone HIP check. Use a four-card lease with R9700 first and RDNA2 last.
+// Standalone HIP check. Expose tensor ranks first and the expert-only device last.
 #include "fourth.hip"
 #include <random>
 
@@ -82,14 +82,17 @@ int main(int argc, char **argv) {
         fail("expect 0, 1 or 2 lanes");
     static_assert(partition(3, 4) == 3 && partition(4, 4) == 2 && partition(5, 4) == 3 &&
                   partition(128, 0) == 128);
-    check(hipSetDevice(3));
+    int count = 0;
+    check(hipGetDeviceCount(&count));
+    if (count != owners + 1)
+        fail("expected the tensor group and one expert-only device");
+    ex.aux = owners;
+    check(hipSetDevice(ex.aux));
     hipDeviceProp_t p{};
-    check(hipGetDeviceProperties(&p, 3));
-    if (std::strncmp(p.gcnArchName, "gfx1030", 7))
-        fail("expected gfx1030");
+    check(hipGetDeviceProperties(&p, ex.aux));
+    std::printf("expert %s\n", p.gcnArchName);
     scalar<true>();
     scalar<false>();
-    ex.aux = 3;
     ex.primary = rank;
     ex.w = alloc<Work>();
     ex.weights = alloc<unsigned char>(expert_bytes * copies);
@@ -110,8 +113,7 @@ int main(int argc, char **argv) {
     }
     check(hipSetDevice(rank));
     check(hipGetDeviceProperties(&p, rank));
-    if (std::strncmp(p.gcnArchName, rank ? "gfx1100" : "gfx1201", 7))
-        fail("wrong producer GPU");
+    std::printf("producer %d %s\n", rank, p.gcnArchName);
     hipStream_t stream;
     check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
     check(hipHostMalloc(&ex.h, sizeof(Channel),
@@ -144,7 +146,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i < batch * 12; ++i)
         scales[i] = (1 + i / 12) / 512.f;
     check(hipMemcpy(s, scales, sizeof(scales), hipMemcpyHostToDevice));
-    check(hipSetDevice(3));
+    check(hipSetDevice(ex.aux));
     ex.i8 = true;
     ex.capture(true);
     for (int n = 1; n <= Executor::cached; ++n) {
@@ -200,7 +202,7 @@ int main(int argc, char **argv) {
     if constexpr (row_limit > batch) {
         // Independent reference above uses the original uncaptured INT8
         // executor. Compare every channel output and every diverted slot.
-        ex.prompt.start(rank, 3, ex.weights, ex.stop);
+        ex.prompt.start(rank, ex.aux, ex.weights, ex.stop);
         check(hipSetDevice(rank));
         constexpr int n = row_limit * top;
         auto *pi = alloc<int>(n), *pm = alloc<int>(n);

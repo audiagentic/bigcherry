@@ -1,0 +1,6 @@
+# External-worker controls only. Tensor ranks come from hy41-shared.yaml.
+single:
+  - {arch: gfx1030, count: 1, placement: head}
+group:
+  - {arch: gfx1100, count: all, placement: head}
+  - {arch: gfx1030, count: 1, placement: tail}

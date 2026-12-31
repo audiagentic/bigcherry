@@ -32,6 +32,18 @@ class PairChecks(unittest.TestCase):
             with self.subTest(change=before), self.assertRaises(ValueError):
                 verify(LAUNCH, ENGINE.replace(before, after, 1))
 
+    def test_single_owner_and_depth(self):
+        log = ENGINE.replace("proposes 2", "proposes 4").replace(
+            "attention=1 ffn=0 vocab=[0,0)", "attention=1 ffn=9216 vocab=[0,120832)"
+        ).replace("ffn=4608 vocab=[0,60416)", "ffn=0 vocab=[0,0)").replace(
+            "ffn=4608 vocab=[60416,120832)", "ffn=0 vocab=[0,0)"
+        )
+        self.assertEqual(verify(LAUNCH, log, local=True, depth=4), SIZES)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH, log, local=True)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH, log, depth=4)
+
     def test_pool(self):
         for before, after in (("1048576", "32768"), ("295040", "9228471680")):
             with self.assertRaises(ValueError):
@@ -44,6 +56,8 @@ class PairChecks(unittest.TestCase):
             ["--dfly", "--draft-pair", "--owner", "172", "--overlap"],
             ["--dfly", "--draft-pair", "--owner", "172", "--switch-at", "8"],
             ["--owner", "184"],
+            ["--dfly", "--owner", "172", "--draft-local"],
+            ["--dfly", "--owner", "172", "--fourth", "--draft-local", "--draft-pair"],
         ):
             run = subprocess.run(
                 [sys.executable, HERE / "build.py", "missing", "unused", *flags],

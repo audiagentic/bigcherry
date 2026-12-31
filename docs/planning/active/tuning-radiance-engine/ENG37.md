@@ -91,6 +91,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [Hy4.1 prompt execution on the 6900 XT](../../../evidence/2026-12-31-hy41-prefill/README.md). An in-process prompt channel now shares the 6900 XT weights with prequeued decode. On 24,226 uncached input tokens the 512-row control reached 559 tokens/s, larger batches alone reached 655 and fourth-card prompt work reached 694. Pinning the R9700 hot set and both XTX complements gave 699. Trading eight warmer experts per XTX per layer raised prefill to 723 but cut eight-client writing from 172 to 156 tokens/s. Keep that trade opt-in. All 144 synthetic gather cases and 6,000 decode batches passed. The next optimisation target is the cost of 84 collective calls per prompt chunk, measured separately from expert service.
 
+2026-12-31. [Hy4.1 XTX, cache and drafter measurements](../../../evidence/2026-12-31-hy41-xtx/README.md). Grouped WMMA for signed W4A8 projection rows above eight and the four-part exact exchange cut R9700 all-reduce time including waits from 8.82 s to 1.39 s on the 8,584-token profile. The 1M setup with 4 GiB overlap reached 2,096 / 2,243 / 2,249 input and 40.10 / 121.26 / 194.76 aggregate writing tokens/s. Capped eviction restored 4,096 tokens. Standalone tests rotated all four expert roles and Qwen4 exercised both tensor and expert placements in an engine. A 6900 XT tensor rank in that model still needs an exchange library. With two proposals on the XTX pair and 80 hot experts per layer pinned on the R9700, long prefill rose from 1,470 to 1,694 tokens/s, interactive writing eased from 51.33 to 49.91 and the short checks rose from 19 to 20 out of 20. Keep full-pressure and release qualification open.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -119,3 +121,4 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T06:41:34.239571+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T08:23:00.915711+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-31T10:45:59.966781+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T11:57:02.031385+00:00 (updated-by): Updated: section:notes

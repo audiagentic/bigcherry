@@ -8,10 +8,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 if [[ ${1:-} != --config || ${3:-} != --bc-admission-fd ]]; then
     exec "$here/pressure" "$@"
 fi
-if [[ ${ROCR_VISIBLE_DEVICES:-} != 2,0,1 || ${HIP_VISIBLE_DEVICES:-} != 0,1,2 ]]; then
-    echo 'HY01 fourth needs the qualified three-rank mask and exclusive use of card 3' >&2
+source "$here/device_roles.sh"
+device_roles "$here/devices" append 3 1 || {
+    echo 'HY01 invalid device roles or tensor group disagrees with admission' >&2
     exit 2
-fi
+}
 [[ -f $here/model && -f $here/heat ]]
 read -r mode floor step scope initial < "$here/policy"
 [[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
@@ -49,7 +50,6 @@ case "$scope" in
         if [[ $scope == fixed ]]; then export HY41_XTX_FIXED=1; fi ;;
     *) echo 'Expected all, all+sum, xtx, pinned, fixed or resident' >&2; exit 2 ;;
 esac
-export ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3
 export HY41_FOURTH_MODEL="$here/model" HY41_FOURTH_HEAT="$here/heat"
 export HY41_FOURTH_FLOOR="$floor" HY41_FOURTH_STEP="$step"
 exec "$here/pressure" "$@"

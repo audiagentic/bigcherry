@@ -558,8 +558,14 @@ attention work, TP rank, KV allocation or collective participation.
 
 This experiment needs the **whole four-card lease** even though the
 front lists three devices. Its private launcher adds the fourth card
-only for the admitted engine and its sizing starts. The physical
-ordinals must be the two XTXs, R9700 and RX 6900 XT in that order.
+only for the admitted engine and its sizing starts. Set the private
+`dev/bin/devices` file before starting. Its two fields are the ordered
+physical ordinals for the tensor group and the expert-only device.
+The [example](devices) pairs the native layout's rank order with this
+lab host. Change the map when physical numbering changes. Keep the
+native `x-bigcherry.ranks` consistent. A mismatch, duplicate, missing
+field or unexpected logical mask stops the launch. The external-worker
+controls take their groups from [helper-roles.yaml](helper-roles.yaml).
 The serving front does not budget the extra device. Use stock power,
 a dedicated lab output and a free loopback port. Do not install it.
 
@@ -580,7 +586,14 @@ check, then start the lab server. For a controlled comparison keep the
 same port, prompt order and temperatures and restart between policies.
 
 ```sh
-ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 "$out/fourth_check"
+(
+  set -eu
+  source "$out/dev/bin/device_roles.sh"
+  read -r tensor expert < "$out/dev/bin/devices"
+  export ROCR_VISIBLE_DEVICES="$tensor" HIP_VISIBLE_DEVICES=0,1,2
+  device_roles "$out/dev/bin/devices" append 3 1
+  "$out/fourth_check"
+)
 bash "$out/serve.sh" hy41-shared
 ```
 
@@ -876,3 +889,127 @@ matched and free_clients in that order. Report total input tokens
 divided by total prompt time. Measure decode separately.
 
 [Results and limitations](../../../docs/evidence/2026-12-31-hy41-prefill/README.md).
+
+### Grouped expert prefill on the XTX pair
+
+Use the preceding 39-slot build with `HY41_XTX_PROMPT=1` to test
+the XTX kernel. This flag requires the 1,024-row queue. Keep the
+trained hot-first order and the `queue 34 96 resident` policy.
+Nothing changes on the R9700 or the 6900 XT. This build has no
+external helpers. Compare with the same layout without the build
+flag. The dedicated helper baseline is a separate service.
+
+The new row handles unrotated W4A8 experts with a 1,536-wide input
+and 172 experts per XTX. Up to eight tokens still take the direct
+path. A wave owns 16 consecutive routes of one expert and 32 output
+channels. The kernel reads the two halves of the packed signed weight
+tile, reconstructs both full RDNA3 fragments, accumulates in FP32 and
+applies one pair of scales per 128 products. It writes BF16 into the
+native sorted result, including zeros beyond the live routes. The
+engine continues to handle the gather and reduction. No second copy
+of the expert weights is needed.
+
+Run the scalar and prompt checks on each XTX under a card lease,
+with the corresponding source and the same toolchain as the build.
+
+```sh
+hipcc -O3 -std=c++17 --offload-arch=gfx1100 -DHY41_XTX_PROMPT -DHY41_LOCAL_EXPERTS=172 \
+  -I"$out/src/libr4d" -I"$out/src/kernelcommon" -I"$out/src/abi" \
+  -I"$out/src/libquant" "$lab/helper_check.hip" -o "$out/xtx-check"
+ROCR_VISIBLE_DEVICES="$device" "$out/xtx-check"
+```
+
+Use the private launcher's queue timestamps as above. Start each
+layout on a fresh service, power at stock, draft off, port 18417.
+With the whole host reserved for timing, run the same three long
+uncached prompts, then the following in order in a new result folder.
+
+```sh
+python3 "$lab/quality.py" "$results/quality.jsonl" --port 18417
+python3 "$lab/draft_probe.py" --port 18417 >"$results/draft.jsonl"
+python3 "$lab/free_clients.py" "$results"
+python3 "$lab/free_clients.py" "$results" --prefill
+```
+
+The last command submits 1, 4 and 8 simultaneous requests with
+distinct prefixes. Each group asks for one output token per request.
+It counts all input tokens once over the wall time until the last
+reply. The writing groups count generated tokens over group wall time,
+including their short prompts. Keep the separately instrumented
+per-operation profile out of these timings.
+
+### Device roles and cache controls
+
+The tensor group uses logical ranks 0 through 2. The fourth logical
+device consumes expert routes. The attention owner remains rank zero.
+These roles follow the model partition. Neither the brand nor the
+physical ordinal assigns a role. The signed four-byte product uses
+the target ISA's dot instruction. The plugin checks that the selected
+expert device has compiled projection kernels before loading weights.
+
+Use the device-map procedure above with `fourth_check 1 sum 2` in
+the 1,024-row build. This sends from the third logical rank to the
+expert device and checks both large prompts and queued decode. Swapping
+the final two physical devices tests the opposite direction. A full
+tensor rank additionally requires the model's dense, attention and
+exchange kernels and enough memory.
+
+Run `python3 "$lab/layout.py" prefill "$out/config" --trial tuned`
+to materialise the exchange pin. Select `overlap` for the 4 GiB RAM
+trial, or `draft2` or `draft4` on the matching draft builds below.
+Each writes the same private `hy41-shared.yaml` before startup.
+
+For the tuned trial keep `queue 34 96 resident` and set
+`x-bigcherry.tuning.tune-pin` to
+`all_reduce:nblocks=4,nthreads=256,ts_pieces=4,ts_fuse=1,ts_once=1,ts_duplex=1`.
+Measure the same kernel without the pin as a separate control.
+For the RAM trial set `x-bigcherry.memory.host-kv-mib` to `4096`
+and `models.hy41.kv-cache-method` to `overlap`. Use
+[cache_restore.py](../radiance/cache_restore.py) for the separate
+capped eviction test. Keep full-size throughput and capped restore
+evidence separate.
+
+
+### Single-client draft placement on four devices
+
+Use the grouped prompt build above with `HY41_XTX_COLD=46`. Keep
+`HY41_DRAFT_PAIR=1` for the split projection build. For a second
+output directory, replace that variable with `HY41_DRAFT_RANKS=1`.
+Leave `HY41_DFLY=1` in both builds. Both keep the draft attention
+and the 1M INT8 pool on logical rank zero. The split build divides
+the feed-forward and output projections between ranks one and two.
+The local build runs all five draft blocks and the whole head on
+rank zero. The other ranks participate in the final candidate gather.
+
+Use the same exchange pin and 1,024-row batch for both. Set host
+KV to zero for this comparison. Write `queue 20 96 fixed` to the
+private policy file for 20 / 46 / 46 cold experts per layer on the
+expert device. This pins 126 per layer on each projection rank and
+lets the attention owner move experts as its KV fills. In
+`models.hy41`, set the following fields together.
+
+```yaml
+num-speculative-tokens: 2
+draft-max-lanes: 1
+draft-hybrid: 'off'
+```
+
+Use depth zero without the two draft options for the paired control.
+Repeat with depth four for the longer block. Check the actual split
+before timing with `python3 check_draft_pair.py LAUNCH ENGINE_LOG
+--depth 2` (add `--local` for the single-rank build). Use the
+corresponding depth in each case. Compare both uncached prompts
+and writing with [free_clients.py](free_clients.py). Inspect
+proposal and acceptance counts for each load. A group can still
+draft while only one request is decoding.
+
+Run `python3 draft_report.py CONTROL PAIR LOCAL` with each arm's
+output folder to print aggregate rates, pooled acceptance and
+mean decode step time. This needs all three trials at each load.
+The step time includes verification and scheduler work.
+
+To test the effect of pinning the attention owner's hottest 80 experts
+per layer with the two-token split, use the same binary and layout
+and write `queue 20 96 resident` to the policy file. Require the
+engine log to confirm 3,280 resident experts on the owner. The local
+drafter may leave too little room for these pins.

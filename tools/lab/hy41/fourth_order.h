@@ -17,7 +17,7 @@ namespace fourth {
 #endif
 constexpr int xtx_cold = HY41_XTX_COLD, xtx_hot = local - xtx_cold;
 constexpr int owner_limit = 112 - 2 * xtx_cold;
-static_assert(xtx_cold >= 36 && xtx_cold <= 44 && owner_limit >= 24);
+static_assert(xtx_cold >= 36 && xtx_cold <= 46 && owner_limit >= 20);
 // Stage the warmest experts below the pinned set. Keep both lookahead
 // controls at the same width so only the DMA pacing changes.
 #ifdef HY41_WINDOW

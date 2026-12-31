@@ -55,7 +55,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     )
 
 
-def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False, draft_pair=False, fourth=False, fourth_rows=8):
+def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False, draft_pair=False, fourth=False, fourth_rows=8, draft_local=False):
     if (
         not (src / "abi/rad_builder.h").is_file()
         or "rad_weight_shard_span" not in (src / "abi/rad_builder.h").read_text()
@@ -125,6 +125,8 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
         run("git", "apply", HERE / "dfly.patch")
         if draft_pair:
             run("git", "apply", HERE / "draft_pair.patch")
+            if draft_local:
+                run("git", "apply", HERE / "draft_local.patch")
     if fourth:
         from fourth import inject
         inject(out, fourth_rows)
@@ -221,10 +223,17 @@ if __name__ == "__main__":
     parser.add_argument("--occupancy", action="store_true", help="Use held KV MiB instead of position")
     parser.add_argument("--dfly", action="store_true", help="Split DFly FFN with rank-zero attention")
     parser.add_argument("--prefetch", action="store_true", help="Probe the TP3 next-layer prefetch")
-    parser.add_argument("--draft-pair", action="store_true", help="Use XTX ranks 1 and 2 for draft projections")
-    parser.add_argument("--fourth", action="store_true", help="In-process RDNA2 cold expert device")
+    draft = parser.add_mutually_exclusive_group()
+    draft.add_argument("--draft-pair", action="store_true", help="Use ranks 1 and 2 for draft projections")
+    draft.add_argument("--draft-local", action="store_true", help="Keep the draft layers on the attention owner")
+    parser.add_argument("--fourth", action="store_true", help="In-process expert-only device")
     parser.add_argument("--fourth-rows", type=int, choices=(8, 24, 1024), default=8)
     args = parser.parse_args()
+    if args.draft_local:
+        if not args.fourth:
+            parser.error("--draft-local requires the fixed four-device layout")
+        # Start with the split build's rank-zero attention and explicit draft spans.
+        args.draft_pair = True
     if args.fourth_rows != 8 and not args.fourth:
         parser.error("--fourth-rows requires --fourth")
     if args.fourth and (not args.draft_pair or args.owner != 172):
@@ -244,4 +253,4 @@ if __name__ == "__main__":
         parser.error("--switch-at requires --owner 172 without overlap")
     if args.overlap and not args.owner:
         parser.error("--overlap requires --owner")
-    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch, args.draft_pair, args.fourth, args.fourth_rows)
+    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch, args.draft_pair, args.fourth, args.fourth_rows, args.draft_local)
