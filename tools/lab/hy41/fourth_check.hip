@@ -28,9 +28,8 @@ template <bool Down> void scalar() {
             ws[c * 12 + g] = 0x3f80;
         for (int j = 0; j < hidden; ++j) {
             const int v = int(rng() % 16) - 8;
-            unsigned idx =
-                (c / 16 * 24 + j / 64) * 512 + (c % 16 + j % 16 / 8 * 16) * 16 + j % 64 / 16 * 4 + j % 4;
-            codes[idx] |= (v & 15) << (j % 8 / 4 * 4);
+            // Start at the file boundary, before the loader deals codes to lanes.
+            codes[(c * hidden + j) / 2] |= (v & 15) << (4 * (j % 2));
             dot += a[j] * v;
         }
         float f = dot / 128.f;
@@ -38,6 +37,7 @@ template <bool Down> void scalar() {
         std::memcpy(&u, &f, 4);
         expected[c] = (u + 0x7fff + ((u >> 16) & 1)) >> 16;
     }
+    pack_expert(bytes.data());
     check(hipMemcpy(dst, bytes.data(), bytes.size(), hipMemcpyHostToDevice));
     check(hipMemcpy(w, work.get(), sizeof(Work), hipMemcpyHostToDevice));
     project<Down, true><<<dim3(n / 64, 1), 128>>>(dst, w);

@@ -1,0 +1,6 @@
+arm	available_gib	process_swap_kib	swapout_pages	oom_kills	owner_mib	xtx1_mib	xtx2_mib	bank_mib
+dual	83.93	0	0	0	32395	24276	24276	13910
+fpkeys	84.02	0	0	0	32395	24276	24276	13910
+matched	84.04	0	0	0	32395	24276	24276	13910
+promptkeys	83.96	0	0	0	32395	24276	24276	13910
+tiled	83.98	0	0	0	32395	24276	24276	13910
