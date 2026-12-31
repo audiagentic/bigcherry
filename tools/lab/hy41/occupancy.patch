@@ -14,11 +14,11 @@
          if (e.is_prefill) { if (e.n_tokens > max_q_pf) max_q_pf = e.n_tokens; }
          else               { if (e.n_tokens > max_q_dec) max_q_dec = e.n_tokens; }
      }
-+    // One host decision across every active sequence and TP rank. These words
++    // Only the trunk executes routed experts. DFly skips them entirely. These words
 +    // travel in the existing device batch update, including during graph replay.
-+    if (pw_cap_ == 41) {
-+        if (n_pw != 0 || plan.draft_pass || n_seq < 1)
-+            return fail(RAD_E_INVAL, 0, "HY01 requires ordinary steps and no request plugin data");
++    if (pw_cap_ == 41 && !plan.draft_pass) {
++        if (n_pw != 0 || n_seq < 1 || n_seq > pw_cap_ / 2)
++            return fail(RAD_E_INVAL, 0, "HY01 needs two words per sequence and no request plugin data");
 +        int64_t used = 0;
 +        for (size_t gi = 0; gi < kvgeom_.g.size(); ++gi) {
 +            const int64_t bytes = kv.pool_bytes_used((int32_t)gi);

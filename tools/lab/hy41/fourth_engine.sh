@@ -13,9 +13,13 @@ if [[ ${ROCR_VISIBLE_DEVICES:-} != 2,0,1 || ${HIP_VISIBLE_DEVICES:-} != 0,1,2 ]]
     exit 2
 fi
 [[ -f $here/model && -f $here/heat ]]
-read -r mode floor step scope < "$here/policy"
+read -r mode floor step scope initial < "$here/policy"
 [[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
-unset HY41_FOURTH_PAIR HY41_FOURTH_SPREAD HY41_FOURTH_SUM HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
+unset HY41_INITIAL_LAYERS HY41_XTX_FIXED HY41_XTX_BANK HY41_XTX_PIN HY41_FOURTH_PAIR HY41_FOURTH_SPREAD HY41_FOURTH_SUM HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
+if [[ -n $initial ]]; then
+    [[ $scope == pinned && $initial =~ ^([0-9]|[1-3][0-9]|4[01])$ ]] || exit 2
+    export HY41_INITIAL_LAYERS="$initial"
+fi
 case "$mode" in
     fp8) ;;
     int8) export HY41_FOURTH_I8=1 ;;
@@ -28,11 +32,18 @@ esac
 # One policy line. Other modes are the original R9700-only controls.
 case "$scope" in
     "") ;;
-    all|all+sum)
-        [[ $mode == queue || $mode == sync || $mode == split ]] && ((floor <= 32)) || exit 2
+    all|all+sum|xtx|pinned|fixed)
+        [[ $mode == queue || $mode == sync || $mode == split ]] || exit 2
+        limit=32
         export HY41_FOURTH_SPREAD=1
-        if [[ $scope == all+sum ]]; then export HY41_FOURTH_SUM=1; fi ;;
-    *) echo 'Expected all or all+sum' >&2; exit 2 ;;
+        case "$scope" in
+            xtx|pinned|fixed) export HY41_XTX_BANK=1; limit=40 ;;
+        esac
+        ((floor <= limit)) || exit 2
+        if [[ $scope != all ]]; then export HY41_FOURTH_SUM=1; fi
+        if [[ $scope == pinned || $scope == fixed ]]; then export HY41_XTX_PIN=1; fi
+        if [[ $scope == fixed ]]; then export HY41_XTX_FIXED=1; fi ;;
+    *) echo 'Expected all, all+sum, xtx, pinned or fixed' >&2; exit 2 ;;
 esac
 export ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3
 export HY41_FOURTH_MODEL="$here/model" HY41_FOURTH_HEAT="$here/heat"

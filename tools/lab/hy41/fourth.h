@@ -4,7 +4,12 @@
 namespace fourth {
 constexpr int layers = 41, local = 172, copies = 96, hidden = 1536;
 constexpr int owners = 3, experts = 512, tile_size = 4;
-constexpr int batch = 8, top = 16, max_routes = batch * top;
+// Eight clients verifying two draft tokens can issue 24 rows.
+#ifndef HY41_FOURTH_ROWS
+#define HY41_FOURTH_ROWS 8
+#endif
+constexpr int batch = HY41_FOURTH_ROWS, top = 16, max_routes = batch * top;
+static_assert(batch == 8 || batch == 24);
 constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #ifdef __HIPCC__
 #define FOURTH_FN __host__ __device__

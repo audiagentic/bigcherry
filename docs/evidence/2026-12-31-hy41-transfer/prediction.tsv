@@ -1,0 +1,4 @@
+policy	rank	planned	routed	checked	dropped
+predict	0	1550	637	1550	771
+predict	1	1567	0	1565	0
+predict	2	1508	0	1506	0

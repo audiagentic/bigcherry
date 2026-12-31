@@ -55,7 +55,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     )
 
 
-def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False, draft_pair=False, fourth=False):
+def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=False, dfly=False, prefetch=False, draft_pair=False, fourth=False, fourth_rows=8):
     if (
         not (src / "abi/rad_builder.h").is_file()
         or "rad_weight_shard_span" not in (src / "abi/rad_builder.h").read_text()
@@ -127,7 +127,7 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
             run("git", "apply", HERE / "draft_pair.patch")
     if fourth:
         from fourth import inject
-        inject(out)
+        inject(out, fourth_rows)
     if switch_at is not None:
         from adapt import adapt
         adapt(out, switch_at, occupancy)
@@ -223,14 +223,17 @@ if __name__ == "__main__":
     parser.add_argument("--prefetch", action="store_true", help="Probe the TP3 next-layer prefetch")
     parser.add_argument("--draft-pair", action="store_true", help="Use XTX ranks 1 and 2 for draft projections")
     parser.add_argument("--fourth", action="store_true", help="In-process RDNA2 cold expert device")
+    parser.add_argument("--fourth-rows", type=int, choices=(8, 24), default=8)
     args = parser.parse_args()
-    if args.fourth and (not args.draft_pair or args.owner != 172 or args.prefetch):
-        parser.error("--fourth requires the fixed 172 draft pair build without prefetch")
+    if args.fourth_rows != 8 and not args.fourth:
+        parser.error("--fourth-rows requires --fourth")
+    if args.fourth and (not args.draft_pair or args.owner != 172):
+        parser.error("--fourth requires the fixed 172 draft pair build")
     if args.draft_pair and not args.dfly:
         parser.error("--draft-pair requires --dfly")
     if args.owner in (164, 184) and not args.draft_pair:
         parser.error("--owner 164 or 184 is for the draft pair trial only")
-    if args.prefetch and (args.dfly or args.owner != 172 or args.overlap or args.switch_at is not None):
+    if args.prefetch and ((args.dfly and not args.fourth) or args.owner != 172 or args.overlap or args.switch_at is not None):
         parser.error("--prefetch requires the fixed --owner 172 trunk")
     allowed = (164, 172, 184, 192) if args.draft_pair else (172,)
     if args.dfly and (args.owner not in allowed or args.overlap or args.switch_at is not None):
@@ -241,4 +244,4 @@ if __name__ == "__main__":
         parser.error("--switch-at requires --owner 172 without overlap")
     if args.overlap and not args.owner:
         parser.error("--overlap requires --owner")
-    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch, args.draft_pair, args.fourth)
+    build(args.source.resolve(), args.output.resolve(), args.jobs, args.owner, args.overlap, args.switch_at, args.occupancy, args.dfly, args.prefetch, args.draft_pair, args.fourth, args.fourth_rows)

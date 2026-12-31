@@ -1,6 +1,8 @@
 """Compare short greedy proposals across Engram formats at identical prompts."""
 
+import argparse
 import json
+
 from capacity import post
 
 
@@ -14,13 +16,16 @@ def prompts():
 
 
 if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--port", type=int, default=18441)
+    args = cli.parse_args()
     for index, text in enumerate(prompts()):
         with post({
             "model": "hy41",
             "messages": [{"role": "user", "content": text}],
             "temperature": 0, "max_tokens": 4,
             "chat_template_kwargs": {"enable_thinking": False},
-        }) as response:
+        }, port=args.port) as response:
             data = json.load(response)
         print(json.dumps({
             "case": index,

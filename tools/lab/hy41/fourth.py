@@ -5,7 +5,9 @@ from pathlib import Path
 from adapt import once
 
 
-def inject(out):
+def inject(out, rows=8):
+    if rows not in (8, 24):
+        raise ValueError("fourth device needs 8 or 24 rows")
     # Force the same shape as the three-device baseline. The scheduler writes
     # aggregate held KV to the plugin words for every rank on every replay.
     h = out / "hyv4flash_moe.h"
@@ -21,7 +23,7 @@ def inject(out):
     mutable const int32_t* cold_kv = nullptr;
 """ + anchor)
     anchor = "    /* The gather last,"
-    code = once(code, anchor, """    if (cold_join && rows <= 8)
+    code = once(code, anchor, """    if (cold_join && rows <= HY41_LIMIT)
         RAD_ISSUE_N(c_, cold_join, rows, brows(w.edn, rows * k),
                     brows(gather_inv ? w.inv : w.sorted, rows * k), brow_slice(w.ew, r0, rows, k));
 """ + anchor)
@@ -31,16 +33,16 @@ def inject(out):
             if (g.world != 3 || c.n_expert != (g.rank ? 172 : 168) || c.top_k != 16 || g.n_embd != 1536 ||
                 !op_scatter || !gin_q || !gin_s || l < 1 || l > 41) return RAD_E_INVAL;
             cold_send = rw(b, RAD_OP(b, "hy41_send",
-                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),RAD_INT("owner",g.rank)), RAD_NOWEIGHTS),
+                RAD_PARAMS(RAD_RANGE("M",1,HY41_LIMIT), RAD_INT("block_id",l),RAD_INT("owner",g.rank)), RAD_NOWEIGHTS),
                 {w.ids,gin_q,gin_s,w.ew}, {w.ids});
             cold_join = rw(b, RAD_OP(b, "hy41_join",
-                RAD_PARAMS(RAD_RANGE("M",1,8), RAD_INT("block_id",l),RAD_INT("owner",g.rank),
+                RAD_PARAMS(RAD_RANGE("M",1,HY41_LIMIT), RAD_INT("block_id",l),RAD_INT("owner",g.rank),
                            RAD_INT("inverse",int(gather_inv))), RAD_NOWEIGHTS),
                 {w.edn,grd[2],w.ew}, {w.edn,grd[2],w.ew});
             if (!cold_send || !cold_join) return RAD_E_INVAL;
         }""")
     anchor = "    bc_remote.after_route("
-    code = once(code, anchor, """    if (cold_send && rows <= 8) {
+    code = once(code, anchor, """    if (cold_send && rows <= HY41_LIMIT) {
         RAD_ISSUE_N(c_, cold_send, rows, brow_slice(w.ids, r0, rows, k),
                     brow_slice(gin_q, r0, rows, 1536), brow_slice(gin_s, r0, rows, 12),
                     praw(cold_kv, RAD_I32, 1), brow_slice(w.ew, r0, rows, k));
@@ -62,10 +64,12 @@ def inject(out):
         }
         cold_kv = batch->plugin_words;
     }""")
-    (out / "hy_moe_q.h").write_text(code)
+    (out / "hy_moe_q.h").write_text(code.replace("HY41_LIMIT", str(rows)))
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
-    inject(cli.parse_args().out)
+    cli.add_argument("--rows", type=int, choices=(8, 24), default=8)
+    args = cli.parse_args()
+    inject(args.out, args.rows)
