@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "base_revision": "90469766294be890006985762a56ffe2437f0c77",
+  "control": "2026-12-31-hy41-transfer",
+  "build": "Isolated HY01 RAM engine. Rebuilt fourth card plugin, architecture and placement variants. Same converted model, heat input and stock power. See README for test scope and runtime identities.",
+  "sha256": {
+    "front": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "heat": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868",
+    "device_reference": "e15a91bd5429fb407d447537e44cb3409ea9927a151dc7bfef6a7166330ea3d3",
+    "second_reference": "845a0d6831f15e230a5b79e867d3ac3ab449c30dc7b66e851a5be3a06496bdf4"
+  },
+  "observation_date": "2026-12-31",
+  "result": "Experimental prefill measurements only",
+  "inputs": {
+    "plain512": {
+      "pressure": "1f75c043f41f0bf82001ae985d7871d547dacd6eced4e26e66e32bc50393998e",
+      "hyv4flash.so": "7defb381f39e922bb257df03754a33c46c45e042c34120e205727f41b92e4968",
+      "hy41-shared.yaml": "ff62b13ffc71fd3c8195dbc7a21475765b597b551b7ef98f27f0d301e0c457cf",
+      "libhyfour.so": "4ff141254b00545d8742cb0d8870f9068b36a0abf2a9cf6f6252ca9a128b402a",
+      "launcher": "7354374f16541659488eb298c3988244d215e4ad9e22d1344bc7d505e6fe5066"
+    },
+    "bank512": {
+      "pressure": "3582a904a90782ef8b67a80ce2b302ad3038749edc97b968d0d4d4f8e3a6fd2c",
+      "hyv4flash.so": "7defb381f39e922bb257df03754a33c46c45e042c34120e205727f41b92e4968",
+      "hy41-shared.yaml": "7d167436d3853551382e0c9662348855d35ae6917786d28bf335b06b04eebbed",
+      "libhyfour.so": "afa20989a54c2fed5ad0219eae4a9dfadfaf5dc9ed802d5636a74855b4941346",
+      "launcher": "196c4026c66205fef7294a2384cedaee5f8ec60c6ccfc463e2bc154902717115"
+    },
+    "bank1024": {
+      "pressure": "3582a904a90782ef8b67a80ce2b302ad3038749edc97b968d0d4d4f8e3a6fd2c",
+      "hyv4flash.so": "7defb381f39e922bb257df03754a33c46c45e042c34120e205727f41b92e4968",
+      "hy41-shared.yaml": "0c26d312c22634e8fc897cf9c50fbbccc4485f2be3b7d63fbaef870d493dc11f",
+      "libhyfour.so": "afa20989a54c2fed5ad0219eae4a9dfadfaf5dc9ed802d5636a74855b4941346",
+      "launcher": "7354374f16541659488eb298c3988244d215e4ad9e22d1344bc7d505e6fe5066"
+    },
+    "bulk1024": {
+      "pressure": "3582a904a90782ef8b67a80ce2b302ad3038749edc97b968d0d4d4f8e3a6fd2c",
+      "hyv4flash.so": "b68ce524d01d2516882a8643453df5c3ef5559d2f4c5065eb0cd58c4419c83da",
+      "hy41-shared.yaml": "0c26d312c22634e8fc897cf9c50fbbccc4485f2be3b7d63fbaef870d493dc11f",
+      "libhyfour.so": "7379d87454cba952fb62fa76a4122782ca60dbd336f02001fc39a21a81e76169",
+      "launcher": "196c4026c66205fef7294a2384cedaee5f8ec60c6ccfc463e2bc154902717115"
+    },
+    "hot1024": {
+      "pressure": "de1acfe13cebcaece94c27c1ae90f86f76ece59111fd956df58d280a5fd79dac",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "hy41-shared.yaml": "0c26d312c22634e8fc897cf9c50fbbccc4485f2be3b7d63fbaef870d493dc11f",
+      "libhyfour.so": "7456fe7b6b2aae5e8bc3226c35eef62ac03e66ad7437f84b0b9c2d89372f0932",
+      "launcher": "196c4026c66205fef7294a2384cedaee5f8ec60c6ccfc463e2bc154902717115"
+    },
+    "helper1024": {
+      "radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+      "r3_moe_worker": "bb7dd52e50e5224c5e11e4849d650306eb33095ee2db58d1fb0222cd02548044",
+      "helper.yaml": "49614425e18cc8c66e97c7fc5dbd7367c31d216c70fab34f38eadae2c44a69b8",
+      "trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868"
+    },
+    "tuned1024": {
+      "pressure": "de1acfe13cebcaece94c27c1ae90f86f76ece59111fd956df58d280a5fd79dac",
+      "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+      "hy41-shared.yaml": "0c26d312c22634e8fc897cf9c50fbbccc4485f2be3b7d63fbaef870d493dc11f",
+      "libhyfour.so": "7456fe7b6b2aae5e8bc3226c35eef62ac03e66ad7437f84b0b9c2d89372f0932",
+      "launcher": "196c4026c66205fef7294a2384cedaee5f8ec60c6ccfc463e2bc154902717115",
+      "warm.bin": "f234faa7dfb6e5a714b32021be36fcbb7b296f2e6dd310da47ede83a92a0b173"
+    }
+  },
+  "lab_inputs": {
+    "adapt.py": "f28b4ab73196bbbfdbd55a3359791827dec6222465463d082c87ac12a4b44b10",
+    "build.py": "defba673590cd7e1e2e054bc907d9731c5c5945722afffc9e64df5e9674166e5",
+    "cache_fixture.patch": "bdd72fc10d1c0ea1528db40275993d2d6776b293c400a6c8e9d9e5b830bf4414",
+    "capacity.py": "a6cd8cd8279ca51f7fee2b6fbf4e7d3dc67f0feb2ac191d5eb08d3f54ecd1000",
+    "check_draft_pair.py": "9b1248115b72fe9f00a3e4e500bc652e54b0aee2e8e5311416f99cee8b2e18f0",
+    "cold_pool.patch": "23b9cd4e298349025418a9a41d65aa94045b27df52dab24af6197dc3863f5c35",
+    "decode_transfer.py": "bdb51774e1863f243580e5d8cf8d8b3bb1e1abd0353b489c9c2ec2949d8a6cec",
+    "dfly.patch": "b71b176a5865a5fddb772d52a9829e4849c62104d45ef2756880c995c7d18d4e",
+    "draft_pair.patch": "ef947ec7da4266e3695298594f1c684f3a46f2b541aad20d8b510c42aa709a9e",
+    "draft_probe.py": "79b460c0b0ca018a8004fe4224f637552c709598cc4eaf002a44f5b2046bd237",
+    "fourth.h": "b0f34ee53dfc16050a5bc4e78289dbb9222a176f23b76f6f159677f5f5c17831",
+    "fourth.hip": "6a16f7dd00f637e00b68ca6fea9fe4e26a993404103f1bec17ed1a46618dbd2b",
+    "fourth.py": "ec5a3be4d0f4a0eca242671e1fb60d0563f79f09b4fe0fcd9c4b55a5b90daded",
+    "fourth_check.hip": "2bec953257a4a70f9245af426b5ba2eae347563dbb8514f902ad5570b91b723d",
+    "fourth_engine.sh": "990254f2ce24cfd12d78ae4fcb1886417dcbd6daba4808e328ddb76d5c7db330",
+    "fourth_order.h": "8623071f5221832f9adf9c28bec839745451e2e0736c156e79c2d7f2d85fc49e",
+    "fourth_prefill.h": "ce0425251cc33770090faf9f02e0023423f70ec932d68a310cb6277a3c4dfe20",
+    "fourth_queue.h": "098f9123901e0a7d87a0d9f045e92815d5736c1b4b1ee36c11dce234784db397",
+    "fp8.patch": "6446ca6fa43f0922305a612e2954486653eba8cdb0f1af7f417bef41e3d0029f",
+    "free_clients.py": "d7b5282436163ee76207f6c4b2529e4e1c54637c4d4e8c26fdd2cb7268c55eb3",
+    "growth.py": "057cc0509027a817a9222d300869bf621af9601b10c90d48e0efea0e70f61281",
+    "helper.patch": "e650d9edafa1b00d7adf86479674ea10fbb831548f249ac15b5f973aa478a537",
+    "helper_check.hip": "c218dc70469a29aa170df764f2149a71151fc221c18636ee0fc6e1994e6e2042",
+    "helper_profile.patch": "a0c6bff5d79841068408f7bb14be44613b3e2a6fa4fb5524b7435f97e2d5341b",
+    "helper_seed.py": "47392af4f3e616a7f665e872d2e48120a2ab060810da39686b86308bfc3cf7b2",
+    "helper_w4.hip": "0a9f445cc68d098ba5c1e3f66c61060b56ad9fab7be35f3da49d3f2c1dc9cc7a",
+    "hold_kv.patch": "b0cf12c9b84c550b9b428a7c75784ce83c81ba7ce3c036b5e68455e362ab0784",
+    "host_pool.patch": "283985508d8a8f261121d99a05c38100346706d504277a1c61be79e7f560e34c",
+    "hy41-shared.yaml": "0acfa750b3e1415b15dda1976e9de31d6c702a62a5aab435186a7fac47155d83",
+    "layout.py": "38bd673fcf8a3c1cc1746c3cd299081902ac6c577bb106f6ac6562458afc02b4",
+    "matched.py": "9cb90eaf7470a34eed83e8a0ad0b609391044f8e63f008a1edcd89566e613a11",
+    "occupancy.patch": "ee613438e22b26dddef39f893b8de7074d316b7b95041c163f7adec1ea1519be",
+    "owner.patch": "b3f8b5ee44bc89db6d79b8e139faf6694a0126f9d5935f386ae398e9b6e70cb0",
+    "owner_seed.py": "1863276b07730fa789fc6d107d01081c8df632b5ec658af4d5fefcb9a6402a81",
+    "pass_profile.patch": "d8232559d625fb3f63dcd9e19fb3e3e5e1ad355e0c97c2138e546436c744792c",
+    "prefetch.patch": "c78bff95297c8b903267581c4929dea4cb33bda8c837619f32b8f27ecaf75dfe",
+    "profile_report.py": "474672aa01891f6718b8dcd7453962f62185990f8e97e3be85e2a867f15b7fbc",
+    "quality.py": "9a637a1325b49ec5074fa26c9cd2858cbc322a55539e6657aa8e9685d5311d6c",
+    "rebuild.sh": "9203759584ad72a01bb4f1b04e2e1fe3681dbe17bb3bde59bf132351b593e852",
+    "retrieve.py": "1aef0dc2d44d23bb1f8901e211ea0c1ad2140e59b2ffa5980c89e2cd7588274f",
+    "route.h": "c117cdaf68844d0955851a2315916e3965c28a1677e56560aa7c95b8adcb672c",
+    "route.hip": "239ea529d929cfc48cabf2e9d0f5d9d8fac82bdc418d1f76d0a64f90a26098e9",
+    "selective.patch": "6242886930cfff8bc3f621d711693140801a1cd5846906f70a1d646866e6dcc6",
+    "serve.sh": "480eb63ecfe2f537d6126926ef811af6fd3091fbc23ea38f587e085b3abe9de6",
+    "stage.patch": "a0e8043b097b23846bf1bdbdb0b7f3f5a98440b86cb3bc85d18da7e3b33afe45",
+    "stage_timing.patch": "de083d8b547494c77491c239e5855888205dea48bc213025d4018d3f50d7c865",
+    "surplus.patch": "42709c580d6fe8153b765a3123c50e0b86fcec5d574949aaa586577e67273328",
+    "test_adapt.py": "7a047517d67fb2b0122252e3d7f7df5b80729354f4ba25ae1b935f48d8ebff29",
+    "test_draft_pair.py": "46abc855f9f5368bfea6cb3b5b620d916140412b34b4bd4894ccd88028b4c4cd",
+    "test_fourth.py": "c0cd5b38ad34cba1623bf53b8101e966d36c5e3bd2ab76b8a0a9f09846d3662f",
+    "test_layout.py": "e1c9326f30a465a5ca7434da5843b9d71560324a66b414a71bde0f2d0e92233d",
+    "test_owner_seed.py": "9011bad22a5ff19ff118936aece2082956d7898c814cf0dc9a5017c27054d75e",
+    "test_shared.py": "a88cbd30b1720bf566542154141b8cd88b57745e658c729d62350881d58fc5cc",
+    "test_traffic.py": "aac57161e9c5df75b6e425b691bf6af808efc2bb2bb26b6e6861f706ab6059b6",
+    "tool_probe.py": "a102c5ad7cc04c36039a09d82f112f93f981f5198f19bb8cfe0bb35deba4e63a",
+    "tp3.patch": "e1f8572494be40b0a4ccb08bff5f68545ea936b9cf840b8c59eb73ae627d73f0",
+    "traffic.py": "8eaf93a322c29c2dca1025687f5c426cfbad914e0be9d05dcddedeba0b41e26c",
+    "window.patch": "fdef4006bf8a7bca892e5a09b673e0ab70e4ee91c1052e27b9e81aa1f52db397",
+    "workload.py": "c3b84489b9c3cd78fe35576e01ed8f6c23743518ca2c8c7501245b8602da4628",
+    "xtx.patch": "8358c979a29358103f3eb8a09bae490df738e29da71987236e4ed89f890fff14"
+  },
+  "raw_root": "artifacts/lab/hy41-prefill",
+  "raw_logs": {
+    "checks.log": "688fef70c16633c4b42a949cd292e72dfbe25e8397d4fb3a03b3e591189ece03",
+    "new/device.log": "6673f37e03f8fc5786740a07e29721f56d73085e1e56fe68ec160dd34de49794",
+    "validate.log": "1c1f61d132eaa1a61e46f6fc8f6912f8228dad8277eaeb9420dce9b983db37e6",
+    "final-focus.log": "ae3323783966b1f24864d0fd6315a06102600ba49e1772735eb1c8be10ea6340",
+    "session-profile1024/engine-20261231T104636Z-1389721.log": "3daf5bb15d82935560419803ae40ca34a6f285f938baa3bcb7abbbfa317db143",
+    "runs/profile1024/pre0.reply": "7c6851c97fef731d974250473d5aa5575d0b406d26b4b8a3ef3d996f0b43cb1f"
+  },
+  "profile": {
+    "pressure": "de1acfe13cebcaece94c27c1ae90f86f76ece59111fd956df58d280a5fd79dac",
+    "hyv4flash.so": "b1a7d8814d93d368fcbd99e8ddf62d6514fc99131013774d4f88b049be154265",
+    "hy41-shared.yaml": "0c26d312c22634e8fc897cf9c50fbbccc4485f2be3b7d63fbaef870d493dc11f",
+    "libhyfour.so": "7456fe7b6b2aae5e8bc3226c35eef62ac03e66ad7437f84b0b9c2d89372f0932",
+    "opprofile.yaml": "1096b80640ecedbeb9777b920ff22e7c9154380225ab1f22cc1292b82d008ff5",
+    "radiance": "bfce9a4a350b090fe78385995124110e83da47461f0a1305472ef999bd91061c"
+  }
+}

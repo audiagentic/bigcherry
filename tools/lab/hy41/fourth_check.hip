@@ -197,6 +197,76 @@ int main(int argc, char **argv) {
     std::memcpy(reference, ex.h->out, sizeof(reference));
     if (!reference[0][0] || reference[0][0] == reference[1][0] || reference[0][0] == reference[top][0])
         fail("channel reference");
+    if constexpr (row_limit > batch) {
+        // Independent reference above uses the original uncaptured INT8
+        // executor. Compare every channel output and every diverted slot.
+        ex.prompt.start(rank, 3, ex.weights, ex.stop);
+        check(hipSetDevice(rank));
+        constexpr int n = row_limit * top;
+        auto *pi = alloc<int>(n), *pm = alloc<int>(n);
+        auto *pq = alloc<unsigned>(row_limit * hidden / 4);
+        auto *ps = alloc<float>(row_limit * 12);
+        auto *py = alloc<uint16_t>(n * hidden);
+        std::vector<float> sf(row_limit * 12);
+        for (int i = 0; i < row_limit * 12; ++i)
+            sf[i] = scales[i % (batch * 12)];
+        check(hipMemsetAsync(pq, 0x7e, row_limit * hidden, stream));
+        check(hipMemcpyAsync(ps, sf.data(), sf.size() * 4, hipMemcpyHostToDevice, stream));
+        RadTensor src[4]{}, dst[2]{};
+        src[0].data = pi;
+        src[1].data = pq;
+        src[2].data = ps;
+        src[3].data = pos;
+        dst[0].data = py;
+        dst[1].data = pm;
+        for (bool inverse : {true, false})
+            for (int rows : {9, 127, 512, 1024})
+                for (int width : {0, 2, 16}) {
+                    const int nr = rows * top, count = std::min(prompt_capacity, rows * width),
+                              held = width * 96;
+                    std::vector<int> before(nr), after(nr), map(nr);
+                    for (int j = 0; j < nr; ++j)
+                        before[j] = fourth::base(rank) + j % top;
+                    check(hipMemcpyAsync(pi, before.data(), nr * 4, hipMemcpyHostToDevice, stream));
+                    check(hipMemcpyAsync(pos, &held, 4, hipMemcpyHostToDevice, stream));
+                    check(hipMemsetAsync(pm, 0xff, nr * 4, stream));
+                    if (ex.prompt.send(ex.d, src, rows, 1, stream) != RAD_OK ||
+                        ex.prompt.join(dst, nr, inverse, stream) != RAD_OK)
+                        fail("prompt launch");
+                    check(hipMemcpyAsync(after.data(), pi, nr * 4, hipMemcpyDeviceToHost, stream));
+                    check(hipMemcpyAsync(map.data(), pm, nr * 4, hipMemcpyDeviceToHost, stream));
+                    std::vector<uint16_t> y(count * hidden);
+                    if (count)
+                        check(hipMemcpyAsync(y.data(), py + (nr - count) * hidden, y.size() * 2,
+                                             hipMemcpyDeviceToHost, stream));
+                    check(hipStreamSynchronize(stream));
+                    std::vector<bool> seen(nr);
+                    int moved = 0;
+                    for (int j = 0; j < nr; ++j) {
+                        if (map[j] < 0)
+                            continue;
+                        const int slot = inverse ? j : map[j], target = inverse ? map[j] : j;
+                        if (slot >= nr || target < nr - count || target >= nr || seen[slot] ||
+                            after[slot] != -1 || slot % top >= width ||
+                            std::memcmp(reference[slot % max_routes],
+                                        y.data() + (target - nr + count) * hidden, hidden * 2))
+                            fail("prompt gather");
+                        seen[slot] = true;
+                        ++moved;
+                    }
+                    if (moved != count)
+                        fail("prompt count");
+                    for (int j = 0; j < nr; ++j)
+                        if (!seen[j] && after[j] != before[j])
+                            fail("prompt fallback");
+                }
+        check(hipFree(pi));
+        check(hipFree(pm));
+        check(hipFree(pq));
+        check(hipFree(ps));
+        check(hipFree(py));
+        std::puts("PASS prompt gather, spill and inverse");
+    }
     if (lanes)
         ex.arm(lanes, copies, paired);
     else

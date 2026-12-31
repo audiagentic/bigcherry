@@ -1,0 +1,8 @@
+arm	min_host_available_gib	swapout_pages	oom_kills	xtx0_free_mib	xtx1_free_mib	r9700_free_mib	rx6900_free_mib
+plain512	90.33	0	0	277	277	197	1354
+bank512	90.29	0	0	277	277	197	212
+bank1024	88.01	0	0	277	277	201	212
+bulk1024	87.93	0	0	277	277	201	170
+hot1024	87.93	0	0	277	277	201	172
+helper1024	113.16	0	0	519	519	212	432
+tuned1024	87.81	0	0	277	277	201	172

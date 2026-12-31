@@ -817,3 +817,62 @@ python3 "$lab/traffic.py" "$results"/*.before
 ```
 
 [Measured transfers and limitations](../../../docs/evidence/2026-12-31-hy41-transfer/README.md).
+
+### Large prompt batches on the fourth GPU
+
+This opt-in HY01 experiment extends the engine path above. It does
+not start helper processes. Use an exclusive four-card lease for the
+device checks and a quiet host for comparisons. Keep the same model,
+heat, card order, power profile and build inputs throughout.
+
+```sh
+HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1 \
+  HY41_FOURTH=queue HY41_FOURTH_ROWS=1024 HY41_XTX_COLD=39 \
+  HY41_FOURTH_MODEL="$model" HY41_FOURTH_HEAT="$heat" \
+  bash "$lab/rebuild.sh" "$src" "$sdk" "$base" "$out"
+for rank in 0 1 2; do
+  ROCR_VISIBLE_DEVICES=2,0,1,3 HIP_VISIBLE_DEVICES=0,1,2,3 \
+    "$out/fourth_check" 1 sum "$rank" || exit 1
+done
+# Enable timestamps on the private engine launcher for these trials.
+sed -i '2i export RADIANCE_AQL_PROFILE=1' "$out/dev/bin/radiance"
+printf '%s\n' 'queue 34 96 resident' > "$out/dev/bin/policy"
+bash "$out/serve.sh" hy41-shared
+```
+
+The `prefill` layout inherits `engine` and changes the batch limit
+to 1,024. Drafting stays off. The 1M INT8 pool belongs to the
+R9700. All owners retain their local fallback. For 39 cold experts
+per XTX per layer, the fourth GPU has room for up to 34 from the
+R9700. The `resident` policy requires the hottest 80 per layer on the
+R9700, pins the remaining 133 on each XTX and suppresses XTX heat
+swaps. The R9700 mover can still lend unused KV space to other experts.
+The policy refuses to start when a required pin cannot fit.
+
+Up to eight rows use the existing prequeued decode path. Under
+`resident`, steps with 9 to 256 rows retain the three-rank path while
+the activation arena can still lend memory to experts. Larger steps
+up to 1,024 rows use the new prompt channel. Under `pinned` this
+channel starts at 9 rows. Each rank groups routes by weight and sends them
+to a separate stream on the 6900 XT. The GPU reuses the existing weight
+bank. It executes up to 1,024 routes per transfer, returning a BF16
+vector per route for the native weighted gather. At most 4,096 slots
+per owner and layer move. Excess routes stay in the local scatter.
+Prompt and decode channels have separate buffers. Read the periodic `HY01 prompt sample`
+lines for each owner. The wait is measured on the producer at the gather.
+
+For the `tuned1024` trial, keep the same 39-slot build and policy.
+Run `python3 "$lab/helper_seed.py" "$out/warm.bin" --warm-fourth "$heat"`
+and use that file as the private launcher's `dev/bin/heat` link target
+before starting. This exchanges eight experts per XTX per layer with
+the 6900 XT. Keep the original seed for the control.
+
+For the fixed-bank comparison, use 44 cold experts per XTX and
+`queue 24 96 pinned`. Compare builds with `HY41_FOURTH_ROWS=8` and
+`1024` using identical 1,024-token batches. For the 8-row build,
+render `python3 "$lab/layout.py" prefill "$out/config"` before starting.
+Use the three uncached prompts above, then quality, draft_probe,
+matched and free_clients in that order. Report total input tokens
+divided by total prompt time. Measure decode separately.
+
+[Results and limitations](../../../docs/evidence/2026-12-31-hy41-prefill/README.md).

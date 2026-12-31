@@ -223,7 +223,7 @@ if __name__ == "__main__":
     parser.add_argument("--prefetch", action="store_true", help="Probe the TP3 next-layer prefetch")
     parser.add_argument("--draft-pair", action="store_true", help="Use XTX ranks 1 and 2 for draft projections")
     parser.add_argument("--fourth", action="store_true", help="In-process RDNA2 cold expert device")
-    parser.add_argument("--fourth-rows", type=int, choices=(8, 24), default=8)
+    parser.add_argument("--fourth-rows", type=int, choices=(8, 24, 1024), default=8)
     args = parser.parse_args()
     if args.fourth_rows != 8 and not args.fourth:
         parser.error("--fourth-rows requires --fourth")

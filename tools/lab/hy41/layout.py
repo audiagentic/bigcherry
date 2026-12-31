@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 BASE = Path(__file__).with_name("hy41-shared.yaml")
-ROLES = ("shared", "engine", "cold", "owner", "draft", "switch", "tp3", "helpers", "1m-512")
+ROLES = ("shared", "engine", "prefill", "cold", "owner", "draft", "switch", "tp3", "helpers", "1m-512")
 
 
 def attach_helpers(settings, rows, *, tail=False, trained=True, lanes=1):
@@ -59,11 +59,13 @@ def layout(role):
             bc["description"] = "HY01 short-context prototype, attention forced to rank 0 in plugin"
             model["kv-cache-tokens"] = model["max-model-len"] = 32768
         attach_helpers(bc, model["max-num-batched-tokens"])
-    elif role == "engine":
+    elif role in ("engine", "prefill"):
         server["kernels"] = "libhyfour," + server["kernels"]
         server["port"] = 18417
         model["max-num-seqs"] = 8
         memory["host-pool-mib"] = 17927
+        if role == "prefill":
+            model["max-num-batched-tokens"] = 1024
     elif role in ("draft", "switch"):
         memory["host-pool-mib"] = 16384
         if role == "draft":

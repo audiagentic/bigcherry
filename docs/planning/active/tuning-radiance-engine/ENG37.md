@@ -89,6 +89,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. [Hy4.1 XTX transfer trials](../../../evidence/2026-12-31-hy41-transfer/README.md). Pin the local complements and suppress step-driven swaps on both XTXs. Their combined explicit H2D dropped from 46.37 to 3.48 GiB. At 1/4/8 clients the full 6900 XT bank reached 38.12/114.32/188.08 writing tokens/s. The smaller fixed queue left 1,354 MiB spare and was within 0.3 tokens/s at every count. Keep direct reads. A ten-layer prefill lead took 43.584 seconds against 43.554 with three. Full pins on one or two initial layers did not consistently reduce first-token time. A 24-row verification path for the two-token XTX drafter reached 47.89/70.77/58.75 writing tokens/s, with 11 of 40 greedy continuations changed. Treat drafting as a single-client experiment. Check long-context pressure and mixed arrivals before any promotion.
 
+2026-12-31. [Hy4.1 prompt execution on the 6900 XT](../../../evidence/2026-12-31-hy41-prefill/README.md). An in-process prompt channel now shares the 6900 XT weights with prequeued decode. On 24,226 uncached input tokens the 512-row control reached 559 tokens/s, larger batches alone reached 655 and fourth-card prompt work reached 694. Pinning the R9700 hot set and both XTX complements gave 699. Trading eight warmer experts per XTX per layer raised prefill to 723 but cut eight-client writing from 172 to 156 tokens/s. Keep that trade opt-in. All 144 synthetic gather cases and 6,000 decode batches passed. The next optimisation target is the cost of 84 collective calls per prompt chunk, measured separately from expert service.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -116,3 +118,4 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T06:34:29.105542+00:00 (updated-by): Updated: section:steps, section:notes
 - 2026-12-31T06:41:34.239571+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T08:23:00.915711+00:00 (updated-by): Updated: section:steps, section:notes
+- 2026-12-31T10:45:59.966781+00:00 (updated-by): Updated: section:notes

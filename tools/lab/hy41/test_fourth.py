@@ -40,7 +40,7 @@ class Fourth(unittest.TestCase):
             # Intercept the final exec so this works on noexec scratch.
             probe = (
                 'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
-                'echo "${HY41_INITIAL_LAYERS:-}${HY41_XTX_BANK:+xtx }${HY41_XTX_PIN:+pin }${HY41_XTX_FIXED:+fixed }${HY41_FOURTH_PAIR:+sync }$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
+                'echo "${HY41_PIN_OWNER:+owner }${HY41_INITIAL_LAYERS:-}${HY41_XTX_BANK:+xtx }${HY41_XTX_PIN:+pin }${HY41_XTX_FIXED:+fixed }${HY41_FOURTH_PAIR:+sync }$ROCR_VISIBLE_DEVICES ${HY41_FOURTH_I8:-0} '
                 '${HY41_FOURTH_GRAPH:-0} ${HY41_FOURTH_QUEUES:-0} ${HY41_FOURTH_FLOOR:-none} ${HY41_FOURTH_SPREAD:-0} ${HY41_FOURTH_SUM:-0} $1"; exit 0; }; '
                 'source "$0" "$@"'
             )
@@ -79,6 +79,8 @@ class Fourth(unittest.TestCase):
                 result = run(*serve)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), f"{flags} 2,0,1,3 1 0 1 24 1 1 --config")
+            (root / "policy").write_text("queue 32 96 resident\n")
+            self.assertEqual(run(*serve).stdout.strip(), "owner xtx pin fixed 2,0,1,3 1 0 1 32 1 1 --config")
             self.assertNotEqual(run(*serve, mask="0,1,2").returncode, 0)
             (root / "policy").write_text("queue 40 96 pinned\n")
             self.assertEqual(run(*serve).returncode, 0)

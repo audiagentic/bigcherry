@@ -34,7 +34,7 @@ class Layout(unittest.TestCase):
                     self.assertEqual(key in bc, helper)
                 if helper:
                     self.assertEqual(bc["handoff"]["max-rows"], model["max-num-batched-tokens"])
-                self.assertEqual("libhyfour" in cfg["server"]["kernels"], role == "engine")
+                self.assertEqual("libhyfour" in cfg["server"]["kernels"], role in {"engine", "prefill"})
 
     def test_shared_model(self):
         control = self.module.layout("shared")
@@ -45,6 +45,11 @@ class Layout(unittest.TestCase):
         self.assertEqual(engine["models"], control["models"])
         self.assertEqual(engine["x-bigcherry"]["ranks"], control["x-bigcherry"]["ranks"])
         self.assertEqual(engine["x-bigcherry"]["power"], control["x-bigcherry"]["power"])
+
+    def test_prefill_changes_only_batch(self):
+        engine = self.module.layout("engine")
+        engine["models"]["hy41"]["max-num-batched-tokens"] = 1024
+        self.assertEqual(engine, self.module.layout("prefill"))
 
     def test_unrecognised_role(self):
         with self.assertRaises(ValueError):
