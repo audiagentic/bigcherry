@@ -81,6 +81,12 @@ tokens on a warm continuation, then requires measured RAM restoration
 of the first conversation. The group probe checks unique keys and
 uncached counts. Its requested budgets count output positions too.
 Record the actual pool occupancy separately from the sum of requests.
+On a separate cold start, repeat a group with `--verbatim` to request
+case preservation explicitly. Keep scoring case-sensitive on both
+arms. The original key-copy prompt and the more explicit one both
+produced case errors in concurrent trials. Pass `--ranks 1` to
+`pool_probe.py` only for the previous single-rank engine with external
+helpers. The default requires all three engine ranks in the response.
 
 Stop the serving front and confirm the engine has exited and all four
 devices released memory. To roll back, select the prior prefix and

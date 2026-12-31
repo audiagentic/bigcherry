@@ -11,7 +11,7 @@ from capacity import post, prepare, run
 from traffic import COUNTERS
 
 
-def sample(port, start):
+def sample(port, start, *, expected_ranks=3):
     with urlopen(f"http://127.0.0.1:{port}/stats", timeout=25) as reply:
         data = json.load(reply)
     result = {
@@ -23,8 +23,8 @@ def sample(port, start):
         {k: rank[k] for k in (*COUNTERS, "units_vram")}
         for rank in data["link"]["ranks"]
     ]
-    if len(result["ranks"]) != 3:
-        raise ValueError("requires a three-rank engine")
+    if data["link"]["world"] != expected_ranks or len(result["ranks"]) != expected_ranks:
+        raise ValueError(f"expected {expected_ranks} engine ranks")
     return result
 
 
@@ -45,6 +45,18 @@ def measure(args, body, trace, reply):
     return result
 
 
+def check_warm_capacity(args, count):
+    # /stats counts device KV. Overlap can already be moving an idle
+    # conversation to RAM by the time the follow-up is tokenized.
+    if sample(args.port, time.monotonic())["kv_tokens_used"] >= count - 4096:
+        return
+    with urlopen(f"http://127.0.0.1:{args.port}/sessions?fresh=1", timeout=30) as reply:
+        state = json.load(reply)
+    (args.out / "before-warm.json").write_text(json.dumps(state) + "\n")
+    if not any(s["resume_tokens"] >= count - 4096 for s in state["sessions"]):
+        raise ValueError("too little resumable KV for the warm follow-up")
+
+
 def warm_tail(args, body):
     # Keep the exact prefix. Rebuilding at a smaller target moves the key
     # earlier and invalidates all subsequent cached pages.
@@ -60,8 +72,7 @@ def warm_tail(args, body):
         count = json.load(response)["input_tokens"]
     if not args.tokens - 4096 <= count <= args.tokens - 128:
         raise ValueError("warm tail outside the intended window")
-    if sample(args.port, time.monotonic())["kv_tokens_used"] < count - 4096:
-        raise ValueError("too little KV remains for the warm follow-up")
+    check_warm_capacity(args, count)
     result = measure(args, body, "warm.jsonl", "warm.json")
     usage = result["usage"]
     cached = usage["prompt_tokens_details"]["cached_tokens"]

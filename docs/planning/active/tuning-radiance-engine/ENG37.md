@@ -97,6 +97,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 31 December. [Stock and DBlaze acceptance](../../../evidence/2026-12-31-hy41-accept/README.md) by workload supports stock depth two for interactive investigation only. Longer windows lost on normal writing and code. See [ENG39](ENG39.md) for qualification and the throughput target.
 
+31 December 2026. [Four-device admission and pressure checks](../../../evidence/2026-12-31-hy41-locked/README.md) for ENG39. The dedicated stock profile keeps one shared 1,048,576-position INT8 pool, RAM Engram, 4 GiB of host KV and drafting off. Two fresh starts reached 1,810 long input tokens/s and 41.38, 129.49 to 129.58 and 211.70 to 211.97 aggregate writing tokens/s with one, four and eight clients. Both full-context keys passed and 4,080 tokens came back from RAM for the independent seed. At eight clients with unequal budgets totaling one million, one of eight copied the key exactly and seven changed its case. Preserve the exact checks. Keep the target in the lab pending fidelity and release qualification.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -131,3 +133,4 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T12:15:01.188068+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T12:15:17.829285+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T12:36:15.016917+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T15:07:24.357366+00:00 (updated-by): Updated: section:notes

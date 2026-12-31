@@ -1,0 +1,40 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_154229_the-four-device-lab-engine-sus_2814",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-locked/README.md",
+    "docs/evidence/2026-12-31-hy41-locked/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-locked/clients.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/gate-e-load.txt",
+    "docs/evidence/2026-12-31-hy41-locked/keys.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/latency.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/manifest.json",
+    "docs/evidence/2026-12-31-hy41-locked/matched.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/memory.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/occupancy.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/pressure.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/rates.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/tokens.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/traffic.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/trials.tsv",
+    "docs/evidence/2026-12-31-hy41-locked/waits.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/capacity.py",
+    "tools/lab/hy41/growth.py",
+    "tools/lab/hy41/pool_probe.py",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/test_pool_probe.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Verify Hy4.1 host-overlap resume, full-pool pressure, rollback and exact key copying under concurrent load. Add explicit one-rank control sampling, strict spelling tests and results. Activate 32 expert routes per owner versus zero active slots per layer in matched builds to localize the regression.",
+  "timestamp-utc": "2026-12-31T15:42:29.973280Z",
+  "user-summary-candidate": "The four-device lab engine sustained the shared 1M pool and restored KV from RAM. Active fourth-device expert routing changed key capitalization in matched tests. Keep production unchanged."
+}
