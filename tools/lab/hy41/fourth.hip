@@ -459,9 +459,13 @@ struct Executor {
             fail("pressure policy");
         std::fprintf(stderr, "HY01 fourth starting device=%d floor=%d step=%d\n", aux, init.floor, init.step);
         weights = alloc<unsigned char>(size_t(init.capacity) * layers * expert_bytes);
-        w = alloc<Work>();
+        // A queued owner has its own graph stream and scratch. Avoid
+        // reserving an unused hardware queue for the immediate path.
+        if (!lanes) {
+            w = alloc<Work>();
+            check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
+        }
         upload(weights, init);
-        check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
         check(hipSetDevice(primary));
         check(hipHostMalloc(&h, sizeof(Channel),
                             hipHostMallocMapped | hipHostMallocCoherent | hipHostMallocPortable));
@@ -510,8 +514,10 @@ struct Executor {
         for (auto graph : sequence)
             if (graph)
                 check(hipGraphExecDestroy(graph));
-        check(hipStreamDestroy(stream));
-        check(hipFree(w));
+        if (stream)
+            check(hipStreamDestroy(stream));
+        if (w)
+            check(hipFree(w));
         check(hipFree(weights));
         check(hipSetDevice(primary));
         check(hipFree(d));

@@ -125,13 +125,17 @@ struct Prefill {
         runner = std::thread([this, w, weights, aux, khz, &stop] {
             check(hipSetDevice(aux));
             hipStream_t stream{};
-            check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
             long long calls = 0, routes = 0, us = 0;
             while (!stop.load(std::memory_order_relaxed)) {
                 if (__atomic_load_n(&h->state, __ATOMIC_ACQUIRE) != 1) {
                     std::this_thread::sleep_for(std::chrono::microseconds(20));
                     continue;
                 }
+                // Start the three decode lanes before issuing
+                // the first prompt. Prompt and decode share the same pool
+                // of hardware queues on the expert device.
+                if (!stream)
+                    check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
                 int n = h->count;
                 if (n <= 0 || n > prompt_capacity)
                     fail("prompt count");
@@ -164,7 +168,8 @@ struct Prefill {
             }
             std::fprintf(stderr, "HY01 prompt owner=%d calls=%lld routes=%lld service_us=%lld\n", rank, calls,
                          routes, us);
-            check(hipStreamDestroy(stream));
+            if (stream)
+                check(hipStreamDestroy(stream));
             check(hipFree(w));
         });
     }

@@ -7,6 +7,87 @@ experiments test up to eight clients.
 Keep it out of release bundles. Retire it when the supported lane implements
 the split, table format and admission policy, or when HY01 rejects the trial.
 
+## Locked four-device target (ENG39)
+
+This is an isolated qualification build. It leaves the installed release,
+model and ordinary serving paths unchanged. The native front owns all
+device visibility. No engine wrapper, mutable policy file or external
+worker participates. Keep the tested fallback prefix available.
+
+Use the BC-composed Radiance 2.14.0 source with the HY01 INT8 group
+width fix, its matching SDK and runtime, GCC 14, ROCm 7.2.4 and FFmpeg 6.
+Set `ROCM_PATH` and `PKG_CONFIG_PATH` for those installations. The
+builder takes a new output directory. Under the shared build lease run
+
+```sh
+lab=tools/lab/hy41
+bash "$lab/rebuild.sh" --locked "$model" "$heat" "$composed" "$sdk" "$reference" "$out"
+(cd "$out/dev" && sha256sum -c ../runtime.sha256)
+```
+
+Use the stock RAM conversion and trained heat order described below.
+The build verifies the model directory, the stock draft planes and the
+whole expert heat file. It does not hash the entire 201 GiB container.
+Keep both inputs immutable. The build pins the generated YAML bytes,
+including the tuned exact exchange and the host-pool sizing hint.
+[The target](target.json) names the tensor group, requested expert
+architecture, free memory floor and bank split. This build only
+supports the qualified kernel shapes. Changing any role requires
+checking its device rows and repeating qualification.
+
+Under a whole-set GPU lease, after verifying the runtime, start with
+
+```sh
+bash "$out/serve.sh"
+```
+
+The loopback endpoint uses port 18417. The R9700 owns the shared
+1,048,576-position INT8 pool. Eight clients share that limit. The
+XTX pair participates in tensor work and runs its own assigned experts.
+The fourth logical GPU runs the cold bank. The front resolves it from
+the live inventory, refuses ambiguity or less than 16,300 MiB free
+and checks the launch again on replay. Keep all devices reserved until
+shutdown. The operator must prevent competing GPU jobs after preflight.
+
+The front fixes the HIP hardware queue limit at four. Decode graphs
+acquire their streams before the first prefill stream. Avoid the
+twelve-queue setting, which slowed down both prompt and generation
+in the [qualification trials](../../../docs/evidence/2026-12-31-hy41-locked/README.md).
+Per-packet profiling stays off. The 17,927 MiB per-rank host hint
+settled at 19,470 MiB in two measurement passes on the test host.
+Leave the system reserve enabled.
+
+The policy pins 80 hot experts per layer on the attention owner and
+uses one prequeued INT8 bank with pre-summing across all three owners.
+Engram stays in RAM. The 4 GiB host KV setting is a budget. The actual
+overlap allocation is reported by the engine. Drafting stays off.
+
+Under a quiet measurement lease, start fresh for each test. Use an
+unused output path for each request group. Run these from the project
+root in another terminal once startup reports ready.
+
+```sh
+python3 "$lab/quality.py" "$results/answers.jsonl" --port 18417
+python3 "$lab/tool_probe.py" --port 18417
+PYTHONPATH=tools/lab/radiance python3 "$lab/growth.py" "$results/full" \
+    --tokens 1048576 --warm-tail --restore
+python3 "$lab/pool_probe.py" "$results/group4" --clients 4 --total 131072
+python3 "$lab/pool_probe.py" "$results/group8" --clients 8 --total 131072 --unequal
+```
+
+The full probe seeds an independent conversation, requires a cold
+1,048,570-token request and the correct key, checks 128 further
+tokens on a warm continuation, then requires measured RAM restoration
+of the first conversation. The group probe checks unique keys and
+uncached counts. Its requested budgets count output positions too.
+Record the actual pool occupancy separately from the sum of requests.
+
+Stop the serving front and confirm the engine has exited and all four
+devices released memory. To roll back, select the prior prefix and
+its own unmodified config, run directory and cache. Never mix engine,
+front, architecture or kernel libraries between these builds. Never
+replace a release with this directory.
+
 ## Layouts
 
 Maintain the model and host settings once in [hy41-shared.yaml](hy41-shared.yaml).

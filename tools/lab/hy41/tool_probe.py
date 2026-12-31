@@ -1,11 +1,12 @@
 """Verify the model can select a declared tool and consume a synthetic response."""
 
+import argparse
 import json
 
 from capacity import post
 
 
-def main():
+def main(port=18441):
     body = {
         "model": "hy41",
         "temperature": 0,
@@ -33,7 +34,7 @@ def main():
             }
         ],
     }
-    with post(body) as response:
+    with post(body, port=port) as response:
         message = json.load(response)["choices"][0]["message"]
     print(json.dumps(message))
     calls = message.get("tool_calls", [])
@@ -52,7 +53,7 @@ def main():
             },
         ]
     )
-    with post(body) as response:
+    with post(body, port=port) as response:
         answer = json.load(response)["choices"][0]["message"]["content"]
     print(answer)
     if answer.strip() != "PINE-492":
@@ -60,4 +61,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--port", type=int, default=18441)
+    main(cli.parse_args().port)

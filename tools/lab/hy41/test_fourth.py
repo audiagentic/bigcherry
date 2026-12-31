@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 HERE = Path(__file__).resolve().parent
 
@@ -124,7 +124,7 @@ class Fourth(unittest.TestCase):
 
             args = argparse.Namespace(
                 tokens=131072, expected_cached=0, position=33, key="key",
-                out=Path(tmp) / "cold", port=18417, warm_tail=True,
+                out=Path(tmp) / "cold", port=18417, warm_tail=True, restore=False,
             )
             reply = {
                 "usage": {"prompt_tokens": 131066, "prompt_tokens_details": {"cached_tokens": 8192}},
@@ -134,12 +134,16 @@ class Fourth(unittest.TestCase):
                 patch.object(growth, "prepare", return_value={}),
                 patch.object(growth, "measure", return_value=reply),
                 patch.object(growth, "warm_tail") as warm,
+                patch.object(growth, "restore_probe") as restore,
                 patch("builtins.print"),
             ):
                 with self.assertRaisesRegex(ValueError, "cached prefix"):
                     growth.trial(args)
                 warm.assert_not_called()
+                restore.assert_not_called()
+                args.restore = True
                 args.out = Path(tmp) / "shared"
                 args.expected_cached = 8192
                 growth.trial(args)
                 warm.assert_called_once()
+                self.assertEqual(restore.call_args_list, [call(args, returning=False), call(args, returning=True)])
