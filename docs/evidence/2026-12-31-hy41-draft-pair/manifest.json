@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "base_revision": "2e19adbe2c4f6f02e94e098780986d9985f93ab7",
+  "control": "2026-12-31-hy41-adaptive",
+  "build": "Hy4.1 lab overrides for draft pair, three-way draft and helper control. See README for compilation, placement and tests.",
+  "sha256": {
+    "tp3/radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+    "tp3/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "tp3/hyv4flash.so": "5a72f632558dd5559a8f5b0f24b74298589fcf307463eb68f8f007edb18bf93f",
+    "tp3/libr3d-bc.so": "64b7054f840ec353b5d9192299f1a3c5cadeab3b9cbc3d42b67d42b21ef34280",
+    "tp3/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "helper/radiance": "8f9591994106e6d5709946ace140688b584bcf207dcee1041299ed369654631c",
+    "helper/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "helper/hyv4flash.so": "f8430bde25dedc57b16d89f7ee22d34979c18961e6989a7c9c5ab4012af0f4e6",
+    "helper/libr3d-bc.so": "d971288fecf2f253d13421eb204393c58c6e5558b37925e7bdb4608e42c36e5b",
+    "helper/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "pair/radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+    "pair/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "pair/hyv4flash.so": "ed25d1f046f868a429b89a5a66fed0875173b5215e64b2f717f2449becef5f83",
+    "pair/libr3d-bc.so": "64b7054f840ec353b5d9192299f1a3c5cadeab3b9cbc3d42b67d42b21ef34280",
+    "pair/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "w164/radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+    "w164/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "w164/hyv4flash.so": "e0f164f6a598e7f4bfdb444a7d5ef03f9443a2a81dbe41bb33ac74c6a040f71a",
+    "w164/libr3d-bc.so": "36c9958cea0ef99b1dac386d5ad93e190d777aea471842ec4053fc7be4dd564f",
+    "w164/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "w184/radiance": "963ed0db7518b995ca2fb2a70efefcb64550d916f47930b91c1c543684d223cc",
+    "w184/bc-serve": "436b141f6de7b569040419806b43635ee87b64007f6d5b71dcbb55bc0fb8b9b5",
+    "w184/hyv4flash.so": "4caf42e1ac7e77b10ed8bc3b960489c8336424551a660a4423dedbfe2ef2293c",
+    "w184/libr3d-bc.so": "b53a7676fb6f32a2ce6ad46f7fd75e8cfedb16bcd98b4eef7b7ebc7ce2044fad",
+    "w184/libhy41_gfx11.so": "2073d10008d53253e422e2d784ff4836c98c8bd9499813bd0fdce91cf8b86a80",
+    "config/d2.yaml": "7190f7cf6867392b28b95281cd993ef223343596cd95b826d1a775099b5fc93a",
+    "config/base.yaml": "2a75f4f77fe6656dc6603c8fb552e8ed9757c621c66b2a217f3538ab73d801f0",
+    "config/control.yaml": "97b1e510f4894aaea49646dc54bd9bfdf4d96fd801cf294a35470d22c26a5da5",
+    "heat/trained.bin": "f063e0624877d5177d7038741fd03e04756988cf7b4916752c974bc2ab923868"
+  }
+}

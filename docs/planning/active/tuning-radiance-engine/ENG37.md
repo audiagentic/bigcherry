@@ -71,6 +71,10 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 2026-12-31. Full growth completed in the lab with the held-byte switch and no drafting. With the retrieval key 67% into the text, 1,048,570 cold input tokens and six output tokens returned the exact key. Prefill averaged 514.21 tokens/s. The warm follow-up reused 1,046,528 of 1,047,769 tokens and generated 128 at 17.94 tokens/s. All 20 subsequent short answers passed. Minimum sampled MemAvailable was 82.11 GiB, with no process swap or system swap writes. The R9700 had just 193.5 MiB of measured VRAM headroom. The unchanged helper control still reached first token faster in the earlier full-window trial. Mixed-length long concurrency, persistence and logit comparisons remain open.
 
+2026-12-31. New lab comparison. Keep the TP3 trunk, 1M INT8 pool and sparse attention with the R9700 as the only KV owner. Route draft FFN and vocabulary projections to the XTX pair. Measure the cost of residual communication and local logit correction, check per-card spill and try an adjusted whole-expert split. Repeat identical 1, 4 and 8 client workloads with and without unconstrained writing against TP3 drafting and the dedicated helper control. Guard exact vocabulary coverage, page ownership and draft activation. Do not select a production default from constrained text alone.
+
+2026-12-31. [XTX draft pair results](../../../evidence/2026-12-31-hy41-draft-pair/README.md) on one engine with R9700 attention, 1,048,576 shared INT8 KV tokens and Engram in RAM. Two XTXs split the draft FFNs and vocabulary. At 168/172/172 all 40 short probes match the TP3 control, but the pair saves only 22 KiB on a matched 44-step request. At 184/164/164 the pair delivers 43.51/70.43/56.74 aggregate tok/s writing at 1/4/8 clients with five changed probes. At 168/172/172 with drafting off the engine reaches 35.88/107.77/179.50. Keep the private lab build, no production change. Full-window quality and sustained concurrency remain unverified.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -89,3 +93,5 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T01:54:36.410215+00:00 (updated-by): Updated: section:steps
 - 2026-12-31T02:50:01.106369+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T03:21:41.948366+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T03:57:38.472300+00:00 (updated-by): Updated: section:notes
+- 2026-12-31T04:26:01.908952+00:00 (updated-by): Updated: section:notes

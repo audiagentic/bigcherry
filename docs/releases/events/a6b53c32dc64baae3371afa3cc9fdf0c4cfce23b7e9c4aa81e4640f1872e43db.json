@@ -1,0 +1,35 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20261231_042612_measure-hy41-writing-with-two_9512",
+  "files": [
+    "docs/evidence/2026-12-31-hy41-draft-pair/README.md",
+    "docs/evidence/2026-12-31-hy41-draft-pair/SHA256SUMS",
+    "docs/evidence/2026-12-31-hy41-draft-pair/clients.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/manifest.json",
+    "docs/evidence/2026-12-31-hy41-draft-pair/memory.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/placement.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/probes.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/quality.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/traffic.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/w4.tsv",
+    "docs/evidence/2026-12-31-hy41-draft-pair/writing.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/check_draft_pair.py",
+    "tools/lab/hy41/draft_pair.patch",
+    "tools/lab/hy41/free_clients.py",
+    "tools/lab/hy41/helper_w4.hip",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_draft_pair.py"
+  ],
+  "plan-item-ids": [
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Split Hy4.1 DFly FFN and vocabulary projections between two XTXs inside one three-rank lab engine with R9700 attention. Compute the correction bottleneck locally, add compact expert widths and compare six configurations at one, four and eight clients. Preserve the unchanged production layouts.",
+  "timestamp-utc": "2026-12-31T04:26:12.346968Z",
+  "user-summary-candidate": "Measure Hy4.1 writing with two XTXs sharing the drafter. Disabling drafting led at four and eight clients."
+}
