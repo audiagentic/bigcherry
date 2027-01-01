@@ -993,6 +993,11 @@ divided by total prompt time. Measure decode separately.
 
 ### Grouped expert prefill on the XTX pair
 
+**Card trials suspended after the third device 2 fault.** The following
+commands document prior trials. Keep the private native build offline
+pending investigation. The retained arithmetic patch uses packed BF16.
+The normalized FP16 engine trial faulted on the registered path.
+
 The private `xtx_prompt` WMMA kernel is disabled. The builder rejects
 `HY41_XTX_PROMPT=1` before reading model files or creating an output
 directory. Its header also blocks direct compilation. Do not run old
@@ -1051,6 +1056,26 @@ dispatch record, expert pointers, offsets and activation indices before
 using them. Deliberate record, offset, table and route disagreements
 must each raise their own error. This kernel is never linked into the
 engine. The check does not reproduce the service's queue or timing.
+
+For the rounding comparison, keep the synthetic inputs and the reference
+plugin fixed. Rebuild the standalone program above with the extra flags
+`-ffp-contract=off -DHY_MATH_STEP=N`, then run `--checked-tiles` on each
+XTX. The first flag matches the service plugin. The standalone compiler
+defaults allow a fused multiply-add when folding the scales. Steps are
+cumulative. The first four are diagnostic comparisons and can exit
+with `FAIL output`. Record the count in column five only if all 28 cases
+completed. Any other failure stops the trial.
+
+| N | Change to the guarded calculation |
+| --- | --- |
+| 0 | Keep the running FP32 sum inside the FP16 matrix instruction |
+| 1 | Start each 16-product instruction at zero and add its FP32 result separately |
+| 2 | Take four-element groups in order 0, 2, 1, 3 on both operands |
+| 3 | Restore the activation exponent before the multiply instead of at scale application |
+| 4 | Use BF16 operands with the same FP32 accumulation |
+
+Only the registered plugin comparison qualifies a private engine trial.
+An exact standalone diagnostic does not clear the withdrawn kernel.
 
 Use the private launcher's queue timestamps as above. Start each
 layout on a fresh service, power at stock, draft off, port 18417.

@@ -12,6 +12,44 @@ using HalfFragment = _Float16 __attribute__((ext_vector_type(16)));
 using HalfPair = _Float16 __attribute__((ext_vector_type(2)));
 using DotFragment = float __attribute__((ext_vector_type(8)));
 
+// Standalone arithmetic isolation only. Keep the wave, tables, bounds
+// and output unchanged. Build with -ffp-contract=off to match the plugin.
+#ifndef HY_MATH_STEP
+#define HY_MATH_STEP 0
+#endif
+static_assert(HY_MATH_STEP >= 0 && HY_MATH_STEP <= 4);
+constexpr bool separate_add = HY_MATH_STEP >= 1;
+constexpr bool shim_order = HY_MATH_STEP >= 2;
+constexpr bool restore_exponent = HY_MATH_STEP >= 3;
+constexpr bool use_bfloat = HY_MATH_STEP >= 4;
+
+__device__ inline DotFragment checked_product(HalfFragment a, HalfFragment b, DotFragment sum) {
+    // K groups 0,2,1,3. Both operands get the same permutation.
+    if constexpr (shim_order) {
+        a = __builtin_shufflevector(a, a, 0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 12, 13, 14, 15);
+        b = __builtin_shufflevector(b, b, 0, 1, 2, 3, 8, 9, 10, 11, 4, 5, 6, 7, 12, 13, 14, 15);
+    }
+    if constexpr (restore_exponent)
+        a *= (_Float16)256;
+    if constexpr (use_bfloat) {
+        using BF = __bf16 __attribute__((ext_vector_type(16)));
+        // Both source grids are exact in BF16. Take the high FP32 bits
+        // explicitly because gfx1100 has no direct half to BF16 cast.
+        using Bits = unsigned short __attribute__((ext_vector_type(16)));
+        Bits x, y;
+#pragma unroll
+        for (int i = 0; i < 16; ++i) {
+            x[i] = __float_as_uint(float(a[i])) >> 16;
+            y[i] = __float_as_uint(float(b[i])) >> 16;
+        }
+        return sum + __builtin_amdgcn_wmma_f32_16x16x16_bf16_w32(
+            __builtin_bit_cast(BF, x), __builtin_bit_cast(BF, y), DotFragment{});
+    }
+    if constexpr (separate_add)
+        return sum + __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, b, DotFragment{});
+    return __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, b, sum);
+}
+
 __device__ inline HalfFragment activations(uint4 data) {
     const unsigned words[] = {data.x, data.y, data.z, data.w};
     union {
@@ -117,7 +155,7 @@ __global__ void checked_tiles(const unsigned *x, const float *scale, Planes even
     DotFragment sum[2] = {};
 #pragma unroll 2
     for (int g = 0; g < 12; ++g) {
-        const float s = scale[ar * 12 + g] * 256.f;
+        const float s = scale[ar * 12 + g] * (restore_exponent ? 1.f : 256.f);
         DotFragment dot[2] = {};
 #pragma unroll
         for (int b = 0; b < 2; ++b) {
@@ -130,7 +168,7 @@ __global__ void checked_tiles(const unsigned *x, const float *scale, Planes even
                 for (int k = 0; k < 2; ++k) {
                     unsigned l[] = {lo[k].x, lo[k].y, lo[k].z, lo[k].w};
                     unsigned h[] = {hi[k].x, hi[k].y, hi[k].z, hi[k].w};
-                    dot[k] = __builtin_amdgcn_wmma_f32_16x16x16_f16_w32(a, weights4(l[j], h[j]), dot[k]);
+                    dot[k] = checked_product(a, weights4(l[j], h[j]), dot[k]);
                 }
             }
         }

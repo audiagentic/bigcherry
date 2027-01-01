@@ -15,14 +15,33 @@
      const bool r3h = r3n && r3_form >= 2;
      const uint32_t r3_probe = r3h ? (r3_form - 2u) >> 1 : 0u;
      const bool r3_ahalf = r3h && (r3_form & 1u);
-@@ -82,23 +86,34 @@
+@@ -82,23 +86,53 @@
                          }
                      }
                  } else if (r3n) {
 +                    auto bfrag = [&](const unsigned char* p) {
 +                        if constexpr (hy41_bfloat) {
 +                            const auto c = *reinterpret_cast<const r3_u4u*>(p);
-+                            return r3_e4m3x16_to_bf16(r3_u4{c[0], c[2], c[1], c[3]});
++                            // Preserve the compatibility shim's K order on both operands.
++                            // Four bytes widen together. For E4M3 subnormals, select
++                            // the BF16 bytes of m * 2^-9 with two byte permutations.
++                            r3_u8 result;
++#pragma unroll
++                            for (unsigned i = 0; i < 4; ++i) {
++                                const unsigned w = c[(i & 1) * 2 + i / 2];
++                                const unsigned selector = w & 0x07070707u;
++                                const unsigned sub_lo = __builtin_amdgcn_perm(0x60402000u, 0xc0800000u, selector);
++                                const unsigned sub_hi = __builtin_amdgcn_perm(0x3c3c3c3cu, 0x3b3b3b00u, selector);
++                                // The exponent's high bit carries iff it is nonzero.
++                                const unsigned flag = ((w & 0x78787878u) + 0x78787878u) & 0x80808080u;
++                                const unsigned mask = (flag >> 7) * 255u;
++                                const unsigned lo = (((w & 0x0f0f0f0fu) << 4) & mask) | (sub_lo & ~mask);
++                                const unsigned hi = (w & 0x80808080u) | (sub_hi & ~mask) |
++                                    ((0x3c3c3c3cu + ((w >> 4) & 0x07070707u)) & mask);
++                                result[2*i] = __builtin_amdgcn_perm(hi, lo, 0x05010400u);
++                                result[2*i+1] = __builtin_amdgcn_perm(hi, lo, 0x07030602u);
++                            }
++                            return __builtin_bit_cast(r3_v16bf, result);
 +                        }
 +                        return r3_row16_e4m3_to_bf16(p);
 +                    };

@@ -81,6 +81,8 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 
 1 January 2027. [Pointer traces and projection tests](../../../evidence/2027-01-01-hy41-native-prompt/README.md). Both fallback traces passed the eight uncached single requests and the four simultaneous 32,762-token prompts that faulted previously. The expanded monitor checked 31,652 projections and 10,888,288 weight pointer entries at issue and completion. No unverified spans, changed pointers or row-coverage errors. This does not rule out a transient fault in the retired kernel. Its guarded standalone arithmetic replay differed from the fallback on both XTXs. Keep it out of the service. Native BF16 with a separate tile add and the same K order as the compatibility shim matched all 291,520,512 BF16 words per XTX. Retain the stock memory path. Require the same match before testing a packed converter in the service.
 
+1 January 2027. Qualification stopped at a third device 2 GPU memory fault, in the four simultaneous 32,762-token prompts. The normalized FP16 experiment (norm14) had matched all 291,520,512 BF16 outputs per XTX and returned 8/8 uncached serial keys at 1,847.61 tok/s. The queue names moe_gemm_q_kernel with the registered R4D launcher and modified W4 arithmetic in libr3d-bc.so. The other 128 runtime files matched the fallback. No xtx_prompt was present. All three packets match the second XTX gate/up projection on different tables (32, 14, 38). Root cause unresolved. The packed BF16 trial completed 24/24 keys, a tool request and 20/20 checks with aggregate prefill 1,694/1,711/1,720 and generation 41.45/130.19/209.50 at 1/4/8 clients. Retain it for offline work only. No further GPU runs, full-cache pressure, draft comparison or promotion pending diagnosis and owner clearance. See [fault evidence](../../../evidence/2027-01-01-hy41-native-prompt/README.md#third-fault-on-the-registered-path).
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -99,3 +101,4 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 - 2027-01-01T03:12:46.010398+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T03:28:32.492033+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T03:54:47.286976+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T04:25:23.758504+00:00 (updated-by): Updated: section:notes

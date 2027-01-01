@@ -1,0 +1,4 @@
+arm	serial_tps	four_s	eight_s	four_unequal_s
+base3	756.25	176.84	174.05	177.78
+run-bexact11	1242.1	107.63	107.28	108.22
+run-packed12	1610.67	82.21	82.15	82.44
