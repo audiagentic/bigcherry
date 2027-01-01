@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 
-def post(data, suffix="", *, port=18441):
+def post(data, suffix="", *, port):
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}/v1/chat/completions" + suffix,
         json.dumps(data).encode(),
@@ -21,7 +21,7 @@ def post(data, suffix="", *, port=18441):
         raise
 
 
-def prepare(target, key, position, output, *, port=18441, lead="", verbatim=False):
+def prepare(target, key, position, output, *, port, lead="", verbatim=False):
     # Leave space to pad with a single-token word. Count the rendered chat
     # afresh to include all template markers and any boundary merges.
     n = target // 16 - 128
@@ -60,7 +60,7 @@ def prepare(target, key, position, output, *, port=18441, lead="", verbatim=Fals
     raise ValueError("prompt sizing failed")
 
 
-def run(body, *, port=18441):
+def run(body, *, port):
     body.update(
         stream=True, return_progress=True, stream_options={"include_usage": True}
     )
@@ -100,6 +100,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=int, default=6)
     parser.add_argument("--position", type=int, default=33)
     parser.add_argument("--key", default="LEMON-7193")
+    parser.add_argument("--port", type=int, required=True)
     args = parser.parse_args()
     if not (
         4096 <= args.prompt < 1048576
@@ -107,7 +108,7 @@ if __name__ == "__main__":
         and 0 < args.position < 100
     ):
         parser.error("invalid prompt, output budget or position")
-    result = run(prepare(args.prompt, args.key, args.position, args.output))
+    result = run(prepare(args.prompt, args.key, args.position, args.output, port=args.port), port=args.port)
     print(json.dumps(result), flush=True)
     usage = result["usage"]
     if (

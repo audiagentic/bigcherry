@@ -97,6 +97,10 @@ Portability requirement, 1 January 2027. Do not turn the qualification machine i
 
 2 January 2027. [Drafter and exchange comparison](../../../evidence/2027-01-02-hy41-drafting/README.md). At matched depth two DBlaze accepted 42.27% of writing proposals against 36.82% for stock. At four blocks end-to-end writing rose from 40.99 without drafting to 53.34 with stock and 59.53 with DBlaze. At four and eight clients DBlaze reached 126.82 and 204.27 versus 127.96 and 205.21 without drafting. Two, four and eight blocks gave 57.65, 57.84 and 57.86 writing tokens/s after the first token. The 12 long DBlaze outputs matched across that sweep. Nine differed from draft-off. All arms missed the same Python slice and passed 19/20. Do not promote either drafter. Keep stock weights and the four-block setting. Only copying exceeded 100 tokens/s and prefill remains below 2,000. The 1M pool was allocated, with pressure at full occupancy still open. Investigate the serial attention projections and the 42 per-step reductions with only one contributor.
 
+2 January 2027. Incorporated [RV9916](../../completed/tuning-radiance-engine/reviews/ENG39/RV9916.md) in the [private build](../../../../tools/lab/hy41/README.md). One native packed BF16 prompt path remains, with prequeued whole experts and pre-summed returns. The build takes source, SDK, bundle and output. Model and heat files, power policy, ranks and placement are runtime inputs. The front and reader check dimensions, planes and slot ownership. The previous grouped prompt path and alternate trial launchers are retired. The old trial descriptions are available at 84705880d.
+
+The rebuilt runtime passed seven signed W4 packing comparisons, the host ordering and admission tests, and 38 lab tests with 17 subtests. Stock and DBlaze model directories passed admission with the same binaries. The native explain command passed in the original and relocated prefixes with GPU execution disabled. A private build skips the minimum release comparison. All 95 staged ELF files passed the local path and placement scan. The SDK location is external metadata. The conversion was checked without rewriting the model. Kernel review, live correctness and pressure tests remain open. The earlier timings apply only to the earlier build.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -122,3 +126,8 @@ Portability requirement, 1 January 2027. Do not turn the qualification machine i
 - 2027-01-01T06:56:27.179319+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T21:07:23.617244+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T21:54:28.475942+00:00 (updated-by): Updated: section:steps, section:notes
+
+## Reviews
+
+- RV9916
+- 2027-01-01T22:23:07.268911+00:00 (updated-by): Updated: section:notes

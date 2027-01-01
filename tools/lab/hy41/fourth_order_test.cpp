@@ -13,12 +13,12 @@ int main(int argc, char **argv) {
     if (!file.read((char *)priority.data(), priority.size() * sizeof(uint32_t)))
         return 1;
     for (int rank = 0; rank < owners; ++rank) {
-        if (bank_width(rank) < stage_width || !order.load(argv[1], rank))
+        if (bank_width(rank) < 1 || !order.load(argv[1], rank))
             return 1;
         for (int layer = 1; layer <= layers; ++layer) {
             const int start = layer * experts + base(rank);
             const int end = layer * experts + base(rank + 1);
-            int hot = 0, selected = 0;
+            int hot = 0;
             for (int i = start; i < end; ++i) {
                 int colder = 0;
                 for (int j = start; j < end; ++j)
@@ -27,15 +27,10 @@ int main(int argc, char **argv) {
                 if (order.index[layer][i - start] != colder)
                     return 1;
                 hot += colder >= bank_width(rank);
-                if (stage_candidate(rank, colder)) {
-                    if (colder < bank_width(rank) - stage_width || colder >= bank_width(rank))
-                        return 1;
-                    ++selected;
-                }
             }
-            if (rank && (hot != pinned_count(rank) || selected != stage_width))
+            if (rank && hot != pinned_count(rank))
                 return 1;
         }
     }
-    std::puts("PASS all three rank permutations and XTX complements");
+    std::puts("PASS all three rank permutations and pinned complements");
 }

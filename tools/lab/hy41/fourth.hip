@@ -11,7 +11,7 @@
 #include "gen_common.h"
 #include "rad_abi_layout.h"
 #include "rad_format.h"
-#include <openssl/sha.h>
+#include "model_directory.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -51,21 +51,19 @@ void report_primary(const Wait &w, int khz, unsigned long long calls, int owner)
 // primary resets a lane. At most one layer owns the channel at a time.
 struct alignas(64) Lane {
     unsigned state; // 0 idle, 1 request, 2 complete
-    int width, held, routes, total, early, returned;
+    int width, held, routes, early, returned;
     unsigned long long ticks;
     Wait prior;
 };
 struct alignas(64) Channel {
-    Lane lane[2];
-    alignas(64) int count, held, width, layer, first;
+    Lane lane;
+    alignas(64) int count, held, width, layer;
     Wait prior;
     Input in[max_routes];
     alignas(64) uint16_t out[max_routes][hidden];
 };
 struct Device {
-    bool i8, sum;
     int owner, first_expert, end_expert, capacity, returned, head[max_routes];
-    int split_at, first;
     unsigned long long issued;
     Wait wait;
     int order[layers + 1][local], count, slots[max_routes], floor, step;
@@ -106,11 +104,10 @@ __global__ void send(Device *d, Channel *h, int *ids, const unsigned *q, const f
         d->count = n;
         if (n) {
             h->count = n;
-            h->first = d->first = partition(n, d->split_at);
             d->returned = 0;
             for (int j = 0; j < n; ++j) {
                 int slot = d->slots[j];
-                if (!d->sum || starts_group(j, d->first, slot, j ? d->slots[j - 1] : 0))
+                if (starts_group(j, slot, j ? d->slots[j - 1] : 0))
                     d->head[d->returned++] = j;
                 h->in[j].score = scores[slot];
             }
@@ -132,18 +129,16 @@ __global__ void send(Device *d, Channel *h, int *ids, const unsigned *q, const f
         for (int i = t; i < hidden / 4; i += blockDim.x) {
             unsigned a = q[row * (hidden / 4) + i];
             h->in[r].q[i] =
-                d->i8 ? gen_q8_pack4_i8(e4(a), e4(a >> 8), e4(a >> 16), e4(a >> 24), 127.f / 448.f) : a;
+                gen_q8_pack4_i8(e4(a), e4(a >> 8), e4(a >> 16), e4(a >> 24), 127.f / 448.f);
         }
         if (t < 12)
-            h->in[r].s[t] = scales[row * 12 + t] * (d->i8 ? 448.f / 127.f : 1.f);
+            h->in[r].s[t] = scales[row * 12 + t] * (448.f / 127.f);
     }
     __threadfence_system();
     __syncthreads();
     if (!t) {
         d->issued = wall_clock64();
-        if (n > d->first)
-            lane_store_sys_rel(&h->lane[1].state, 1u);
-        lane_store_sys_rel(&h->lane[0].state, 1u);
+        lane_store_sys_rel(&h->lane.state, 1u);
     }
 }
 __global__ void join(Device *d, Channel *h, uint16_t *y, int *map, float *scores, int rows, bool inverse) {
@@ -153,8 +148,7 @@ __global__ void join(Device *d, Channel *h, uint16_t *y, int *map, float *scores
     if (!t) {
         auto begin = wall_clock64();
         unsigned spins = 0;
-        for (int i = 0; i < (n > d->first ? 2 : 1); ++i)
-            while (lane_load_sys_acq(&h->lane[i].state) != 2u) {
+        while (lane_load_sys_acq(&h->lane.state) != 2u) {
                 if (++spins == 20000000u)
                     __builtin_trap();
                 __builtin_amdgcn_s_sleep(1);
@@ -181,8 +175,7 @@ __global__ void join(Device *d, Channel *h, uint16_t *y, int *map, float *scores
     }
     __syncthreads();
     if (!t)
-        for (int i = 0; i < (n > d->first ? 2 : 1); ++i)
-            lane_store_sys_rel(&h->lane[i].state, 0u);
+        lane_store_sys_rel(&h->lane.state, 0u);
 }
 
 // One wave per sixteen outputs. The upload packs the adjacent gate/up
@@ -274,31 +267,10 @@ void upload(unsigned char *dst, Device &d) {
     Order order;
     if (!order.load(std::getenv("HY41_FOURTH_HEAT"), d.owner))
         fail("heat order");
-    std::vector<unsigned char> h(12582912);
-    unsigned char digest[32];
-    char hex[65];
-    if (!model.read((char *)h.data(), h.size()) || !SHA256(h.data(), h.size(), digest))
-        fail("header");
-    for (int i = 0; i < 32; ++i)
-        std::sprintf(hex + i * 2, "%02x", digest[i]);
-    if (std::strcmp(hex, "a038c784edef35b85c38dd998b048c8012508e7b6d003632b39156d7aa1f7d0e"))
-        fail("requires HY01 RAM conversion");
-    const auto &hdr = *(const RadFileHeader *)h.data();
-    const auto *dir = (const RadFileEntry *)(h.data() + hdr.dir_off);
+    Directory dir;
+    std::vector<uint64_t> first;
+    if (!dir.read(model) || !dir.ram(first)) fail("model directory");
     const int offset = base(d.owner), size = base(d.owner + 1) - offset;
-    uint64_t first[layers + 1][local] = {};
-    for (size_t i = 0; i < hdr.dir_count; i++) {
-        auto &e = dir[i];
-        if (e.layer < 1 || e.layer > layers || unsigned(e.expert - offset) >= unsigned(size))
-            continue;
-        if (e.enc != 5 || e.n_planes != 2 || e.shape[1] != hidden)
-            fail("expert encoding");
-        auto &pos = first[e.layer][e.expert - offset];
-        if (e.slot == 0 && !pos && e.bytes == gate_bytes)
-            pos = e.offset;
-        else if (e.slot != 1 || !pos || e.offset != pos + gate_bytes || e.bytes != expert_bytes - gate_bytes)
-            fail("gate/down layout");
-    }
     std::vector<unsigned char> buf(8 * expert_bytes);
     for (int l = 1; l <= layers; ++l) {
         std::vector<int> ids(size);
@@ -310,7 +282,7 @@ void upload(unsigned char *dst, Device &d) {
         for (int i = 0; i < d.capacity; i += 8) {
             const int count = std::min(8, d.capacity - i);
             for (int j = 0; j < count; ++j) {
-                const auto pos = first[l][ids[i + j]];
+                const auto pos = first[(l - 1) * experts + offset + ids[i + j]];
                 if (!pos || !model.seekg(pos).read((char *)buf.data() + j * expert_bytes, expert_bytes))
                     fail("short expert read");
                 pack_expert(buf.data() + j * expert_bytes);
@@ -325,101 +297,18 @@ void upload(unsigned char *dst, Device &d) {
 #include "fourth_prefill.h"
 struct Executor {
     Prefill prompt;
-    Queue queues[2];
-    int queued = 0, primary_khz = 0;
-    void arm(int lanes, int weight_count, bool paired) {
-        if (!i8 || (lanes != 1 && lanes != 2) || (paired && lanes != 1))
-            fail("queue geometry");
-        queued = lanes;
-        for (int i = 0; i < lanes; ++i)
-            queues[i].start(i, aux, primary_khz, stop, weights, h, weight_count, primary, paired);
-        std::fprintf(stderr, "HY01 fourth queued lanes=%d tile=%d paired=%d\n", lanes, tile_size,
-                     int(paired));
+    Queue queue;
+    int primary_khz = 0;
+    void arm(int weight_count) {
+        queue.start(aux, primary_khz, stop, weights, h, weight_count, primary);
+        std::fprintf(stderr, "HY01 fourth queued tile=%d\n", tile_size);
     }
     Device *d = nullptr;
     Channel *h = nullptr;
-    Work *w = nullptr;
     unsigned char *weights = nullptr;
-    hipStream_t stream{};
-    std::thread thread;
     std::atomic<bool> stop{false};
     int primary = -1, aux = -1;
-    unsigned long long calls = 0, routes = 0, service_ns = 0;
-    bool i8 = false;
-    template <bool I8> void compute(int n) {
-        project<false, I8><<<dim3(48, n), 128, 0, stream>>>(weights, w);
-        gate<I8><<<n, 384, 0, stream>>>(w);
-        project<true, I8><<<dim3(24, n), 128, 0, stream>>>(weights, w);
-    }
-    // A graph per common route count. Each replay keeps both coherent
-    // buffers alive through the final copy. Larger batches stay uncaptured.
-    static constexpr int cached = 8;
-    hipGraphExec_t sequence[cached + 1]{};
-    void enqueue(int n) {
-        check(hipMemcpyAsync(w->in, h->in, sizeof(Input) * n, hipMemcpyHostToDevice, stream));
-        if (i8)
-            compute<true>(n);
-        else
-            compute<false>(n);
-        check(hipGetLastError());
-        check(hipMemcpyAsync(h->out, w->out, sizeof(w->out[0]) * n, hipMemcpyDeviceToHost, stream));
-    }
-    void capture(bool benchmark = false) {
-        for (int n = 1; n <= cached; ++n) {
-            // With the pinned runtime, only batches of 4 and 5 routes
-            // beat immediate dispatch including both copies.
-            if (!benchmark && n != 4 && n != 5)
-                continue;
-            hipGraph_t graph = nullptr;
-            check(hipStreamBeginCapture(stream, hipStreamCaptureModeThreadLocal));
-            enqueue(n);
-            check(hipStreamEndCapture(stream, &graph));
-            check(hipGraphInstantiate(&sequence[n], graph, nullptr, nullptr, 0));
-            check(hipGraphDestroy(graph));
-        }
-    }
-    void serve() {
-        check(hipSetDevice(aux));
-        int prev = -1;
-        auto idle = std::chrono::steady_clock::now();
-        unsigned spins = 0;
-        while (!stop.load(std::memory_order_relaxed)) {
-            if (__atomic_load_n(&h->lane[0].state, __ATOMIC_ACQUIRE) != 1) {
-                // Stay responsive between layers but yield during long prefills.
-                if ((++spins & 1023u) == 0 &&
-                    std::chrono::steady_clock::now() - idle > std::chrono::milliseconds(40))
-                    std::this_thread::sleep_for(std::chrono::microseconds(50));
-                else
-                    __builtin_ia32_pause();
-                continue;
-            }
-            auto begin = std::chrono::steady_clock::now();
-            int n = h->count;
-            if (n < 1 || n > max_routes)
-                fail("route count");
-            if ((n == 4 || n == 5) && sequence[n])
-                check(hipGraphLaunch(sequence[n], stream));
-            else
-                enqueue(n);
-            check(hipStreamSynchronize(stream));
-            service_ns +=
-                std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - begin)
-                    .count();
-            idle = std::chrono::steady_clock::now();
-            ++calls;
-            routes += n;
-            if (prev != h->width || calls % 2048 == 0) {
-                std::fprintf(stderr,
-                             "HY01 fourth active=%d held_mib=%d calls=%llu routes=%llu service_ns=%llu\n",
-                             h->width, h->held, calls, routes, service_ns);
-                prev = h->width;
-            }
-            if (calls % 512 == 0)
-                report_primary(h->prior, primary_khz, calls - 1, primary);
-            __atomic_store_n(&h->lane[0].state, 2u, __ATOMIC_RELEASE);
-        }
-    }
-    void start(int owner, bool spread) {
+    void start(int owner) {
         int old = -1, count = 0;
         check(hipGetDevice(&old));
         check(hipGetDeviceCount(&count));
@@ -438,38 +327,13 @@ struct Executor {
         init.owner = owner;
         init.first_expert = base(owner);
         init.end_expert = base(owner + 1);
-        init.capacity = spread ? copies / owners : copies;
-        init.sum = std::getenv("HY41_FOURTH_SUM") != nullptr;
+        init.capacity = bank_width(owner);
         check(hipDeviceGetAttribute(&primary_khz, hipDeviceAttributeWallClockRate, primary));
-        const char *queues_env = std::getenv("HY41_FOURTH_QUEUES");
-        int lanes = queues_env ? std::atoi(queues_env) : 0;
-        if (lanes < 0 || lanes > 2 || (lanes && std::getenv("HY41_FOURTH_GRAPH")))
-            fail("queue policy");
-        init.split_at = lanes == 2 ? 4 : 0;
-        init.i8 = i8 = std::getenv("HY41_FOURTH_I8") != nullptr;
-        std::fprintf(stderr, "HY01 fourth INT8=%d\n", int(i8));
-        init.floor = std::atoi(std::getenv("HY41_FOURTH_FLOOR"));
-        init.step = std::atoi(std::getenv("HY41_FOURTH_STEP"));
-        if (std::getenv("HY41_XTX_BANK")) {
-            if (!spread || !lanes || bank_width(owner) < 0)
-                fail("invalid XTX bank or missing queues");
-            // Rank zero lends its KV. Cover the other ranks at every pressure.
-            if (owner)
-                init.floor = init.capacity = bank_width(owner);
-            else
-                init.capacity = bank_width(owner);
-        }
-        if (init.floor < 0 || init.floor > init.capacity || init.step < 1 || (spread && !lanes) ||
-            (init.sum && !spread))
-            fail("pressure policy");
+        init.floor = owner ? init.capacity : setting("HY41_FOURTH_FLOOR", 0, init.capacity);
+        init.step = setting("HY41_FOURTH_STEP", 1, 9999);
+        if (init.capacity < 1 || init.floor < 0 || init.step < 1) fail("pressure policy");
         std::fprintf(stderr, "HY01 fourth starting device=%d floor=%d step=%d\n", aux, init.floor, init.step);
         weights = alloc<unsigned char>(size_t(init.capacity) * layers * expert_bytes);
-        // A queued owner has its own graph stream and scratch. Avoid
-        // reserving an unused hardware queue for the immediate path.
-        if (!lanes) {
-            w = alloc<Work>();
-            check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
-        }
         upload(weights, init);
         check(hipSetDevice(primary));
         check(hipHostMalloc(&h, sizeof(Channel),
@@ -477,52 +341,17 @@ struct Executor {
         std::memset(h, 0, sizeof(*h));
         d = alloc<Device>();
         check(hipMemcpy(d, &init, sizeof(init), hipMemcpyHostToDevice));
-        if (std::getenv("HY41_FOURTH_GRAPH")) {
-            check(hipSetDevice(aux));
-            capture();
-            std::fprintf(stderr, "HY01 fourth captured routes=4,5\n");
-        }
-        if constexpr (row_limit > batch) {
-            if (!i8 || !lanes || !spread) fail("prompt needs queued INT8 and spread");
-            prompt.start(primary, aux, weights, stop);
-        }
-        if (lanes)
-            arm(lanes, init.capacity * layers, std::getenv("HY41_FOURTH_PAIR") != nullptr);
-        else
-            thread = std::thread(&Executor::serve, this);
+        prompt.start(primary, aux, weights, stop);
+        arm(init.capacity * layers);
         check(hipSetDevice(old));
-        std::fprintf(stderr, "HY01 fourth ready weights=%d owner=%d sum=%d\n", init.capacity * layers, owner,
-                     int(init.sum));
+        std::fprintf(stderr, "HY01 fourth ready weights=%d owner=%d sum=1\n", init.capacity * layers, owner);
     }
     ~Executor() {
-        if (!thread.joinable() && !queued)
-            return;
+        if (!weights) return;
         stop.store(true);
         prompt.close();
-        if (thread.joinable())
-            thread.join();
-        for (int i = 0; i < queued; ++i)
-            queues[i].drain();
-        if (queued) {
-            for (int lane = 0; lane < queued; ++lane) {
-                const auto &q = queues[lane];
-                std::fprintf(
-                    stderr,
-                    "HY01 queue final lane=%d calls=%llu routes=%llu early=%llu split=%llu tiles=%llu\n",
-                    lane, q.calls, q.routes, q.early, q.splits, q.tiles);
-            }
-        } else {
-            std::fprintf(stderr, "HY01 fourth final calls=%llu routes=%llu service_ns=%llu\n", calls, routes,
-                         service_ns);
-        }
+        queue.drain();
         check(hipSetDevice(aux));
-        for (auto graph : sequence)
-            if (graph)
-                check(hipGraphExecDestroy(graph));
-        if (stream)
-            check(hipStreamDestroy(stream));
-        if (w)
-            check(hipFree(w));
         check(hipFree(weights));
         check(hipSetDevice(primary));
         check(hipFree(d));
@@ -615,9 +444,8 @@ extern "C" int rad_kernel_count() {
     if (std::getenv("HY41_FOURTH_MODEL") && std::getenv("HY41_FOURTH_HEAT") &&
         std::getenv("HY41_FOURTH_FLOOR") && std::getenv("HY41_FOURTH_STEP"))
         std::call_once(fourth::once, [] {
-            const bool spread = std::getenv("HY41_FOURTH_SPREAD") != nullptr;
-            for (int i = 0; i < (spread ? fourth::owners : 1); ++i)
-                fourth::executors[i].start(i, spread);
+            for (int i = 0; i < fourth::owners; ++i)
+                fourth::executors[i].start(i);
         });
     return 2;
 }

@@ -1,7 +1,7 @@
-"""Replace only the DFly2.1 planes in a private copy of the pinned HY01 RAM model."""
+"""Replace only the DFly2.1 planes in a private copy of the Hy4.1 RAM model."""
 
 import argparse
-import hashlib
+import math
 import json
 import os
 import shutil
@@ -11,53 +11,87 @@ from pathlib import Path
 
 import numpy as np
 
-HEADER = 12582912
-FILE_SIZE = 215433449472
-DIRECTORY_SHA = "a038c784edef35b85c38dd998b048c8012508e7b6d003632b39156d7aa1f7d0e"
-TENCENT = "321732aa892fa55f9f430e19162be9e6032a452d0952bd061736dc4efa97e48f"
-DBLAZE = "bfaec8fba702858be0ab79366f4b5f64c1540b4c952572b0b762bb8c9138af8b"
-
-
 def require(ok, part):
     if not ok:
         raise ValueError(f"incompatible Hy4.1 draft input: {part}")
 
 
 def directory(model):
-    require(os.fstat(model.fileno()).st_size == FILE_SIZE, "file length")
     model.seek(0)
-    head = model.read(HEADER)
-    require(hashlib.sha256(head).hexdigest() == DIRECTORY_SHA, "RAM model directory")
-    strings, _, _, _, table, count, planes, _ = struct.unpack_from("<8Q", head, 56)
-    result = {}
+    raw = model.read(184)
+    require(len(raw) == 184, "file length")
+    magic, version, length, arch = struct.unpack_from("<4sIQQ", raw)
+    require((magic, version) == (b"RAD1", 2) and length == os.fstat(model.fileno()).st_size, "RAD header")
+    start, span = struct.unpack_from("<QQ", raw, 168)
+    require(184 <= start <= min(length, 256 << 20) and span <= length - start, "data bounds")
+    model.seek(0)
+    head = model.read(start)
+    strings, size, _, _, table, count, planes, total = struct.unpack_from("<8Q", head, 56)
+    require(len(head) == start and strings + size <= start and table + 136 * count <= start
+            and planes + 16 * total <= start, "directory bounds")
+
+    def string(index):
+        require(index < size, "name offset")
+        return head[strings + index:head.index(b"\0", strings + index, strings + size)].decode()
+
+    require(string(arch) == "hyv4flash", "architecture")
+    result, ranges = {}, []
     for i in range(count):
         offset = table + 136 * i
-        at = strings + struct.unpack_from("<Q", head, offset)[0]
-        name = head[at:head.index(b"\0", at)].decode()
+        name = string(struct.unpack_from("<Q", head, offset)[0])
+        n, first, at, length = struct.unpack_from("<IQQQ", head, offset + 92)
+        require(start <= at and at + length <= start + span and first + n <= total, name)
+        ranges.append((at, at + length, name.startswith("dfly.")))
         if name.startswith("dfly."):
-            n, first = struct.unpack_from("<IQ", head, offset + 92)
-            result[name[5:]] = [struct.unpack_from("<QQ", head, planes + 16 * j)
-                                for j in range(first, first + n)]
+            key = name[5:]
+            require(key not in result and 1 <= n <= 2, name)
+            sections = []
+            end = at
+            for j in range(first, first + n):
+                pos, width = struct.unpack_from("<QQ", head, planes + 16 * j)
+                require(width and end <= pos and pos + width <= at + length, name)
+                sections.append((pos, width))
+                end = pos + width
+            result[key] = sections
+    # Never let a replacement alias a trunk tensor or another draft entry.
+    any_end = draft_end = 0
+    for lo, hi, draft in sorted(ranges):
+        require(lo >= (any_end if draft else draft_end), "overlapping draft tensors")
+        any_end = max(any_end, hi)
+        if draft:
+            draft_end = hi
     require(len(result) == 87, "DFly directory")
     return result
 
 
-def tensors(path, sha):
+def tensors(path, expected=None):
+    widths = {"I32": 4, "I64": 8, "BF16": 2, "F8_E4M3": 1}
     with path.open("rb") as f:
-        require(hashlib.file_digest(f, "sha256").hexdigest() == sha, path.name)
-        f.seek(0)
         size, = struct.unpack("<Q", f.read(8))
+        require(0 < size < 16 << 20, "tensor header length")
         header = json.loads(f.read(size))
-        data = {}
+        descriptors = {}
+        end = os.fstat(f.fileno()).st_size - 8 - size
         for name, desc in header.items():
             if name == "__metadata__":
                 continue
-            require(name.startswith("model.dfly_layers."), name)
+            dtype, shape = desc["dtype"], desc["shape"]
             lo, hi = desc["data_offsets"]
-            f.seek(8 + size + lo)
+            require(name.startswith("model.dfly_layers.") and dtype in widths and
+                    all(type(n) is int and n > 0 for n in shape), name)
+            require(0 <= lo < hi <= end and hi - lo == math.prod(shape) * widths[dtype], name)
+            descriptors[name] = (dtype, shape)
+        require(len(descriptors) == 131, "tensor count")
+        require(expected is None or expected == descriptors, "draft names, shapes or dtypes")
+        data = {}
+        cursor = 0
+        for name in sorted(descriptors, key=lambda k: header[k]["data_offsets"][0]):
+            lo, hi = header[name]["data_offsets"]
+            require(cursor == lo, "tensor offsets")
             data[name.removeprefix("model.dfly_layers.")] = f.read(hi - lo)
-        require(len(data) == 131, "tensor count")
-        return data
+            cursor = hi
+        require(cursor == end and f.tell() == size + 8 + end, "tensor payload")
+        return descriptors, data
 
 
 def widen(data):
@@ -131,9 +165,11 @@ def check(model, entries, data):
 def replace(source, reference, candidate, output):
     with source.open("rb") as src:
         entries = directory(src)
-        base = convert(tensors(reference, TENCENT))
+        spec, weights = tensors(reference)
+        base = convert(weights)
+        del weights
         check(src, entries, base)
-        new = convert(tensors(candidate, DBLAZE))
+        new = convert(tensors(candidate, spec)[1])
         require(base.keys() == new.keys(), "replacement names")
         changes = []
         for name, planes in entries.items():
@@ -151,7 +187,7 @@ def replace(source, reference, candidate, output):
 def publish(src, output, changes, new):
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    require(shutil.disk_usage(output.parent).free > FILE_SIZE, "free space")
+    require(shutil.disk_usage(output.parent).free > src.seek(0, os.SEEK_END), "free space")
     # Only remove a temporary file we successfully created. Link atomically
     # so even a destination created during the copy is never overwritten.
     temp = output.with_name(output.name + ".partial")

@@ -51,37 +51,10 @@ template <bool Down> void scalar() {
     check(hipFree(dst));
 }
 
-template <bool I8> void speed(int n) {
-    auto &ex = executors[0];
-    hipEvent_t start, stop;
-    check(hipEventCreate(&start));
-    check(hipEventCreate(&stop));
-    for (int i = 0; i < 20; i++)
-        ex.compute<I8>(n);
-    check(hipEventRecord(start, ex.stream));
-    for (int i = 0; i < 300; i++)
-        ex.compute<I8>(n);
-    check(hipEventRecord(stop, ex.stream));
-    check(hipEventSynchronize(stop));
-    float ms = 0;
-    check(hipEventElapsedTime(&ms, start, stop));
-    std::printf("%s routes=%d device_us=%.2f\n", I8 ? "int8" : "fp8", n, ms * 1000 / 300);
-    check(hipEventDestroy(start));
-    check(hipEventDestroy(stop));
-}
-
 int main(int argc, char **argv) {
     auto &ex = executors[0];
-    const bool paired = argc > 1 && std::strcmp(argv[1], "sync") == 0;
-    const int lanes = argc == 1 ? 0 : paired ? 1 : std::atoi(argv[1]);
-    const bool sum = argc > 2 && std::strcmp(argv[2], "sum") == 0;
-    int rank = argc > 3 ? std::atoi(argv[3]) : 0;
-    if (rank < 0 || rank >= owners || (argc > 2 && (!sum || !lanes)))
-        fail("expected queued sum and optional TP rank");
-    if (lanes < 0 || lanes > 2)
-        fail("expect 0, 1 or 2 lanes");
-    static_assert(partition(3, 4) == 3 && partition(4, 4) == 2 && partition(5, 4) == 3 &&
-                  partition(128, 0) == 128);
+    int rank = argc == 2 ? std::atoi(argv[1]) : -1;
+    if (rank < 0 || rank >= owners) fail("expected a tensor rank");
     int count = 0;
     check(hipGetDeviceCount(&count));
     if (count != owners + 1)
@@ -94,23 +67,8 @@ int main(int argc, char **argv) {
     scalar<true>();
     scalar<false>();
     ex.primary = rank;
-    ex.w = alloc<Work>();
     ex.weights = alloc<unsigned char>(expert_bytes * copies);
     check(hipMemset(ex.weights, 0x31, expert_bytes * copies));
-    check(hipStreamCreateWithFlags(&ex.stream, hipStreamNonBlocking));
-    auto work = std::make_unique<Work>();
-    for (int i = 0; i < 16; i++) {
-        work->in[i].weight = i;
-        for (auto &x : work->in[i].q)
-            x = 0x44213221;
-        for (auto &x : work->in[i].s)
-            x = 0.01f;
-    }
-    check(hipMemcpy(ex.w, work.get(), sizeof(Work), hipMemcpyHostToDevice));
-    for (int n : {1, 4, 8, 16}) {
-        speed<false>(n);
-        speed<true>(n);
-    }
     check(hipSetDevice(rank));
     check(hipGetDeviceProperties(&p, rank));
     std::printf("producer %d %s\n", rank, p.gcnArchName);
@@ -122,14 +80,11 @@ int main(int argc, char **argv) {
     Device init{};
     for (int i = 0; i < local; i++)
         init.order[1][i] = i;
-    init.i8 = true;
     if (!hy41_split::current().valid()) fail("set HY41_EXPERT_COUNTS for the check");
     init.owner = rank;
     init.first_expert = base(rank);
     init.end_expert = base(rank + 1);
     init.capacity = copies;
-    init.sum = sum;
-    init.split_at = lanes == 2 ? 4 : 0;
     check(hipDeviceGetAttribute(&ex.primary_khz, hipDeviceAttributeWallClockRate, rank));
     init.step = 96;
     init.floor = 0;
@@ -150,43 +105,11 @@ int main(int argc, char **argv) {
         scales[i] = (1 + i / 12) / 512.f;
     check(hipMemcpy(s, scales, sizeof(scales), hipMemcpyHostToDevice));
     check(hipSetDevice(ex.aux));
-    ex.i8 = true;
-    ex.capture(true);
-    for (int n = 1; n <= Executor::cached; ++n) {
-        ex.h->in[0].weight = 0;
-        std::memcpy(ex.h->in, work->in, n * sizeof(Input));
-        check(hipMemsetAsync(ex.w, 0, sizeof(Work), ex.stream));
-        ex.enqueue(n);
-        check(hipStreamSynchronize(ex.stream));
-        std::vector<uint16_t> ref(n * hidden);
-        std::memcpy(ref.data(), ex.h->out, n * hidden * 2);
-        std::memset(ex.h->out, 0, n * hidden * 2);
-        check(hipMemsetAsync(ex.w, 0, sizeof(Work), ex.stream));
-        check(hipGraphLaunch(ex.sequence[n], ex.stream));
-        check(hipStreamSynchronize(ex.stream));
-        if (std::memcmp(ref.data(), ex.h->out, n * hidden * 2) ||
-            std::all_of(ref.begin(), ref.end(), [](auto x) { return x == 0; })) {
-            std::fprintf(stderr, "n=%d ref=%u replay=%u\n", n, ref[0], ex.h->out[0][0]);
-            fail("graph replay");
-        }
-        for (bool replay : {false, true}) {
-            auto t = std::chrono::steady_clock::now();
-            for (int i = 0; i < 300; i++) {
-                if (replay)
-                    check(hipGraphLaunch(ex.sequence[n], ex.stream));
-                else
-                    ex.enqueue(n);
-                check(hipStreamSynchronize(ex.stream));
-            }
-            double us =
-                std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - t).count();
-            std::printf("int8 routes=%d replay=%d transfer_compute_us=%.2f\n", n, int(replay), us / 300);
-        }
-    }
+    auto *w = alloc<Work>();
     // Different down codes for each expert expose score/slot swaps.
     for (int i = 0; i < top; ++i)
         check(hipMemsetAsync(ex.weights + size_t(i) * expert_bytes + gate_bytes, 0x31 + i,
-                             hidden * hidden / 2, ex.stream));
+                             hidden * hidden / 2, nullptr));
     for (int slot = 0; slot < max_routes; ++slot) {
         int row = slot / top;
         auto &in = ex.h->in[slot];
@@ -196,8 +119,13 @@ int main(int argc, char **argv) {
         for (float &x : in.s)
             x = scales[12 * row] * (448.f / 127.f);
     }
-    ex.enqueue(max_routes);
-    check(hipStreamSynchronize(ex.stream));
+    check(hipMemcpy(w->in, ex.h->in, sizeof(Input) * max_routes, hipMemcpyHostToDevice));
+    project<false, true><<<dim3(48, max_routes), 128>>>(ex.weights, w);
+    gate<true><<<max_routes, 384>>>(w);
+    project<true, true><<<dim3(24, max_routes), 128>>>(ex.weights, w);
+    check(hipGetLastError());
+    check(hipMemcpy(ex.h->out, w->out, sizeof(w->out[0]) * max_routes, hipMemcpyDeviceToHost));
+    check(hipFree(w));
     uint16_t reference[max_routes][hidden];
     std::memcpy(reference, ex.h->out, sizeof(reference));
     if (!reference[0][0] || reference[0][0] == reference[1][0] || reference[0][0] == reference[top][0])
@@ -272,10 +200,7 @@ int main(int argc, char **argv) {
         check(hipFree(py));
         std::puts("PASS prompt gather, spill and inverse");
     }
-    if (lanes)
-        ex.arm(lanes, copies, paired);
-    else
-        ex.thread = std::thread(&Executor::serve, &ex);
+    ex.arm(copies);
     check(hipSetDevice(rank));
     std::vector<uint16_t> actual(max_routes * hidden);
     for (int i = 0; i < 1000; ++i) {
@@ -303,12 +228,9 @@ int main(int argc, char **argv) {
         check(hipStreamSynchronize(stream));
         // Derive independent group boundaries from the two lane lengths,
         // tile size and number of selected experts per token.
-        int first = lanes == 2 && n >= 4 ? (n + 1) / 2 : n;
         std::vector<std::pair<int, int>> groups;
         for (int j = 0; j < n;) {
-            int start = j < first ? 0 : first;
-            int end = j < first ? first : n;
-            int size = sum ? std::min({end - j, 4 - (j - start) % 4, width - j % width}) : 1;
+            int size = std::min({n - j, tile_size - j % tile_size, width - j % width});
             groups.emplace_back(j, size);
             j += size;
         }
@@ -348,18 +270,11 @@ int main(int argc, char **argv) {
         if (i == 480)
             std::this_thread::sleep_for(std::chrono::milliseconds(60));
     }
-    if (lanes) {
-        ex.stop.store(true);
-        for (int i = 0; i < lanes; ++i)
-            ex.queues[i].drain();
-        auto &first = ex.queues[0];
-        if (!first.early || (lanes == 2 && (!first.splits || first.splits != ex.queues[1].calls)))
-            fail("missing prequeue or split");
-        std::printf("PASS queued=%d calls=%llu early=%llu splits=%llu\n", lanes, first.calls, first.early,
-                    first.splits);
-
-        check(hipSetDevice(rank));
-    }
+    ex.stop.store(true);
+    ex.queue.drain();
+    if (!ex.queue.early) fail("missing prequeue");
+    std::printf("PASS queued calls=%llu early=%llu\n", ex.queue.calls, ex.queue.early);
+    check(hipSetDevice(rank));
     check(hipStreamDestroy(stream));
     check(hipFree(ids));
     check(hipFree(q));

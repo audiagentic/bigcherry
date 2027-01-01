@@ -1,6 +1,6 @@
 // Compare 64 evenly spaced windows of 64 rows in each pinned HY01 table.
 // Offsets are derived from the original file, independently of the new directory.
-#include "rad_format.h"
+#include "model_directory.h"
 #include "rad_plugin.h"
 #include <algorithm>
 #include <cmath>
@@ -22,14 +22,17 @@ int main(int argc, char **argv) {
     int original = open(argv[1], O_RDONLY);
     int packed = open(argv[2], O_RDONLY);
     if (original < 0 || packed < 0) return 2;
-    RadFileHeader header{};
-    read_at(original, &header, sizeof(header), 0);
-    if (header.dir_count != 43621 || header.file_bytes != 215433449472) return 2;
-    std::vector<RadFileEntry> entries(header.dir_count);
-    read_at(original, entries.data(), entries.size() * sizeof(RadFileEntry), header.dir_off);
+    std::ifstream source(argv[1], std::ios::binary), result(argv[2], std::ios::binary);
+    fourth::Directory before, after;
+    std::vector<uint64_t> offsets;
+    if (!before.read(source) || !after.read(result) || !after.ram(offsets)) return 2;
+    const auto& header = before.header;
+    const auto& entries = before.entries;
     int seen = 0;
     for (const auto &entry : entries) {
-        if (entry.bytes <= 20000000000ull) continue;
+        if (!std::strstr(before.strings.data() + entry.name, "engram_table.weight")) continue;
+        const auto plain = rad_enc_plain(RAD_BF16);
+        if (!rad_enc_equal(&plain, &before.encodings[entry.enc]) || entry.shape[1] != 96) return 2;
         size_t rows = entry.shape[0];
         if (rows < 64 || rows > header.file_bytes / 192 || entry.bytes != rows * 192 ||
             entry.offset > header.file_bytes - entry.bytes) return 2;

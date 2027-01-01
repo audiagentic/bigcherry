@@ -38,9 +38,9 @@ class PairChecks(unittest.TestCase):
         ).replace("ffn=4608 vocab=[0,60416)", "ffn=0 vocab=[0,0)").replace(
             "ffn=4608 vocab=[60416,120832)", "ffn=0 vocab=[0,0)"
         )
-        self.assertEqual(verify(LAUNCH, log, local=True, depth=4), SIZES)
+        self.assertEqual(verify(LAUNCH, ENGINE.replace("proposes 2", "proposes 4"), depth=4), SIZES)
         with self.assertRaises(ValueError):
-            verify(LAUNCH, log, local=True)
+            verify(LAUNCH, log)
         with self.assertRaises(ValueError):
             verify(LAUNCH, log, depth=4)
 
@@ -49,7 +49,7 @@ class PairChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(LAUNCH.replace(before, after), ENGINE)
 
-    def test_reject_incompatible_modes_before_build(self):
+    def test_build_has_no_legacy_modes(self):
         for flags in (
             ["--draft-pair", "--owner", "172"],
             ["--dfly", "--draft-pair", "--owner", "204"],
@@ -64,4 +64,4 @@ class PairChecks(unittest.TestCase):
                 capture_output=True, text=True, check=False,
             )
             self.assertEqual(run.returncode, 2, run.stderr)
-            self.assertNotIn("unrecognized arguments", run.stderr)
+            self.assertIn("unrecognized arguments", run.stderr)

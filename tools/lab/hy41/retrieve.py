@@ -5,7 +5,7 @@ import json
 import urllib.request
 
 
-def retrieve(sections, timeout):
+def retrieve(sections, timeout, port):
     text = "".join(
         f"Section {i}. This line describes the weather. Today it is cloudy.\n"
         for i in range(sections)
@@ -26,7 +26,7 @@ def retrieve(sections, timeout):
         "chat_template_kwargs": {"enable_thinking": False},
     }
     request = urllib.request.Request(
-        "http://127.0.0.1:18441/v1/chat/completions",
+        f"http://127.0.0.1:{port}/v1/chat/completions",
         json.dumps(body).encode(),
         {"Content-Type": "application/json"},
     )
@@ -43,5 +43,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sections", type=int, default=2110)
     parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--port", type=int, required=True)
     args = parser.parse_args()
-    retrieve(args.sections, args.timeout)
+    retrieve(args.sections, args.timeout, args.port)

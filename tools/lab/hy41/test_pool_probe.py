@@ -43,7 +43,7 @@ class SharedPool(unittest.TestCase):
             verify({"answer": "Lemon-7120", "usage": usage}, "LEMON-7120", 8192)
         for explicit in (False, True):
             with patch.object(capacity, "post", return_value=io.BytesIO(b'{"input_tokens":8192}')):
-                body = capacity.prepare(8192, "LEMON-7120", 33, OUTPUT, verbatim=explicit)
+                body = capacity.prepare(8192, "LEMON-7120", 33, OUTPUT, port=1234, verbatim=explicit)
             text = body["messages"][0]["content"]
             self.assertIn("LEMON-7120", text)
             self.assertEqual("preserving uppercase" in text, explicit)

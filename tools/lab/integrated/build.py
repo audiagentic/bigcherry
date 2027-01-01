@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -62,7 +63,7 @@ static constexpr const char *integrated_key = "{key}";
     cpp = output / "qwen4exp_fp8.cpp"
     cpp.write_text(text)
     includes = [owner, owner/"abi", owner/"core", owner/"core/place", owner/"arch/common",
-                output, common, source/"abi", arch, source, Path("/opt/rocm/include")]
+                output, common, source/"abi", arch, source, Path(os.environ["ROCM_PATH"]) / "include"]
     so = output / "qwen4exp_fp8.so"
     subprocess.run(["c++", "-std=c++20", "-O2", "-DNDEBUG", "-shared", "-fPIC",
                     *("-I" + str(p) for p in includes), str(cpp), "-o", str(so)], check=True)

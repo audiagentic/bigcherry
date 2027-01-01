@@ -75,7 +75,7 @@ def group(args):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
-    cli.add_argument("--port", type=int, default=18417)
+    cli.add_argument("--port", type=int, required=True)
     cli.add_argument("--ranks", type=int, choices=(1, 3), default=3, help="Use 1 for the external helper control")
     cli.add_argument("--total", type=int, default=POOL)
     cli.add_argument("--clients", type=int, choices=(4, 8), required=True)
