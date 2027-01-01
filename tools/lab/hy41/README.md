@@ -1196,6 +1196,12 @@ and writing with [free_clients.py](free_clients.py). Inspect
 proposal and acceptance counts for each load. A group can still
 draft while only one request is decoding.
 
+Use `python3 draft_report.py --workloads CONTROL PAIR` for the single-client
+`draft_workload.py` runs. This reports each kind of text separately. The
+first token belongs to prompt evaluation. Divide the remaining output
+by the measured decode steps to see how far each step advanced. Compare
+that with time per step, since a longer draft also costs more to verify.
+
 Run `python3 draft_report.py CONTROL PAIR LOCAL` with each arm's
 output folder to print aggregate rates, pooled acceptance and
 mean decode step time. This needs all three trials at each load.

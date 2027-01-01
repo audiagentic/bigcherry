@@ -1,0 +1,7 @@
+arm	long_prefill_tps	quality_of_20	misses	short_same_of_40	writing_same_of_3	math_same_of_3	code_same_of_3	copy_same_of_3
+ref0	1607.88	19	slice	40	3	3	3	3
+stock2	1598.82	19	slice	40	0	0	0	3
+db2	1598.33	19	slice	40	0	0	0	3
+stock7	1604.95	19	slice	40	0	1	0	3
+dbn2d2	1588.13	19	slice	40	0	0	0	3
+dbn8d2	1589.39	19	slice	40	0	0	0	3

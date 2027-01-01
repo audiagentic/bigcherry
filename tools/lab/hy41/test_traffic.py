@@ -1,6 +1,9 @@
+import inspect
+from pathlib import Path
+from unittest.mock import patch
 import unittest
 
-from decode_transfer import interval
+from decode_transfer import generate, interval, measure
 from traffic import COUNTERS, delta
 
 
@@ -41,3 +44,17 @@ class Traffic(unittest.TestCase):
                            ("running", 5), ("steps_decode", 31)):
             with self.assertRaises(ValueError):
                 interval(a, {**b, key: value}, 4)
+
+    def test_decode_sampler_sends_generation_requests(self):
+        # Bind the real client signature without opening a socket or waiting for a barrier.
+        with patch("decode_transfer.ThreadPoolExecutor") as executor, patch("decode_transfer.Barrier"):
+            submit = executor.return_value.__enter__.return_value.submit
+            submit.return_value.result.side_effect = RuntimeError("offline")
+            with self.assertRaisesRegex(RuntimeError, "offline"):
+                measure(Path("unused"), 1, 4)
+            self.assertEqual(submit.call_count, 4)
+            for call in submit.call_args_list:
+                func, *args = call.args
+                self.assertIs(func, generate)
+                bound = inspect.signature(func).bind(*args, **call.kwargs)
+                self.assertIs(bound.arguments["prefill"], False)
