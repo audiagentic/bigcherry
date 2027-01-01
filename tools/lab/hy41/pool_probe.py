@@ -32,6 +32,12 @@ def verify(result, expected, length):
         raise ValueError(f"expected {expected}, received {result['answer']!r}")
 
 
+def prefix(total, clients, unequal, index, cycle):
+    # Preserve the original four-client reproduction on the first pass.
+    tag = f"{cycle}-" if cycle else ""
+    return f"Record {tag}{total}-{clients}-{int(unequal)}-{index}.\n"
+
+
 def group(args):
     lengths = shares(args.total, args.clients, args.unequal)
     keys = [f"LEMON-{7120 + i}" for i in range(args.clients)]
@@ -39,7 +45,7 @@ def group(args):
     # prefix. Measure the final templated length after inserting this line.
     bodies = [
         prepare(size - OUTPUT, key, 33 + 4 * i, OUTPUT, port=args.port,
-                lead=f"Record {args.total}-{args.clients}-{int(args.unequal)}-{i}.\n", verbatim=args.verbatim)
+                lead=prefix(args.total, args.clients, args.unequal, i, args.cycle), verbatim=args.verbatim)
         for i, (size, key) in enumerate(zip(lengths, keys))
     ]
     gate = Barrier(args.clients + 1)
@@ -73,6 +79,7 @@ if __name__ == "__main__":
     cli.add_argument("--ranks", type=int, choices=(1, 3), default=3, help="Use 1 for the external helper control")
     cli.add_argument("--total", type=int, default=POOL)
     cli.add_argument("--clients", type=int, choices=(4, 8), required=True)
+    cli.add_argument("--cycle", type=int, default=0, help="Vary the first prompt block across cold soak cycles")
     cli.add_argument("--unequal", action="store_true")
     cli.add_argument("--verbatim", action="store_true", help="Explicitly request case preservation in a separate trial")
     group(cli.parse_args())

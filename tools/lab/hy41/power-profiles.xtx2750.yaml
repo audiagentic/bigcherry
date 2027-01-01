@@ -1,0 +1,11 @@
+schema: 1
+profiles:
+  stock: {default_mode: observe}
+  default: {extends: stock}
+  xtx2750:
+    default_mode: observe
+    rules:
+      - role: engine
+        arch: gfx1100
+        evidence: docs/evidence/2027-01-01-hy41-fault-window/README.md
+        settings: {sclk_max_mhz: 2750}

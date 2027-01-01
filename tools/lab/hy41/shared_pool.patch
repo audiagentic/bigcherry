@@ -15,3 +15,21 @@
 +        return (double)cfg.kv_cache_tokens / (double)cfg.max_ctx;
      if (ceiling_budgeted(cfg)) return (double)cfg.kv_host_tokens / (double)cfg.max_ctx;
      return (double)cfg.max_seqs;
+--- a/core/config.cpp
++++ b/core/config.cpp
+@@ -720,5 +720,5 @@
+         opt_custom("--rank-devices", "BDFS",
+                 "BigCherry VTP14: rank i on the i-th card, by PCI address\n"
+-                "(0000:03:00.0,...), exactly --tp of them; the only way to serve\n"
++                "(domain:bus:device.function,...), exactly --tp of them; the only way to serve\n"
+                 "on cards of different architectures",
+                 [](const char*, const char* v, Config* c, ParseCtx*) {
+--- a/core/plugin/bc_rank_devices.cpp
++++ b/core/plugin/bc_rank_devices.cpp
+@@ -46,5 +46,5 @@
+         }
+         if (!bc_parse_bdf(item, &canon)) {
+-            if (why) *why = "'" + item + "' is not a PCI address (domain:bus:device.function, e.g. 0000:03:00.0)";
++            if (why) *why = "'" + item + "' is not a PCI address (domain:bus:device.function)";
+             return false;
+         }

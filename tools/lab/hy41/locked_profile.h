@@ -1,9 +1,9 @@
-// The dedicated HY01 front admits one frozen profile and no alternative
-// layouts. Ordinary builds never include this header or modify visibility.
+// Private HY01 launch adapter. The native loader handles the layout and
+// power policy. Expert placement comes from the runtime data directory.
 #pragma once
 
-#include "sha256.h"
-#include "locked_target.h"
+#include "yaml_reader.h"
+#include "fourth.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -24,18 +24,10 @@ inline void require(bool pass, const std::string& message) {
     if (!pass) throw std::runtime_error("Hy4.1 admission: " + message);
 }
 
-inline void verify_input(const fs::path& path, uint64_t size, size_t prefix, const std::string& digest) {
-    require(fs::is_regular_file(path) && fs::file_size(path) == size, "unexpected size for " + path.filename().string());
-    std::string buffer(prefix, '\0');
-    std::ifstream input(path, std::ios::binary);
-    require(input.read(buffer.data(), prefix) && sha256_hex(buffer) == digest,
-            "wrong identity for " + path.filename().string());
-}
-
 inline Env admission(const Json& inventory, const std::vector<std::string>& ranks,
                      const std::string& expert_arch, int floor_mib) {
-    require(ranks.size() == 3 && std::set<std::string>(ranks.begin(), ranks.end()).size() == 3,
-            "expected three different tensor ranks");
+    require(!ranks.empty() && std::set<std::string>(ranks.begin(), ranks.end()).size() == ranks.size(),
+            "expected different tensor ranks");
     std::set<int> ordinals;
     std::set<std::string> devices;
     int expert = -1;
@@ -53,38 +45,85 @@ inline Env admission(const Json& inventory, const std::vector<std::string>& rank
         expert = id;
     }
     require(expert >= 0, "no spare expert device with the requested kernels");
-    std::string rocr;
-    for (const auto& bdf : ranks) {
+    std::string rocr, logical;
+    for (size_t i = 0; i < ranks.size(); ++i) {
+        const auto& bdf = ranks[i];
         const auto gpu = std::find_if(inventory.begin(), inventory.end(), [&](const auto& g) {
             return g.at("bdf") == bdf;
         });
         require(gpu != inventory.end(), "tensor rank disappeared");
         if (!rocr.empty()) rocr += ",";
+        logical += std::to_string(i) + ",";
         rocr += std::to_string(gpu->at("hip_ordinal").get<int>());
     }
     return {{"ROCR_VISIBLE_DEVICES", rocr + "," + std::to_string(expert)},
-            {"HIP_VISIBLE_DEVICES", "0,1,2,3"}, {"GPU_MAX_HW_QUEUES", "4"}};
+            {"HIP_VISIBLE_DEVICES", logical + std::to_string(ranks.size())}};
+}
+
+inline int number(const Json& v, int low, int high) {
+    require(v.is_number_integer() && v >= low && v <= high, "invalid expert placement count");
+    return v.get<int>();
+}
+
+inline Env placement(const Json& cfg) {
+    const auto& widths = cfg.at("experts_per_rank");
+    require(widths.is_array() && widths.size() == hy41_split::ranks, "expected owner and projection pair");
+    std::string counts;
+    for (const auto& width : widths) {
+        if (!counts.empty()) counts += ",";
+        counts += std::to_string(number(width, 1, hy41_split::max_width));
+    }
+    const auto split = hy41_split::parse(counts.c_str());
+    require(split.valid(), "invalid whole-expert partition");
+    const auto& cold = cfg.at("cold_experts_per_layer");
+    require(cold.is_array() && cold.size() == widths.size(), "expected one bank per rank");
+    const auto& device = cfg.at("expert_device");
+    const int limit = number(device.at("bank_limit_per_layer"), 1, fourth::copies * fourth::owners);
+    const int mib = number(device.at("min_free_mib"), 1, 1048576);
+    require(int64_t(limit) * fourth::layers * fourth::expert_bytes < (int64_t(mib) << 20),
+            "free VRAM requirement does not cover expert weights");
+    const int left = number(cold.at(1), 1, std::min(fourth::copies, split.width(1) - 1));
+    const int right = number(cold.at(2), 1, std::min(fourth::copies, split.width(2) - 1));
+    const int capacity = limit - left - right;
+    require(capacity > 0 && capacity <= fourth::copies, "invalid attention owner bank capacity");
+    const int floor = number(cold.at(0), 0, capacity);
+    const int hot = number(cfg.at("owner_pinned_per_layer"), 1, split.width(0) - capacity);
+    return {{"HY41_EXPERT_COUNTS", counts},
+            {"GPU_MAX_HW_QUEUES", std::to_string(number(cfg.at("hardware_queues"), 1, 64))},
+            {"HY41_FOURTH_FLOOR", std::to_string(floor)},
+            {"HY41_FOURTH_STEP", std::to_string(number(cfg.at("pressure_step"), 1, 9999))},
+            {"HY41_OWNER_CAPACITY", std::to_string(capacity)},
+            {"HY41_COLD_1", std::to_string(left)}, {"HY41_COLD_2", std::to_string(right)},
+            {"HY41_OWNER_HOT", std::to_string(hot)},
+            {"HY41_DONOR_MIB", std::to_string(number(cfg.at("donor_mib"), 0, 16384))}};
+}
+
+inline fs::path model_path(const std::string& yaml, const fs::path& root) {
+    const auto settings = parse_yaml(yaml, "Hy4.1 layout");
+    const auto& models = settings.at("models");
+    require(models.is_object() && models.size() == 1, "expected one model");
+    return fs::canonical(root / models.begin()->at("model").get<std::string>());
 }
 
 // The engine has three tensor ranks. The fourth logical device runs
 // experts only and must never become a member of the tensor collective.
 inline Env launch(const fs::path& home, const std::vector<std::string>& ranks, const Json& facts,
                   const std::string& yaml, const fs::path& root) {
-    const auto cfg = Json::parse(profile);
-    require(sha256_hex(yaml) == cfg.at("layout_sha256").get<std::string>(), "this build requires the frozen overlap layout");
+    std::ifstream input(home.parent_path() / "experts.json");
+    require(input.good(), "missing runtime expert settings");
+    const auto cfg = Json::parse(input);
+    const auto policy = placement(cfg);
+    require(ranks.size() == cfg.at("experts_per_rank").size(), "layout and partition size differ");
     const auto& expert = cfg.at("expert_device");
     const auto& gpus = facts.at("gpus");
-    auto env = admission(gpus, ranks, expert.at("arch").get<std::string>(), expert.at("min_free_mib").get<int>());
-    for (const auto& gpu : gpus) {
-        const auto rank = std::find(ranks.begin(), ranks.end(), gpu.at("bdf").get<std::string>());
-        if (rank != ranks.end())
-            require(cfg.at("engine_archs").at(rank - ranks.begin()) == gpu.at("arch"), "wrong tensor architecture");
-    }
-    const auto model = fs::canonical(root / "hy41-ram.rad");
+    auto env = admission(gpus, ranks, expert.at("arch").get<std::string>(), number(expert.at("min_free_mib"), 1, 1048576));
+    const auto model = model_path(yaml, root);
     const auto heat = fs::canonical(home.parent_path() / "bin/heat");
     require(fs::equivalent(model, home.parent_path() / "bin/model"), "different expert and engine models");
-    verify_input(model, cfg.at("file_size").get<uint64_t>(), cfg.at("header_size").get<uint64_t>(), cfg.at("directory_sha256").get<std::string>());
-    verify_input(heat, 262144, 262144, cfg.at("heat_sha256").get<std::string>());
+    require(fs::is_regular_file(model), "missing model");
+    require(fs::is_regular_file(heat) && fs::file_size(heat) == 65536 * sizeof(uint32_t),
+            "expected 65536 expert heat entries");
+    env.insert(policy.begin(), policy.end());
     for (const auto& path : {"kernels/libhyfour.so", "kernels/libhy41_gfx11.so", "kernels/libr3d-bc.so",
                              "architectures/hyv4flash.so"})
         require(fs::is_regular_file(home / path) && fs::file_size(home / path), "missing " + std::string(path));
@@ -92,7 +131,6 @@ inline Env launch(const fs::path& home, const std::vector<std::string>& ranks, c
                 {"HY41_FOURTH_MODEL", model.string()}, {"HY41_FOURTH_HEAT", heat.string()},
                 {"HY41_FOURTH_I8", "1"}, {"HY41_FOURTH_QUEUES", "1"},
                 {"HY41_FOURTH_SPREAD", "1"}, {"HY41_FOURTH_SUM", "1"},
-                {"HY41_FOURTH_FLOOR", std::to_string(cfg.at("cold_experts_per_layer").at(0).get<int>())}, {"HY41_FOURTH_STEP", "96"},
                 {"HY41_XTX_BANK", "1"}, {"HY41_XTX_PIN", "1"},
                 {"HY41_XTX_FIXED", "1"}, {"HY41_PIN_OWNER", "1"}});
     return env;

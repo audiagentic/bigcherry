@@ -7,10 +7,15 @@ from unittest.mock import patch
 
 import capacity
 import growth
-from pool_probe import OUTPUT, POOL, shares, verify
+from pool_probe import OUTPUT, POOL, prefix, shares, verify
 
 
 class SharedPool(unittest.TestCase):
+    def test_distinct_cold_cycles(self):
+        self.assertEqual(prefix(131072, 4, False, 2, 0), "Record 131072-4-0-2.\n")
+        starts = {prefix(131072, 4, False, i, cycle) for i in range(4) for cycle in range(4)}
+        self.assertEqual(len(starts), 16)
+
     def test_shared_budget(self):
         for clients in (4, 8):
             for uneven in (False, True):

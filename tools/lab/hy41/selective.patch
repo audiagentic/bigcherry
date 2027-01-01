@@ -47,8 +47,8 @@
 +        for (int32_t u : layer.units) {
 +            const auto& mu = plan.units[u];
 +            if (mu.layer < 1 || mu.layer > fourth::layers || mu.expert < 0 ||
-+                mu.expert >= fourth::local) return RAD_E_INVAL;
-+            if (fourth::stage_candidate(order.index[mu.layer][mu.expert])) chosen.push_back(u);
++                mu.expert >= hy41_split::current().width(plan.rank)) return RAD_E_INVAL;
++            if (fourth::stage_candidate(plan.rank, order.index[mu.layer][mu.expert])) chosen.push_back(u);
 +        }
 +        if (chosen.size() != fourth::stage_width) return RAD_E_INVAL;
 +        layer.units.swap(chosen);

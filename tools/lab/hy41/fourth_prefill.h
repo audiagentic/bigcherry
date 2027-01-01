@@ -18,14 +18,14 @@ struct alignas(64) PromptChannel {
 // skewed batch keeps its overflow on the original owner.
 __global__ void bucket(const Device *d, PromptIndex *p, int *ids, const int *held, int nr, int layer) {
     __shared__ int offsets[copies];
-    int t = threadIdx.x, start = base(d->owner);
+    int t = threadIdx.x, start = d->first_expert;
     int width = min(d->capacity, active(*held, d->floor, d->step));
     if (t < copies)
         offsets[t] = 0;
     __syncthreads();
     for (int i = t; i < nr; i += blockDim.x) {
         int id = ids[i];
-        if (id >= start && id < base(d->owner + 1)) {
+        if (id >= start && id < d->end_expert) {
             int index = d->order[layer][id - start];
             if (eligible(index, width))
                 atomicAdd(offsets + index, 1);
@@ -44,7 +44,7 @@ __global__ void bucket(const Device *d, PromptIndex *p, int *ids, const int *hel
     __syncthreads();
     for (int i = t; i < nr; i += blockDim.x) {
         int id = ids[i];
-        if (id < start || id >= base(d->owner + 1))
+        if (id < start || id >= d->end_expert)
             continue;
         int index = d->order[layer][id - start];
         if (!eligible(index, width))

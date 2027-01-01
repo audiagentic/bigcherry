@@ -1,4 +1,4 @@
-"""Add a fourth expert-only device to the private 168/172/172 architecture."""
+"""Add a fourth expert-only device to the single-owner architecture."""
 import argparse
 from pathlib import Path
 
@@ -8,11 +8,11 @@ from adapt import once
 def inject(out, rows=8):
     if rows not in (8, 24, 1024):
         raise ValueError("fourth device needs 8, 24 or 1024 rows")
-    # Force the same shape as the three-device baseline. The scheduler writes
+    # The scheduler writes
     # aggregate held KV to the plugin words for every rank on every replay.
     h = out / "hyv4flash_moe.h"
-    if "s.rank == 0 ? 168 : 172" not in h.read_text():
-        raise ValueError("expected the 168/172/172 split")
+    if "hy41_split::current().width(s.rank)" not in h.read_text():
+        raise ValueError("missing runtime partition")
     h.write_text(once(h.read_text(), "#include <arch/rad_block_moe_q.h>", '#include "hy_moe_q.h"'))
     cpp = out / "hyv4flash.cpp"
     anchor = "    const bool dfly = s.dfly_layers > 0 && rad_ctx_draft_head(ctx);"
@@ -36,7 +36,7 @@ def inject(out, rows=8):
     anchor = "        gather_inv = !form;"
     code = once(code, anchor, anchor + """
         if ((!g.rank || std::getenv("HY41_FOURTH_SPREAD")) && op_gather) {
-            if (g.world != 3 || c.n_expert != (g.rank ? 172 : 168) || c.top_k != 16 || g.n_embd != 1536 ||
+            if (g.world != hy41_split::ranks || c.n_expert != hy41_split::current().width(g.rank) || c.top_k != 16 || g.n_embd != 1536 ||
                 !op_scatter || !gin_q || !gin_s || l < 1 || l > 41) return RAD_E_INVAL;
             local_prompt = HY41_LIMIT == 1024 && std::getenv("HY41_PIN_OWNER") != nullptr;
             cold_send = rw(b, RAD_OP(b, "hy41_send",

@@ -1,0 +1,43 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270101_065716_operators-can-change-the-hy41_8147",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/devices",
+    "tools/lab/hy41/fourth.h",
+    "tools/lab/hy41/fourth.hip",
+    "tools/lab/hy41/fourth.py",
+    "tools/lab/hy41/fourth_check.hip",
+    "tools/lab/hy41/fourth_engine.sh",
+    "tools/lab/hy41/fourth_order.h",
+    "tools/lab/hy41/fourth_order_test.cpp",
+    "tools/lab/hy41/fourth_prefill.h",
+    "tools/lab/hy41/helper_w4.hip",
+    "tools/lab/hy41/hy41_split.h",
+    "tools/lab/hy41/lock_target.py",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/pool_probe.py",
+    "tools/lab/hy41/portable.py",
+    "tools/lab/hy41/power-profiles.xtx2750.yaml",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/selective.patch",
+    "tools/lab/hy41/surplus.patch",
+    "tools/lab/hy41/target.json",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/test_lock_target.py",
+    "tools/lab/hy41/test_pool_probe.py",
+    "tools/lab/hy41/test_portable.py",
+    "tools/lab/hy41/xtx.patch"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Read Hy4.1 trial card roles, whole-expert boundaries, queue and bank budgets at launch. Remove the generated profile, strip host library paths from staged trial binaries and add an opt-in clock-only test profile.",
+  "timestamp-utc": "2027-01-01T06:57:16.727509Z",
+  "user-summary-candidate": "Operators can change the Hy4.1 lab layout, expert distribution, heat order and power settings without rebuilding."
+}
