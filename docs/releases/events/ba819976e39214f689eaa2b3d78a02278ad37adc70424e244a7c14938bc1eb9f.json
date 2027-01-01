@@ -1,0 +1,27 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270101_025155_the-private-hy41-test-build-e_6527",
+  "files": [
+    "docs/evidence/2027-01-01-hy41-recovery/README.md",
+    "docs/evidence/2027-01-01-hy41-recovery/SHA256SUMS",
+    "docs/evidence/2027-01-01-hy41-recovery/manifest.json",
+    "docs/evidence/2027-01-01-hy41-recovery/serial.tsv",
+    "docs/planning/active/run-hy41/HY01.md",
+    "docs/planning/active/tuning-radiance-engine/ENG37.md",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/fourth_engine.sh",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/xtx_prompt.h"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "ENG37",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Withdraw the Hy4.1 lab xtx_prompt path after two page faults on the second XTX, including fixed residency. Keep short direct calls and send larger batches through existing W4A8. Record the serial and interrupted group evidence.",
+  "timestamp-utc": "2027-01-01T02:51:55.021814Z",
+  "user-summary-candidate": "The private Hy4.1 test build excludes a grouped prefill kernel that faulted twice. Production layouts are unchanged."
+}

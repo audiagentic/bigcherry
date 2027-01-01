@@ -14,6 +14,12 @@ model and ordinary serving paths unchanged. The native front owns all
 device visibility. No engine wrapper, mutable policy file or external
 worker participates. Keep the tested fallback prefix available.
 
+**Do not launch a prefix built with the experimental XTX prompt kernel.**
+That includes the original locked builds. Fixed expert residency did
+not prevent a [second GPU fault](../../../docs/evidence/2027-01-01-hy41-recovery/README.md).
+Build a fresh prefix. The fallback requires a new qualification run
+before any deployment or throughput claim.
+
 Use the BC-composed Radiance 2.14.0 source with the HY01 INT8 group
 width fix, its matching SDK and runtime, GCC 14, ROCm 7.2.4 and FFmpeg 6.
 Set `ROCM_PATH` and `PKG_CONFIG_PATH` for those installations. The
@@ -987,36 +993,16 @@ divided by total prompt time. Measure decode separately.
 
 ### Grouped expert prefill on the XTX pair
 
-Use the preceding 39-slot build with `HY41_XTX_PROMPT=1` to test
-the XTX kernel. This flag requires the 1,024-row queue and fixed XTX
-residency. The lab wrapper accepts only `fixed` and `resident` for
-this build. An unpinned concurrent diagnostic faulted in the grouped
-kernel. The faulting address could not be attributed to a particular
-transfer. Do not reuse an older wrapper to run that combination. Keep the
-trained hot-first order and the `queue 34 96 resident` policy.
-Nothing changes on the R9700 or the 6900 XT. This build has no
-external helpers. Compare with the same layout without the build
-flag. The dedicated helper baseline is a separate service.
+The private `xtx_prompt` WMMA kernel is disabled. The builder rejects
+`HY41_XTX_PROMPT=1` before reading model files or creating an output
+directory. Its header also blocks direct compilation. Do not run old
+binaries or the former grouped HIP test.
 
-The new row handles unrotated W4A8 experts with a 1,536-wide input
-and 172 experts per XTX. Up to eight tokens still take the direct
-path. A wave owns 16 consecutive routes of one expert and 32 output
-channels. The kernel reads the two halves of the packed signed weight
-tile, reconstructs both full RDNA3 fragments, accumulates in FP32 and
-applies one pair of scales per 128 products. It writes BF16 into the
-native sorted result, including zeros beyond the live routes. The
-engine continues to handle the gather and reduction. No second copy
-of the expert weights is needed.
-
-Run the scalar and prompt checks on each XTX under a card lease,
-with the corresponding source and the same toolchain as the build.
-
-```sh
-hipcc -O3 -std=c++17 --offload-arch=gfx1100 -DHY41_XTX_PROMPT -DHY41_LOCAL_EXPERTS=172 \
-  -I"$out/src/libr4d" -I"$out/src/kernelcommon" -I"$out/src/abi" \
-  -I"$out/src/libquant" "$lab/helper_check.hip" -o "$out/xtx-check"
-ROCR_VISIBLE_DEVICES="$device" "$out/xtx-check"
-```
+For the 172-expert XTX ranks, the lab plugin still serves supported
+W4A8 calls with up to 128 routes (eight tokens at top-16) through
+`direct`. Larger calls go to `r4d_rad_moe_gemm_w4a8`. The four-device
+control keeps the trained hot-first order and fixed XTX residency.
+The R9700 and the expert-only GPU keep their original roles.
 
 Use the private launcher's queue timestamps as above. Start each
 layout on a fresh service, power at stock, draft off, port 18417.
@@ -1071,7 +1057,7 @@ evidence separate.
 
 ### Single-client draft placement on four devices
 
-Use the grouped prompt build above with `HY41_XTX_COLD=46`. Keep
+Use a new fallback build with `HY41_XTX_COLD=46`. Keep
 `HY41_DRAFT_PAIR=1` for the split projection build. For a second
 output directory, replace that variable with `HY41_DRAFT_RANKS=1`.
 Leave `HY41_DFLY=1` in both builds. Both keep the draft attention
