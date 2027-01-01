@@ -1,9 +1,10 @@
 #pragma once
+#include "hy41_split.h"
 // One private decode channel per TP rank. Each rank retains the
 // ability to execute all of its own routes locally.
 namespace fourth {
-constexpr int layers = 41, local = 172, copies = 96, hidden = 1536;
-constexpr int owners = 3, experts = 512, tile_size = 4;
+constexpr int layers = 41, local = hy41_split::max_width, copies = 96, hidden = 1536;
+constexpr int owners = hy41_split::ranks, experts = hy41_split::total, tile_size = 4;
 // Eight clients verifying two draft tokens can issue 24 rows.
 #ifndef HY41_FOURTH_ROWS
 #define HY41_FOURTH_ROWS 8
@@ -19,10 +20,8 @@ constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #define FOURTH_FN
 #endif
 // Original model IDs, before the per-rank scatter subtracts the base.
-FOURTH_FN constexpr int base(int owner) {
-    return owner ? 168 + (owner - 1) * local : 0;
-}
-static_assert(base(owners) == experts && copies % (8 * owners) == 0);
+inline int base(int owner) { return hy41_split::current().edge[owner]; }
+static_assert(copies % (8 * owners) == 0);
 // A group cannot cross a stream or a graph replay boundary. The first
 // slot of each group carries its partial sum back to the owning rank.
 FOURTH_FN constexpr bool starts_group(int i, int first, int slot, int prev) {

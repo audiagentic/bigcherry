@@ -9,11 +9,18 @@ if [[ ${1:-} != --config || ${3:-} != --bc-admission-fd ]]; then
     exec "$here/pressure" "$@"
 fi
 source "$here/device_roles.sh"
+export HY41_EXPERT_COUNTS="${HY41_EXPERT_COUNTS:-168,172,172}"
 device_roles "$here/devices" append 3 1 || {
     echo 'HY01 invalid device roles or tensor group disagrees with admission' >&2
     exit 2
 }
 [[ -f $here/model && -f $here/heat ]]
+if [[ -f $here/expert-count ]]; then
+    read -r HY41_XTX_COLD < "$here/expert-count"
+    [[ $HY41_XTX_COLD =~ ^(3[6-9]|4[0-6])$ ]] || exit 2
+    export HY41_COLD_1="$HY41_XTX_COLD" HY41_COLD_2="$HY41_XTX_COLD"
+    export HY41_OWNER_CAPACITY=$((112-2*HY41_XTX_COLD))
+fi
 read -r mode floor step scope initial < "$here/policy"
 [[ $floor =~ ^([0-9]|[1-8][0-9]|9[0-6])$ && $step =~ ^[1-9][0-9]{0,3}$ ]]
 unset HY41_PIN_OWNER HY41_INITIAL_LAYERS HY41_XTX_FIXED HY41_XTX_BANK HY41_XTX_PIN HY41_FOURTH_PAIR HY41_FOURTH_SPREAD HY41_FOURTH_SUM HY41_FOURTH_I8 HY41_FOURTH_GRAPH HY41_FOURTH_QUEUES
@@ -32,7 +39,7 @@ case "$mode" in
 esac
 # One policy line. Other modes are the original R9700-only controls.
 if [[ $scope == resident ]]; then
-    export HY41_PIN_OWNER=1
+    export HY41_PIN_OWNER=1 HY41_OWNER_HOT=80
     scope=fixed
 fi
 case "$scope" in

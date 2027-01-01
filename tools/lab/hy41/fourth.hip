@@ -64,7 +64,7 @@ struct alignas(64) Channel {
 };
 struct Device {
     bool i8, sum;
-    int owner, capacity, returned, head[max_routes];
+    int owner, first_expert, end_expert, capacity, returned, head[max_routes];
     int split_at, first;
     unsigned long long issued;
     Wait wait;
@@ -92,9 +92,9 @@ __global__ void send(Device *d, Channel *h, int *ids, const unsigned *q, const f
         n = 0;
         for (int i = 0; i < rows * top; ++i) {
             int id = ids[i];
-            if (id < base(d->owner) || id >= base(d->owner + 1))
+            if (id < d->first_expert || id >= d->end_expert)
                 continue;
-            int index = d->order[layer][id - base(d->owner)];
+            int index = d->order[layer][id - d->first_expert];
             if (!eligible(index, width))
                 continue;
             ids[i] = -1;
@@ -434,7 +434,10 @@ struct Executor {
         check(hipFuncGetAttributes(&attr, reinterpret_cast<const void *>(project<false, true>)));
         check(hipFuncGetAttributes(&attr, reinterpret_cast<const void *>(project<true, true>)));
         Device init{};
+        if (!hy41_split::current().valid()) fail("invalid expert partition");
         init.owner = owner;
+        init.first_expert = base(owner);
+        init.end_expert = base(owner + 1);
         init.capacity = spread ? copies / owners : copies;
         init.sum = std::getenv("HY41_FOURTH_SUM") != nullptr;
         check(hipDeviceGetAttribute(&primary_khz, hipDeviceAttributeWallClockRate, primary));
@@ -448,13 +451,13 @@ struct Executor {
         init.floor = std::atoi(std::getenv("HY41_FOURTH_FLOOR"));
         init.step = std::atoi(std::getenv("HY41_FOURTH_STEP"));
         if (std::getenv("HY41_XTX_BANK")) {
-            if (!spread || !lanes)
-                fail("XTX bank needs three queues");
+            if (!spread || !lanes || bank_width(owner) < 0)
+                fail("invalid XTX bank or missing queues");
             // Rank zero lends its KV. Cover the other ranks at every pressure.
             if (owner)
-                init.floor = init.capacity = xtx_cold;
+                init.floor = init.capacity = bank_width(owner);
             else
-                init.capacity = std::min(owner_limit, std::max(init.floor, init.capacity));
+                init.capacity = bank_width(owner);
         }
         if (init.floor < 0 || init.floor > init.capacity || init.step < 1 || (spread && !lanes) ||
             (init.sum && !spread))

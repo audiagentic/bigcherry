@@ -85,6 +85,12 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 
 1 January 2027 — [Offline fault comparison](../../../evidence/2027-01-01-hy41-fault-window/README.md). Both fixed failures last reported 59,392 tokens after an initial 896 + 128 split. Five controls began with 1,024 on one request. At matching progress the two controls with pointer tracing still differed on 2,292 of 2,378 rank 2 live route counts. No sustained XTX expert movement was observed. Cause unresolved. Keep GPU work stopped pending host diagnostics and owner clearance. Preserve the fault time, client and access type from the host log if available. Before a controlled fallback comparison, capture the exact per-request slice order, per-operation offsets and route identities, and monitor backing through completion. Separate the initial split from the arithmetic choice. Then vary only the physical XTX assigned to rank 2 to separate device from role. Neither faulting path is approved for reuse.
 
+1 January 2027. Owner direction supersedes the experimental configuration lock. Qualification records the exact settings used, without compiling layout IDs, configuration hashes, power names or heat order into the program. Keep the native layout and work-root power profiles editable. Read placement, free memory floor and bank counts from runtime data. Keep only real implementation limits such as the current three tensor ranks plus one expert device, expert tensor shapes, available kernels and memory checks. The physical ordinal map comes from the live inventory. The old shell launcher has a separate machine-specific device file and is outside this test.
+
+Resume the ordinary 1, 4 and 8 client measurements and cold retrieval groups. No separate soak is required. The next comparison uses the packed BF16 path, with a 2,750 MHz ceiling on both engine gfx1100 cards, no voltage command and no power change on the other cards. Saved startup power receipts for all eight earlier arms showed zero voltage offset on both XTXs. On the three failed starts their clock limits were 2,915/2,970, 2,915/2,960 and 2,930/2,965 MHz. The latest failed device still returns busy on live readback. Check live driver health and VRAM availability before launching. Driver recovery on the same boot is sufficient. Verify idle devices and zero offsets, record actual applied and restored controls, and stop on the first fault or failed retrieval. Neither faulting path is part of this experiment.
+
+Portability requirement, 1 January 2027. Do not turn the qualification machine into a deployment requirement. Resolve physical device order from inventory and the native layout. Supply the extra role and its free-memory and bank limits, hardware queue count, rank widths and cold counts as runtime data. One algorithm uses an attention owner plus a projection pair and one expert role. That describes its execution contract, not a specific PCI topology. Reject an incompatible layout or unavailable kernel before serving. Changes to layout, profile, heat priorities or placement must not trigger a rebuild. Verify the staged ELF members have no host build paths or absolute library searches. Test reordered inventory and nonuniform partitions, then check a relocated prefix. Actual hardware testing on another host remains separate from local simulation.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -105,3 +111,6 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 - 2027-01-01T03:54:47.286976+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T04:25:23.758504+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T05:51:00.584583+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T06:39:06.452436+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T06:52:12.180868+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T06:56:27.179319+00:00 (updated-by): Updated: section:notes

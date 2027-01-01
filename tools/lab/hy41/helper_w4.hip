@@ -13,8 +13,10 @@
 #define HY41_LOCAL_EXPERTS 512
 #endif
 namespace {
+#ifndef HY41_RUNTIME_WIDTH
 constexpr int local_experts = HY41_LOCAL_EXPERTS;
 static_assert(local_experts == 512 || local_experts == 212 || local_experts == 204 || local_experts == 192 || local_experts == 184 || local_experts == 172 || local_experts == 164);
+#endif
 struct Planes {
     const uint4* const* codes;
     const unsigned short* const* scales;
@@ -52,18 +54,18 @@ __device__ __forceinline__ float hy_dot(const unsigned* x, const float* scale, c
     return sum;
 }
 __global__ void direct(const unsigned* x, const float* scale, Planes even, Planes odd, const int* offsets,
-                       unsigned short* y, unsigned width, bool down, const int* sorted) {
+                       unsigned short* y, unsigned width, bool down, const int* sorted, unsigned count) {
     const unsigned row = blockIdx.y, lane = threadIdx.x;
     const unsigned tile = blockIdx.x;
     const unsigned col = tile * 16 + (lane % 16);
-    if (row >= unsigned(offsets[local_experts])) {
+    if (row >= unsigned(offsets[count])) {
         if (lane < 16) y[row * width + col] = 0;
         return;
     }
     unsigned lo = 0;
 #pragma unroll
-    for (unsigned bit = local_experts == 512 ? 256 : 128; bit; bit >>= 1)
-        if (lo + bit < local_experts && unsigned(offsets[lo + bit]) <= row) lo += bit;
+    for (unsigned bit = 256; bit; bit >>= 1)
+        if (lo + bit < count && unsigned(offsets[lo + bit]) <= row) lo += bit;
     const Planes p = (lo & 1) ? odd : even;
     const uint4* w = p.codes[lo / 2] + tile * 24 * 32 + lane;
     const unsigned short* ws = p.scales[lo / 2] + col * 12;
@@ -88,6 +90,11 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
     auto get = [&](const char* key) { return r4d_geti_or(a, key, -1); };
 #ifdef HY41_DUAL
     if (get("n_expert") == 212) return hy_w4_212(a, stream);
+#endif
+#ifdef HY41_RUNTIME_WIDTH
+    const auto local_experts = get("n_expert");
+    if (local_experts < 96 || local_experts > 256 || local_experts % 4)
+        return r4d_rad_moe_gemm_w4a8(a, stream);
 #endif
     const auto* t = a->t;
     const unsigned n = get("N");
@@ -142,6 +149,6 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
     }
     return R4D_EMIT(stream, direct, dim3(n / 16, unsigned(routes)), dim3(32), 0,
                     (const unsigned*)t[0].data, (const float*)t[1].data, planes(2), planes(6),
-                    (const int*)t[5].data, (unsigned short*)t[8].data, n, down, (const int*)t[4].data);
+                    (const int*)t[5].data, (unsigned short*)t[8].data, n, down, (const int*)t[4].data, unsigned(local_experts));
 }
 #endif

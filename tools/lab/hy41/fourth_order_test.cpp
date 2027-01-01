@@ -13,7 +13,7 @@ int main(int argc, char **argv) {
     if (!file.read((char *)priority.data(), priority.size() * sizeof(uint32_t)))
         return 1;
     for (int rank = 0; rank < owners; ++rank) {
-        if (!order.load(argv[1], rank))
+        if (bank_width(rank) < stage_width || !order.load(argv[1], rank))
             return 1;
         for (int layer = 1; layer <= layers; ++layer) {
             const int start = layer * experts + base(rank);
@@ -26,14 +26,14 @@ int main(int argc, char **argv) {
                         ++colder;
                 if (order.index[layer][i - start] != colder)
                     return 1;
-                hot += colder >= xtx_cold;
-                if (stage_candidate(colder)) {
-                    if (colder < xtx_cold - stage_width || colder >= xtx_cold)
+                hot += colder >= bank_width(rank);
+                if (stage_candidate(rank, colder)) {
+                    if (colder < bank_width(rank) - stage_width || colder >= bank_width(rank))
                         return 1;
                     ++selected;
                 }
             }
-            if (rank && (hot != xtx_hot || selected != stage_width))
+            if (rank && (hot != pinned_count(rank) || selected != stage_width))
                 return 1;
         }
     }

@@ -2,6 +2,7 @@
 
 import argparse
 import concurrent.futures
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -63,7 +64,7 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
         raise ValueError("expected BC-composed source with explicit weight spans")
     out.mkdir(parents=True, exist_ok=False)
     r4 = src / "libr4d"
-    flags = ["-O2", "-ffunction-sections", "-fdata-sections", "-fPIC"]
+    flags = [f"-ffile-prefix-map={src.parent}=.", f"-ffile-prefix-map={HERE}=lab", "-O2", "-ffunction-sections", "-fdata-sections", "-fPIC"]
     includes = [
         "-I" + str(p)
         for p in (
@@ -84,14 +85,16 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
     for name in ("hyv4flash.cpp", "hyv4flash_attn.h", "hyv4flash_moe.h"):
         (out / name).write_bytes((arch / name).read_bytes())
     run("git", "apply", "-p3", HERE / "tp3.patch")
-    if owner:
+    if owner or fourth:
         run("git", "apply", HERE / "owner.patch")
         header = out / "hyv4flash_moe.h"
         code = header.read_text()
-        # Change only the ownership expressions in the owner patch.
+        # All parts of the integrated path use the same validated ranges.
+        start = "hy41_split::current().edge[s.rank]" if fourth else f"{512 - 2 * owner} + {owner} * (s.rank-1)"
+        width = "hy41_split::current().width(s.rank)" if fourth else f"s.rank == 0 ? {512 - 2 * owner} : {owner}"
         for anchor, replacement, expected in (
-            ("104 + 204 * (s.rank-1)", f"{512 - 2 * owner} + {owner} * (s.rank-1)", 2),
-            ("s.rank == 0 ? 104 : 204", f"s.rank == 0 ? {512 - 2 * owner} : {owner}", 1),
+            ("104 + 204 * (s.rank-1)", start, 2),
+            ("s.rank == 0 ? 104 : 204", width, 1),
         ):
             if code.count(anchor) != expected:
                 raise ValueError("expert ownership anchor drift")
@@ -116,6 +119,11 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
                     moe.step(c, batch);
                     shared.step(c, xf, w.sout, T);
                 }""")
+        if fourth:
+            check = "s.n_expert_r = hy41_split::current().width(s.rank);"
+            if code.count(check) != 1:
+                raise ValueError("missing expert split admission")
+            code = code.replace(check, "if (!hy41_split::current().valid()) return RAD_E_INVAL; " + check)
         header.write_text(code)
     (out / "arch").symlink_to(src / "arch/common", target_is_directory=True)
     if prefetch:
@@ -138,7 +146,7 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
         moe / part for part in (".", "abi", "core", "core/place", "arch/common")
     ]
     arch_includes.extend(
-        [out, src / "arch/common", src / "abi", arch, src, Path("/opt/rocm/include")]
+        [out, src / "arch/common", src / "abi", arch, src, Path(os.environ["ROCM_PATH"]) / "include"]
     )
     run(
         "c++",
@@ -147,6 +155,7 @@ def build(src, out, jobs, owner=0, overlap=False, switch_at=None, occupancy=Fals
         "-DNDEBUG",
         "-shared",
         "-fPIC",
+        *(["-include", HERE / "hy41_split.h"] if fourth else []),
         *["-I" + str(p) for p in arch_includes],
         "hyv4flash.cpp",
         "-o",
@@ -236,8 +245,8 @@ if __name__ == "__main__":
         args.draft_pair = True
     if args.fourth_rows != 8 and not args.fourth:
         parser.error("--fourth-rows requires --fourth")
-    if args.fourth and (not args.draft_pair or args.owner != 172):
-        parser.error("--fourth requires the fixed 172 draft pair build")
+    if args.fourth and (not args.draft_pair or args.owner not in (0, 172)):
+        parser.error("--fourth requires the projection pair, with expert ranges supplied at launch")
     if args.draft_pair and not args.dfly:
         parser.error("--draft-pair requires --dfly")
     if args.owner in (164, 184) and not args.draft_pair:
@@ -245,7 +254,7 @@ if __name__ == "__main__":
     if args.prefetch and ((args.dfly and not args.fourth) or args.owner != 172 or args.overlap or args.switch_at is not None):
         parser.error("--prefetch requires the fixed --owner 172 trunk")
     allowed = (164, 172, 184, 192) if args.draft_pair else (172,)
-    if args.dfly and (args.owner not in allowed or args.overlap or args.switch_at is not None):
+    if args.dfly and ((not args.fourth and args.owner not in allowed) or args.overlap or args.switch_at is not None):
         parser.error("--dfly requires fixed expert ranges and no overlap")
     if args.occupancy and args.switch_at is None:
         parser.error("--occupancy needs a switch threshold")

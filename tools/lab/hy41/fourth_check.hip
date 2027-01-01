@@ -123,7 +123,10 @@ int main(int argc, char **argv) {
     for (int i = 0; i < local; i++)
         init.order[1][i] = i;
     init.i8 = true;
+    if (!hy41_split::current().valid()) fail("set HY41_EXPERT_COUNTS for the check");
     init.owner = rank;
+    init.first_expert = base(rank);
+    init.end_expert = base(rank + 1);
     init.capacity = copies;
     init.sum = sum;
     init.split_at = lanes == 2 ? 4 : 0;

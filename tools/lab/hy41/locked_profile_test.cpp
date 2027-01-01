@@ -17,7 +17,9 @@ void test_roles() {
     const auto env = run(inventory, tensor);
     require(env.at("ROCR_VISIBLE_DEVICES") == "3,0,2,1", "unexpected rank order");
     require(env.at("HIP_VISIBLE_DEVICES") == "0,1,2,3", "unexpected logical order");
-    require(env.at("GPU_MAX_HW_QUEUES") == "4", "unexpected HIP queue limit");
+    const auto pair = run(inventory, {"Y", "A"});
+    require(pair.at("ROCR_VISIBLE_DEVICES") == "2,3,1" && pair.at("HIP_VISIBLE_DEVICES") == "0,1,2",
+            "role mapping assumed a fixed tensor world");
     const auto refuse = [&](Json gpus, const std::vector<std::string>& ranks) {
         try {
             run(gpus, ranks);
@@ -29,7 +31,7 @@ void test_roles() {
     refuse(inventory, {"X", "A", "X"});
     refuse(inventory, {"X", "A", "C"});
     refuse(inventory, {"X", "A", "B"});
-    refuse(inventory, {"X", "A"});
+    refuse(inventory, {});
     Json gpus = inventory;
     gpus[1]["vram_available_mib"] = 16300;
     run(gpus, tensor);
@@ -50,8 +52,55 @@ void test_roles() {
     gpus[1]["bdf"] = "X";
     refuse(gpus, tensor);
 }
+void test_runtime(const char* file, const char* settings, const char* root) {
+    std::ifstream input(file), policy(settings);
+    const std::string yaml((std::istreambuf_iterator<char>(input)), {});
+    const auto model = model_path(yaml, root);
+    auto layout = bc::serving::parse_yaml(yaml, file);
+    layout["x-bigcherry"]["power"]["profile"] = "different-runtime-profile";
+    layout["models"]["hy41"]["kv-cache-tokens"] = 8192;
+    layout["models"]["hy41"]["max-num-seqs"] = 1;
+    require(model_path(layout.dump(), root) == model, "settings changed the selected weights");
+    auto cfg = Json::parse(policy);
+    const auto before = placement(cfg);
+    const Json facts = {{"gpus", Json::array({gpu("X", 0, "gfx1100"), gpu("B", 1, "gfx1030"),
+                                             gpu("Y", 2, "gfx1100"), gpu("A", 3, "gfx1201")})}};
+    const auto home = fs::path(root) / "dev/radiance_home";
+    const auto first = launch(home, {"A", "X", "Y"}, facts, yaml, root);
+    const auto second = launch(home, {"A", "Y", "X"}, facts, layout.dump(), root);
+    require(first.at("ROCR_VISIBLE_DEVICES") == "3,0,2,1" && second.at("ROCR_VISIBLE_DEVICES") == "3,2,0,1",
+            "launch ignored native rank order");
+    require(first.at("HY41_EXPERT_COUNTS") == before.at("HY41_EXPERT_COUNTS"), "launch ignored split");
+    cfg["experts_per_rank"] = {160, 180, 172};
+    cfg["hardware_queues"] = 6;
+    cfg["cold_experts_per_layer"] = {20, 45, 47};
+    cfg["owner_pinned_per_layer"] = 74;
+    cfg["pressure_step"] = 48;
+    cfg["donor_mib"] = 512;
+    const auto after = placement(cfg);
+    require(before.at("GPU_MAX_HW_QUEUES") == "4" && after.at("GPU_MAX_HW_QUEUES") == "6" &&
+            after.at("HY41_EXPERT_COUNTS") == "160,180,172", "stale device settings");
+    for (const char* invalid : {"", "256,256", "256,128,124", "0,256,256", "160,178,174",
+                                "160,180,172,", "160,180,172a", "160,180,-172", "260,128,124"})
+        require(!hy41_split::parse(invalid).valid(), "admitted invalid split");
+    require(before.at("HY41_COLD_1") == "39" && after.at("HY41_COLD_1") == "45" &&
+            after.at("HY41_COLD_2") == "47" && after.at("HY41_OWNER_CAPACITY") == "20" &&
+            after.at("HY41_FOURTH_FLOOR") == "20" && after.at("HY41_OWNER_HOT") == "74" &&
+            after.at("HY41_DONOR_MIB") == "512" && after.at("HY41_FOURTH_STEP") == "48", "stale placement");
+    for (const auto& invalid : {Json{21,46,46}, Json{30,39,0}, Json{34,39}, Json{0,97,1}, Json{20,39.5,39.5}}) {
+        cfg["cold_experts_per_layer"] = invalid;
+        try {
+            placement(cfg);
+        } catch (const std::exception&) {
+            continue;
+        }
+        throw std::logic_error("admitted invalid expert bank");
+    }
+}
 } // namespace
-int main() {
+int main(int argc, char** argv) {
+    if (argc != 4) throw std::logic_error("expected layout, placement and model root");
+    test_runtime(argv[1], argv[2], argv[3]);
     test_roles();
-    std::cout << "PASS native expert role admission\n";
+    std::cout << "PASS runtime layout and native expert role admission\n";
 }

@@ -26,7 +26,7 @@
          /* BC_RSC53: the per-rank step. The rule's own pools and count, whatever the re-splits above chose. */
          if (bc_first.per_rank) {
              for (size_t i = 0; i < ranks_.size(); ++i) {
-@@ -3553,6 +3574,16 @@
+@@ -3553,6 +3574,24 @@
                      const int64_t stat_mib = (facts[i].statics + kMiB - 1) / kMiB;
                      donor_cap[i] = std::max<int64_t>(0, rank_cfg_[i].vram_weights_mib - stat_mib);
                  }
@@ -37,6 +37,14 @@
 +                if (hy41 && per_card && facts.size() == 3 && facts[0].kv_ceiling > kMiB &&
 +                    facts[1].kv_ceiling <= kMiB && facts[2].kv_ceiling <= kMiB)
 +                    limit = HY41_DONOR_MIB;
++#else
++                if (hy41 && per_card && facts.size() == 3 && facts[0].kv_ceiling > kMiB &&
++                    facts[1].kv_ceiling <= kMiB && facts[2].kv_ceiling <= kMiB &&
++                    std::getenv("HY41_XTX_FIXED")) {
++                    if (!std::getenv("HY41_DONOR_MIB")) return RAD_E_INVAL;
++                    limit = std::atoi(std::getenv("HY41_DONOR_MIB"));
++                    if (limit < 0 || limit > 16384) return RAD_E_INVAL;
++                }
 +#endif
 +                if (limit)
 +                    for (auto& cap : donor_cap) cap = std::min(cap, limit);

@@ -10,11 +10,11 @@ fi
 locked=0
 pointer_watch=0
 native_prefill=0
-if [[ ${1:-} == --locked || ${1:-} == --locked-native || ${1:-} == --locked-trace ]]; then
+if [[ ${1:-} == --native || ${1:-} == --locked || ${1:-} == --locked-native || ${1:-} == --locked-trace ]]; then
   if [[ $1 == --locked-trace ]]; then pointer_watch=1; fi
-  if [[ $1 == --locked-native ]]; then native_prefill=1; fi
+  if [[ $1 == --native || $1 == --locked-native ]]; then native_prefill=1; fi
   [[ $# == 7 ]] || {
-    echo "usage: $0 --locked|--locked-native|--locked-trace MODEL HEAT COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
+    echo "usage: $0 --native|--locked|--locked-native|--locked-trace MODEL HEAT COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
     exit 2
   }
   # This preset is a separate native executable. Ambient experiments must
@@ -22,14 +22,14 @@ if [[ ${1:-} == --locked || ${1:-} == --locked-native || ${1:-} == --locked-trac
   for key in "${!HY41_@}"; do unset "$key"; done
   locked=1
   HY41_FOURTH_MODEL=$2 HY41_FOURTH_HEAT=$3
-  HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1
-  HY41_FOURTH=queue HY41_FOURTH_ROWS=1024 HY41_XTX_COLD=39
   shift 3
 fi
 if [[ $# != 4 ]]; then
   echo "usage: $0 COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
   exit 2
 fi
+# Keep the historical comparison switches out of the integrated build.
+legacy_options() {
 owner=${HY41_OWNER:-0}
 plugin_args=()
 case "$owner" in
@@ -149,6 +149,17 @@ if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
   fi
   plugin_args+=(--prefetch)
 fi
+}
+
+if ((locked)); then
+  model=$(realpath "$HY41_FOURTH_MODEL")
+  heat=$(realpath "$HY41_FOURTH_HEAT")
+  targets="gfx1100;gfx1201;gfx1030"
+  fourth=queue rows=1024 stage=0 cut= window= histogram= donor=0
+  plugin_args=(--dfly --draft-pair --fourth --fourth-rows "$rows")
+else
+  legacy_options
+fi
 lab=$(cd "$(dirname "$0")" && pwd)
 src=$(realpath "$1")
 sdk=$(realpath "$2")
@@ -161,7 +172,9 @@ grep -q 'rad_kv_group_row_elems(&d)' "$src/core/runtime/kvbind.cpp" || {
 mkdir "$out"
 cd "$out"
 if ((locked)); then
-  python3 "$lab/lock_target.py" config locked_target.h --inputs "$model" "$heat"
+  python3 "$lab/lock_target.py" "$model" "$heat"
+  mkdir -p config
+  python3 "$lab/layout.py" prefill config --trial locked
 fi
 cp -R "$src" src
 cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
@@ -169,8 +182,7 @@ cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
 chmod -R u+w src components
 (cd src && git apply "$lab/surplus.patch" "$lab/fp8.patch" "$lab/cache_fixture.patch")
 if [[ -n $fourth ]]; then
-  cp "$lab"/fourth{,_order}.h src/core/
-  echo "target_compile_definitions(rad_core PRIVATE HY41_XTX_COLD=$bank)" >>src/core/CMakeLists.txt
+  cp "$lab"/fourth{,_order}.h "$lab/hy41_split.h" src/core/
   (cd src && git apply "$lab/xtx.patch")
 fi
 if [[ ${HY41_PREFETCH:-0} == 1 ]]; then
@@ -191,7 +203,7 @@ if [[ $donor != 0 ]]; then
 fi
 (cd components && git apply -p4 "$lab/host_pool.patch")
 if ((locked)); then
-  cp "$lab/locked_profile.h" locked_target.h components/serving/
+  cp "$lab/locked_profile.h" "$lab/hy41_split.h" "$lab/fourth.h" components/serving/
   (cd src && git apply "$lab/shared_pool.patch")
   (cd components && git apply "$lab/locked.patch")
   if ((pointer_watch)); then
@@ -206,6 +218,9 @@ git apply "$lab/helper.patch"
 if [[ ${HY41_PROFILE_HELPERS:-0} == 1 ]]; then git apply "$lab/helper_profile.patch"; fi
 if [[ ${HY41_PROFILE_PASSES:-0} == 1 ]]; then (cd src && git apply "$lab/pass_profile.patch"); fi
 export CXX="${CXX:-g++-14}"
+# Remap diagnostics, assertions and HIP compiler source locations.
+maps="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$lab=lab -ffile-prefix-map=$ROCM_PATH=rocm"
+export CXXFLAGS="${CXXFLAGS:-} $maps" CFLAGS="${CFLAGS:-} $maps" HIPFLAGS="${HIPFLAGS:-} $maps"
 cmake -G Ninja -S src -B engine -DCMAKE_BUILD_TYPE=Release -DRAD_GPU_TARGETS="$targets" \
   -DCMAKE_PROJECT_radiance_INCLUDE="$PWD/components/moe-remote/native_build.cmake" \
   -DRAD_HIP_RUNTIME="$ROCM_PATH/lib/libamdhip64.so" -DRAD_BUILD_TESTS=OFF -DRAD_WITH_FFMPEG=ON \
@@ -229,6 +244,8 @@ set_source_files_properties(helper_w4.hip PROPERTIES COMPILE_DEFINITIONS "HY41_D
 set_source_files_properties(helper_w4_secondary.hip PROPERTIES COMPILE_DEFINITIONS "hy_w4=hy_w4_212;HY41_LOCAL_EXPERTS=212")
 CMAKE
       cp "$lab/helper_w4.hip" "$dir/helper_w4_secondary.hip"
+    elif [[ -n $fourth ]]; then
+      echo "target_compile_definitions(libr3d-bc PRIVATE HY41_RUNTIME_WIDTH)" >>"$dir/CMakeLists.txt"
     elif [[ $owner != 0 ]]; then
       echo "target_compile_definitions(libr3d-bc PRIVATE HY41_LOCAL_EXPERTS=$owner)" >>"$dir/CMakeLists.txt"
     fi
@@ -249,7 +266,7 @@ cmake -G Ninja -S components/serving -B front -DCMAKE_PREFIX_PATH="$sdk" \
   -DRAD_HSA_RUNTIME="$ROCM_PATH/lib/libhsa-runtime64.so"
 cmake --build front -j6 --target bc-serve
 python3 "$lab/build.py" src plugin "${plugin_args[@]}"
-"$CXX" -O3 -march=native -std=c++20 -fopenmp -Isrc/abi "$lab/engram.cpp" -lcrypto -o engram
+"$CXX" -O3 -std=c++20 -fopenmp -Isrc/abi "$lab/engram.cpp" -lcrypto -o engram
 mkdir -p dev/bin config heat
 # The native front checks the SDK before it inspects a layout. Publish the
 # SDK used here, without copying the reference build's binary identity.
@@ -291,7 +308,9 @@ install engine/radiance_home/helpers/r3_moe_worker "$home/helpers/"
 install r2/radiance_home/kernels/libr2d-bc.so r3/radiance_home/kernels/libr3d-bc.so "$home/kernels/"
 python3 "$lab/helper_seed.py" heat/cold.bin
 role=shared
-if [[ $owner == 0 ]]; then
+if ((locked)); then
+  role=prefill
+elif [[ $owner == 0 ]]; then
   role=controls
 elif [[ $donor == 0 ]]; then
   role=owner
@@ -318,7 +337,7 @@ install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/ke
 install plugin/hyv4flash.so "$home/architectures/"
 cp "$lab"/{serve.sh,retrieve.py} .
 if [[ -n $fourth ]]; then
-  flags=(-O3 -std=c++17 -pthread -DHY41_XTX_COLD="$bank" -DHY41_FOURTH_ROWS="$rows" --offload-arch=gfx1100 --offload-arch=gfx1201 --offload-arch=gfx1030
+  flags=("-ffile-prefix-map=$lab=lab" "-ffile-prefix-map=$PWD=." "-ffile-prefix-map=$ROCM_PATH=rocm" -O3 -std=c++17 -pthread -DHY41_FOURTH_ROWS="$rows" --offload-arch=gfx1100 --offload-arch=gfx1201 --offload-arch=gfx1030
          -Isrc/abi -Isrc/libr4d -Isrc/libgeneric -Isrc/kernelcommon -Isrc/libquant)
   hipcc "${flags[@]}" -fPIC -shared "$lab/fourth.hip" -lcrypto -o "$home/kernels/libhyfour.so"
   hipcc "${flags[@]}" "$lab/fourth_check.hip" -lcrypto -o fourth_check
@@ -326,6 +345,7 @@ if [[ -n $fourth ]]; then
   ln -s ../../hy41-ram.rad dev/bin/model
   ln -s "$heat" dev/bin/heat
   if ((locked)); then
+    cp "$lab/target.json" dev/experts.json
     # The standalone reader bypasses the engine loader. Compare its
     # packing against this SDK before sealing the executable inventory.
     "$CXX" -O2 -ffunction-sections -fdata-sections -std=c++17 -Wl,--gc-sections \
@@ -333,15 +353,17 @@ if [[ -n $fourth ]]; then
       "$lab/fourth_weights_test.cpp" -L"$home/kernels" -Wl,-rpath,'$ORIGIN/dev/radiance_home/kernels' \
       -lr4d -o check-weights
     ./check-weights
+    python3 "$lab/portable.py" dev
     # No shell between bc-serve and the engine. Bind the binary and
     # plugin inventory for offline verification before each trial.
-    (cd dev && find bin radiance_home data bigcherry-build-metadata-radiance.json -type f -print0 | LC_ALL=C sort -z |
+    (cd dev && find bin radiance_home -type f -print0 | LC_ALL=C sort -z |
       xargs -0 sha256sum) > runtime.sha256
     exit 0
   fi
   mv dev/bin/radiance dev/bin/pressure
+  echo "$bank" >dev/bin/expert-count
   install "$lab/fourth_engine.sh" dev/bin/radiance
-  install -m 644 "$lab/../integrated/device_roles.sh" "$lab/devices" dev/bin/
+  install -m 644 "$lab/../integrated/device_roles.sh" dev/bin/
   if [[ ${HY41_STAGE_TIMING:-0} == 1 ]]; then
     # Event timestamps require queue profiling from engine startup.
     sed -i '2i export RADIANCE_AQL_PROFILE=1' dev/bin/radiance

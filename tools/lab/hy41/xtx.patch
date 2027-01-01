@@ -6,7 +6,7 @@
 +#include "fourth_order.h"
  #include "place/bc_moe_remote_place.h"
  #include <dlfcn.h>
-@@ -3697,4 +3698,29 @@
+@@ -3697,4 +3698,31 @@
          auto& r = ranks_[ri];
          /* This rank's own split: cfg_ field for field unless the block above re-split it. */
 +        int first = 0;
@@ -18,10 +18,12 @@
 +            first = (int)n;
 +        }
 +        const bool pin_xtx = ri > 0 && std::getenv("HY41_XTX_PIN");
-+        const int units = fourth::base((int)ri + 1) - fourth::base((int)ri);
++        const int units = ri < fourth::owners ? hy41_split::current().width((int)ri) : 0;
 +        const bool anchor = ri == 0 && std::getenv("HY41_PIN_OWNER");
 +        if (anchor && (first || !std::getenv("HY41_XTX_FIXED"))) return RAD_E_INVAL;
-+        const int keep = pin_xtx ? fourth::xtx_hot : anchor ? 80 : 0;
++        const int keep = pin_xtx ? fourth::pinned_count((int)ri) :
++            anchor ? fourth::setting("HY41_OWNER_HOT", 1, units) : 0;
++        if (units <= 0 || keep < 0 || keep > units) return RAD_E_INVAL;
 +        const int threshold = units - keep;
 +        const int wanted = keep * fourth::layers + first * threshold;
 +        if (wanted) {
@@ -73,7 +75,7 @@
 +            if (anchor) RAD_INFO("HY01 attention owner pinned %d hot experts", hot);
 +            if (first) RAD_INFO("HY01 first rank %d layers=%d pinned=%d total=%d", (int)ri, first, first * units, hot);
 +            if (ri) RAD_INFO("HY01 XTX rank %d pinned %d local, %d fourth-card copies",
-+                             (int)ri, hot, fourth::xtx_cold * fourth::layers);
++                             (int)ri, hot, fourth::bank_width((int)ri) * fourth::layers);
 +        }
          /* The planner's slab must match the weights pool the mover fills. */
          RAD_TRY(plan_check_weights_pool(r->plan, r->pools.weights().bytes()));
@@ -93,7 +95,7 @@
 +    // executes on the 6900 XT. Still drain route histograms for accounting.
 +    // Large prefill keeps direct access to the original RAM weights.
 +    static const bool fixed_xtx = std::getenv("HY41_XTX_FIXED") != nullptr;
-+    if (fixed_xtx && r.index > 0 && r.plan.pinned_units == fourth::layers * fourth::xtx_hot)
++    if (fixed_xtx && r.index > 0 && r.index < fourth::owners && r.plan.pinned_units == fourth::layers * fourth::pinned_count(r.index))
 +        return;
 
      /* Swaps go behind every trunk pass, one the prefill stager armed included, so the residency

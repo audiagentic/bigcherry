@@ -7,11 +7,11 @@ experiments test up to eight clients.
 Keep it out of release bundles. Retire it when the supported lane implements
 the split, table format and admission policy, or when HY01 rejects the trial.
 
-## Locked four-device target (ENG39)
+## Four-device runtime settings (ENG39)
 
 This is an isolated qualification build. It leaves the installed release,
 model and ordinary serving paths unchanged. The native front owns all
-device visibility. No engine wrapper, mutable policy file or external
+device visibility. No engine wrapper or external
 worker participates. Keep the tested fallback prefix available.
 
 **Do not launch a prefix built with the experimental XTX prompt kernel.**
@@ -27,19 +27,51 @@ builder takes a new output directory. Under the shared build lease run
 
 ```sh
 lab=tools/lab/hy41
-bash "$lab/rebuild.sh" --locked "$model" "$heat" "$composed" "$sdk" "$reference" "$out"
+bash "$lab/rebuild.sh" --native "$model" "$heat" "$composed" "$sdk" "$reference" "$out"
 (cd "$out/dev" && sha256sum -c ../runtime.sha256)
 ```
 
 Use the stock RAM conversion and trained heat order described below.
 The build verifies the model directory, the stock draft planes and the
-whole expert heat file. It does not hash the entire 201 GiB container.
-Keep both inputs immutable. The build pins the generated YAML bytes,
-including the tuned exact exchange and the host-pool sizing hint.
-[The target](target.json) names the tensor group, requested expert
-architecture, free memory floor and bank split. This build only
-supports the qualified kernel shapes. Changing any role requires
-checking its device rows and repeating qualification.
+length of the expert heat file. It does not hash the entire 201 GiB container.
+Leave both input files in place during a run. The `--native` option selects
+the packed BF16 path. The old `--locked-native` flag is an alias. Edit the layout in
+`config/hy41-shared.yaml`, the [expert settings](target.json) in
+`dev/experts.json` and power profiles in `work/power-profiles.yaml`
+between starts. The same executable reads them at runtime. No layout
+name, profile digest or heat order is compiled into it. The runtime
+inventory covers program files. It excludes the operator’s settings,
+heat file, SDK location and model links.
+
+The single-owner algorithm needs an attention owner and a projection
+pair. The native layout selects the tensor group and its ordering on
+each machine. The expert role, its free-memory requirement, queue count,
+whole-expert partition and cold-bank policy come from `dev/experts.json`.
+Each rank owns consecutive groups of four experts, 96 to 256 per rank,
+512 in total. The projection ranks may own different numbers. The
+example counts are a starting point for qualification. The two cold
+banks can differ. The remaining bank capacity belongs to the attention
+owner, up to 96 experts per layer per bank. Recheck fit and
+correctness on the destination before taking performance measurements.
+
+The private builder needs GNU strip and patchelf. It removes local
+search directories and debug paths from its own copies, keeping relative
+helper lookup. On the destination, install the corresponding ROCm and
+FFmpeg libraries, set the runtime library search path and record the
+local SDK root in the external toolchain receipt. Supply the weights
+and heat file using local links. No physical PCI address or ordinal
+file is needed by the native launcher.
+
+For the 2,750 MHz diagnostic, use the [isolated profile file](power-profiles.xtx2750.yaml)
+in an empty trial work root and select `xtx2750` under
+`x-bigcherry.power.profile`. Pass `--allow-power-apply` to the native
+serve command for that run only. The rule sets only the engine
+gfx1100 clock ceiling. Inspect both offsets before launch, require
+zero, and verify the cap and unchanged offsets in the power receipt.
+Check the journal and restoration on exit. Stop at the first fault.
+Keep the [faulting FP16 implementations](../../../docs/evidence/2027-01-01-hy41-fault-window/README.md)
+out of this trial. Use packed BF16. For repeated cold retrieval with
+`pool_probe.py`, increment `--cycle` after each pass, starting at zero.
 
 Under a whole-set GPU lease, after verifying the runtime, start with
 
@@ -55,7 +87,7 @@ the live inventory, refuses ambiguity or less than 16,300 MiB free
 and checks the launch again on replay. Keep all devices reserved until
 shutdown. The operator must prevent competing GPU jobs after preflight.
 
-The front fixes the HIP hardware queue limit at four. Decode graphs
+The front uses four HIP hardware queues. Decode graphs
 acquire their streams before the first prefill stream. Avoid the
 twelve-queue setting, which slowed down both prompt and generation
 in the [qualification trials](../../../docs/evidence/2026-12-31-hy41-locked/README.md).
@@ -63,7 +95,7 @@ Per-packet profiling stays off. The 17,927 MiB per-rank host hint
 settled at 19,470 MiB in two measurement passes on the test host.
 Leave the system reserve enabled.
 
-The policy pins 80 hot experts per layer on the attention owner and
+The example policy pins 80 hot experts per layer on the attention owner and
 uses one prequeued INT8 bank with pre-summing across all three owners.
 Engram stays in RAM. The 4 GiB host KV setting is a budget. The actual
 overlap allocation is reported by the engine. Drafting stays off.
@@ -654,8 +686,8 @@ front lists three devices. Its private launcher adds the fourth card
 only for the admitted engine and its sizing starts. Set the private
 `dev/bin/devices` file before starting. Its two fields are the ordered
 physical ordinals for the tensor group and the expert-only device.
-The [example](devices) pairs the native layout's rank order with this
-lab host. Change the map when physical numbering changes. Keep the
+The legacy launcher has no default physical card order. Create its map
+from the destination inventory before using that launcher. Keep the
 native `x-bigcherry.ranks` consistent. A mismatch, duplicate, missing
 field or unexpected logical mask stops the launch. The external-worker
 controls take their groups from [helper-roles.yaml](helper-roles.yaml).
@@ -690,6 +722,7 @@ same port, prompt order and temperatures and restart between policies.
 (
   set -eu
   source "$out/dev/bin/device_roles.sh"
+  export HY41_EXPERT_COUNTS=168,172,172
   read -r tensor expert < "$out/dev/bin/devices"
   export ROCR_VISIBLE_DEVICES="$tensor" HIP_VISIBLE_DEVICES=0,1,2
   device_roles "$out/dev/bin/devices" append 3 1
@@ -841,7 +874,7 @@ The last number is optional on `pinned` and defaults to zero. It
 counts full routed layers from the beginning, numbered 1 through 41.
 At a count of two, for example, the R9700 must pin 336 experts and
 each XTX must pin two complete layers plus its hot set on the other
-39. For that trial use `HY41_XTX_COLD=38` to free the extra XTX slots.
+39. For that trial set the per-XTX count to 38 to free the extra XTX slots.
 Check the three `HY01 first rank` lines. The planner verifies each
 required unit in VRAM and refuses an incomplete set. Routing to the
 6900 XT is unchanged to isolate prefill residency. The planner and
@@ -851,8 +884,10 @@ KV occupancy changes the active width on the R9700 only when its
 floor is below the bank capacity. Keep the model and priority inputs unchanged
 throughout a run.
 
-`HY41_XTX_COLD` sets the per-layer copies from **each** XTX at build
-time, from 36 to 44. The RX 6900 XT holds up to 112 copies per layer,
+The native launcher reads the two equal XTX counts in
+`cold_experts_per_layer` at startup. The older wrapper reads
+`dev/bin/expert-count`, initially seeded from `HY41_XTX_COLD`.
+Each XTX contributes 36 to 46 copies per layer. The RX 6900 XT holds up to 112 copies per layer,
 so the upper bound on the R9700 floor is 112 minus twice that setting.
 For the XTX policies the R9700 bank has 32 slots, raised to the floor
 if larger, then limited to the remaining capacity. This is a lab
@@ -902,12 +937,12 @@ eight-row control keeps wider passes entirely on the three owners. Verify the tw
 and single KV owner with `check_draft_pair.py`.
 
 Check the order on a host without a server using the same bank size
-as the engine build.
+as the running engine.
 
 ```sh
-c++ -std=c++17 -Wall -Wextra -Werror -O2 -DHY41_XTX_COLD=36 \
+c++ -std=c++17 -Wall -Wextra -Werror -O2 \
   "$lab/fourth_order_test.cpp" -o "$out/order_check"
-"$out/order_check" "$heat"
+HY41_XTX_COLD=36 "$out/order_check" "$heat"
 ```
 
 With the server isolated, use a fresh results directory per policy.
@@ -1009,7 +1044,7 @@ W4A8 calls with up to 128 routes (eight tokens at top-16) through
 control keeps the trained hot-first order and fixed XTX residency.
 The R9700 and the expert-only GPU keep their original roles.
 
-For a diagnostic build, replace `--locked` with `--locked-trace` in
+For a diagnostic build, replace `--native` with `--locked-trace` in
 the build command above. Keep the resulting process logs private. They
 include virtual addresses. This uses the fallback products, disables
 tape replay on the two observed ranks and copies the four weight pointer

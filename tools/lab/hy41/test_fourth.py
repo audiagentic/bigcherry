@@ -41,7 +41,7 @@ class Fourth(unittest.TestCase):
             launcher.write_bytes((HERE / "fourth_engine.sh").read_bytes())
             (root / "device_roles.sh").write_bytes((HERE.parent / "integrated/device_roles.sh").read_bytes())
             devices = root / "devices"
-            devices.write_bytes((HERE / "devices").read_bytes())
+            devices.write_text("2,0,1 3\n")
             # Intercept the final exec so this works on noexec scratch.
             probe = (
                 'function exec() { [[ $1 == "$here/pressure" ]] || exit 3; shift; '
@@ -93,7 +93,7 @@ class Fourth(unittest.TestCase):
                         "2,0,1 3\n2,0,1 3", "2,0,1 ", "2,0 1", ""):
                 devices.write_text(bad + "\n")
                 self.assertNotEqual(run(*serve).returncode, 0, bad)
-            devices.write_bytes((HERE / "devices").read_bytes())
+            devices.write_text("2,0,1 3\n")
             (root / "policy").write_text("queue 40 96 pinned\n")
             self.assertEqual(run(*serve).returncode, 0)
             for count in (0, 1, 2, 41):
@@ -106,7 +106,7 @@ class Fourth(unittest.TestCase):
                 self.assertNotEqual(run(*serve).returncode, 0)
 
     def test_grouped_prompt_quarantined(self):
-        for prefix in ([], ["--locked", "model", "heat"], ["--locked-native", "model", "heat"],
+        for prefix in ([], ["--native", "model", "heat"], ["--locked", "model", "heat"], ["--locked-native", "model", "heat"],
                        ["--locked-trace", "model", "heat"]):
             result = subprocess.run(
                 ["bash", HERE / "rebuild.sh", *prefix, "source", "sdk", "reference", "output"],
