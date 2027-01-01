@@ -1,0 +1,24 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270101_055111_the-hy41-fault-investigation_9330",
+  "files": [
+    "docs/evidence/2027-01-01-hy41-fault-window/README.md",
+    "docs/evidence/2027-01-01-hy41-fault-window/SHA256SUMS",
+    "docs/evidence/2027-01-01-hy41-fault-window/isa.tsv",
+    "docs/evidence/2027-01-01-hy41-fault-window/manifest.json",
+    "docs/evidence/2027-01-01-hy41-fault-window/progress.tsv",
+    "docs/evidence/2027-01-01-hy41-fault-window/reports.tsv",
+    "docs/evidence/2027-01-01-hy41-fault-window/routing.tsv",
+    "docs/evidence/2027-01-01-hy41-fault-window/samples.tsv",
+    "docs/evidence/2027-01-01-hy41-fault-window/windows.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare Hy4.1 admission, routing, XTX residency and queue reports across three faults and five successful four-client runs using retained logs only.",
+  "timestamp-utc": "2027-01-01T05:51:11.997132Z",
+  "user-summary-candidate": "The Hy4.1 fault investigation found different expert workloads behind matching client progress. Qualification remains suspended."
+}

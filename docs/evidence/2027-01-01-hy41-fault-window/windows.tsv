@@ -1,0 +1,9 @@
+run	ready_utc	placement	first_tokens	round58_seconds	reached_round59	exact_keys	fault_device2
+tiled	2026-12-31T16:01:57Z	moving	1024	42.66	1	1	1
+qualified	2027-01-01T02:35:17Z	fixed	896+128	29.50	0	0	1
+base3	2027-01-01T03:10:43Z	fixed	1024	79.61	1	4	0
+watch5	2027-01-01T03:34:05Z	fixed	1024	80.48	1	4	0
+watch7	2027-01-01T03:44:33Z	fixed	1024	80.63	1	4	0
+run-bexact11	2027-01-01T03:55:38Z	fixed	1024	48.20	1	4	0
+run-packed12	2027-01-01T04:07:36Z	fixed	1024	36.64	1	4	0
+run-norm14	2027-01-01T04:22:14Z	fixed	896+128	31.02	0	0	1

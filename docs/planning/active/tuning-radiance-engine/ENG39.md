@@ -83,6 +83,8 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 
 1 January 2027. Qualification stopped at a third device 2 GPU memory fault, in the four simultaneous 32,762-token prompts. The normalized FP16 experiment (norm14) had matched all 291,520,512 BF16 outputs per XTX and returned 8/8 uncached serial keys at 1,847.61 tok/s. The queue names moe_gemm_q_kernel with the registered R4D launcher and modified W4 arithmetic in libr3d-bc.so. The other 128 runtime files matched the fallback. No xtx_prompt was present. All three packets match the second XTX gate/up projection on different tables (32, 14, 38). Root cause unresolved. The packed BF16 trial completed 24/24 keys, a tool request and 20/20 checks with aggregate prefill 1,694/1,711/1,720 and generation 41.45/130.19/209.50 at 1/4/8 clients. Retain it for offline work only. No further GPU runs, full-cache pressure, draft comparison or promotion pending diagnosis and owner clearance. See [fault evidence](../../../evidence/2027-01-01-hy41-native-prompt/README.md#third-fault-on-the-registered-path).
 
+1 January 2027 — [Offline fault comparison](../../../evidence/2027-01-01-hy41-fault-window/README.md). Both fixed failures last reported 59,392 tokens after an initial 896 + 128 split. Five controls began with 1,024 on one request. At matching progress the two controls with pointer tracing still differed on 2,292 of 2,378 rank 2 live route counts. No sustained XTX expert movement was observed. Cause unresolved. Keep GPU work stopped pending host diagnostics and owner clearance. Preserve the fault time, client and access type from the host log if available. Before a controlled fallback comparison, capture the exact per-request slice order, per-operation offsets and route identities, and monitor backing through completion. Separate the initial split from the arithmetic choice. Then vary only the physical XTX assigned to rank 2 to separate device from role. Neither faulting path is approved for reuse.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -102,3 +104,4 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 - 2027-01-01T03:28:32.492033+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T03:54:47.286976+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T04:25:23.758504+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T05:51:00.584583+00:00 (updated-by): Updated: section:notes

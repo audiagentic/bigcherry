@@ -1,0 +1,6 @@
+object	f16_wmma	bf16_wmma	vgpr	vgpr_spill
+old	32	0	-	-
+lane3	0	16	256	61
+bexact11	0	16	145	0
+packed12	0	16	142	0
+norm14	16	0	132	0
