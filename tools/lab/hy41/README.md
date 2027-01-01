@@ -6,12 +6,15 @@ and the INT8 KV pool. The other two split draft projections when drafting
 is enabled. A separate logical device executes whole experts from each
 rank without participating in tensor collectives. No helper process runs.
 
-Keep production on its existing layouts. Three [device faults](../../../docs/evidence/2027-01-01-hy41-fault-window/README.md)
-remain unresolved. Two occurred during grouped prompt execution and
-one in the stock MoE kernel. This build uses the native packed BF16
-prompt kernel. The grouped path has been removed. The pointer watcher
-and log reader are offline diagnostics only. Stop on the first device
-fault and preserve the logs.
+**Unqualified on hardware.** This trimmed build and launch environment
+have only been checked offline. Keep production on its existing layouts.
+Three [device faults](../../../docs/evidence/2027-01-01-hy41-fault-window/README.md)
+remain unresolved. Two occurred during grouped prompt execution.
+The third occurred in `run-norm14`, which used modified FP16 arithmetic
+in the registered MoE kernel. The fault reports do not identify a cause.
+This build uses the native packed BF16 prompt kernel. Both faulting
+variants have been removed. Stop on the first device fault and preserve
+the logs.
 
 ## Build once
 
@@ -31,10 +34,15 @@ The script works on copies, applies the engine and architecture patches,
 compiles the supported kernels and checks expert packing against the
 native reader. The compiled ISA targets are gfx1201, gfx1100 and
 gfx1030. Availability of a kernel for a role still matters. The
-runtime checks library search paths for relocatability. Its separate
+packaging check rejects absolute library searches, local build paths
+and literal PCI addresses, including examples in diagnostics. Its separate
 SDK receipt records the builder's ROCm root for the native SDK check.
 
 ## Runtime inputs
+
+The port, host pool, host KV and expert settings in `hy41-shared.yaml`
+and `target.json` are examples measured on the trial host. Edit their
+staged copies after building for the destination machine.
 
 * Edit `$out/config/hy41-shared.yaml` for the native card roles, model,
   port, power profile, host budgets, cache, batch and speculation.
@@ -44,6 +52,8 @@ SDK receipt records the builder's ROCm root for the native SDK check.
 * Edit `$out/dev/experts.json` for the ordered whole-expert counts,
   owner pin count, per-rank cold banks, available memory requirement,
   extra device architecture, pressure step, queues and donor limit.
+  `host_staging_mib` adds headroom per rank above measured expert
+  spill, bounded by the preferred pool and available host memory.
   The spare device must be unique after tensor ranks are excluded.
   The owner's cold bank can grow with held KV up to the remaining
   bank capacity. Equal floor and capacity keep its size fixed.
@@ -98,7 +108,12 @@ one active sequence. Set `num-speculative-tokens` to 2,
 The optional power example belongs in the runtime work root. Use stock
 unless explicitly testing the alternative with restoration journaled.
 
-After review, reserve the full device set. Run `bash "$out/serve.sh"`.
+After review, reserve the full device set. Before serving, run
+`"$out/check-decode"` on each selected gfx1100 device in isolation.
+It compares the integrated decode kernel against scalar products for
+one to eight rows and both projection widths. Stop on any mismatch.
+Run `bash "$out/serve.sh"` and check serial recall followed by one
+four-client recall group before measuring performance.
 Check the resolved placement and kernel receipts. In a separate shell
 use a new results directory for each run, set `port` to the configured
 loopback port, and isolate timing with the exclusive build lease.

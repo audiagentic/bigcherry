@@ -65,6 +65,20 @@ inline int number(const Json& v, int low, int high) {
     return v.get<int>();
 }
 
+inline Json expert_settings(const fs::path& home) {
+    std::ifstream input(home.parent_path() / "experts.json");
+    require(input.good(), "missing runtime expert settings");
+    auto cfg = Json::parse(input);
+    number(cfg.at("host_staging_mib"), 0, 1048576);
+    return cfg;
+}
+
+inline int64_t pool_limit(const Json& cfg, int64_t floor, int64_t room) {
+    const int64_t staging = number(cfg.at("host_staging_mib"), 0, 1048576);
+    require(floor >= 0 && room >= floor, "insufficient host room for expert spill");
+    return floor + std::min(room - floor, staging);
+}
+
 inline Env placement(const Json& cfg) {
     const auto& widths = cfg.at("experts_per_rank");
     require(widths.is_array() && widths.size() == hy41_split::ranks, "expected owner and projection pair");
@@ -114,9 +128,7 @@ inline fs::path model_path(const std::string& yaml, const fs::path& root) {
 // experts only and must never become a member of the tensor collective.
 inline Env launch(const fs::path& home, const std::vector<std::string>& ranks, const Json& facts,
                   const std::string& yaml, const fs::path& root) {
-    std::ifstream input(home.parent_path() / "experts.json");
-    require(input.good(), "missing runtime expert settings");
-    const auto cfg = Json::parse(input);
+    const auto cfg = expert_settings(home);
     const auto policy = placement(cfg);
     require(ranks.size() == cfg.at("experts_per_rank").size(), "layout and partition size differ");
     const auto& expert = cfg.at("expert_device");

@@ -154,7 +154,7 @@
      RAD_ARCH_TRY(split_ranks(s, ctx->world_size ? ctx->world_size : 1, ctx->rank));
      s.calib_lo = ctx->calib_layer_lo;
      s.calib_hi = ctx->calib_layer_hi;
-+    if (s.world != 3 || s.n_layer != 42 || s.n_expert != 512 || s.latent != 1536 || s.top_k != 16) return refuse("unsupported Hy4.1 rank or expert geometry");
++    if (s.world != fourth::owners || s.n_layer != fourth::layers + 1 || s.n_expert != fourth::experts || s.latent != fourth::hidden || s.top_k != fourth::top) return refuse("unsupported Hy4.1 rank or expert geometry");
 +    g.tp_owned_ok = s.world == 3;
      RAD_ARCH_TRY(geom_from(g, meta, ctx, "bf16", RAD_BF16));
 +    if (s.world == 3) {
@@ -202,7 +202,7 @@
      /* A container carries what the model can serve, so the drafter and the tower are declared
       * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
       * leaves the drafter out). Neither is served by this build. */
-+    RAD_ARCH_TRY(rad_declare_plugin_words(b, 41));
++    RAD_ARCH_TRY(rad_declare_plugin_words(b, fourth::layers));
      const bool dfly = s.dfly_layers > 0 && rad_ctx_draft_head(ctx);
      if (dfly) RAD_ARCH_TRY(drafter(b, m));
      if (dfly && m.df.served)
@@ -743,7 +743,7 @@
          gather_inv = !form;
 +        if (op_gather) {
 +            if (g.world != hy41_split::ranks || c.n_expert != hy41_split::current().width(g.rank) || c.top_k != 16 || g.n_embd != 1536 ||
-+                !op_scatter || !gin_q || !gin_s || l < 1 || l > 41) return RAD_E_INVAL;
++                !op_scatter || !gin_q || !gin_s || l < 1 || l > fourth::layers) return RAD_E_INVAL;
 +            local_prompt = true;
 +            cold_send = rw(b, RAD_OP(b, "hy41_send",
 +                RAD_PARAMS(RAD_RANGE("M",1,1024), RAD_INT("block_id",l),RAD_INT("owner",g.rank)), RAD_NOWEIGHTS),

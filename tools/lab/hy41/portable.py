@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -45,6 +46,9 @@ def verify(member, build):
     )):
         raise ValueError(f"non-relocatable library lookup in {member}")
     data = member.read_bytes()
+    # Even a diagnostic example can coincide with a real card on the host.
+    if re.search(rb"[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]", data):
+        raise ValueError(f"PCI address in {member}")
     roots = (build, Path(__file__).resolve().parent, Path.home())
     paths = [os.fsencode(root) + b"/" for root in roots if root != Path("/")]
     for path in [*paths, b"/work/", b"/accounts/", b"/instances/", b"/home/", b"/opt/"]:

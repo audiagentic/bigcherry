@@ -1,0 +1,25 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20270101_223048_the-experimental-hy41-trial-r_3755",
+  "files": [
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/host_pool.patch",
+    "tools/lab/hy41/target.json",
+    "tools/lab/hy41/occupancy.patch",
+    "tools/lab/hy41/architecture.patch",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/portable.py",
+    "tools/lab/hy41/test_portable.py",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Share the routed layer count, limit staging against measured host room and the runtime allowance, reject literal PCI addresses in packaged binaries, and build the separate decode check. Retire the obsolete watcher and benchmark patch.",
+  "timestamp-utc": "2027-01-01T22:30:48.030431Z",
+  "user-summary-candidate": "The experimental Hy4.1 trial reads its staging allowance at runtime. It remains unqualified on hardware."
+}

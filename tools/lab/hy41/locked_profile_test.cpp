@@ -88,6 +88,17 @@ void test_runtime(const char* file, const char* settings, const char* root) {
     require(model_path(layout.dump(), root) == model, "settings changed the selected weights");
     auto cfg = Json::parse(policy);
     const auto before = placement(cfg);
+    require(pool_limit(cfg, 1024, 4096) == 2560, "missing staging allowance");
+    cfg["host_staging_mib"] = 128;
+    require(pool_limit(cfg, 1024, 4096) == 1152 && pool_limit(cfg, 1024, 1050) == 1050,
+            "staging ignored runtime policy or available memory");
+    for (const auto& bad : Json::array({-1, 3.5, "128", nullptr})) {
+        auto invalid = cfg;
+        invalid["host_staging_mib"] = bad;
+        try { pool_limit(invalid, 0, 4096); }
+        catch (const std::runtime_error&) { continue; }
+        throw std::logic_error("invalid staging size accepted");
+    }
     const Json facts = {{"gpus", Json::array({gpu("X", 0, "gfx1100"), gpu("B", 1, "gfx1030"),
                                              gpu("Y", 2, "gfx1100"), gpu("A", 3, "gfx1201")})}};
     const auto home = fs::path(root) / "dev/radiance_home";

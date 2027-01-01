@@ -102,7 +102,7 @@ def build(src, out, jobs):
         f"-ffile-prefix-map={HERE}=lab", f"-ffile-prefix-map={src.parent}=.",
         "-shared",
         "-fPIC",
-        "-include", HERE / "hy41_split.h",
+        "-include", HERE / "fourth.h",
         *["-I" + str(p) for p in arch_includes],
         "hyv4flash.cpp",
         "-o",

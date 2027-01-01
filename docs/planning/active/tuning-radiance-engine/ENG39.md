@@ -101,6 +101,10 @@ Portability requirement, 1 January 2027. Do not turn the qualification machine i
 
 The rebuilt runtime passed seven signed W4 packing comparisons, the host ordering and admission tests, and 38 lab tests with 17 subtests. Stock and DBlaze model directories passed admission with the same binaries. The native explain command passed in the original and relocated prefixes with GPU execution disabled. A private build skips the minimum release comparison. All 95 staged ELF files passed the local path and placement scan. The SDK location is external metadata. The conversion was checked without rewriting the model. Kernel review, live correctness and pressure tests remain open. The earlier timings apply only to the earlier build.
 
+2 January 2027. [Review of the trimmed build](../../completed/tuning-radiance-engine/reviews/ENG39/RV9917.md). **Unqualified on hardware.** The third fault occurred with modified FP16 arithmetic in run-norm14. No faulting instruction was identified. The earlier measurements do not cover this launch path. Before timing, check the integrated decode kernel against its standalone scalar reference on each projection card. Require exact serial recall and one simultaneous four-client recall group. Stop at the first fault or mismatch.
+
+Removed the retired watcher and unused benchmark patch. The measured staging allowance per rank is now editable in experts.json and bounded by the host budget. The scheduler and architecture share the routed layer count. Diagnostic examples use format names because the packaged ELF scan rejects literal PCI addresses. A fresh source composition exposed a stale fourth.h in the previous staging tree. Refreshed both copies and rebuilt the affected targets. Seven native packing comparisons, rank permutations, both model admissions, 36 lab tests and 12 subtests passed. The removed tests covered the retired watcher. The relocated trial passed offline explain and the scan of 95 ELF files. The standalone GPU checks were compiled only.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -131,3 +135,5 @@ The rebuilt runtime passed seven signed W4 packing comparisons, the host orderin
 
 - RV9916
 - 2027-01-01T22:23:07.268911+00:00 (updated-by): Updated: section:notes
+- RV9917
+- 2027-01-01T22:30:37.354630+00:00 (updated-by): Updated: section:notes

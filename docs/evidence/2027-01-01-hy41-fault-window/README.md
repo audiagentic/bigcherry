@@ -99,7 +99,7 @@ The raw logs contain machine addresses and stay local.
    41 operation IDs repeat, each with 16,384 slots covered in the
    compared window. Count unequal `live` values (offset 172) for the
    first 64 batches of 1,024 serial tokens, then 58 concurrent batches
-   and one further batch. The [watcher](../../../tools/lab/hy41/pointer_watch.inc)
+   and one further batch. The [watcher](https://github.com/audiagentic/bigcherry/blob/84705880d/tools/lab/hy41/pointer_watch.inc)
    emits snapshots after the step drains.
 3. In each fixed run's `clients-4-equal/samples.jsonl`, subtract the
    initial rank counters at step 136 from the first sample at or

@@ -26,7 +26,7 @@ chmod -R u+w src components
 cp "$lab"/fourth{,_order}.h "$lab/hy41_split.h" src/core/
 cp "$lab"/{locked_profile,hy41_split,fourth,model_directory}.h components/serving/
 cp "$lab/helper_w4.hip" components/libr3d-bc/
-(cd src && git apply "$lab"/{placement,fp8,cache_fixture,occupancy,shared_pool}.patch)
+(cd src && git apply "$lab"/{placement,fp8,occupancy,shared_pool}.patch)
 (cd components && git apply -p4 "$lab/host_pool.patch" &&
   git apply "$lab"/{locked,native_prompt,decode}.patch)
 
@@ -102,6 +102,8 @@ flags=("-ffile-prefix-map=$lab=lab" "-ffile-prefix-map=$PWD=." "-ffile-prefix-ma
      -Isrc/abi -Isrc/libr4d -Isrc/libgeneric -Isrc/kernelcommon -Isrc/libquant)
 hipcc "${flags[@]}" -fPIC -shared "$lab/fourth.hip" -o "$home/kernels/libhyfour.so"
 hipcc "${flags[@]}" "$lab/fourth_check.hip" -o fourth_check
+hipcc -O3 -std=c++17 --offload-arch=gfx1100 -Isrc/abi -Isrc/libr4d -Isrc/libgeneric \
+  -Isrc/kernelcommon -Isrc/libquant "$lab/helper_check.hip" -o check-decode
 # The standalone reader bypasses the engine loader. Compare its
 # packing against this SDK before sealing the executable inventory.
 "$CXX" -O2 -ffunction-sections -fdata-sections -std=c++17 -Wl,--gc-sections \
