@@ -6,7 +6,7 @@ import json
 from capacity import post
 
 
-def request(phase, trial=0, held_out=False, *, port=18441):
+def request(phase, trial=0, held_out=False, *, port):
     prompt = (
         (
             "".join(
@@ -53,7 +53,7 @@ def request(phase, trial=0, held_out=False, *, port=18441):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=("prefill", "decode"))
-    parser.add_argument("--port", type=int, default=18441)
+    parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--trial", type=int, default=0)
     parser.add_argument("--held-out", action="store_true")
     args = parser.parse_args()

@@ -57,12 +57,48 @@ void test_runtime(const char* file, const char* settings, const char* root) {
     const std::string yaml((std::istreambuf_iterator<char>(input)), {});
     const auto model = model_path(yaml, root);
     auto layout = bc::serving::parse_yaml(yaml, file);
+    const Json invalid_layouts = {{"tp", 2}, {"max-num-seqs", fourth::batch + 1},
+                                         {"max-num-batched-tokens", fourth::row_limit + 1}};
+    for (const auto& [field, value] : invalid_layouts.items()) {
+        auto bad = layout;
+        (*bad.at("models").begin())[field] = value;
+        try { model_path(bad.dump(), root); }
+        catch (const std::runtime_error&) { continue; }
+        throw std::logic_error("unsupported shape accepted");
+    }
+    fourth::Directory directory;
+    std::ifstream stream(model, std::ios::binary);
+    std::vector<uint64_t> offsets;
+    require(directory.read(stream) && directory.ram(offsets), "valid model refused");
+    const auto entry = std::find_if(directory.entries.begin(), directory.entries.end(),
+                                    [](const auto& e) { return e.expert >= 0; });
+    require(entry != directory.entries.end(), "no experts");
+    const auto original = *entry;
+    entry->shape[1]--;
+    require(!directory.ram(offsets), "bad expert shape accepted");
+    *entry = original;
+    entry->slot = 7;
+    require(!directory.ram(offsets), "bad slot accepted");
+    *entry = original;
+    directory.planes.at(entry->plane_first).bytes--;
+    require(!directory.ram(offsets), "bad code plane accepted");
     layout["x-bigcherry"]["power"]["profile"] = "different-runtime-profile";
     layout["models"]["hy41"]["kv-cache-tokens"] = 8192;
     layout["models"]["hy41"]["max-num-seqs"] = 1;
     require(model_path(layout.dump(), root) == model, "settings changed the selected weights");
     auto cfg = Json::parse(policy);
     const auto before = placement(cfg);
+    require(pool_limit(cfg, 1024, 4096) == 2560, "missing staging allowance");
+    cfg["host_staging_mib"] = 128;
+    require(pool_limit(cfg, 1024, 4096) == 1152 && pool_limit(cfg, 1024, 1050) == 1050,
+            "staging ignored runtime policy or available memory");
+    for (const auto& bad : Json::array({-1, 3.5, "128", nullptr})) {
+        auto invalid = cfg;
+        invalid["host_staging_mib"] = bad;
+        try { pool_limit(invalid, 0, 4096); }
+        catch (const std::runtime_error&) { continue; }
+        throw std::logic_error("invalid staging size accepted");
+    }
     const Json facts = {{"gpus", Json::array({gpu("X", 0, "gfx1100"), gpu("B", 1, "gfx1030"),
                                              gpu("Y", 2, "gfx1100"), gpu("A", 3, "gfx1201")})}};
     const auto home = fs::path(root) / "dev/radiance_home";

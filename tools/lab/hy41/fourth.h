@@ -5,14 +5,7 @@
 namespace fourth {
 constexpr int layers = 41, local = hy41_split::max_width, copies = 96, hidden = 1536;
 constexpr int owners = hy41_split::ranks, experts = hy41_split::total, tile_size = 4;
-// Eight clients verifying two draft tokens can issue 24 rows.
-#ifndef HY41_FOURTH_ROWS
-#define HY41_FOURTH_ROWS 8
-#endif
-// The 1024-row variant keeps the 8-row decode queue intact.
-constexpr int row_limit = HY41_FOURTH_ROWS;
-constexpr int batch = row_limit == 1024 ? 8 : row_limit, top = 16, max_routes = batch * top;
-static_assert(batch == 8 || batch == 24);
+constexpr int row_limit = 1024, batch = 8, top = 16, max_routes = batch * top;
 constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #ifdef __HIPCC__
 #define FOURTH_FN __host__ __device__
@@ -22,15 +15,9 @@ constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 // Original model IDs, before the per-rank scatter subtracts the base.
 inline int base(int owner) { return hy41_split::current().edge[owner]; }
 static_assert(copies % (8 * owners) == 0);
-// A group cannot cross a stream or a graph replay boundary. The first
-// slot of each group carries its partial sum back to the owning rank.
-FOURTH_FN constexpr bool starts_group(int i, int first, int slot, int prev) {
-    int start = i >= first ? first : 0;
-    return (i - start) % tile_size == 0 || slot / top != prev / top;
-}
-// Split only a sufficiently wide group. A zero threshold keeps one lane.
-FOURTH_FN constexpr int partition(int n, int threshold) {
-    return threshold > 1 && n >= threshold ? (n + 1) / 2 : n;
+// The first slot of each tile or new token carries a weighted partial sum.
+FOURTH_FN constexpr bool starts_group(int i, int slot, int prev) {
+    return i % tile_size == 0 || slot / top != prev / top;
 }
 // One more cold expert per layer for each step of held KV (in MiB).
 // A small floor permits measuring a short-context control.

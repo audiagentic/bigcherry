@@ -76,7 +76,7 @@ def sample(out, port, clients, trial, prefill):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
-    cli.add_argument("--port", type=int, default=18417)
+    cli.add_argument("--port", type=int, required=True)
     cli.add_argument("--prefill", action="store_true", help="measure concurrent uncached prompts through first token")
     args = cli.parse_args()
     for clients in (1, 4, 8):

@@ -3,7 +3,7 @@
 #pragma once
 
 #include "yaml_reader.h"
-#include "fourth.h"
+#include "model_directory.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <array>
@@ -65,6 +65,20 @@ inline int number(const Json& v, int low, int high) {
     return v.get<int>();
 }
 
+inline Json expert_settings(const fs::path& home) {
+    std::ifstream input(home.parent_path() / "experts.json");
+    require(input.good(), "missing runtime expert settings");
+    auto cfg = Json::parse(input);
+    number(cfg.at("host_staging_mib"), 0, 1048576);
+    return cfg;
+}
+
+inline int64_t pool_limit(const Json& cfg, int64_t floor, int64_t room) {
+    const int64_t staging = number(cfg.at("host_staging_mib"), 0, 1048576);
+    require(floor >= 0 && room >= floor, "insufficient host room for expert spill");
+    return floor + std::min(room - floor, staging);
+}
+
 inline Env placement(const Json& cfg) {
     const auto& widths = cfg.at("experts_per_rank");
     require(widths.is_array() && widths.size() == hy41_split::ranks, "expected owner and projection pair");
@@ -102,6 +116,11 @@ inline fs::path model_path(const std::string& yaml, const fs::path& root) {
     const auto settings = parse_yaml(yaml, "Hy4.1 layout");
     const auto& models = settings.at("models");
     require(models.is_object() && models.size() == 1, "expected one model");
+    const auto& m = *models.begin();
+    require(m.at("tp") == fourth::owners && m.at("placement") == "expert_tiered",
+            "expected three tensor ranks and tiered experts");
+    number(m.at("max-num-batched-tokens"), 1, fourth::row_limit);
+    number(m.at("max-num-seqs"), 1, fourth::batch);
     return fs::canonical(root / models.begin()->at("model").get<std::string>());
 }
 
@@ -109,9 +128,7 @@ inline fs::path model_path(const std::string& yaml, const fs::path& root) {
 // experts only and must never become a member of the tensor collective.
 inline Env launch(const fs::path& home, const std::vector<std::string>& ranks, const Json& facts,
                   const std::string& yaml, const fs::path& root) {
-    std::ifstream input(home.parent_path() / "experts.json");
-    require(input.good(), "missing runtime expert settings");
-    const auto cfg = Json::parse(input);
+    const auto cfg = expert_settings(home);
     const auto policy = placement(cfg);
     require(ranks.size() == cfg.at("experts_per_rank").size(), "layout and partition size differ");
     const auto& expert = cfg.at("expert_device");
@@ -119,20 +136,19 @@ inline Env launch(const fs::path& home, const std::vector<std::string>& ranks, c
     auto env = admission(gpus, ranks, expert.at("arch").get<std::string>(), number(expert.at("min_free_mib"), 1, 1048576));
     const auto model = model_path(yaml, root);
     const auto heat = fs::canonical(home.parent_path() / "bin/heat");
-    require(fs::equivalent(model, home.parent_path() / "bin/model"), "different expert and engine models");
     require(fs::is_regular_file(model), "missing model");
     require(fs::is_regular_file(heat) && fs::file_size(heat) == 65536 * sizeof(uint32_t),
             "expected 65536 expert heat entries");
+    std::ifstream source(model, std::ios::binary);
+    fourth::Directory directory;
+    std::vector<uint64_t> offsets;
+    require(directory.read(source) && directory.ram(offsets), "incompatible Hy4.1 expert or Engram geometry");
     env.insert(policy.begin(), policy.end());
     for (const auto& path : {"kernels/libhyfour.so", "kernels/libhy41_gfx11.so", "kernels/libr3d-bc.so",
                              "architectures/hyv4flash.so"})
         require(fs::is_regular_file(home / path) && fs::file_size(home / path), "missing " + std::string(path));
     env.insert({{"RADIANCE_HOME", home.string()},
-                {"HY41_FOURTH_MODEL", model.string()}, {"HY41_FOURTH_HEAT", heat.string()},
-                {"HY41_FOURTH_I8", "1"}, {"HY41_FOURTH_QUEUES", "1"},
-                {"HY41_FOURTH_SPREAD", "1"}, {"HY41_FOURTH_SUM", "1"},
-                {"HY41_XTX_BANK", "1"}, {"HY41_XTX_PIN", "1"},
-                {"HY41_XTX_FIXED", "1"}, {"HY41_PIN_OWNER", "1"}});
+                {"HY41_FOURTH_MODEL", model.string()}, {"HY41_FOURTH_HEAT", heat.string()}});
     return env;
 }
 } // namespace bc::serving::hy41

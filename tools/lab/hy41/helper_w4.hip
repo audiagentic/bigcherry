@@ -7,16 +7,7 @@
 #include "r4d_emit.h"
 #include <cstring>
 
-// Full helper table by default. A TP rank instead sees a compact, even
-// number of experts split between two alternating pointer tables.
-#ifndef HY41_LOCAL_EXPERTS
-#define HY41_LOCAL_EXPERTS 512
-#endif
 namespace {
-#ifndef HY41_RUNTIME_WIDTH
-constexpr int local_experts = HY41_LOCAL_EXPERTS;
-static_assert(local_experts == 512 || local_experts == 212 || local_experts == 204 || local_experts == 192 || local_experts == 184 || local_experts == 172 || local_experts == 164);
-#endif
 struct Planes {
     const uint4* const* codes;
     const unsigned short* const* scales;
@@ -77,25 +68,14 @@ __global__ void direct(const unsigned* x, const float* scale, Planes even, Plane
     }
 }
 
-#ifdef HY41_XTX_PROMPT
-#include "xtx_prompt.h"
-#endif
 }
 
 #ifndef HY_CHECK
-#ifdef HY41_DUAL
-extern "C" int hy_w4_212(const RadArgs*, RadStream);
-#endif
 extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
     auto get = [&](const char* key) { return r4d_geti_or(a, key, -1); };
-#ifdef HY41_DUAL
-    if (get("n_expert") == 212) return hy_w4_212(a, stream);
-#endif
-#ifdef HY41_RUNTIME_WIDTH
     const auto local_experts = get("n_expert");
     if (local_experts < 96 || local_experts > 256 || local_experts % 4)
         return r4d_rad_moe_gemm_w4a8(a, stream);
-#endif
     const auto* t = a->t;
     const unsigned n = get("N");
     const bool down = n == 1536;
@@ -123,25 +103,10 @@ extern "C" int hy_w4(const RadArgs* a, RadStream stream) {
              t[i].shape[0] >= local_experts / 2 && t[i].shape[1] >= n && t[i].shape[2] >= width &&
              t[i].stride[0] == 0 && t[i].stride[1] == width && t[i].stride[2] == 1;
     }
-#ifndef HY41_XTX_PROMPT
     ok = ok && routes <= 128;
-#endif
     if (!ok) return r4d_rad_moe_gemm_w4a8(a, stream);
     auto planes = [&](int i) { return Planes{(const uint4* const*)t[i].data, (const unsigned short* const*)t[i+1].data}; };
 
-#ifdef HY41_XTX_PROMPT
-    if (routes > 128) {
-        static thread_local bool called[2]{};
-        if (!called[down]) {
-            called[down] = true;
-            fprintf(stderr, "HY01 prompt WMMA N=%u rows=%lld\n", n, routes/16);
-        }
-        return R4D_EMIT(stream, xtx_prompt, dim3(n/xtx_columns, unsigned(routes/16) + local_experts),
-                        dim3(32), 0, (const unsigned*)t[0].data, (const float*)t[1].data, planes(2),
-                        planes(6), (const int*)t[5].data, (unsigned short*)t[8].data, n, down,
-                        (const int*)t[4].data, unsigned(routes));
-    }
-#endif
     static thread_local bool seen[9][2]{};
     if (!seen[routes/16][down]) {
         seen[routes/16][down] = true;

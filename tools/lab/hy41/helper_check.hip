@@ -24,65 +24,9 @@ float fp(unsigned v) {
     unsigned e = (v >> 3) & 15;
     return (v & 128 ? -1 : 1) * std::ldexp(float((v & 7) + (e ? 8 : 0)), e ? int(e)-10 : -9);
 }
-#ifdef HY41_XTX_PROMPT
-// Compare against the independent direct dot on the same card. All
-// experts use the same allocations but different pointer offsets and
-// scales. Include skew, empty experts, partial tiles and dead rows.
-void check_prompt(std::mt19937& rng, unsigned m, unsigned live, bool down) {
-    unsigned n = down ? 1536 : 3072, routes = 16*m;
-    std::vector<unsigned char> a((down ? routes : m)*1536);
-    for (auto& v : a) v = rng() % 127 + 128*(rng()%2);
-    std::vector<float> scale(a.size()/128);
-    for (auto& v : scale) v = float(1+(rng()%17))/1024;
-    std::vector<int> off(local_experts+1), sorted(routes);
-    for (unsigned i=0; i<routes; ++i) sorted[i]=(17*i+3)%routes;
-    for (unsigned i=0; i<live; ++i) ++off[1+(i%5 ? rng()%local_experts : 171)];
-    for (int i=0; i<local_experts; ++i) off[i+1] += off[i];
-    std::vector<unsigned> w((n+local_experts*16)*192);
-    for (auto& v : w) v=rng();
-    std::vector<unsigned short> ws((n+local_experts)*12);
-    for (auto& v : ws) v=(127-rng()%7)<<7;
-    auto codes=copy(w);
-    auto scales=copy(ws);
-    Planes table[2];
-    for (int i=0; i<2; ++i) {
-        std::vector<const uint4*> cp;
-        std::vector<const unsigned short*> sp;
-        for (int e=i; e<local_experts; e+=2) {
-            cp.push_back(reinterpret_cast<const uint4*>(codes)+768*e);
-            sp.push_back(scales+12*e);
-        }
-        table[i]={copy(cp),copy(sp)};
-    }
-    auto x=(const unsigned*)copy(a);
-    auto s=copy(scale);
-    auto o=copy(off);
-    auto ids=copy(sorted);
-    std::vector<unsigned short> candidate(routes*n,65535), reference(routes*n,65535);
-    auto y=copy(candidate);
-    auto ref=copy(reference);
-    direct<<<dim3(n/16,routes),32>>>(x,s,table[0],table[1],o,ref,n,down,ids);
-    check(hipGetLastError());
-    xtx_prompt<<<dim3(n/xtx_columns,m+local_experts),32>>>(x,s,table[0],table[1],o,y,n,down,ids,routes);
-    check(hipGetLastError());
-    check(hipMemcpy(candidate.data(),y,candidate.size()*2,hipMemcpyDeviceToHost));
-    check(hipMemcpy(reference.data(),ref,reference.size()*2,hipMemcpyDeviceToHost));
-    double norm=0, error=0;
-    for (size_t i=0; i<candidate.size(); ++i) {
-        float actual=__builtin_bit_cast(float,unsigned(candidate[i])<<16);
-        float expected=__builtin_bit_cast(float,unsigned(reference[i])<<16);
-        if (!std::isfinite(actual) || (i>=live*n && actual!=0)) std::exit(5);
-        norm+=expected*expected;
-        error+=(expected-actual)*(expected-actual);
-    }
-    double relative=std::sqrt(error/(norm+1e-30));
-    printf("prompt rows=%u live=%u N=%u relative L2 %.8g\n",m,live,n,relative);
-    if (!(relative<0.003)) std::exit(6);
-    check(hipDeviceReset());
-}
-#endif
 
 int main() {
+    constexpr int local_experts = 128;
     constexpr int k = 1536;
     std::mt19937 rng(123);
     for (unsigned m : {1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u}) for (unsigned n : {3072u,1536u}) {
@@ -98,7 +42,7 @@ int main() {
         std::vector<const unsigned short*> scales[2];
         for (int c = 0; c < 2; ++c) { ptrs[c].resize(local_experts / 2); scales[c].resize(local_experts / 2); }
         std::vector<double> ref(m*16*n);
-        for (int id : {0,3,14,local_experts == 512 ? 401 : 99,local_experts - 1}) {
+        for (int id : {0,3,14,99,local_experts - 1}) {
             unsigned row = off[id]++;
             for (int j=id+1;j<=local_experts;++j) off[j]++;
             off[id]--;
@@ -126,7 +70,7 @@ int main() {
         auto x=(const unsigned*)copy(a);
         auto s=copy(scale);
         auto o=copy(off);
-        direct<<<dim3(n/16,m*16),32>>>(x,s,even,odd,o,out,n,down,copy(sorted));
+        direct<<<dim3(n/16,m*16),32>>>(x,s,even,odd,o,out,n,down,copy(sorted),local_experts);
         check(hipGetLastError());
         check(hipMemcpy(y.data(),out,y.size()*2,hipMemcpyDeviceToHost));
         double err=0, norm=0;
@@ -139,13 +83,4 @@ int main() {
         printf("rows=%u N=%u relative L2 %.7g\n",m,n,std::sqrt(err/norm));
         if (!(std::sqrt(err/norm)<0.003)) return 4;
     }
-#ifdef HY41_XTX_PROMPT
-    check(hipDeviceReset());
-    for (bool down : {false,true}) {
-        check_prompt(rng,9,0,down);
-        check_prompt(rng,17,272,down);
-        check_prompt(rng,256,1355,down);
-        check_prompt(rng,1024,5327,down);
-    }
-#endif
 }

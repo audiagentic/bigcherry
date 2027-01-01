@@ -53,7 +53,7 @@ def measure(out, port, clients):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("out", type=Path)
-    cli.add_argument("--port", type=int, default=18417)
+    cli.add_argument("--port", type=int, required=True)
     args = cli.parse_args()
     for n in (1, 4, 8):
         measure(args.out, args.port, n)

@@ -38,3 +38,8 @@ class Relocation(unittest.TestCase):
             prepare(prefix)
             self.assertEqual(run("patchelf", "--print-rpath", member), "$ORIGIN/../helpers")
             self.assertNotIn(root.encode(), member.read_bytes())
+            address = "%04x:%02x:%02x.%d" % (1, 2, 3, 4)
+            source.write_text('const char* example(void) { return "' + address + '"; }')
+            subprocess.run(cmd, check=True)
+            with self.assertRaisesRegex(ValueError, "PCI address"):
+                prepare(prefix)

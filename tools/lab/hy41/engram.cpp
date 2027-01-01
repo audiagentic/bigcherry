@@ -4,9 +4,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
-#include <openssl/sha.h>
+#include "model_directory.h"
 #include <vector>
-// For the pinned community file only. A partial output has no RAD header.
+// A partial output has no RAD header.
 #define CHECK(x)                                                               \
   do {                                                                         \
     if (!(x)) {                                                                \
@@ -28,20 +28,22 @@ int main(int argc, char **argv) {
   auto write = [&](void *p, size_t n, size_t o) {
     CHECK(pwrite(g, p, n, o) == (ssize_t)n);
   };
-  std::vector<char> head(12582912);
+  std::ifstream input(argv[1], std::ios::binary);
+  fourth::Directory directory;
+  CHECK(directory.read(input));
+  std::vector<char> head(directory.header.data_off);
   read(head.data(), head.size(), 0);
-  // Verify the exact directory, offsets and encoding records before following
-  // pointers.
-  unsigned char hash[SHA256_DIGEST_LENGTH];
-  const unsigned char expected[] = {
-      0x28, 0xe1, 0xb4, 0x6d, 0x66, 0x21, 0x7f, 0xd5, 0xf1, 0xe0, 0x19,
-      0x90, 0x75, 0xf0, 0xb8, 0x26, 0xd1, 0x2e, 0x88, 0xa9, 0x38, 0x52,
-      0x3f, 0x88, 0xbc, 0x6,  0x65, 0x5b, 0xc3, 0x6b, 0xae, 0x84};
-  CHECK(SHA256((unsigned char *)head.data(), head.size(), hash) &&
-        !memcmp(hash, expected, sizeof(hash)));
   auto &h = *(RadFileHeader *)head.data();
-  CHECK(h.file_bytes == 215433449472 && h.data_off == head.size() &&
-        h.dir_count == 43621 && h.plane_count == 85758 && h.enc_count == 7);
+  CHECK(!std::memcmp(head.data(), &directory.header, sizeof(h)));
+  CHECK(h.dir_off % alignof(RadFileEntry) == 0 &&
+        h.plane_off % alignof(RadFilePlane) == 0 &&
+        h.enc_off % alignof(RadEncoding) == 0 && h.prof_off % alignof(RadEncoding) == 0);
+  CHECK(h.dir_off + h.dir_count * sizeof(RadFileEntry) <= h.plane_off &&
+        h.plane_off + h.plane_count * sizeof(RadFilePlane) <= h.enc_off &&
+        h.enc_off + h.enc_count * sizeof(RadEncoding) <= h.prof_off &&
+        h.plane_off + (h.plane_count + 8) * sizeof(RadFilePlane) <= h.prof_off &&
+        h.prof_count == 0 && h.prof_off <= h.data_off &&
+        (h.enc_count + 1) * sizeof(RadEncoding) <= h.data_off - h.prof_off);
   auto dir = (RadFileEntry *)(head.data() + h.dir_off);
   auto planes = (RadFilePlane *)(head.data() + h.plane_off);
   auto enc = (RadEncoding *)(head.data() + h.enc_off);
@@ -69,7 +71,7 @@ int main(int argc, char **argv) {
   };
   std::vector<RadFileEntry *> tables;
   for (size_t i = 0; i < h.dir_count; i++)
-    if (dir[i].bytes > 20000000000ull)
+    if (strstr(head.data() + h.str_off + dir[i].name, "engram_table.weight"))
       tables.push_back(dir + i);
   CHECK(tables.size() == 4);
   std::sort(tables.begin(), tables.end(),
@@ -78,11 +80,16 @@ int main(int argc, char **argv) {
   std::vector<uint16_t> in(N * 96), sc(N);
   std::vector<uint8_t> code(N * 96);
   for (auto e : tables) {
+    const auto bf16 = rad_enc_plain(RAD_BF16);
+    CHECK(e->rank == 2 && e->shape[0] > 0 && uint64_t(e->shape[0]) <= e->bytes / 192 &&
+          rad_enc_equal(enc + e->enc, &bf16) && planes[e->plane_first].offset == e->offset &&
+          planes[e->plane_first].bytes == e->bytes);
     size_t rows = e->shape[0];
     CHECK(e->shape[1] == 96 && e->n_planes == 1 && e->bytes == rows * 192 &&
           strstr(head.data() + h.str_off + e->name, "engram_table.weight"));
     copy(e->offset);
     size_t so = (pos + rows * 96 + 255) & ~255ull;
+    CHECK(so + rows * 2 <= e->offset + e->bytes);
     e->enc = h.enc_count - 1;
     e->plane_first = h.plane_count;
     e->n_planes = 2;

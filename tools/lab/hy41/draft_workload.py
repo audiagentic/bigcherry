@@ -69,6 +69,6 @@ def run(port, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--port", type=int, default=18417)
+    parser.add_argument("--port", type=int, required=True)
     args = parser.parse_args()
     run(args.port, args.out)

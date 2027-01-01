@@ -5,5 +5,6 @@
   "cold_experts_per_layer": [34, 39, 39],
   "owner_pinned_per_layer": 80,
   "pressure_step": 96,
+  "host_staging_mib": 1536,
   "donor_mib": 1536
 }
