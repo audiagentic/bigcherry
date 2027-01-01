@@ -71,3 +71,14 @@
      native_launch = expected_native ? expected_native->launch : prepare_native_launch(
          native_snapshot->resolution_root(), native_runtime_home, selected,
          given.native_admission ? given.native_admission->runtime_overrides : Env{}, in.options.sys_root);
+--- a/serving/v2/s10_inputs.cpp
++++ b/serving/v2/s10_inputs.cpp
+@@ -244,7 +244,7 @@
+   PowerSite out;
+   for (auto d = doc.at("devices").begin(); d != doc.at("devices").end(); ++d) {
+     const std::string at = "power-profiles.devices." + d.key();
+-    if (!std::regex_match(d.key(), bdf_form)) return bad(at, "expected a lower-case PCI BDF such as 0000:03:00.0");
++    if (!std::regex_match(d.key(), bdf_form)) return bad(at, "expected a lower-case PCI address in domain:bus:device.function format");
+     if (auto e = closed(d.value(), at, {"settings", "evidence"})) return *e;
+     if (!d.value().contains("settings") || !d.value().contains("evidence") || !d.value().at("evidence").is_string() ||
+         d.value().at("evidence").get<std::string>().empty())
