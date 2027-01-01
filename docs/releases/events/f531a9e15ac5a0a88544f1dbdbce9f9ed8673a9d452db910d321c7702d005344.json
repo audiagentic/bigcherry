@@ -1,0 +1,27 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270101_042531_the-hy41-lab-comparison-recor_7500",
+  "files": [
+    "docs/evidence/2027-01-01-hy41-native-prompt/README.md",
+    "docs/evidence/2027-01-01-hy41-native-prompt/SHA256SUMS",
+    "docs/evidence/2027-01-01-hy41-native-prompt/fault-shapes.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/manifest.json",
+    "docs/evidence/2027-01-01-hy41-native-prompt/math-isa.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/projections.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/retrieval.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/service.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/checked_tiles.h",
+    "tools/lab/hy41/native_prompt.patch"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01",
+    "ENG37"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record Hy4.1 gate/up fault signatures and separate scale, grouping and accumulation differences in guarded XTX comparisons. Retain the private packed BF16 experiment. Stop GPU qualification after the normalized FP16 trial faults in the registered path on device 2.",
+  "timestamp-utc": "2027-01-01T04:25:31.193885Z",
+  "user-summary-candidate": "The Hy4.1 lab comparison records faster prompt processing and an unresolved GPU fault. Production serving remains unchanged."
+}

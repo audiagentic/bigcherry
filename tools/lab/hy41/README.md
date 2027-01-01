@@ -993,6 +993,11 @@ divided by total prompt time. Measure decode separately.
 
 ### Grouped expert prefill on the XTX pair
 
+**Card trials suspended after the third device 2 fault.** The following
+commands document prior trials. Keep the private native build offline
+pending investigation. The retained arithmetic patch uses packed BF16.
+The normalized FP16 engine trial faulted on the registered path.
+
 The private `xtx_prompt` WMMA kernel is disabled. The builder rejects
 `HY41_XTX_PROMPT=1` before reading model files or creating an output
 directory. Its header also blocks direct compilation. Do not run old
@@ -1003,6 +1008,74 @@ W4A8 calls with up to 128 routes (eight tokens at top-16) through
 `direct`. Larger calls go to `r4d_rad_moe_gemm_w4a8`. The four-device
 control keeps the trained hot-first order and fixed XTX residency.
 The R9700 and the expert-only GPU keep their original roles.
+
+For a diagnostic build, replace `--locked` with `--locked-trace` in
+the build command above. Keep the resulting process logs private. They
+include virtual addresses. This uses the fallback products, disables
+tape replay on the two observed ranks and copies the four weight pointer
+tables on the issuing stream before and after each large projection.
+At the step boundary the host compares all 344 entries with the bindings
+used for that launch. It also replays the historical wave selection from
+the captured offsets and sorted routes. The last offset counts live
+routes. A partial final tile and rows masked for other owners must still
+cover the entire output once. An allocation serial of zero means the
+ordinary AQL allocation map could not establish the span. Check both
+ranks and both widths. An empty trace proves nothing.
+
+These snapshots cannot rule out a transient change between copies,
+an address fault within an instruction or an error specific to the
+withdrawn binary. Discard diagnostic timings.
+Run `python3 "$lab/watch_summary.py" "$engine_log"` to produce counts
+without exporting addresses. The `unknown` and `outside` columns count
+unverified tensor and active weight spans respectively.
+
+Run the host monitor test with a C++17 compiler. For a separate arithmetic
+trial build another prefix with `--locked-native`. Before serving with
+it, compare both registered functions on **each** gfx1100 device under
+lease. The test compares all BF16 words for both widths, seven batch
+sizes and full or partial routing, and checks repeatability with fresh
+output canaries. A difference fails the test even when small.
+
+```bash
+c++ -std=c++17 -O2 "$lab/pointer_watch_test.cpp" -o "$tmp/host-check"
+"$tmp/host-check"
+s="$out/src"
+hipcc --offload-arch=gfx1100 -O2 -std=c++17 -I"$s/abi" -I"$s/libr4d" \
+  -I"$s/kernelcommon" -I"$s/libquant" -I"$s/libgeneric" \
+  "$lab/prefill_check.hip" -ldl -o "$tmp/prefill-check"
+plugin=dev/radiance_home/kernels/libr3d-bc.so
+ROCR_VISIBLE_DEVICES="$card" HIP_VISIBLE_DEVICES=0 \
+  "$tmp/prefill-check" "$out/$plugin" "$candidate/$plugin"
+ROCR_VISIBLE_DEVICES="$card" HIP_VISIBLE_DEVICES=0 \
+  "$tmp/prefill-check" "$out/$plugin" --checked-tiles
+```
+
+The second invocation tests the withdrawn wave arithmetic in a separate
+diagnostic kernel on synthetic allocations. It checks a redundant
+dispatch record, expert pointers, offsets and activation indices before
+using them. Deliberate record, offset, table and route disagreements
+must each raise their own error. This kernel is never linked into the
+engine. The check does not reproduce the service's queue or timing.
+
+For the rounding comparison, keep the synthetic inputs and the reference
+plugin fixed. Rebuild the standalone program above with the extra flags
+`-ffp-contract=off -DHY_MATH_STEP=N`, then run `--checked-tiles` on each
+XTX. The first flag matches the service plugin. The standalone compiler
+defaults allow a fused multiply-add when folding the scales. Steps are
+cumulative. The first four are diagnostic comparisons and can exit
+with `FAIL output`. Record the count in column five only if all 28 cases
+completed. Any other failure stops the trial.
+
+| N | Change to the guarded calculation |
+| --- | --- |
+| 0 | Keep the running FP32 sum inside the FP16 matrix instruction |
+| 1 | Start each 16-product instruction at zero and add its FP32 result separately |
+| 2 | Take four-element groups in order 0, 2, 1, 3 on both operands |
+| 3 | Restore the activation exponent before the multiply instead of at scale application |
+| 4 | Use BF16 operands with the same FP32 accumulation |
+
+Only the registered plugin comparison qualifies a private engine trial.
+An exact standalone diagnostic does not clear the withdrawn kernel.
 
 Use the private launcher's queue timestamps as above. Start each
 layout on a fresh service, power at stock, draft off, port 18417.

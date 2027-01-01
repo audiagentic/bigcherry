@@ -106,7 +106,8 @@ class Fourth(unittest.TestCase):
                 self.assertNotEqual(run(*serve).returncode, 0)
 
     def test_grouped_prompt_quarantined(self):
-        for prefix in ([], ["--locked", "model", "heat"]):
+        for prefix in ([], ["--locked", "model", "heat"], ["--locked-native", "model", "heat"],
+                       ["--locked-trace", "model", "heat"]):
             result = subprocess.run(
                 ["bash", HERE / "rebuild.sh", *prefix, "source", "sdk", "reference", "output"],
                 env={**os.environ, "HY41_XTX_PROMPT": "1"},
