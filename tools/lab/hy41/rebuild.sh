@@ -24,11 +24,15 @@ cp -R "$lab/../../../engines/radiance/"{components,shim,rewrite} .
 cp "$lab/../../../engines/radiance/"{archs,calibration,helper_profile}.yaml .
 chmod -R u+w src components
 cp "$lab"/fourth{,_order}.h "$lab/hy41_split.h" src/core/
-cp "$lab"/{locked_profile,hy41_split,fourth,model_directory}.h components/serving/
+cp "$lab"/{attention,locked_profile,hy41_split,fourth,model_directory}.h components/serving/
 cp "$lab/helper_w4.hip" components/libr3d-bc/
 (cd src && git apply "$lab"/{placement,fp8,occupancy,shared_pool}.patch)
 (cd components && git apply -p4 "$lab/host_pool.patch" &&
   git apply "$lab"/{locked,native_prompt,decode}.patch)
+
+git apply "$lab/exchange.patch"
+cp "$lab/broadcast.h" components/kernel-shared/exchange/
+cp "$lab/broadcast_check.cpp" src/core/
 
 # Remap diagnostics, assertions and HIP compiler source locations.
 maps="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$lab=lab -ffile-prefix-map=$ROCM_PATH=rocm"
@@ -40,7 +44,19 @@ cmake -G Ninja -S src -B engine -DCMAKE_BUILD_TYPE=Release -DRAD_GPU_TARGETS="$t
   -DBC_RECORDER_CMAKE="$PWD/components/recorder/CMakeLists.txt" \
   -DBC_SCHEDULING_CMAKE="$PWD/components/scheduling/CMakeLists.txt" \
   -DBC_SERVING_V2_CMAKE="$PWD/components/serving/bc_serving_v2.cmake"
-cmake --build engine -j6 --target radiance libr3d
+cmake --build engine -j6 --target radiance libr3d check-broadcast
+# Link the test with the same AQL and rendezvous entry points as the engine.
+# A plain HIP driver may fail before the kernel is dispatched on a mixed fleet.
+for exe in radiance check-broadcast; do
+  nm -D --defined-only "engine/bin/$exe" >"engine/$exe.exports"
+  for symbol in __hipRegisterFatBinary __hipRegisterFunction hipLaunchKernel rad_bc_rendezvous_owner rad_bc_shared_slot; do
+    grep -q " T $symbol\$" "engine/$exe.exports" || { echo "missing $symbol in $exe" >&2; exit 1; }
+  done
+done
+cmake -G Ninja -S components/libexchange -B exchange -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_PREFIX_PATH="$sdk" -DRADIANCE_SRC="$PWD/src" -DCMAKE_HIP_ARCHITECTURES="gfx1100;gfx1201" \
+  -DRAD_HIP_RUNTIME="$ROCM_PATH/lib/libamdhip64.so" -DBUILD_TESTING=OFF
+cmake --build exchange -j6 --target libexchange libexchange_gfx11
 cmake -G Ninja -S components/libr3d-bc -B r3 -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$sdk" -DRADIANCE_SRC="$PWD/src" -DCMAKE_HIP_ARCHITECTURES=gfx1100 \
   -DRAD_HIP_RUNTIME="$ROCM_PATH/lib/libamdhip64.so" -DBUILD_TESTING=OFF
@@ -94,6 +110,7 @@ ln -sfnT ../data "$home/data"
 install engine/bin/radiance dev/bin/
 cp archs.yaml dev/data/
 install r3/radiance_home/kernels/libr3d-bc.so "$home/kernels/"
+install exchange/radiance_home/kernels/{libexchange,libexchange_gfx11}.so "$home/kernels/"
 install front/bin/bc-serve "$home/bin/"
 install engine/radiance_home/kernels/libr3d.so plugin/libhy41_gfx11.so "$home/kernels/"
 install plugin/hyv4flash.so "$home/architectures/"

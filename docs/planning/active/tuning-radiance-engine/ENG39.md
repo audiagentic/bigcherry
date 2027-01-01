@@ -153,6 +153,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. Step 4 merged in [#4191](https://github.com/audiagentic/bigcherry/pull/4191) as bc327d7af. The build remains unqualified on hardware. The step 5 matrix prices alternative ownership from the stock RAM model directory and earlier operator records. No proposed split has run. The old YAML head counts alone cannot select these variants.
 
+2 January 2027. [Attention control and launch stop](../../../evidence/2027-01-02-eng39-attention/README.md). Reviewed single-owner control, 34/39/39 banks, no drafting. All 12 retrievals and 20 quality cases passed. Median aggregate generation at 1/4/8 clients was 40.99/127.98/205.32 tokens/s and wall prompt throughput through first token was 1640/1684/1691. This sized the 1M pool without filling it. No release qualification. Step 5 stopped before model broadcast. The standalone HIP harness segfaulted in host kernel lookup on a mixed inventory. No GPU page fault was reported. Preserve the stop and logs. Resume only with owner permission, using the offline-linked engine AQL check first. Validate all senders, replay and retrieval before any broadcast rate, then return to the matrix. No winner selected. P8/P16 remain unimplemented. S and L are compile-only prototypes.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -186,3 +188,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - RV9917
 - 2027-01-01T22:30:37.354630+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T23:14:17.813018+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
+- 2027-01-01T23:41:39.581485+00:00 (updated-by): Updated: section:notes

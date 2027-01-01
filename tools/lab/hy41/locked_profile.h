@@ -5,6 +5,7 @@
 #include "yaml_reader.h"
 #include "model_directory.h"
 #include <nlohmann/json.hpp>
+#include "attention.h"
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -102,7 +103,23 @@ inline Env placement(const Json& cfg) {
     require(capacity > 0 && capacity <= fourth::copies, "invalid attention owner bank capacity");
     const int floor = number(cold.at(0), 0, capacity);
     const int hot = number(cfg.at("owner_pinned_per_layer"), 1, split.width(0) - capacity);
-    return {{"HY41_EXPERT_COUNTS", counts},
+    const auto opts = cfg.value("attention", Json::object());
+    require(opts.is_object(), "expected attention settings");
+    for (const auto& key : opts.items())
+        require(key.key() == "broadcast" || key.key() == "window_heads" ||
+                key.key() == "projection_heads" || key.key() == "layer_pairs",
+                "unexpected attention setting");
+    const auto count = [&](const char* key) {
+        return opts.contains(key) ? int(number(opts.at(key), 0, 64)) : 0;
+    };
+    const hy41_attention::Plan plan{opts.value("broadcast", false), count("window_heads"),
+                                   count("projection_heads"), count("layer_pairs")};
+    require(plan.valid() && !plan.projection, "invalid or unsupported attention partition");
+    return {{"HY41_BROADCAST", std::to_string(plan.publish)},
+            {"HY41_WINDOW", std::to_string(plan.window)},
+            {"HY41_PROJECTION", std::to_string(plan.projection)},
+            {"HY41_PAIRS", std::to_string(plan.pairs)},
+            {"HY41_EXPERT_COUNTS", counts},
             {"GPU_MAX_HW_QUEUES", std::to_string(number(cfg.at("hardware_queues"), 1, 64))},
             {"HY41_FOURTH_FLOOR", std::to_string(floor)},
             {"HY41_FOURTH_STEP", std::to_string(number(cfg.at("pressure_step"), 1, 9999))},

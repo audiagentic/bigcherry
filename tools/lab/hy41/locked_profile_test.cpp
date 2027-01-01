@@ -88,6 +88,39 @@ void test_runtime(const char* file, const char* settings, const char* root) {
     require(model_path(layout.dump(), root) == model, "settings changed the selected weights");
     auto cfg = Json::parse(policy);
     const auto before = placement(cfg);
+    require(before.at("HY41_BROADCAST") == "0" && before.at("HY41_WINDOW") == "0" &&
+            before.at("HY41_PAIRS") == "0", "unexpected baseline attention split");
+    for (int share : {0,8,16}) for (int pairs = 0; pairs <= 3; ++pairs) {
+        auto trial = cfg;
+        trial["attention"] = {{"broadcast",true},{"window_heads",share},{"layer_pairs",pairs}};
+        const auto env = placement(trial);
+        require(env.at("HY41_BROADCAST") == "1" && env.at("HY41_WINDOW") == std::to_string(share) &&
+                env.at("HY41_PAIRS") == std::to_string(pairs), "lost attention settings");
+        const hy41_attention::Plan part{1,share,0,pairs};
+        int head = 0;
+        for (int r = 0; r < 3; ++r) {
+            require(part.first(r) == head && part.heads(r)%8 == 0, "overlapping or missing heads");
+            head += part.heads(r);
+        }
+        require(head == 64, "wrong total head count");
+        int owned[3]{};
+        for (int l = 0; l < 42; ++l) {
+            const int owner = part.owner(l);
+            require(owner >= 0 && owner < 3 && (!owner || (l%4 == 1 && l <= 21)),
+                    "moved a window or a draft tap");
+            owned[owner]++;
+        }
+        require(owned[1] == pairs && owned[2] == pairs, "layer ownership");
+    }
+    for (const auto& bad : Json::array({Json{{"broadcast",1}}, Json{{"window_heads",7}},
+              Json{{"layer_pairs",4}}, Json{{"window_heads",24}}, Json{{"window_head",8}},
+              Json{{"projection_heads",8}}, Json{{"layer_pairs",-1}}, nullptr})) {
+        auto trial = cfg;
+        trial["attention"] = bad;
+        try { placement(trial); }
+        catch (const std::exception&) { continue; }
+        throw std::logic_error("invalid attention plan accepted");
+    }
     require(pool_limit(cfg, 1024, 4096) == 2560, "missing staging allowance");
     cfg["host_staging_mib"] = 128;
     require(pool_limit(cfg, 1024, 4096) == 1152 && pool_limit(cfg, 1024, 1050) == 1050,

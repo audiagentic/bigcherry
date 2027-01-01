@@ -87,6 +87,7 @@ def build(src, out, jobs):
     (out / "arch").symlink_to(src / "arch/common", target_is_directory=True)
     (out / "hy_moe_q.h").write_bytes((out / "arch/rad_block_moe_q.h").read_bytes())
     run("git", "apply", HERE / "architecture.patch")
+    run("git", "apply", HERE / "attention.patch")
     moe = ENGINE / "components/moe-remote/engine"
     arch_includes = [
         moe / part for part in (".", "abi", "core", "core/place", "arch/common")
@@ -103,6 +104,7 @@ def build(src, out, jobs):
         "-shared",
         "-fPIC",
         "-include", HERE / "fourth.h",
+        "-include", HERE / "attention.h",
         *["-I" + str(p) for p in arch_includes],
         "hyv4flash.cpp",
         "-o",

@@ -1,0 +1,83 @@
+--- a/src/libr4d/r4d_ar_entry.hip
++++ b/src/libr4d/r4d_ar_entry.hip
+@@ -665,3 +665,8 @@
+     if (rc != 0) return rc == -1 ? RAD_E_INVAL : rc == -2 ? RAD_E_SHAPE : RAD_E_DEVICE;
+     return early ? RAD_LINK_ENDED : RAD_OK;
+ }
++
++#ifdef BC_EXCHANGE_NAME
++#include "r4d_ar_wide.h"
++#include "broadcast.h"
++#endif
+--- a/components/kernel-shared/exchange/collectives_rows.cpp
++++ b/components/kernel-shared/exchange/collectives_rows.cpp
+@@ -7,6 +7,8 @@
+ #include "r4d_plugin.h"
+ #include "r4d_args.h"
+ #include "ar_tunables.h"
++
++extern "C" int hy41_broadcast(const RadArgs*, RadStream);
+
+ namespace {
+
+@@ -51,6 +53,12 @@
+ };
+
+ const RadKernelInfo kRows[] = {
++    {"hy41_broadcast_host", "hy41_broadcast", "ar",
++     "Single-writer push through the exchange mailbox", "Three ranks, in place", "bf16",
++     RAD_DOMAIN_DEVICE, R4D_PRIO_AR_ONESHOT, k_ar_oneshot_3rank_exact_host,
++     (int)(sizeof(k_ar_oneshot_3rank_exact_host) / sizeof(k_ar_oneshot_3rank_exact_host[0])),
++     tAr, (int)(sizeof(tAr) / sizeof(tAr[0])), nullptr, r4d_rad_ar_win_host_init, r4d_rad_ar_fini,
++     hy41_broadcast, nullptr, nullptr, nullptr, r4d_shape_all_reduce, nullptr, nullptr, 0},
+     {"ar_gather_2rank_host", "all_gather", "ar",
+      "all-gather, one-shot push through a pinned host-memory mailbox, per-block flag handshake",
+      "exactly 2 ranks, no peer access needed; y is [2 * numel] with rank r's input at r * numel; scratch sized by the full message; cudagraph-safe",
+--- a/components/libexchange/registry.cpp
++++ b/components/libexchange/registry.cpp
+@@ -8,11 +8,19 @@
+ const RadKernelInfo* bc_collectives_row_at(int);
+ int bc_collectives_chain(const RadKernelInfo*);
+
++static const RadParamSpec publish_args[] = {
++    {"world_size", RAD_P_INT, RAD_REQUIRED}, {"numel", RAD_P_INT, RAD_REQUIRED},
++    {"dtype", RAD_P_STR, RAD_REQUIRED}, {"exact", RAD_P_INT, RAD_REQUIRED},
++    {"owner", RAD_P_INT, RAD_REQUIRED}};
++static const RadOpSchema publish_schema = {
++    "hy41_broadcast", publish_args, 5, kRadSo_3, 2, "Copy one rank's attention output to all ranks."};
++
+ static const RadKernelSchemaSubset& schemas() {
+     static const auto subset = [] {
+         std::vector<RadKernelInfo> rows;
+         for (int i = 0; i < bc_collectives_row_count(); ++i)
+-            rows.push_back(*bc_collectives_row_at(i));
++            if (std::strcmp(bc_collectives_row_at(i)->op, publish_schema.op))
++                rows.push_back(*bc_collectives_row_at(i));
+         return rad_build_kernel_schema_subset(rows.data(), static_cast<int>(rows.size()));
+     }();
+     return subset;
+@@ -27,8 +35,9 @@
+     };
+     return &info;
+ }
+-extern "C" int rad_kernel_schema_count() { return schemas().count; }
++extern "C" int rad_kernel_schema_count() { return schemas().count + 1; }
+ extern "C" const RadOpSchema* rad_kernel_schema_at(int i) {
++    if (i == schemas().count) return &publish_schema;
+     return i >= 0 && i < schemas().count ? schemas().items[i] : nullptr;
+ }
+ extern "C" int rad_kernel_count() { return bc_collectives_row_count(); }
+--- a/src/core/CMakeLists.txt
++++ b/src/core/CMakeLists.txt
+@@ -185,6 +185,11 @@
+ # The engine binary. core/main.cpp is owned by the engine component.
+ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
+   add_executable(radiance main.cpp)
++  add_executable(check-broadcast EXCLUDE_FROM_ALL broadcast_check.cpp)
++  target_link_libraries(check-broadcast PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>")
++  target_compile_features(check-broadcast PRIVATE cxx_std_20)
++  set_target_properties(check-broadcast PROPERTIES ENABLE_EXPORTS ON
++    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+   target_link_libraries(radiance PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>")
+   # ENABLE_EXPORTS: the architecture plugin binds the declare-phase C ABI back to this binary at
+   # dlopen (tools/CMakeLists.txt).

@@ -1,0 +1,175 @@
+--- a/hyv4flash_attn.h
++++ b/hyv4flash_attn.h
+@@ -41,6 +41,19 @@
+ #include <cassert>
+
+ namespace hyv4flash {
++inline rad_op attention_exchange(RadBuilder* b, const Geom& g, int64_t width, rad_buf x,
++                                 int layer, bool sliding, int* rc) {
++    const auto plan = hy41_attention::current();
++    if (!plan.publish || (sliding && (plan.window || plan.projection)))
++        return decl_all_reduce(b, g, width, x, rc);
++    auto op = mk(b, "hy41_broadcast",
++                 {RAD_INT("world_size", g.world), RAD_RANGE("numel", width, g.max_tok * width),
++                  RAD_STR("dtype", "bf16"), RAD_INT("exact", 1),
++                  RAD_INT("owner", sliding ? 0 : plan.owner(layer))}, {}, {x}, {x});
++    *rc = op ? RAD_OK : RAD_E_UNSUPPORTED;
++    return op;
++}
++
+
+ /* What a step's attention does, decided once a step on the host (every layer and rank agrees). */
+ struct StepPlan {
+@@ -573,7 +586,7 @@
+                        { kv_b }, { w.lat, w.gate }, { out.q8, out.s8 });
+         }
+         int rc = RAD_OK;
+-        op_ar = decl_all_reduce(b, g, s.n_embd, w.o, &rc);
++        op_ar = attention_exchange(b, g, s.n_embd, w.o, layer, sliding, &rc);
+         RAD_ARCH_TRY(rc);
+         post_gain = decl_f32(b, nm.f("blk.%d.attn_post_norm.weight", l),
+                              nm.ckpt("%s.post_proj_norm.weight", ap), { s.n_embd }, grp);
+--- a/hyv4flash.cpp
++++ b/hyv4flash.cpp
+@@ -109,6 +109,7 @@
+     EngramWire ew{};
+     rad_buf x0 = 0, dense_gu = 0, dense_ff = 0, dense_out = 0, final_hidden = 0, logit_input = 0,
+             logits = 0;
++    rad_kvgroup peer_kv[2]{}, peer_index[2]{};
+     rad_kvgroup kv_sparse = 0, kv_sliding = 0, kv_index = 0, kv_tail = 0, kv_engram = 0;
+     rad_weight token = 0, head = 0, final_gain = 0;
+     rad_op embed = 0, op_stream = 0, op_norm = 0, op_gather = 0, op_head = 0;
+@@ -672,7 +673,7 @@
+ /* The KV groups, each declared right before the first op that claims its block size (the first
+  * op after a group that carries `block_size` binds it, rad_builder.cpp find_kv_consumer). */
+ static rad_kvgroup latent_group(RadBuilder* b, Names& nm, bool sliding, int64_t window,
+-                                int64_t row, bool i8 = false, int64_t L = 0, int64_t R = 0) {
++                                int64_t row, bool i8 = false, int64_t L = 0, int64_t R = 0, int owner = 0) {
+     RadKVGroupDecl d{};
+     d.kind = sliding ? RAD_KV_WINDOW : RAD_KV_FULL;
+     d.dtype = RAD_BF16;
+@@ -686,6 +687,7 @@
+     d.window = sliding ? window : 0;
+     d.n_head_kv = 1;
+     d.head_dim = row / 2;
++    if (owner) return rad_decl_kv_group(b, nm.f("kv_latent_sparse_%d", owner), &d);
+     return rad_decl_kv_group(b, nm.f(sliding ? "kv_latent_sliding" : "kv_latent_sparse"), &d);
+ }
+
+@@ -721,9 +723,9 @@
+     }
+     m.cu_prefill = decl_b(b, nm.f("cu_prefill"), RAD_I32, { g.max_seqs + 1 });
+     if (!m.cu_prefill) return RAD_E_INVAL;
+-    if (any_sparse && !g.attn_zero)
++    if (any_sparse && s.sparse_r.heads)
+         RAD_ARCH_TRY(m.aw_sparse.declare(b, nm, s, s.sparse_r, T, m.cu_prefill, "sparse"));
+-    if (any_sliding && !g.attn_zero)
++    if (any_sliding && s.sliding_r.heads)
+         RAD_ARCH_TRY(m.aw_sliding.declare(b, nm, s, s.sliding_r, T, m.cu_prefill, "sliding"));
+     if (any_sparse) RAD_ARCH_TRY(m.iw.declare(b, nm, s, g));
+     if (any_moe) RAD_ARCH_TRY(m.mw.declare(b, nm, s, g, m.arm));
+@@ -807,11 +809,19 @@
+
+     /* The layer's latent group, declared before its first store; a sparse layer's indexer
+      * groups before the first pool. */
+-    rad_kvgroup& kv = lay.sliding ? m.kv_sliding : m.kv_sparse;
++    const auto config = hy41_attention::current();
++    const int owner = lay.sliding ? 0 : config.owner(l);
++    rad_kvgroup& kv = lay.sliding ? m.kv_sliding : owner ? m.peer_kv[owner-1] : m.kv_sparse;
++    rad_kvgroup& index = owner ? m.peer_index[owner-1] : m.kv_index;
++    Geom local = g;
++    local.attn_zero = lay.sliding ? !s.sliding_r.heads : s.rank != owner;
++    local.own_q_lo = lay.sliding ? config.first(s.rank)/2 : 0;
++    local.n_head = local.n_head_kv = lay.sliding ? s.sliding_r.heads/2 : s.sparse_r.heads;
++    if (!lay.sliding && owner && (l < 1 || l > 21)) return RAD_E_INVAL;
+     const bool first_kv = !kv;
+     const AttnGeom& a = s.local(lay.sliding);
+     if (!kv) kv = latent_group(b, nm, lay.sliding, s.window, s.kv_lora + a.qk_rope, s.kv_i8,
+-                               s.kv_lora, a.qk_rope);
++                               s.kv_lora, a.qk_rope, owner);
+     if (!kv) return RAD_E_INVAL;
+     const int64_t block = lay.sliding ? (int64_t)RAD_KV_BLOCK : s.ix_pool;
+     const bool entered_j = (l > 0 && lay.engram < 0 && (bool)m.layers[(size_t)l - 1].j_end &&
+@@ -832,7 +842,7 @@
+         }
+         return rad_bind_layer_kv(b, l, group);
+     };
+-    if (g.attn_zero) {
++    if (local.attn_zero) {
+         RAD_ARCH_TRY(empty_kv(kv, block, first_kv));
+         auto& att = lay.attn;
+         att.w.o = decl_b(b, nm.f("blk.%d.empty_attn", l), RAD_BF16, {T,E});
+@@ -840,13 +850,13 @@
+               RAD_INT("n",E), RAD_STR("dtype","bf16"),RAD_F64("value",0.0)), RAD_NOWEIGHTS),
+               {}, {att.w.o});
+         int rc = RAD_OK;
+-        att.op_ar = decl_all_reduce(b,g,E,att.w.o,&rc);
++        att.op_ar = attention_exchange(b,g,E,att.w.o,l,lay.sliding,&rc);
+         RAD_ARCH_TRY(rc);
+         att.post_gain = decl_f32(b, nm.f("blk.%d.attn_post_norm.weight", l),
+                              nm.ckpt("%s.post_proj_norm.weight", ap), { E }, grp);
+         att.op_post_norm = decl_rmsnorm(b,T,E,s.eps,att.post_gain,att.w.o,m.tr.y);
+         HY4_NEED(lay.op_fill && att.op_post_norm && att.op_ar, "empty attention");
+-    } else RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
++    } else RAD_ARCH_TRY(lay.attn.declare(b, nm, s, local, l, lay.sliding,
+                                   lay.sliding ? m.aw_sliding : m.aw_sparse, m.tr.xn, m.tr.y, kv,
+                                   block, ap, first_kv, in_codes));
+     if (!lay.sliding) {
+@@ -860,8 +870,8 @@
+             m.kv_tail = rad_decl_kv_group(b, nm.f("kv_index_tail"), &d);
+             if (!m.kv_tail) return RAD_E_INVAL;
+         }
+-        const bool first_ix = !m.kv_index;
+-        if (!m.kv_index) {
++        const bool first_ix = !index;
++        if (!index) {
+             /* One pooled key of ix_dim a page of four token slots: four rows of ix_dim / 4,
+              * K and V halves of ix_dim / 8 each. */
+             RadKVGroupDecl d{};
+@@ -875,19 +885,19 @@
+                 d.dtype = RAD_U8;
+                 d.head_dim = 17;
+             }
+-            m.kv_index = rad_decl_kv_group(b, nm.f("kv_index_keys"), &d);
+-            if (!m.kv_index) return RAD_E_INVAL;
++            index = rad_decl_kv_group(b, owner ? nm.f("kv_index_keys_%d", owner) : nm.f("kv_index_keys"), &d);
++            if (!index) return RAD_E_INVAL;
+             /* The scorer reads every group of the history every step: resident. */
+-            RAD_ARCH_TRY(rad_kv_group_dense_read(b, m.kv_index));
+-        }
+-        if (g.attn_zero) {
++            RAD_ARCH_TRY(rad_kv_group_dense_read(b, index));
++        }
++        if (local.attn_zero) {
+             RAD_ARCH_TRY(rad_bind_layer_kv(b,l,m.kv_tail));
+-            RAD_ARCH_TRY(empty_kv(m.kv_index, s.ix_pool, first_ix));
+-        } else RAD_ARCH_TRY(lay.ix.declare(b, nm, s, g, l, m.iw, m.tr.xn, lay.attn.w.qa, m.kv_index,
++            RAD_ARCH_TRY(empty_kv(index, s.ix_pool, first_ix));
++        } else RAD_ARCH_TRY(lay.ix.declare(b, nm, s, local, l, m.iw, m.tr.xn, lay.attn.w.qa, index,
+                                     m.kv_tail, kv, ap, first_ix));
+         RAD_ARCH_TRY(m.df.declare_snap(b, nm, s, g, l, m.iw));
+     }
+-    if (!g.attn_zero) RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
++    if (!local.attn_zero) RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
+                                        lay.sliding ? 0 : m.iw.len, lay.sliding ? 0 : m.iw.nsel));
+     if (l + 1 == s.n_layer) {
+         m.pack_h = decl_copy(b, T, s.hc * E, RAD_BF16, m.tr.h, m.tr.h);
+@@ -1040,8 +1050,16 @@
+         g.own_q_lo = g.own_kv_lo = g.kv_off = 0;
+         g.n_head = g.n_head_kv = g.attn_zero ? 0 : 32;
+
+-        s.sparse_r.heads = g.n_head;
+-        s.sliding_r.heads = 2*g.n_head;
++        const auto config = hy41_attention::current();
++        if (!config.valid() || config.projection || s.rank < 0 || s.rank >= s.world)
++            return refuse("unsupported attention partition");
++        for (int l = 0; l < s.n_layer; ++l)
++            if (config.owner(l) && s.is_sliding[l]) return refuse("long layer is a window");
++        s.sparse_r.heads = config.pairs ? s.sparse.heads : g.n_head;
++        s.sliding_r.heads = config.heads(s.rank);
++        fprintf(stderr, "HY01 attention rank=%d window=[%d,%d) pairs=%d publish=%d\n",
++                s.rank, config.first(s.rank), config.first(s.rank)+config.heads(s.rank),
++                config.pairs, config.publish);
+     }
+     m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
+     /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises

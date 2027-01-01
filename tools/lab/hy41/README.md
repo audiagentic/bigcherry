@@ -6,8 +6,11 @@ and the INT8 KV pool. The other two split draft projections when drafting
 is enabled. A separate logical device executes whole experts from each
 rank without participating in tensor collectives. No helper process runs.
 
-**Unqualified on hardware.** This trimmed build and launch environment
-have only been checked offline. Keep production on its existing layouts.
+**GPU trials stopped.** The [reviewed control](../../../docs/evidence/2027-01-02-eng39-attention/README.md)
+passed a partial-load canary. The standalone broadcast test then
+segfaulted in HIP host launch. Its replacement uses the engine's AQL
+backend and has only been linked offline. Keep production unchanged.
+Do not run these trials again without the owner's approval.
 Three [device faults](../../../docs/evidence/2027-01-01-hy41-fault-window/README.md)
 remain unresolved. Two occurred during grouped prompt execution.
 The third occurred in `run-norm14`, which used modified FP16 arithmetic
@@ -57,6 +60,14 @@ staged copies after building for the destination machine.
   The spare device must be unique after tensor ranks are excluded.
   The owner's cold bank can grow with held KV up to the remaining
   bank capacity. Equal floor and capacity keep its size fixed.
+* The private attention experiment uses an optional `attention` object
+  in that same runtime file. Omit it for the single-owner reduction.
+  `broadcast` selects owner publication on single-writer layers.
+  `window_heads` assigns 0, 8 or 16 sliding heads to each peer. The
+  first rank takes the rest. `layer_pairs` assigns 0–3 pairs of full
+  layers to peers in order, starting at layers 1 and 5 and stopping
+  before draft taps. These settings are unqualified. Projection-only
+  splitting is reserved and rejected. Keep the drafter off.
 * Supply the RAM model at the configured filename under `$out`.
   Link the chosen little-endian uint32 heat order at `$out/dev/bin/heat`.
   The map covers 128 layers of 512 experts. Larger priority values
