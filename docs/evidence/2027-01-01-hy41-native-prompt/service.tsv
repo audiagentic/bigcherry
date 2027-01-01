@@ -1,0 +1,3 @@
+arm	long_tokens	long_tps	batch1	batch4	batch8	write1	write4	write8	correct	same_prefix	start_s	measure_s	passes	min_available_gib	swapout_pages	oom_kills	owner_mib	xtx1_mib	xtx2_mib	bank_mib
+base3	24226	738.79	703.23	751.45	760.91	38.47	114.99	187.77	20	35	142.3	59.3	2	82.33	0	0	32395	24283	24283	16190
+rerun3	24226	748.3	704.75	753.86	763.15	38.63	115.39	188.36	20	35	147.0	71.8	2	82.02	0	0	32395	24283	24283	16190

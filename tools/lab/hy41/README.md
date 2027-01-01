@@ -1004,6 +1004,54 @@ W4A8 calls with up to 128 routes (eight tokens at top-16) through
 control keeps the trained hot-first order and fixed XTX residency.
 The R9700 and the expert-only GPU keep their original roles.
 
+For a diagnostic build, replace `--locked` with `--locked-trace` in
+the build command above. Keep the resulting process logs private. They
+include virtual addresses. This uses the fallback products, disables
+tape replay on the two observed ranks and copies the four weight pointer
+tables on the issuing stream before and after each large projection.
+At the step boundary the host compares all 344 entries with the bindings
+used for that launch. It also replays the historical wave selection from
+the captured offsets and sorted routes. The last offset counts live
+routes. A partial final tile and rows masked for other owners must still
+cover the entire output once. An allocation serial of zero means the
+ordinary AQL allocation map could not establish the span. Check both
+ranks and both widths. An empty trace proves nothing.
+
+These snapshots cannot rule out a transient change between copies,
+an address fault within an instruction or an error specific to the
+withdrawn binary. Discard diagnostic timings.
+Run `python3 "$lab/watch_summary.py" "$engine_log"` to produce counts
+without exporting addresses. The `unknown` and `outside` columns count
+unverified tensor and active weight spans respectively.
+
+Run the host monitor test with a C++17 compiler. For a separate arithmetic
+trial build another prefix with `--locked-native`. Before serving with
+it, compare both registered functions on **each** gfx1100 device under
+lease. The test compares all BF16 words for both widths, seven batch
+sizes and full or partial routing, and checks repeatability with fresh
+output canaries. A difference fails the test even when small.
+
+```bash
+c++ -std=c++17 -O2 "$lab/pointer_watch_test.cpp" -o "$tmp/host-check"
+"$tmp/host-check"
+s="$out/src"
+hipcc --offload-arch=gfx1100 -O2 -std=c++17 -I"$s/abi" -I"$s/libr4d" \
+  -I"$s/kernelcommon" -I"$s/libquant" -I"$s/libgeneric" \
+  "$lab/prefill_check.hip" -ldl -o "$tmp/prefill-check"
+plugin=dev/radiance_home/kernels/libr3d-bc.so
+ROCR_VISIBLE_DEVICES="$card" HIP_VISIBLE_DEVICES=0 \
+  "$tmp/prefill-check" "$out/$plugin" "$candidate/$plugin"
+ROCR_VISIBLE_DEVICES="$card" HIP_VISIBLE_DEVICES=0 \
+  "$tmp/prefill-check" "$out/$plugin" --checked-tiles
+```
+
+The second invocation tests the withdrawn wave arithmetic in a separate
+diagnostic kernel on synthetic allocations. It checks a redundant
+dispatch record, expert pointers, offsets and activation indices before
+using them. Deliberate record, offset, table and route disagreements
+must each raise their own error. This kernel is never linked into the
+engine. The check does not reproduce the service's queue or timing.
+
 Use the private launcher's queue timestamps as above. Start each
 layout on a fresh service, power at stock, draft off, port 18417.
 With the whole host reserved for timing, run the same three long

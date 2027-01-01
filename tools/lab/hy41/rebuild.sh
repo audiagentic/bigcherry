@@ -8,9 +8,13 @@ if [[ ${HY41_XTX_PROMPT:-0} != 0 ]]; then
   exit 2
 fi
 locked=0
-if [[ ${1:-} == --locked ]]; then
+pointer_watch=0
+native_prefill=0
+if [[ ${1:-} == --locked || ${1:-} == --locked-native || ${1:-} == --locked-trace ]]; then
+  if [[ $1 == --locked-trace ]]; then pointer_watch=1; fi
+  if [[ $1 == --locked-native ]]; then native_prefill=1; fi
   [[ $# == 7 ]] || {
-    echo "usage: $0 --locked MODEL HEAT COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
+    echo "usage: $0 --locked|--locked-native|--locked-trace MODEL HEAT COMPOSED_SOURCE RUNTIME_PREFIX REFERENCE_BUNDLE NEW_OUTPUT" >&2
     exit 2
   }
   # This preset is a separate native executable. Ambient experiments must
@@ -190,6 +194,13 @@ if ((locked)); then
   cp "$lab/locked_profile.h" locked_target.h components/serving/
   (cd src && git apply "$lab/shared_pool.patch")
   (cd components && git apply "$lab/locked.patch")
+  if ((pointer_watch)); then
+    (cd src && git apply "$lab/pointer_watch.patch")
+    cp "$lab/pointer_watch.inc" src/core/runtime/
+  fi
+  if ((native_prefill)); then
+    (cd components && git apply "$lab/native_prompt.patch")
+  fi
 fi
 git apply "$lab/helper.patch"
 if [[ ${HY41_PROFILE_HELPERS:-0} == 1 ]]; then git apply "$lab/helper_profile.patch"; fi

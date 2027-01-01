@@ -1,0 +1,34 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270101_035505_hy41-lab-tests-now-check-expe_3365",
+  "files": [
+    "docs/evidence/2027-01-01-hy41-native-prompt/README.md",
+    "docs/evidence/2027-01-01-hy41-native-prompt/SHA256SUMS",
+    "docs/evidence/2027-01-01-hy41-native-prompt/manifest.json",
+    "docs/evidence/2027-01-01-hy41-native-prompt/projections.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/service.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/trace5.tsv",
+    "docs/evidence/2027-01-01-hy41-native-prompt/trace7.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/checked_tiles.h",
+    "tools/lab/hy41/native_prompt.patch",
+    "tools/lab/hy41/pointer_watch.inc",
+    "tools/lab/hy41/pointer_watch.patch",
+    "tools/lab/hy41/pointer_watch_test.cpp",
+    "tools/lab/hy41/prefill_check.hip",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_fourth.py",
+    "tools/lab/hy41/test_watch_summary.py",
+    "tools/lab/hy41/watch_summary.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01",
+    "ENG37"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Instrument Hy4.1 weight tables and replay grouped tile indexing in a private fallback build. Verify a native BF16 path that keeps the compatibility shim's accumulation and K order. Record both XTX comparisons and the two monitored four-client starts.",
+  "timestamp-utc": "2027-01-01T03:55:05.929895Z",
+  "user-summary-candidate": "Hy4.1 lab tests now check expert pointer consistency, routing and exact XTX projection outputs. The faulting grouped kernel remains disabled."
+}

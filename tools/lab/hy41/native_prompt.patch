@@ -1,0 +1,55 @@
+--- a/libr3d-bc/native/r4d_moe.hip.rw
++++ b/libr3d-bc/native/r4d_moe.hip.rw
+@@ -18,8 +18,12 @@
+      * b >> 1), bits 8+ `parts`. */
+     const uint32_t a_sorted = mode & 1u, cshift = (mode >> 1) & 3u, parts = (mode >> 8) & 0xffffu;
+     // 0 = upstream, 1 = native bf16, 2..9 = native f16 (probe plus staging choice).
+-    const uint32_t r3_form = (mode >> 24) & 15u;   // above upstream's skip_mod6 (bits 4..6) and parts
+-    const bool r3n = !I8 && W4 == 2 && r3_form != 0;
++    // HY01 lab only. The signed W4 grid stages E4M3 bytes under one scale
++    // per 128. Use native BF16 fragments and convert the accumulator once
++    // per group. Leave integer activations and down-decode unchanged.
++    constexpr bool hy41_bfloat = !I8 && W4 == 1;
++    const uint32_t r3_form = hy41_bfloat ? 1u : (mode >> 24) & 15u;
++    const bool r3n = hy41_bfloat || (!I8 && W4 == 2 && r3_form != 0);
+     const bool r3h = r3n && r3_form >= 2;
+     const uint32_t r3_probe = r3h ? (r3_form - 2u) >> 1 : 0u;
+     const bool r3_ahalf = r3h && (r3_form & 1u);
+@@ -82,23 +86,34 @@
+                         }
+                     }
+                 } else if (r3n) {
++                    auto bfrag = [&](const unsigned char* p) {
++                        if constexpr (hy41_bfloat) {
++                            const auto c = *reinterpret_cast<const r3_u4u*>(p);
++                            return r3_e4m3x16_to_bf16(r3_u4{c[0], c[2], c[1], c[3]});
++                        }
++                        return r3_row16_e4m3_to_bf16(p);
++                    };
+                     r3_v16bf af[WM], bf[WN];
+ #pragma unroll
+                     for (uint32_t i = 0; i < WM; ++i) {
+                         if (SK && r0 + (wgm * WM + i) * 16 >= re) continue;
+-                        af[i] = r3_row16_e4m3_to_bf16(
++                        af[i] = bfrag(
+                             s_a + (size_t)((wgm * WM + i) * 16 + (lane & 15u)) * lds_pitch<FK>() + ks);
+                     }
+ #pragma unroll
+                     for (uint32_t j = 0; j < WN; ++j)
+-                        bf[j] = r3_row16_e4m3_to_bf16(
++                        bf[j] = bfrag(
+                             s_b + (size_t)((wgn * WN + j) * 16 + (lane & 15u)) * lds_pitch<FK>() + ks);
+ #pragma unroll
+                     for (uint32_t i = 0; i < WM; ++i) {
+                         if (SK && r0 + (wgm * WM + i) * 16 >= re) continue;
+ #pragma unroll
+                         for (uint32_t j = 0; j < WN; ++j)
+-                            acc[i][j] = r3_wmma_bf16_native(af[i], bf[j], fresh ? acc_zero() : acc[i][j]);
++                            if constexpr (hy41_bfloat)
++                                acc[i][j] = (fresh ? acc_zero() : acc[i][j]) +
++                                            r3_wmma_bf16_native(af[i], bf[j], acc_zero());
++                            else
++                                acc[i][j] = r3_wmma_bf16_native(af[i], bf[j], fresh ? acc_zero() : acc[i][j]);
+                     }
+                 } else {
+                     i2v af[WM], bf[WN];
