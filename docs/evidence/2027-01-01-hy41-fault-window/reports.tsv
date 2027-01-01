@@ -1,0 +1,4 @@
+run	queue_symbol	last_calls	last_routes	read_mod_4096	written_minus_read
+tiled	xtx_prompt	3328	142648	545	1023
+qualified	xtx_prompt	4864	444098	3590	1394
+run-norm14	moe_gemm_q_kernel	4864	444413	1844	938
