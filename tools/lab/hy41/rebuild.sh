@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Rebuild this trial from a BC lane source, its SDK and a matching reference bundle.
 set -euo pipefail
+# Both fixed and movable expert placements have faulted in xtx_prompt.
+# Refuse legacy requests before the locked preset clears the environment.
+if [[ ${HY41_XTX_PROMPT:-0} != 0 ]]; then
+  echo "HY41_XTX_PROMPT is disabled after GPU memory faults (ENG39)" >&2
+  exit 2
+fi
 locked=0
 if [[ ${1:-} == --locked ]]; then
   [[ $# == 7 ]] || {
@@ -13,7 +19,7 @@ if [[ ${1:-} == --locked ]]; then
   locked=1
   HY41_FOURTH_MODEL=$2 HY41_FOURTH_HEAT=$3
   HY41_OWNER=172 HY41_DONOR_MIB=1536 HY41_DFLY=1 HY41_DRAFT_PAIR=1
-  HY41_FOURTH=queue HY41_FOURTH_ROWS=1024 HY41_XTX_COLD=39 HY41_XTX_PROMPT=1
+  HY41_FOURTH=queue HY41_FOURTH_ROWS=1024 HY41_XTX_COLD=39
   shift 3
 fi
 if [[ $# != 4 ]]; then
@@ -78,11 +84,6 @@ if [[ -n $cut ]]; then
 fi
 targets="gfx1100;gfx1201"
 fourth=${HY41_FOURTH:-}
-xtx_prompt=${HY41_XTX_PROMPT:-0}
-if [[ $xtx_prompt != 0 && ( $xtx_prompt != 1 || $fourth != queue || ${HY41_FOURTH_ROWS:-8} != 1024 ) ]]; then
-  echo "HY41_XTX_PROMPT=1 requires the 1024-row fourth-card queue" >&2
-  exit 2
-fi
 if [[ -n $fourth ]]; then
   [[ $fourth =~ ^(fp8|int8|replay|queue|split|sync)$ ]] || { echo "Unknown HY41_FOURTH mode" >&2; exit 2; }
   [[ $pair == 1 && $owner == 172 && ${HY41_OCCUPANCY:-0} == 0 ]] ||
@@ -210,10 +211,6 @@ for card in 2 3; do
   if [[ $card == 3 ]]; then
     arch=gfx1100
     rows_file=moe/moe_helper_rows.cpp
-    if [[ $xtx_prompt == 1 ]]; then
-      cp "$lab/xtx_prompt.h" "$dir/"
-      echo "set_source_files_properties(helper_w4.hip PROPERTIES COMPILE_DEFINITIONS HY41_XTX_PROMPT)" >>"$dir/CMakeLists.txt"
-    fi
     if [[ -n $cut ]]; then
       cat >>"$dir/CMakeLists.txt" <<'CMAKE'
 target_sources(libr3d-bc PRIVATE helper_w4_secondary.hip)
@@ -340,11 +337,6 @@ if [[ -n $fourth ]]; then
   fi
   if [[ $rows == 1024 ]]; then
     scope=pinned
-    if [[ $xtx_prompt == 1 ]]; then
-      sed -i 's/^readonly grouped_prompt=0$/readonly grouped_prompt=1/' dev/bin/radiance
-      grep -qx 'readonly grouped_prompt=1' dev/bin/radiance
-      scope=fixed
-    fi
     echo "queue $((bank > 44 ? 112 - 2 * bank : 24)) 96 $scope" >dev/bin/policy
   else
     echo "$fourth 8 96" >dev/bin/policy

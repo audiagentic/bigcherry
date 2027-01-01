@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "non-patch-hardware-verification",
+  "host_role": "mixed RDNA inference host",
+  "hardware": [
+    "Core i7-12700KF",
+    "188.54 GiB RAM",
+    "RX 7900 XTX x2",
+    "Radeon PRO R9700",
+    "RX 6900 XT"
+  ],
+  "source_revision": "9de96b5faed138c869a36611e8f269d229454c4c",
+  "toolchain": "ROCm 7.2.4, GCC 14, Radiance 2.14.0, BC 2140.7.1 runtime with local HY01 overrides",
+  "plan_item_ids": [
+    "ENG37",
+    "HY01",
+    "ENG39"
+  ],
+  "raw_root": "artifacts/lab/hy41-parity",
+  "base_revision": "6e4b155fb36c64a71b36e81e55c51249fca8614f",
+  "observed_start_utc": "2027-01-01T02:33:10Z",
+  "result": "Failed concurrent prefill. No deployment. Fallback verified offline only.",
+  "changed_runtime": {
+    "bin/radiance": {
+      "faulted": "2cb6ceb1138069ea1c79806d9e9ba8ae4475ebe417b9f1b9f804e222ba4d46a4",
+      "offline": "87f7c534f240e51ae589f06becf19943e79018c04a9feffd3391af7e8e92e9c4"
+    },
+    "radiance_home/helpers/r3_moe_worker": {
+      "faulted": "3f3f9b76f3cad1d9abfe9f5d0aca2efb493404c4395a3eced80db2a6d9af7536",
+      "offline": "2235bcefc8a7457aeaac9b84a294256e34f36d41d600a957388b134a9bedebd7"
+    },
+    "radiance_home/kernels/libhy41_gfx11.so": {
+      "faulted": "9bc0a433957ee7ae4f6a3144591129ae30978263e330e2bf5f4c3e579e498761",
+      "offline": "ea1cc09ceb2c02b162b7fab0fe6444781ef66fdd50f83d38fc1110f5b911c358"
+    },
+    "radiance_home/kernels/libhyfour.so": {
+      "faulted": "72eef54772860ae794b48ccb325a2d4b48ddcd9a72b03a0ad85aff0d8739c05f",
+      "offline": "7ef41d2f209b94d20349f2c4337558a224b1efa7f930a6657c93590180c2f3db"
+    },
+    "radiance_home/kernels/libr3d-bc.so": {
+      "faulted": "07f56843af0a75b9a25a4a1c8fd9780226ca7be09de7f648d254e8cf7f4cc3af",
+      "offline": "322a4490817b0bed5bbe171156fa6ebdbbc77dc0240fb340e9b90b502eade19b"
+    }
+  },
+  "raw_sha256": {
+    "lane2/owner-0.log": "555c5ee330b953b1540345c25b5541409b215c4101649e6767997af17c706321",
+    "lane2/owner-1.log": "0f6433066bce37795419392763137bf3e89eaaa37f235dcf165ceb21316c20dc",
+    "lane2/owner-2.log": "ecc108976eab827150c0741812f9055b52d72e68d61aa9b3a2fe134dd467eecb",
+    "lane2/runtime.sha256": "496497e95d82da72199eb1a391fb775a8a079f61da84cfcf68efcefbb9958da1",
+    "lane2/session-qualified/engine-20270101T023410Z-248047.log": "79674bdbe2d104273a59e193850c9193acb67fd7ed9b2d1fe8954807f57ffae4",
+    "lane3/runtime.sha256": "cb2fd4f1457ff7db3208775405a3741d6a9eac669ccddc5ad022d627e8b7e6c1",
+    "lane3.sources": "c44617b7e49c7f673fa995cfae97d8b1cd0fb26663c742be9c11b2b3c6996cb6",
+    "offline/compile.log": "5d35839663fececac888eebe87d92407c1757610a6fd18d8ef81c9742be5d00d",
+    "offline/lane2.co": "d1e07132d288dc0bc9ab9e68ee084af11dd1068b8893d919d24dcbcefec353d0",
+    "offline/lane2.nm": "e6ce0b4bd8a3999b7fc9be6d9137f4bc879bd6990f9e2fbf6097c91dc60d0ccc",
+    "offline/lane3.co": "a3cfb22e82f7b5288a9b367073ea1d5445a7e2ed6201e9f2d7542c85e4e9781a",
+    "offline/lane3.nm": "9db5dfb1692fc2b1bee8b11e77e19af5c9492df37cd0b77cf1e3d3dd70f6d38d",
+    "offline/test.log": "b1fe9c315057a3e459d3aa5709bcb654e68232131f57f39314da90d93ae2e85c",
+    "offline/verify.log": "c73a45c2f57c99396f39bbfa8c857e7f3154fef04b0e567409c35174194706eb",
+    "postboot.log": "002602971a8c5211ce2879830f1403c98b1616ec349c99f7d6059a6df0632b7c",
+    "runs/qualified/clients-4-equal/reply-0.json": "4d090645fd56bedd0066193936c08aaf837d0501e14fb5e8a209c603ca39551c",
+    "runs/qualified/clients-4-equal/reply-1.json": "649839812db8ba6c445ce25c8c686035453ae5a478f4d8121aba619f8738e782",
+    "runs/qualified/clients-4-equal/reply-2.json": "38dee509802a8dc79495d81f6c7c45b54f22ccb2d92ce9c54676c82ecf5d4081",
+    "runs/qualified/clients-4-equal/reply-3.json": "6f3a2e0b5ba0c41f9f35ebc037f37865d26dd5c2f34ba3f70a6e928477bc97b2",
+    "runs/qualified/clients-4-equal/samples.jsonl": "5059c45671c7141bb388fbed72bdf3de0b60e1dd1f9cad32b9e969cdd376cd7a",
+    "runs/qualified/clients-4-equal.progress": "55d55244e1a3e04844f43910fcdd254e8d83a4cb2a79116a543e4f2bbe631bb7",
+    "runs/qualified/end": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/qualified/keycheck": "ac918f04fc5e845f9a8fcd1542b45437cb666ebbffa897aef9f3bdf2436199d5",
+    "runs/qualified/keylog": "e36dfb33bd4d886595ef965e60aae7e566291f3ff3ee79809cea27d59801a014",
+    "runs/qualified/launch": "3db1648872c842775bb3a29f9af6a2fc88ab39b7b06110a373619d90ec628e8c",
+    "runs/qualified/ready": "2c2d72d5bdd7c547987b68eeac858b4b3f30a4ed4172ffa01b74c6214c5454f3",
+    "runs/qualified/resources": "2b32908f22d4a600022f720945f2a4b054fefbb9a320ce39a39634324871bbf1",
+    "runs/qualified/tokens.jsonl": "46f41964b8d395029b92ab704c0a6d5d0b129d8b5a90497059a11f351dd44c7c",
+    "runs/qualified/vm": "e58c6b5409cf827a9be9d8c244742d3b5ccf7fecefe03202679f6c15c28bf9b0"
+  }
+}

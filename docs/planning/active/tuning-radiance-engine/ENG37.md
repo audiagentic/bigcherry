@@ -101,6 +101,8 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 
 31 December 2026. [ENG39 expert parity](../../../evidence/2026-12-31-hy41-parity/README.md) supersedes the qualification claims for earlier four-device runs. Directly loaded experts had skipped the signed I4 fragment conversion. The corrected bank matched native packing on all 4,592 selected experts. A concurrent unpinned diagnostic faulted on an XTX. Keep the helper control available. Do not reuse earlier four-device throughput or draft rankings for deployment. Recheck the locked profile and drafts on healthy hardware as tracked by ENG39.
 
+1 January 2027. [Recovery check](../../../evidence/2027-01-01-hy41-recovery/README.md) at 6e4b155fb passed eight uncached serial copies. The first four-client group hit a second GPU page fault in xtx_prompt on logical device 2, this time with fixed residency. The engine exited with code 70. Quarantine every binary with this kernel. Stop draft, pressure and throughput runs. Keep the original service unchanged. Only resume with operator approval, a fresh verified fallback and the same exact-copy gate before taking timings.
+
 ## Change Log
 
 - 2026-12-30T21:38:10.799819+00:00 (created-by): Created by agent
@@ -137,3 +139,4 @@ In the separate 1M reservation trial with 168/172/172, per-card budgeting and no
 - 2026-12-31T12:36:15.016917+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T15:07:24.357366+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T16:08:39.904759+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T02:47:36.120898+00:00 (updated-by): Updated: section:notes

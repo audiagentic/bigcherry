@@ -73,6 +73,8 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 
 31 December 2026. [Expert parity](../../../evidence/2026-12-31-hy41-parity/README.md) records exact native packing on all 4,592 selected experts, including scales. Across 930 real prompt comparisons the three owners each improved from near-zero cosine to above 0.9995. This is sampled prompt evidence. A separate unpinned grouped run hit a rank-2 GPU memory fault after one of four equal requests. A fresh process then saw no HIP devices. Avoid that combination and keep the locked engine off production. After driver recovery, confirm all four devices, check every owner with fourth_check, test the fixed profile with the same 16 key prompts and 8 serial keys, repeat short and full timing, verify restore and restart and remeasure drafting with the corrected reader. Diagnose the grouped fault separately before enabling movable XTX experts.
 
+1 January 2027. [Recovery check](../../../evidence/2027-01-01-hy41-recovery/README.md) at 6e4b155fb passed eight uncached serial copies. The first four-client group hit a second GPU page fault in xtx_prompt on logical device 2, this time with fixed residency. The engine exited with code 70. Quarantine every binary with this kernel. Stop draft, pressure and throughput runs. Keep the original service unchanged. Only resume with operator approval, a fresh verified fallback and the same exact-copy gate before taking timings.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -87,3 +89,4 @@ The first two 1,048,570-token cold requests plus six output tokens returned LEMO
 - 2026-12-31T15:42:12.772716+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T15:58:03.116380+00:00 (updated-by): Updated: section:notes
 - 2026-12-31T16:08:33.358361+00:00 (updated-by): Updated: section:steps, section:notes
+- 2027-01-01T02:47:35.958906+00:00 (updated-by): Updated: section:notes

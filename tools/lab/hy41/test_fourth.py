@@ -105,15 +105,15 @@ class Fourth(unittest.TestCase):
                 (root / "policy").write_text(policy + "\n")
                 self.assertNotEqual(run(*serve).returncode, 0)
 
-            launcher.write_text(launcher.read_text().replace("readonly grouped_prompt=0", "readonly grouped_prompt=1"))
-            for scope in ("all+sum", "xtx", "pinned", "fixed", "resident"):
-                (root / "policy").write_text(f"queue 32 96 {scope}\n")
-                result = run(*serve)
-                if scope in ("fixed", "resident"):
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                else:
-                    self.assertEqual(result.returncode, 2)
-                    self.assertIn("require fixed or resident", result.stderr)
+    def test_grouped_prompt_quarantined(self):
+        for prefix in ([], ["--locked", "model", "heat"]):
+            result = subprocess.run(
+                ["bash", HERE / "rebuild.sh", *prefix, "source", "sdk", "reference", "output"],
+                env={**os.environ, "HY41_XTX_PROMPT": "1"},
+                text=True, capture_output=True, check=False,
+            )
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("HY41_XTX_PROMPT is disabled", result.stderr)
 
     def test_combined_admission(self):
         source = HERE.parent / "integrated/device_roles.sh"

@@ -1,4 +1,5 @@
 #pragma once
+#error "ENG39: xtx_prompt is quarantined after GPU page faults, including fixed residency"
 // Private Hy4.1 gfx1100 path. Each wave owns 16 sorted routes of one
 // expert. Each half wave needs all 16 K values, including the other
 // half's eight values in the stored RDNA4 fragment.
