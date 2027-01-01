@@ -22,14 +22,52 @@ Owner requests production readiness after [ENG37](ENG37.md) and [HY01](../run-hy
 1. [x] Freeze exact inputs and reproduce a clean build. Lock Radiance 2.14.0, the model conversion and hot-first order, stock power, one 1,048,576-position INT8 pool on rank zero, RAM Engram, eight slots, 1,024-row prompts, exact tuned exchange, 168/172/172 whole-expert owners, 34/39/39 cold experts per layer on the expert-only device, the owner's top 80 pinned and 4 GiB host overlap. No drafting on this control.
 2. [x] After correcting W4 packing, repeat the draft-off control, stock and DBlaze comparisons. Review and qualify alternative drafters separately with identical inputs, schedule and residency. Test the two-token split on the other two ranks with 20/46/46 and the owner hot set. Compare writing, Python, maths and copying. Keep the stock weights as the default. Log any differing outputs and any experimental dependencies.
 3. [x] Replace private launcher assumptions with one explicit, validated configuration. Bind the expert device, heat, memory, topology, kernel availability and failure behavior to startup and shutdown. Reject unsupported layouts before a large allocation. Never silently use a CPU fallback. Keep stock paths unchanged.
-4. [ ] Retire obsolete build paths and experiment switches, move remaining topology and budget decisions to runtime, and review surviving kernels and patches. Check supported geometry at admission without binding local names or digests to binaries. Keep the fault record and reference earlier revisions for retired paths.
-5. [ ] Compare an owner broadcast on attention with the exact reduction. Check numerical equivalence, wait time and throughput at one, four and eight clients. Evaluate splitting the attention projections while KV remains on its owner. Recheck acceptance and longer outputs before recommending any draft change.
+4. [x] Retire obsolete build paths and experiment switches, move remaining topology and budget decisions to runtime, and review surviving kernels and patches. Check supported geometry at admission without binding local names or digests to binaries. Keep the fault record and reference earlier revisions for retired paths.
+5. [ ] Compare the single-owner control, owner broadcast and distributed attention layouts below. Measure communication and expert displacement together. Qualify each arm before timing. Keep drafting off until the trunk passes, then retest the XTX draft pair. Record a decision and evidence for each layout or a measured reason to stop that branch.
 6. [ ] Requalify the corrected build with fixed expert residency. Reproduce owner, cold route, prequeue, pre-sum, cache, placement and kernel checks. Time individual and batched prefill and generation at 1/4/8 clients under equal settings. Check long context, session admission at pressure, host reserve, process and system swap, kill/stop, prefix restore and rollback.
 7. [ ] Publish measured limits, installation, exact runtime dependencies and rollback. Run focused and affected native checks, required CI, the name scan and release qualification on the exact candidate. Commit the eligible changes. Keep unqualified hardware or model combinations explicitly excluded.
 
 ## Detailed Solution & Technical Design
 
+### Step 5. Distribute attention without three copies of the million-token history
 
+The [reviewed private build](../../../../tools/lab/hy41/README.md) still needs its first hardware canary. The [architecture patch](../../../../tools/lab/hy41/architecture.patch) overrides the nominal head split on TP3. Every trunk layer currently uses rank zero for attention. Standard MLA head partitioning leaves each attention rank reading the same latent rows. The selectable alternatives below require engine changes. Do not publish YAML that the engine would silently map back to rank zero.
+
+The [previous instrumented run](../../../evidence/2027-01-02-hy41-drafting/README.md) covered 199 steps. Gate and output projections took about 6.62 ms per step on the owner, versus 1.52 ms for the two MLA sink operators combined. All-reduce time averaged 7.16 ms on the owner and about 22 ms on either projection rank, including waits. These overlap. The profiler adds barriers, and this short writing sample does not predict full-cache performance. Start with projections and sliding attention to exploit idle compute. Use layer ownership to test capacity and balance. A layer still waits for the preceding layer.
+
+#### Fixed control and runtime contract
+
+One engine. In the trial the R9700 is A, the XTX pair B and C, and the 6900 XT runs whole experts outside TP. Resolve roles from the native layout and inventory. Retain one shared 1,048,576-position INT8 pool, RAM Engram, 4 GiB host KV overlap, eight slots, 1,024-row batches, exact transport, prequeue, pre-summing, fixed heat and the same power policy throughout a comparison. Keep grouped prompt and norm14 excluded. Start with the reviewed draft-off control. Also reproduce the earlier 20/46/46 cold-bank placement with drafting off before comparing drafters. Keep the two control series separate.
+
+Use one base layout plus small runtime overrides for layer owners, window head shares, projection shares and expert widths. Emit resolved owners, group offsets, kernels, byte budgets and actual device counters. No machine IDs, profile names or trial splits compiled in. Reject unsupported ownership, missing kernels, duplicate or uncovered pages, partial head groups and insufficient memory before service. Keep dense TP and the expert-only role independent of the current attention owner.
+
+#### Trial matrix
+
+The last two columns are planning estimates. Extra MiB per XTX covers selected weight and KV payloads only. Widths are candidate whole-expert partitions A/B/C if keeping the current 168/172/172 would fail admission. For every new partition run a matched single-owner control at that same partition. Compare the best complete layouts against the original control as well.
+
+| Arm | Attention and KV | Extra MiB per XTX | Trial widths |
+|---|---|---:|---|
+| Control | A owns all 42 layers, exact reduction | 0 | 168/172/172 |
+| Broadcast | Same placement, owner sends each finished attention output | 0 | 168/172/172 |
+| P8 | A owns every KV row. Split sliding gate and output 48/8/8 heads | 360 | 176/168/168 |
+| P16 | Same, 32/16/16 heads | 720 | 184/164/164 |
+| S8 | Split full sliding attention 48/8/8, local 512-token windows | 942 | 184/164/164 |
+| S16 | Same, 32/16/16 heads | 1,467 | 192/160/160 |
+| L1 | Full-history layers 10/1/1, sliding on A | 804 | 184/164/164 |
+| L2 | Full-history layers 8/2/2, sliding on A | 1,609 | 192/160/160 |
+| L3 | Full-history layers 6/3/3, sliding on A | 2,413 | 208/152/152 |
+
+1. Replace only the 42 one-contributor attention reductions with an owner broadcast where applicable. Preserve distributed FFN, expert and draft collectives. Verify ordering, visibility and graph replay. Use the faster correct exchange for later one-owner layers.
+2. P8 then P16. Compute local gate columns from the replicated input while A attends. Scatter only the corresponding expanded, ungated value columns, apply local gates, project and reduce the partial outputs. Compare the extra scatter and any lost fusion against time saved. For BF16 values of width 256, the outbound payload per remote rank is 4 or 8 KiB per token per sliding layer. Preserve the reference on dense prompt and compact query paths.
+3. S8 then S16. Compute the assigned sliding heads locally, including low-rank expansion. Replicate just the bounded sliding rows. This avoids P's scatter and retains one copy of the 12 long histories and their index. Test wrap, sink and shared-prefix semantics. Compare P16 and S8 with identical expert widths. Do not assume the larger split wins.
+4. L1 through L3. Move the first one, two or three entries of [1, 9, 17] to B and [5, 13, 21] to C, using zero-based layer IDs. Keep layer 0 and the five DFly KV and index taps [25, 29, 33, 37, 41] on A. Verify taps from each model header. Move each layer's projections, full latent, index, raw tail and checkpoint ownership together. Replace the global attention flag with per-layer declarations and dispatch. Keep one writer for each group and stable logical layer IDs across save, restore and rollback. Measure effects on the serial path and owner heat.
+5. Only if long-context profiling shows history reads or selection limiting throughput, prototype context parallelism. Stripe complete pages in a 2/1/1 cycle on untapped full layers first. Keep the pooled index on A for a first test, distribute globally selected page IDs and query rows, apply causal bounds, and combine partial maxima, exponential sums and weighted values with a stable global softmax. Count sinks once. Cover empty shards and ties. Price additional query, result and weight traffic before moving index selection. Compare to L3 and the best single-owner arm.
+
+#### Budget check from the converted model directory
+
+At 1M, each long layer costs 720 MiB before padding from 656 latent bytes and 64 pooled index bytes per position. Layers 1, 5, 9, 13, 17 and 21 each have about 84.37 MiB of attention and index entries. L3 therefore moves 2,160 MiB of history plus about 253 MiB of weights per XTX. The 30 sliding layers at eight clients require about 135 MiB per local window set before padding (30 × 512 × 1,152 × 8 bytes). P charges the remote share of 2,880.35 MiB of sliding gate and output weights. S charges 281.69 MiB of common attention entries, the remote share of 4,200.42 MiB of head weights and the windows. Verify actual relayout, scratch, retained weights and free headroom on every card.
+
+One signed expert per routed layer costs 41 × 3,649,536 bytes, or 142.70 MiB. For the table, round each XTX cost up to whole groups of four experts per layer and move those ownership slots back to A. This estimates XTX relief only. A may spill more to RAM. Check all 512 experts and the pinned complements per layer, both owner and cold-bank capacity, host reserve, swap, transfer volume and routing heat. If shifting ownership is expensive, compare reassigning part of the existing cold bank from A to B/C without exceeding the measured fourth-device limit. Retune placement separately after isolating attention. Do not silently shrink KV or drop experts.
 
 ## Code Samples & Guidance
 
@@ -43,6 +81,12 @@ engines/radiance/, layouts/radiance/, tools/lab/hy41/, tools/lab/integrated/, do
 
 Verify source digests and native launch, compare numerical gates and per-request output, record per-role VRAM, RAM, KV and waits, and rerun complete service lifecycles under pressure. External helper control was 969 long input tokens/s. The locked engine reached 1,828 and 40.10/121.26/194.76 aggregate writing tokens/s. Compare fresh controls with trial spread.
 
+For step 5, test the plan builder offline with permuted inventories, both model directories, unsupported splits and memory limits. Prove 42 layer assignments, all 12 long layers, five draft taps, the selected sliding heads, 512 routed experts per MoE layer and unique page ownership where required. Check host overlap and checkpoint round trips with a changed physical device order. Test state isolation across clients, window wrap, empty shards, cancellation and draft rejection. Compare each new kernel against its reference before integration.
+
+Hardware runs require the owner's request. Use the GPU lease and exclusive build lease for timing. Start with the reviewed control and standalone decode comparisons, then the eight serial and one four-client exact-recall group from the [drafting trial](../../../evidence/2027-01-02-hy41-drafting/README.md). Stop on fault or mismatch and preserve records. Compare per-layer output, logits, selected IDs, greedy traces and tool responses to the corresponding control. Explain any numerical differences before timing.
+
+At 1, 4 and 8 clients, rotate paired runs in both orders across at least three fresh starts. Use identical uncached prompts, deterministic seeds and output budgets. Sweep shared occupancy from short inputs to 128K, 512K and near 1M total, dividing the live pool across clients and reserving generation space. Test mixed arrivals and prefix restores separately. Time with profiling off. Profile matched requests separately on all devices. Report aggregate and per-client writing speed, uncached prefill, first-token and p95 inter-token latency, step time, accepted tokens, exposed waits, bytes exchanged, resident hits, promotions, pinned RAM and peak VRAM. Record member counts and routes per owner. Only combine winning changes after independent comparisons. Repeat with the stock depth-two draft pair gated to one active sequence. Keep DBlaze separate until long-output differences are resolved.
+
 ## Effort & Risk
 
 
@@ -54,6 +98,8 @@ Verify source digests and native launch, compare numerical gates and per-request
 ## Acceptance Criteria
 
 Production status requires a reproducible artifact, explicit validated roles, one real engine, supported kernel and model combinations, bounded memory at pressure, acceptable output fidelity, measured benefit, recovery, rollback and no regressions on existing layouts. Retain the working control wherever a challenger loses. Record remaining blockers with evidence before changing release defaults.
+
+Retain the previous layout unless a paired gain exceeds fresh-start spread, with no correctness, memory, restore or stability regression. Require decode at 1/4/8 clients and uncached prefill to stay within control spread or improve. Keep Pareto tradeoffs experimental. Judge the targets of 100 single-client writing tokens/s and over 2,000 uncached input tokens/s separately from copying. Record rejected arms, their limiting factors and a selectable rollback.
 
 ## Notes
 
@@ -105,6 +151,8 @@ The rebuilt runtime passed seven signed W4 packing comparisons, the host orderin
 
 Removed the retired watcher and unused benchmark patch. The measured staging allowance per rank is now editable in experts.json and bounded by the host budget. The scheduler and architecture share the routed layer count. Diagnostic examples use format names because the packaged ELF scan rejects literal PCI addresses. A fresh source composition exposed a stale fourth.h in the previous staging tree. Refreshed both copies and rebuilt the affected targets. Seven native packing comparisons, rank permutations, both model admissions, 36 lab tests and 12 subtests passed. The removed tests covered the retired watcher. The relocated trial passed offline explain and the scan of 95 ELF files. The standalone GPU checks were compiled only.
 
+2 January 2027. Step 4 merged in [#4191](https://github.com/audiagentic/bigcherry/pull/4191) as bc327d7af. The build remains unqualified on hardware. The step 5 matrix prices alternative ownership from the stock RAM model directory and earlier operator records. No proposed split has run. The old YAML head counts alone cannot select these variants.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -137,3 +185,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-01T22:23:07.268911+00:00 (updated-by): Updated: section:notes
 - RV9917
 - 2027-01-01T22:30:37.354630+00:00 (updated-by): Updated: section:notes
+- 2027-01-01T23:14:17.813018+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
