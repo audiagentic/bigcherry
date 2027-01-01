@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270101_223342_planning-only-how-flash-next_7263",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG29.md",
+    "docs/planning/active/tuning-radiance-engine/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG29: design for moving the production layouts to in-engine whole experts. Flash-Next helpers move into the engine process with unchanged roles, a rerun decides on dense work on the XTX pair, Qwen4 and NemoChonk stay as they are, and the steps, checks and deletions are listed.",
+  "timestamp-utc": "2027-01-01T22:33:42.306105Z",
+  "user-summary-candidate": "Planning only: how Flash-Next's expert helper processes can move into the engine."
+}

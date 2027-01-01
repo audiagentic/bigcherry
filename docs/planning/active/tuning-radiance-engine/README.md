@@ -2,7 +2,7 @@
 
 ## Integrated expert execution
 
-[ENG29](ENG29.md) tracks a single engine sharing GPUs between tensor-parallel work and whole experts. Start with Qwen4 at 32K. The stage order applies within this track. No production layout changes are scheduled.
+[ENG29](ENG29.md) tracks a single engine sharing GPUs between tensor-parallel work and whole experts. Start with Qwen4 at 32K. It also holds the design for moving the production layouts to in-engine experts, Flash-Next first. The stage order applies within this track. No production layout changes are scheduled.
 
 1. [Inventory the production control](ENG30.md) and [capture dedicated helper replay](ENG31.md).
 2. [Prove one device](ENG32.md), then [share both XTXs](ENG33.md).

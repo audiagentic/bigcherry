@@ -64,9 +64,177 @@ These are starting points for ENG30. Inventory the resolved recipe and active la
 | Recovery and diagnostics | moe_helper_watch.h, rad0148, recorder and serving components | ENG36 | Fault identifies rank and stage, restart and fallback succeed |
 | Model-specific path | HY01 and the selected Hy4.1 recipe | ENG37 | RAM Engram, full-context retrieval, measured placement and memory limits |
 
+### Moving the layouts to in-engine experts (2 January 2027)
+
+Owner request: bring the other layouts to engine-based expert parallelism at the same or better performance, drop the helpers where possible, and use whole experts where a layout splits tensors today. Design only. No layout changes and no card runs belong to this section.
+
+**Result.** Only Flash-Next has work to do. First run its three helper processes inside the engine with the same card roles (arm A). Expect equal speed: the gain is one process, one memory plan and less code. Then decide from one rerun of an existing test layout whether the XTX pair should also do dense work (arm B). Qwen4 and NemoChonk already run whole experts inside the engine. The 27B and Glimmer have no experts.
+
+#### Where each layout stands
+
+| Production layout | Experts today | Helper processes | Change proposed |
+|---|---|---:|---|
+| `flashnext-4gpu` | R9700 runs the trunk and some experts, three helpers run the rest | 3 | A, then a decision on B |
+| `qwen4-tp3-iq8r` | whole, 86/86/84 in the tensor ranks | 0 | none |
+| `nemochonk-tp3-xtx` | whole, 214/214/84, attention on the R9700, dense on the XTX pair | 0 | none |
+| `qwen27b-tp3-long-q8` | none. The start log reports a dense model and 0 B of experts | 0 | does not apply |
+| `glimmer15-tp3-iq8r-bf16i8` | none, same log line | 0 | does not apply |
+
+A dense feed-forward layer has no routed parts to place on one card. Its tensor split is the only way to share it.
+
+#### Flash-Next, arm A: the same roles in one process
+
+The R9700 stays the only tensor rank. The XTX pair and the 6900 XT become expert runners owned by the engine. Expert owners, lanes (5 and 32 rows), prequeue, combine, heat file and kernels stay as they are.
+
+- **Evidence for.** On Qwen4 two embedded workers gave 103.93 and 103.83 tokens/s against 104.43 and 104.27 for separate processes, with all 14 replies equal ([controls](../../../evidence/2026-12-30-integrated-qwen/README.md)). On Hy4.1 a 6900 XT worked inside a three-rank engine with prequeue ([trial](../../../evidence/2026-12-31-hy41-fourth/README.md)).
+- **Not shown yet.** Flash-Next's IQ4R experts in this form, three runners at once, three card families in one process, and drafting at 4 and 8 clients.
+- **Cost.** A fault in any runner stops the engine. The lab version already exits on a lost worker. Restart time must not get worse than today.
+
+#### Flash-Next, arm B: dense work and experts on the same cards
+
+| Arm | Tensor ranks | Expert owners | Known or estimated against production |
+|---|---|---|---|
+| B1 | XTX pair | XTX pair, R9700 and 6900 XT as runners | `flashnext-tp2xtx` is this shape with helper processes and width-split local experts. On 2.12.1 it read 21 to 24 % fewer prompt tokens/s. A decode step took 5 to 10 % longer at one client and 1 to 10 % less at eight ([evidence](../../../evidence/2026-12-25-flashnext-two-xtx/README.md)). |
+| B2 | XTX pair and R9700 | all three, 6900 XT as runner | No run. At most about 930,000 tokens with the 6900 XT full, against 941,800 in production ([RSC70](../run-serving-configuration/RSC70.md)). Adds an exchange per layer. |
+
+Estimated cache for B1 with no expert in RAM, from RSC70's memory figures and an assumed 29 GiB of experts on the R9700:
+
+| Experts on the 6900 XT | B1 tokens |
+|---:|---:|
+| 3.7 GiB, as today | about 0.5 million |
+| 8.5 GiB | about 0.9 million |
+| 15.0 GiB, full | about 1.3 million |
+
+More experts on the 6900 XT slowed prompts in December. B1 therefore starts behind on prompts and, at today's share of that card, on cache. Moving the helpers into the engine removes neither cost, as both come from the tensor exchange and the fixed weights on each rank.
+
+**Decision rule for B1.** After A, rerun `flashnext-tp2xtx` against production on the current release. It needs no new code. Stop if prompts are still slower by more than the spread between two production starts. Otherwise write S6. Do not start B2 unless a card-free declaration shows at least production's cache.
+
+Repeat the rerun if a faster stock prompt kernel for the XTX appears. The modified XTX kernels from Hy4.1 are excluded while their faults are unexplained.
+
+#### Qwen4 and NemoChonk
+
+Arm A is what they run. The other arms have results:
+
+| Arm | Qwen4 | NemoChonk |
+|---|---|---|
+| B, dense and experts on the same cards | in production. Against two cards: about 10 % more tokens/s at eight clients, 33 % more cache, 35 % longer cold 28,520-token prompt ([evidence](../../../evidence/2026-12-30-qwen4-three-cards/README.md)) | in production |
+| C, R9700 as runner | 98.7 against 147.1 tokens/s. Rejected | slower. Rejected ([NCK22](../../completed/run-nemochonk-tp3/NCK22.md)) |
+| C, 6900 XT as runner beside three ranks | not run in the engine. All experts already fit | slower as a helper process ([NCK23](../run-nemochonk-tp3/NCK23.md)) |
+
+On Hy4.1 the in-engine 6900 XT gave no consistent throughput gain. For these two models it could only free memory for a larger cache. Revisit when a cache beyond 1.4 million (Qwen4) or 2.7 million tokens (NemoChonk) is wanted.
+
+#### What the engine needs, in order
+
+Each step is one PR, leaves the helper processes working and carries no model names.
+
+| Step | Change | Stage | Done when |
+|---|---|---|---|
+| S1 | Replay check for IQ4R routes: owner, rows, scales and weighted sums from captured synthetic input | ENG31 | The separate helper passes on all three card families |
+| S2 | Split the worker into a runner object and a thin process entry. Move its process-wide state (stop word, report flag, settings) into the object | ENG32 | Existing component tests pass for two runners in one test process |
+| S3 | Engine owns the runners. One setting selects `process` or `engine` for a layout's helper list, default `process` | ENG32 | S1 passes in both modes |
+| S4 | One memory plan for all cards. Runner budgets, lanes and staging are reserved before the cache is sized. Kernel selection per card covers runners | ENG32, ENG35 | Same experts per card and cache size as the process mode. An impossible plan is refused before loading |
+| S5 | Stop, drain, reload, cancel, lost runner, power save, heat recording, status and feature report | ENG36 | Each fault names the card. Restart works. Status shows experts per runner |
+| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. rad0101 refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
+| S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
+
+S3 keeps the existing mailbox format, in ordinary pinned memory. Replacing it with direct calls is a later, separate change that needs a measured gain.
+
+#### Checks for arm A
+
+Control and candidate use one build, one layout file and only the S3 setting differs. Fresh starts in the order control, candidate, candidate, control at stock power. First a single start of each. Stop there if the candidate is clearly slower.
+
+| Measure | Reference, release 2140.0.0 with the repaired planner |
+|---|---|
+| Decode, ms a step, easy / real text | 1 client 18.66 / 18.04, 4 clients 29.61 / 29.96, 8 clients 46.56 / 40.38 |
+| Cold prompt, 24,338 tokens | 6.41 s |
+| Cache | 941,800 tokens, no expert in RAM |
+| Experts | 25,078 over four cards, same number on each card as the control |
+| First token with an image | 0.526 s |
+
+These values place the result. The fresh control decides. Report tokens a step beside ms a step because replies differ between starts.
+
+Also require:
+
+- the S1 replay, one known answer near 500,000 tokens, and the Gate E load set
+- first token and worst pause under mixed load, no worse than the control
+- host memory, pinned memory and start time, no higher than the control
+- one start of `flashnext-4gpu-1m-cache` in engine mode. It must reach 1,048,576 tokens with no more experts in RAM than in process mode
+
+**Pass:** nothing is worse beyond the spread of the two controls. There is no minimum gain. The owner then decides on production. Qwen4 and NemoChonk need only their declarations compared byte for byte, as they start no runners.
+
+#### What is deleted, and when
+
+Nothing goes before the owner switches `flashnext-4gpu` and one release has run with it. Until then `process` is the way back.
+
+| Deleted in S7 | Kept and reused |
+|---|---|
+| Process entry in `r3_moe_worker.cpp`, settings passing and registration wait | Expert reader, kernel backends, native executor |
+| Shared-memory naming and attachment between processes, `worker_bootstrap.h` sealing and the layer-map wait across processes | Lanes, prequeue, compaction, combine, pointer tables |
+| Helper launch, watch and log reading in the serving component | Footprint arithmetic, admission ledger, heat |
+| The `process` setting itself and the single-process lab in `tools/lab/integrated` | Owner map and its publication order |
+
+Test layouts: 16 use helpers (11 Flash-Next, 5 Qwen4). Keep `flashnext-4gpu-1m-cache`, `flashnext-4gpu-bf16i8` and `flashnext-tp2xtx` and move them to engine mode. Remove the others in S7 after checking that no open plan names them. Live moves stay off. Their code (`worker_epoch.h`, `worker_policy_*`) belongs to [RUM57](../patching-radiance-upstream/RUM57.md) and is not decided here.
+
 ## Code Samples & Guidance
 
+Names are placeholders. The setting in S3, next to the existing helper list:
 
+```yaml
+x-bigcherry:
+  helpers:            # unchanged: which cards, which placement
+    - {arch: "gfx1100", count: "all", placement: "head"}
+    - {arch: "gfx1030", count: 1, placement: "tail"}
+  helper: {combine: true, run: engine}   # process (default) | engine
+```
+
+Start, one plan for every card:
+
+```text
+start(layout):
+    cards = ranks(layout) + runners(layout)
+    refuse if a card appears twice
+    for c in cards:
+        ledger[c] = room(c) - reserve(c)
+        ledger[c] -= fixed_bytes(c.role)        # static weights, arena, lanes, tables, staging
+        refuse if ledger[c] < 0
+    owners = place_experts(heat, ledger, must_stay_on_rank)
+    refuse if an expert has no owner or two
+    cache  = size_cache(ledger of ranks after owners)
+    for r in runners:
+        runner[r] = ExpertRunner(card=r, kernels=select(r.arch), owners=owners[r])
+        runner[r].load()                        # all in parallel, as today
+    wait until every runner is ready, or stop all and name the card
+    publish(owners); accept requests
+```
+
+One layer. A rank may own experts, a runner only owns experts:
+
+```text
+layer(x):
+    ids, w = route(x)                           # once, the same on every rank
+    for r in runners with routes:
+        post(r, lane_for(rows), rows(x, r), ids, w)
+    y = shared_ffn(x) + sum(w * expert(x) for local owners)
+    for r in runners with routes:
+        y += take(r)                            # runner returns its weighted sum
+    if tensor ranks > 1:                        # arm B only
+        y = all_reduce(y)
+    return y
+```
+
+With several ranks each rank sends only the routes assigned to it, so that no runner result is added twice.
+
+Stop and faults:
+
+```text
+stop():
+    close admission; finish or cancel posted work
+    for r in runners: r.stop(); join; free
+
+on runner fault(r):
+    mark the engine failed with card and stage
+    fail open requests; exit                    # then the same path as an engine fault today
+```
 
 ## Files
 
@@ -78,7 +246,13 @@ At every stage apply the comparison rules above. Start with card-free tests. Har
 
 ## Effort & Risk
 
+Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
 
+- **No speed gain.** Likely for arm A. Its value is less code and one memory plan. If parity fails, keep the helper processes and record why.
+- **Shared failure.** One runner fault ends the engine. S5 covers it. Hardware faults already stopped work on other cards in earlier tests.
+- **Process-wide state.** The lab loads a separate library copy per worker to isolate it. S2 must remove the cause before S3.
+- **Three card families in one process.** Shown with a 6900 XT on Hy4.1 only. Check kernel selection for each card without running a model first.
+- **Arm B built too early.** The rerun of an existing layout comes before any code for it.
 
 ## Standards
 
@@ -90,10 +264,11 @@ Close after each stage has a recorded disposition with evidence. Every applicabl
 
 ## Notes
 
-
+The layout design of 2 January 2027 puts Flash-Next first for product work. The Qwen4 results from ENG30 to ENG33 remain its evidence. ENG39 continues on its own. Its code is a reference for queue and pre-summing, and its modified kernels are not used here.
 
 ## Change Log
 
 - 2026-12-30T21:36:29.118568+00:00 (created-by): Created by agent
 - 2026-12-30T21:39:36.232082+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-30T21:43:36.385917+00:00 (state-transition): State: pending → in_progress
+- 2027-01-01T22:33:26.189117+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:effort_risk, section:notes
