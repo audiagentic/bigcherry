@@ -1,0 +1,20 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270101_215323_the-hy41-lab-report-separates_2095",
+  "files": [
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/draft_report.py",
+    "tools/lab/hy41/decode_transfer.py",
+    "tools/lab/hy41/test_clients.py",
+    "tools/lab/hy41/test_traffic.py",
+    "docs/evidence/2027-01-02-hy41-drafting/README.md"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measure acceptance, tokens advanced and decode cost for four matched Hy4.1 workloads. Restore decode-only rank traffic sampling with the generation client. Compare stock and DBlaze proposals and exact exchange block counts in the private four-device experiment.",
+  "timestamp-utc": "2027-01-01T21:53:23.940804Z",
+  "user-summary-candidate": "The Hy4.1 lab report separates writing, maths, code and copying and identifies time spent waiting for other cards. Release settings are unchanged."
+}

@@ -24,7 +24,7 @@ def measure(out, port, clients):
     base = out / f"decode{clients}"
     gate = Barrier(clients + 1)
     with ThreadPoolExecutor(max_workers=clients) as pool:
-        jobs = [pool.submit(generate, port, clients, 9, i, gate) for i in range(clients)]
+        jobs = [pool.submit(generate, port, clients, 9, i, gate, prefill=False) for i in range(clients)]
         gate.wait(timeout=30)
         start = None
         while not any(job.done() for job in jobs):

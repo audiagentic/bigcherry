@@ -56,3 +56,25 @@ class Clients(unittest.TestCase):
             }))
             with self.assertRaisesRegex(ValueError, "restart"):
                 draft_report.group(folder, 1)
+
+    def test_workload_counts_tokens_after_first_and_rejects_duplicate_trials(self):
+        with tempfile.TemporaryDirectory() as path:
+            folder = Path(path)
+            rows = []
+            for task in ("writing", "math", "code", "copy"):
+                for i in range(3):
+                    rows.append(json.dumps(dict(task=task, trial=i, output=6, proposed=4,
+                                                accepted=3, decode_tps=90 + i)))
+                    for suffix, count in (("before", 2), ("after", 4)):
+                        (folder / f"{task}-{i}.{suffix}").write_text(json.dumps({
+                            "started_at": 1, "steps_decode": count, "step_ns_decode": count * 25_000_000,
+                        }))
+            raw = folder / "work.jsonl"
+            raw.write_text("\n".join(rows))
+            report = list(draft_report.workloads(folder))
+            self.assertEqual(len(report), 4)
+            self.assertEqual(report[0][1:], ("writing", 15, 12, 9, 75, 6, 2.5, 25, 91))
+            rows[-1] = rows[0]
+            raw.write_text("\n".join(rows))
+            with self.assertRaisesRegex(ValueError, "distinct trials"):
+                list(draft_report.workloads(folder))
