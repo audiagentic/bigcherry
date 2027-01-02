@@ -1,14 +1,14 @@
-"""kernel_code_compare.py: what counts as the same kernel between two builds."""
-import importlib.util
+"""radiance_kernel_code (lab: kernel_code_compare.py): what counts as the same kernel between two builds."""
+import importlib
 import struct
+import sys
 
 import pytest
 
 from bigcherry.core.paths import REPO_ROOT
 
-SPEC = importlib.util.spec_from_file_location("kernel_code_compare", REPO_ROOT / "tools/lab/radiance/kernel_code_compare.py")
-compare = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(compare)
+from bigcherry.engine_adapters import radiance_kernel_code as compare
+
 GETPC = 0xBE804700
 
 
@@ -40,3 +40,11 @@ OLD = {("gfx1100", "k"): [code(1, 2)], ("gfx1100", "k.kd"): [b"a" * 64], ("gfx10
 def test_exit_code(monkeypatch, new, drop, expected):
     monkeypatch.setattr(compare, "load", lambda libraries, llvm: {"old": OLD, "new": new}[libraries])
     assert compare.main(["old", "new", *(a for card in drop for a in ("--drop-card", card))]) == expected
+
+
+def test_both_lab_spellings_reach_the_production_reader(monkeypatch):
+    for name, path in (("lab.radiance.kernel_code_compare", "tools"), ("kernel_code_compare", "tools/lab/radiance")):
+        monkeypatch.syspath_prepend(str(REPO_ROOT / path))
+        monkeypatch.delitem(sys.modules, name, raising=False)
+        facade = importlib.import_module(name)
+        assert (facade.load, facade.run, facade.main) == (compare.load, compare.run, compare.main)

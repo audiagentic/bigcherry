@@ -139,8 +139,8 @@ jobs:
 
       - name: Run release orchestration tests
         env:
-          PYTHONPATH: tools
-        run: python .github/scripts/ci_offline_check.py release-unit python -m unittest discover -s tools/tests/release -t .
+          PYTHONPATH: tools:.
+        run: python .github/scripts/ci_offline_check.py release-unit python -m pytest -q -p no:cacheprovider tools/tests/release
 
       - name: Test slice lab command construction
         env:
@@ -294,6 +294,8 @@ jobs:
         env:
           PYTHONPATH: tools
         run: |
-          python -m unittest discover -s tools/tests/tuning -t .
+          # The deselected case is llama.cpp source mechanics against its pin, outside this project's coverage (BU11).
+          PYTHONPATH=tools:. python -m pytest -q -p no:cacheprovider tools/tests/tuning \
+            --deselect tools/tests/tuning/test_split_reduce_telemetry.py::test_pristine_apply_replaces_existing_control_flow_without_duplication
           python -m unittest tools.tests.build.test_generated_layout
           python -m unittest tools.tests.analysis.test_patch_footprint
