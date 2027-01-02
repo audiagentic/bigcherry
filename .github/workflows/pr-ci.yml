@@ -352,7 +352,8 @@ jobs:
     secrets: inherit   # FORBIDDEN_TERMS: a called workflow sees no repository secret unless passed
 
   # Always, without a build: generated pages, and the events, planning items and instruction blocks this PR touches.
-  # A documentation-only change skips every area job below, so its checks live here.
+  # A documentation-only change skips every area job below, so its checks live here. Advisory (owner): it is not in
+  # ci-pass's needs, so a failure shows on the PR and never blocks a merge.
   docs-checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -456,7 +457,7 @@ jobs:
   ci-pass:
     # The single required gate. Skipped jobs (area not touched) count as passing; failed or cancelled do not.
     if: always()
-    needs: [changes, index-line-endings, scan-changed-files, docs-checks, core-offline, offline-patch, compile-only, radiance, layouts, fork-preview]
+    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance, layouts, fork-preview]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
