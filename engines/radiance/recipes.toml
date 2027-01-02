@@ -165,6 +165,10 @@ patches = []
 description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."
 patches = ["rad0147_rsc67_kv_trace"]
 
+[experiment.expert-split]
+description = "ENG29: expert-split gives whole quantised experts in every architecture that takes the list; the engine refuses one that ignores it."
+patches = ["rad0155_expert_split"]
+
 [experiment.rsc53-experts-first]
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."
 patches = []
