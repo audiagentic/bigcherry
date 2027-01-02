@@ -184,6 +184,11 @@ that needs stock power names `stock`, with the reason in its comment.
   refuses the start before any write. Every write is read back and journalled, and the originals are restored at stop
   (`bc-serve power-recover` restores an unresolved journal). This shows the writes work and are undone, not that the
   settings are stable under load.
+- **A killed owner.** From bundle 2140.7.1, a start that applies power restores one leftover journal itself when it
+  holds the power owner lock and no other process has the cards open. It leaves busy cards alone. With more than one
+  unresolved journal it writes nothing and refuses the start: a person decides which journal holds the original
+  settings, moves the others out of `<work-root>/power/journals` (keep them) and runs `bc-serve power-recover` for that
+  one, which refuses while another is unresolved.
 - **Writes** need `--work-root` (equal to `BC_WORK_ROOT` where the host sets it) and its power owner lock. Deciding who
   may use the cards is the host platform's business. Stock baseline and parity arms select `stock` explicitly, so keep that
   profile in the file.

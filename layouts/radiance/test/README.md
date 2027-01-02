@@ -37,8 +37,10 @@ and authors no VRAM budget: the planner derives them.
 | `qwen4-r9700-iq8r-2xtx-helpers` | The same with IQ8R. Needs `iq8r` in gfx1100's `formats` (`archs.yaml`). |
 | `qwen4-tp2-xtx-iq4r-r9700-helper` | Whether an R9700 expert helper speeds the XTX pair. |
 
-The Qwen4 layouts name no expert heat file: no Qwen4 heat ships. Add one before the run, measured with
-`qwen4-multigpu/measure_heat.py` (raw counts, kept under `<work-root>/heat/`):
+The five Qwen4 helper layouts name `@layouts/heat/qwen4-tp2-iq8r.rank0.heat`. That file
+[covers rank 0 only](../heat/README.md#qwen4-iq8r-coverage-warning), so a run with it is not evidence about where the
+second XTX's experts belong. For another container or build, measure a
+new one with `qwen4-multigpu/measure_heat.py` (raw counts, kept under `<work-root>/heat/`) and name it in the arm:
 
     python3 tools/lab/radiance/arm_yaml.py --base NAME.yaml --out ARM.yaml --set x-bigcherry.handoff.heat=FILE
 

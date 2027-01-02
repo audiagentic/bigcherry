@@ -23,7 +23,7 @@ x-bigcherry:
   min-release: "2130.7.0"
   description: "Lab: both 7900 XTX tensor-parallel with the R9700 as an expert helper"
   variant-of: "qwen4-tp2-xtx-iq4r"
-  differs: ["x-bigcherry.helpers"]
+  differs: ["x-bigcherry.helpers", "models.qwen4.checkpoint-draft-window", "models.qwen4.kv-cache-tokens", "models.qwen4.max-model-len", "models.qwen4.max-num-seqs", "x-bigcherry.handoff.heat", "x-bigcherry.handoff.heat-form", "x-bigcherry.handoff.histogram-period-s", "x-bigcherry.memory.host-kv-mib"]
   ranks:
     - {arch: "gfx1100", count: 2}
   helpers:

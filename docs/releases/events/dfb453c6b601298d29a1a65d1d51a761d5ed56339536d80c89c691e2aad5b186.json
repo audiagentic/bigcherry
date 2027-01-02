@@ -1,0 +1,18 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_133150_documentation-and-layout-decla_2829",
+  "files": [
+    "docs/planning/README.md",
+    "tools/docs/generate_planning_index.py",
+    "layouts/radiance/README.md",
+    "docs/evidence/2026-11-24-gate-e-runs/README.md",
+    "tools/bigcherry/analysis/release_figures.py"
+  ],
+  "plan-item-ids": [
+    "RUM93"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM93: variant declarations checked for every layout, Gate E record table restored, planning landing page generated, power journal recovery documented and tested, dead paths fixed.",
+  "timestamp-utc": "2027-01-02T13:31:50.341069Z",
+  "user-summary-candidate": "Documentation and layout declaration checks tightened."
+}

@@ -6,11 +6,8 @@ Documentation names a **role**; the config resolves it to a host.
 
 ## Why
 
-The reference docs carried 83 occurrences of a hostname, 64 of a share path,
-39 of a home directory and 15 hardcoded IP addresses across 40 files. That
-makes the documentation describe one person's machine rather than the
-procedure, and it turns "use a second build host" into a 40-file edit instead
-of a config change.
+A hostname, share path, home directory or address written into a document makes it describe one person's machine
+rather than the procedure, and moving to another host then means editing many files instead of one config.
 
 ## Roles
 
@@ -23,6 +20,9 @@ ssh alias, never a literal address. The host is named by its key in the config
 (`default-host`, `[host.<name>]`); a second host is another `[host.<name>]` table.
 
 ## Using it
+
+Device lists, SDK versions and paths shown on this page are examples. What a host needs is in
+[serving host prerequisites](serving-host-prerequisites.md); what it has is in its local config.
 
 ```bash
 source tools/env/bigcherry-env.sh              # default host
