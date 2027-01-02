@@ -125,6 +125,29 @@ PATCHES = (
         ),
     ),
     FilePatch(
+        path="core/format/machine_key.cpp",
+        edits=(
+            Edit(
+                id="machine-key-runners-include",
+                anchor=r'^#include <cstring>$',
+                text='#include "bc_serving_engine.h"   /* BigCherry rad0070 */\n',
+                mode="insert_before",
+                guard=r'#include "bc_serving_engine\.h"',
+                expect_matches=1, max_span_lines=2,
+                rationale="Names the runners of this start.",
+            ),
+            Edit(
+                id="machine-key-ranks-only",
+                anchor=r"^        for \(int i = 0; i < total; \+\+i\) \{$",
+                text="        for (int i = 0; i < total - (int)bc_serving_engine_runners().settings.size(); ++i) {   /* BigCherry rad0070: the engine's own helpers follow its ranks and are not part of them */",
+                mode="replace",
+                guard=r"total - \(int\)bc_serving_engine_runners",
+                expect_matches=1, max_span_lines=2,
+                rationale="A tuning record is measured for a number of ranks. A helper card of a rank's model must not select the record of a larger set.",
+            ),
+        ),
+    ),
+    FilePatch(
         path="core/fleet/fleet.cpp",
         description="Managed guards: chosen cards are the admitted ranks, no reload, no model admin, an engine exit ends the process.",
         edits=(
