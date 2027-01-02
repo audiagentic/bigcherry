@@ -312,6 +312,31 @@ Engines and layouts under engines/radiance and layouts/radiance. Use existing to
 
 At every stage apply the comparison rules above. Start with card-free tests. Hardware evidence must name the effective configuration and kernel, placement and scheduling receipts. Store compact reproductions and hashes under docs/evidence. Performance measurements use isolated leases. Never infer runtime activation from a build or a graph alone.
 
+### S3, 2 January 2027
+
+`x-bigcherry.helper.run: engine` runs the helpers on threads of the engine process (`libbc_expert_runners.so`). Without it nothing changes: one process a card. No shipped layout sets it.
+
+`flashnext-4gpu` test copy, stock power, one start in each mode on private builds of the same branch (the final engine start includes the fixes below):
+
+| | Processes | In the engine |
+|---|---|---|
+| Start to running | 176 s | 147 s |
+| 3,019-token prompt and 120 tokens | 1.57 s | 1.57 s |
+| Requests, rows and routes per helper | 2216 / 141476 / 575216, 2216 / 141476 / 594086, 689 / 135599 / 116458 | identical |
+| Kernels loaded ahead of use, per helper card | 44 of 44 | 44 of 44 |
+| Queue reloads on the RX 6900 XT | 12 | 12 |
+
+An earlier engine start was compared with the process start on the sealed plan: same experts per card and same memory plan, apart from host memory readings. The final start was not compared again. One start each is not a speed result; B1 stays open. After each start no mailbox, process or card memory was left behind, and there was no card fault.
+
+Found on the cards and fixed:
+
+- The measuring engine exits without teardown, so its runners left the mailbox behind and the next measuring round refused. bc-serve now removes it once that engine is gone.
+- The helper passed its card number where the core takes a high-priority flag. That was 0 in every helper process and 1 to 3 inside the engine, and the core refuses to reload a high-priority queue: the RX 6900 XT queue protection (rad0138) was off.
+- rad0137 loaded only the kernels in the core's own file ahead of use. It now also covers the file that calls it.
+- The core loads kernel libraries on one thread only. Three runners loading at once crashed the engine in one start. A load-only test on the cards crashed on its first try in `bundle_code_object`, while another thread closed the library being read. Runners are now set up one after another; 60 of 60 loads in order were clean. The weights still load in parallel.
+
+Open for S5: helper log lines go to the engine log, so the feature report and the calibration watch, which read helper logs, see none. Forced expert moves in a quality run need a helper process and are refused. A runner fault ends the engine.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -341,3 +366,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2026-12-30T21:39:36.232082+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-30T21:43:36.385917+00:00 (state-transition): State: pending → in_progress
 - 2027-01-01T22:33:26.189117+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:effort_risk, section:notes
+- 2027-01-02T03:40:20.809862+00:00 (updated-by): Updated: section:validation
