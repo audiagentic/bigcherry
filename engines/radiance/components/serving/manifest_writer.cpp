@@ -207,7 +207,8 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
     // the plan echoes it and the check demands it equal), and the host memory the helpers and the engine itself held in the
     // measuring start that produced the plan (pageable, measured: stored with the cache entry; MemAvailable above is read now).
     constexpr uint64_t kMiB = 1048576;
-    const bool has_helpers = !r.manifest.at("process_helpers").empty();
+    // Helpers inside the engine process are part of the engine's own measured memory.
+    const bool has_helpers = !r.manifest.at("process_helpers").empty() && r.values.at("helper").at("run") != "engine";
     if ((has_helpers && measured.resident.helpers_mib == 0) || measured.resident.engine_mib == 0)
         fail("the measured plan has no resident host memory of the helpers and the engine: measure it again");
     // The manifest pool is per rank; Radiance 2.1's CLI takes its aggregate, while the launch adapter preserves this value after parsing.
@@ -469,6 +470,7 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"helper.combine_threads", "/spec/processes/helper_common/combine/threads"},
         {"helper.power_save", "/spec/processes/helper_common/runtime/power_save"},
         {"handoff.prequeue", "/spec/processes/helper_common/runtime/prequeue"},
+        {"helper.run", "/spec/processes/helper_common/runtime/run"},
     };
     static const bool extended = [] {
         for (const auto& o : engine_option_fields()) m.emplace(o.key, o.path);

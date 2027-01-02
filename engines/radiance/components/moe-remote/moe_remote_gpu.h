@@ -1195,7 +1195,7 @@ private:
     bool prepare_native_lane(uint32_t lane) {
         auto& n = native_lanes_[lane];
         auto& w = lane_[lane];
-        n.executor = std::make_unique<r3::NativeHelperExecutor>();
+        n.executor = std::make_unique<r3::NativeHelperExecutor>(r3_serving::runner().slot);
         /* The id and weight uploads read pinned memory: from pageable memory the copy blocks the lane thread until the
          * work ahead of it on the stream has run, GPU wake-up included. */
         const size_t entries = size_t(w.cap_rows) * shape_.top_k;

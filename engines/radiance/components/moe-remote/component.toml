@@ -9,11 +9,11 @@ engine = "radiance"
 # every card type in engines/radiance/archs.yaml (CMakeLists.txt)
 targets = ["gfx1100", "gfx1201"]
 built-against = "9de96b5faed138c869a36611e8f269d229454c4c"
-outputs = ["helpers/libbc_moe_host.so", "helpers/r3_moe_worker"]
+outputs = ["helpers/libbc_moe_host.so", "helpers/libbc_expert_runners.so", "helpers/r3_moe_worker"]
 
 # Built in the engine graph by native_build.cmake; no standalone ABI-only build.
 [build]
-engine-targets = ["r3_moe_worker", "bc_moe_host"]
+engine-targets = ["r3_moe_worker", "bc_expert_runners", "bc_moe_host"]
 
 # Offline tests the bump gate builds and runs with ctest in the component's build tree.
 # Card-free tests, run by the pin-bump gate and PR CI (bigcherry component-tests). The GPU tests r3_route_compact_test

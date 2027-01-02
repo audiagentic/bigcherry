@@ -64,6 +64,20 @@ include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_serving_v2.cmake")
 # Expert ownership and the container reader are bc_experts, the one implementation (the serving component builds and tests
 # it; bc-serve's planning will use it in a later slice).
 include("${CMAKE_CURRENT_LIST_DIR}/../serving/bc_experts.cmake")
+# The same runner as a library the engine loads (ENG29): no rad_core of its own, the engine exports it. One core in the process
+# means one device layer, one address cache and one slot table.
+get_target_property(worker_definitions r3_moe_worker COMPILE_DEFINITIONS)
+get_target_property(worker_includes r3_moe_worker INCLUDE_DIRECTORIES)
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/expert_runners.cpp PROPERTIES LANGUAGE HIP)
+add_library(bc_expert_runners SHARED ${CMAKE_CURRENT_LIST_DIR}/expert_runners.cpp)
+set_property(TARGET bc_expert_runners PROPERTY HIP_ARCHITECTURES ${R3MOE_TARGETS})
+target_compile_definitions(bc_expert_runners PRIVATE ${worker_definitions})
+target_include_directories(bc_expert_runners PRIVATE ${worker_includes} $<TARGET_PROPERTY:rad_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_link_libraries(bc_expert_runners PRIVATE radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
+set_target_properties(bc_serving_v2 bc_jcs bc_experts PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set_target_properties(bc_expert_runners PROPERTIES BC_WHOLE_RAD_CORE ON HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
+  LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/radiance_home/helpers
+  BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "${r3moe_sdk_lib}")
 set(worker_libraries "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
 target_link_libraries(r3_moe_worker PRIVATE ${worker_libraries})
 # Whole rad_core is linked above, so bc_experts must not add it again (CMake 3.28 refuses the mix).

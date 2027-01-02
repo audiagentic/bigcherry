@@ -42,7 +42,7 @@ CATALOG = (
     Feature("expert_down_pair", "NCK26", "libr3d-bc rad0126", "",
             "Check the issued kernel and compare all output bytes with the scalar launch.", "moe", group="Experts and helpers"),
     Feature("expert_workers", "NCK17",
-            "libr3moe moe-remote rad0002 rad0091 rad0094 rad0137 rad0138", "x.helpers x.helper.power-save x.memory.helper-budgets-mib",
+            "libr3moe moe-remote rad0002 rad0091 rad0094 rad0137 rad0138", "x.helpers x.helper.run x.helper.power-save x.memory.helper-budgets-mib",
             "Compare local with remote execution at the actual latent width. Include PCIe cost.", "moe", group="Experts and helpers"),
     Feature("helper_combine", "NCK10", "moe-remote", "x.helper.combine x.helper.combine-min-rows x.helper.combine-threads",
             "Replay the same routes with combine off and on. Compare errors and time.", "moe helpers", group="Experts and helpers"),
