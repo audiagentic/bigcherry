@@ -115,7 +115,7 @@ inline Env placement(const Json& cfg) {
     const hy41_attention::Plan plan{opts.value("broadcast", false), count("window_heads"),
                                    count("projection_heads"), count("layer_pairs")};
     require(plan.valid(), "invalid or unsupported attention partition");
-    return {{"HY41_BROADCAST", std::to_string(plan.publish)},
+    Env env = {{"HY41_BROADCAST", std::to_string(plan.publish)},
             {"HY41_WINDOW", std::to_string(plan.window)},
             {"HY41_PROJECTION", std::to_string(plan.projection)},
             {"HY41_PAIRS", std::to_string(plan.pairs)},
@@ -127,6 +127,13 @@ inline Env placement(const Json& cfg) {
             {"HY41_COLD_1", std::to_string(left)}, {"HY41_COLD_2", std::to_string(right)},
             {"HY41_OWNER_HOT", std::to_string(hot)},
             {"HY41_DONOR_MIB", std::to_string(number(cfg.at("donor_mib"), 0, 16384))}};
+    if (cfg.contains("verify_row_pct")) {
+        const auto& price = cfg.at("verify_row_pct");
+        require(price.is_number_integer() && price >= 1 && price <= 100,
+                "verify_row_pct must be a whole percentage from 1 to 100");
+        env.emplace("HY41_VERIFY_ROW_PCT", std::to_string(price.get<int>()));
+    }
+    return env;
 }
 
 inline fs::path model_path(const std::string& yaml, const fs::path& root) {

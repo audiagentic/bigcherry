@@ -1,0 +1,40 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_110627_hy41-lab-trials-show-when-sho_6846",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/positions.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/widths.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/workloads.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/adaptive/writing.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/draft_positions.py",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_draft_positions.py",
+    "tools/lab/hy41/verify/README.md",
+    "tools/lab/hy41/verify/block.patch",
+    "tools/lab/hy41/verify/controller_test.cpp",
+    "tools/lab/hy41/verify/prefix.patch",
+    "tools/lab/hy41/verify/price.h",
+    "tools/lab/hy41/verify/price_test.cpp",
+    "tools/lab/hy41/verify/short.patch"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG39 lab only. Compare DBlaze V3 depths one through seven on Hy4.1, record per-position acceptance, and control the causal block proposal and verification widths from per-request history. Benchmark 12 policies at 1, 4 and 8 clients. Fixed depth two retains the writing lead. No change to shipped engines or layouts.",
+  "timestamp-utc": "2027-01-02T11:06:27.744123Z",
+  "user-summary-candidate": "Hy4.1 lab trials show when shorter draft proposals save time. Fixed depth two remains the reference for general writing."
+}

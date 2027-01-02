@@ -88,6 +88,20 @@ void test_runtime(const char* file, const char* settings, const char* root) {
     require(model_path(layout.dump(), root) == model, "settings changed the selected weights");
     auto cfg = Json::parse(policy);
     const auto before = placement(cfg);
+    require(!before.count("HY41_VERIFY_ROW_PCT"), "unexpected verification override");
+    for (int price : {1, 12, 100}) {
+        auto trial = cfg;
+        trial["verify_row_pct"] = price;
+        require(placement(trial).at("HY41_VERIFY_ROW_PCT") == std::to_string(price),
+                "lost verification price");
+    }
+    for (const auto& price : Json::array({-1, 0, 101, 4.5, "12", true, nullptr})) {
+        auto trial = cfg;
+        trial["verify_row_pct"] = price;
+        try { placement(trial); }
+        catch (const std::runtime_error&) { continue; }
+        throw std::logic_error("admitted invalid verification price");
+    }
     require(before.at("HY41_BROADCAST") == "0" && before.at("HY41_WINDOW") == "0" &&
             before.at("HY41_PAIRS") == "0", "unexpected baseline attention split");
     for (int share : {0,8,16}) for (int pairs = 0; pairs <= 3; ++pairs) {

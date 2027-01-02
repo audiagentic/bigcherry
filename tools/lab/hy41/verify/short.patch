@@ -1,0 +1,32 @@
+--- a/core/engine_draft.cpp
++++ b/core/engine_draft.cpp
+@@ -1229,7 +1229,13 @@
+      * fewer proposals as rows. The load is the step just run's, which the next step, the one these
+      * proposals are for, mostly repeats (Scheduler::short_block_on). */
+     if (drafter_short_ <= 0) return;
+-    short_on_ = Scheduler::short_block_on(short_on_, sched_.decoded_seqs(), short_from_);
++    // For the causal anchor-first chain with one drafting lane, shorten
++    // the proposal itself if only its first two rows could be verified.
++    // Don't latch load hysteresis across price-driven changes.
++    const bool prefix = !tree_ && drafter_short_ == 2 && *block == *steps &&
++                        cfg_.draft_window == DraftWindow::Adaptive && cfg_.draft_max_lanes == 1;
++    short_on_ = Scheduler::short_block_on(!prefix && short_on_, sched_.decoded_seqs(), short_from_) ||
++                (prefix && sched_.draft().step_window() <= drafter_short_);
+     if (short_on_) {
+         /* A tree (rad_drafter_tree) grows a tree of its own over the shorter pass, at most its
+          * draft positions of nodes (DFlash2 attends across its block, so the short pass is not the
+@@ -1356,6 +1362,14 @@
+     RAD_TRY(rad_memcpy_async(slots_host_, r0.step_slots,
+                              (int64_t)cfg_.max_seqs * (int64_t)sizeof(StepSlot), r0.ctx.stream()));
+     block_rows_ = n;
++    if (n > 0 && !tree_ && drafter_short_ == 2 && cfg_.draft_window == DraftWindow::Adaptive) {
++        static thread_local unsigned seen = 0;
++        const unsigned bit = short_on_ ? 1u : 2u;
++        if (!(seen & bit)) {
++            RAD_INFO("HY01 block active: %d rows, %d proposals", block, steps);
++            seen |= bit;
++        }
++    }
+
+     /* --draft-depth adaptive on a block drafter (DFlash2): truncate each row's verified draft
+      * count from the running draft-head confidence product before issue_ahead launches verify. */

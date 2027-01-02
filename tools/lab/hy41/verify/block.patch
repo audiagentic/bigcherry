@@ -1,0 +1,63 @@
+--- a/hyv4flash_dfly.h
++++ b/hyv4flash_dfly.h
+@@ -3,7 +3,7 @@
+  * A block drafter with no cache of its own (RAD_DRAFT_BLOCK).
+  * - DFly2 (Hy4-flash): block = depth + 1, slot_offset = 1 (anchor row 0 predicts nothing;
+  *   hidden_correction refines z[k+1] before lm_head).
+- * - DFly2.1 (Hy4.1-flash): sample_from_anchor = true -> block = depth, slot_offset = 0 (anchor
++ * - DFly2.1 (Hy4.1-flash): sample_from_anchor = true -> block = max(2, depth), slot_offset = 0 (anchor
+  *   row 0 predicts proposal 0); mtp_fusion = "fuse012" adds gate1 * fused and gate2 * fused to
+  *   block slots 1 and 2; logit_correction runs lm_head once over all rounds and adds a low-rank
+  *   slot-scaled delta out_proj(slot_scale[k] * down(silu(gate(c)) * up(c))) to each round's
+@@ -25,8 +25,8 @@
+  *     low = slot_scale[k] * down(silu(gate(c)) * up(c)), c = [hnorm(z[k]) | enorm(embed(prev))];
+  *     proposal k = argmax(base[k] + out_proj(low))
+  *
+- * Under load the core may stage the short block instead (kShortBlock = 4 rows, so 3
+- * proposals for DFly2 and 4 proposals for DFly2.1; --draft-short-from). The draft is causal, so
++ * Under load the core may stage the short block instead (four rows for DFly2, so 3
++ * proposals for DFly2 and 2 proposals for DFly2.1; --draft-short-from). The draft is causal, so
+  * that pass is the full pass's first rows.
+  *
+  * What the trunk step leaves for it (only while the drafter is served): final_hidden (PERSIST,
+@@ -86,8 +86,7 @@
+     bool enable_conf = true;
+     bool conf_with_lc = false;
+     /* the short block the core stages under load (rad_drafter_short_block, --draft-short-from):
+-     * kShortBlock rows, declared when the drafter's own block is longer (depth 4..5 for DFly2,
+-     * depth 5..7 for DFly2.1). The draft is causal (dfly_sel gives a row the keys up to its own
++     * Four rows for DFly2, two for DFly2.1 when the declared block is longer. The draft is causal (dfly_sel gives a row the keys up to its own
+      * position), so the short pass is the full pass's first rows; 0 when there is none. */
+     static constexpr int64_t kShortBlock = 4;
+     int64_t block_lo = 0, lo_rounds = 0;
+@@ -143,8 +142,14 @@
+         conf_with_lc = rad_meta_geti(m, "dfly_confidence_head_with_lc", 0) != 0;
+         ff_cfg = rad_meta_geti(m, "dfly_intermediate_size", 0);
+         depth = ctx->max_spec;
+-        block = sample_from_anchor ? depth : (depth + 1);
+-        block_lo = block > kShortBlock ? kShortBlock : 0;
++        // A one-proposal anchor still stages two causal rows. The
++        // second is a masked padding row. Only row 0 is gathered for
++        // correction and projection (slot_offset stays 0, depth stays 1).
++        block = sample_from_anchor ? std::max<int64_t>(depth, 2) : (depth + 1);
++        // Only DFly2.1 proposes from the anchor. Its causal short pass
++        // uses the same first two positions, including the slot-1 gate.
++        const int64_t low = sample_from_anchor ? 2 : kShortBlock;
++        block_lo = block > low ? low : 0;
+         lo_rounds = block_lo > 0 ? (depth - (block - block_lo)) : 0;
+         mask = (int32_t)rad_meta_geti(m, "dfly_mask_token_id", -1);
+         window = rad_meta_geti(m, "dfly_context_local_window", 0);
+@@ -191,10 +196,10 @@
+             no("no loaded kernel library serves dfly_sel (libref, libavx and libr4d do)");
+         if (depth < 1 || depth > max_depth)
+             no("--num-speculative-tokens %d: %s was trained at %d proposals and serves %d to %d",
+-               (int)depth, variant_name(), (int)max_depth, sample_from_anchor ? 2 : 1,
++               (int)depth, variant_name(), (int)max_depth, 1,
+                (int)max_depth);
+-        if (sample_from_anchor && depth < 2)
+-            no("--num-speculative-tokens %d: dfly_sample_from_anchor needs block >= 2 (depth >= 2)",
++        if (sample_from_anchor && block < 2)
++            no("--num-speculative-tokens %d: dfly_sample_from_anchor needs block >= 2",
+                (int)depth);
+         if (dfly_eps <= 0.0)
+             no("dfly_rms_norm_eps %g must be positive", dfly_eps);

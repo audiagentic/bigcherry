@@ -1,0 +1,70 @@
+--- a/core/sched/draft.cpp
++++ b/core/sched/draft.cpp
+@@ -2,6 +2,7 @@
+  * See draft.h.
+  */
+ #include "draft.h"
++#include "price.h"
+
+ #include <algorithm>
+ #include <cmath>
+@@ -38,7 +39,14 @@
+     seen_ = 0;
+
+     adapt_ = p.adapt && p.max_depth > 0;
+-    alpha_ = 1.0 - std::exp2(-1.0 / kHalfLife);
++    const int price = hy_verify::price();
++    if (price < -1 || (price >= 0 && (!adapt_ || p.depth0 || p.head_depth))) {
++        RAD_ERR("HY41_VERIFY_ROW_PCT needs one or 1..100 and a plain adaptive window");
++        return RAD_E_INVAL;
++    }
++    if (price >= 0)
++        RAD_INFO("draft depth: adaptive, HY01 verify row percent %d, max depth %d", price, p.max_depth);
++    alpha_ = 1.0 - std::exp2(-1.0 / (price >= 0 ? 5.0 : kHalfLife));
+     step_d_ = 0;
+     step_w_ = 0;
+     step_held_ = 0;
+@@ -66,7 +74,7 @@
+     plain_probe_at_ = -(int64_t)RAD_SCHED_MAX_SPEC * 4096;
+     n_zero_ = n_probe_ = n_zero_moves_ = 0;
+     set_backoff(p.backoff);
+-    if (adapt_)
++    if (adapt_ && price < 0)
+         RAD_INFO("draft depth: adaptive, %d..%d; a sequence stops at the first draft emitted less "
+                  "than %.0f%% of the time, and the depth moves at +%.0f%% at most every %d steps",
+                  depth0_ ? 0 : kMinDepth, p_.max_depth, 100.0 * kDraftMinChance, 100.0 * kHyst,
+@@ -148,6 +156,8 @@
+
+ /* ------------------------------------------------------------------ one sequence */
+ int DraftController::stop_of(const float* a) const {
++    if (hy_verify::price() >= 0)
++        return hy_verify::window(a, p_.max_depth, hy_verify::price());
+     double p = 1.0;
+     int d = 0;
+     while (d < p_.max_depth) {
+@@ -231,7 +241,7 @@
+
+     /* The stop moves only past the hold: it is this sequence's share of the step's shape. */
+     if (s.held < INT32_MAX) ++s.held;
+-    if (s.held < kHold) return s.depth;
++    if (s.held < (hy_verify::price() >= 0 ? 3 : kHold)) return s.depth;
+     const int d = stop_of(s.a);
+     if (d != s.depth) {
+         s.depth = d;
+@@ -243,5 +253,16 @@
+ /* ------------------------------------------------------------------ the step */
+ int DraftController::plan_step(DraftAdapt* const* seq, int n_seq, int n_rows) {
+     if (!adapt_ || n_seq <= 0) return step_d_;
++    // Price the prefix once. Charging Radiance's shared row cost on top
++    // would penalise the same rows twice. Keep the scheduler's own gates.
++    if (hy_verify::price() >= 0) {
++        int top = kMinDepth;
++        for (int i = 0; i < n_seq; ++i) {
++            if (seq[i]->depth <= 0) start(*seq[i]);
++            top = std::max(top, (int)seq[i]->depth);
++        }
++        step_w_ = step_d_ = top;
++        return step_depth();
++    }
+     if (n_rows < n_seq) n_rows = n_seq;
+     const int M = p_.max_depth;
