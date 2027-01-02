@@ -9,8 +9,30 @@
 #include <dlfcn.h>
 #include <string>
 
+extern "C" {
+int rad_code_preload(int ord, const void* caller);
+void** __hipRegisterFatBinary(const void* data);
+void __hipRegisterFunction(void**, const void*, char*, const char*, unsigned, void*, void*, void*, void*, int*);
+void __hipUnregisterFatBinary(void**);
+}
+
 static void check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "r3_expert_runners_test: FAILED %s\n", why); std::exit(1); }
+}
+
+/* A library the engine closed leaves its kernels' records, and another one can be mapped at their addresses: here a stub inside this
+ * program. Loading such a kernel would read code that is no longer mapped. */
+static void closed_library_is_not_preloaded() {
+    static const char stub = 0, code[64] = {};
+    const int own = rad_code_preload(-1, &stub);
+    struct { unsigned magic, version; const void* binary; void* reserved; } wrapper{0, 0, code, nullptr};   // HIP refuses it
+    void** handle = __hipRegisterFatBinary(&wrapper);
+    check(handle, "the engine keeps a record of it");
+    char name[] = "closed_kernel";
+    __hipRegisterFunction(handle, &stub, name, name, 0, nullptr, nullptr, nullptr, nullptr, nullptr);
+    check(rad_code_preload(-1, &stub) == own + 1, "an open library's kernel is loaded ahead");
+    __hipUnregisterFatBinary(handle);
+    check(rad_code_preload(-1, &stub) == own, "a closed library's kernel is not");
 }
 
 int main(int argc, char** argv) {
@@ -21,6 +43,8 @@ int main(int argc, char** argv) {
     const auto start = (decltype(&bc_expert_runners_start))::dlsym(library, "bc_expert_runners_start");
     const auto stop = (decltype(&bc_expert_runners_stop))::dlsym(library, "bc_expert_runners_stop");
     check(start && stop, "both functions are exported");
+
+    closed_library_is_not_preloaded();
 
     int engine = -1;
     check(rad::rad_engine_claim("engine", 2, &engine) == RAD_OK && engine == 0, "the engine claims its ranks first");

@@ -409,6 +409,15 @@ Load test repeats on the installed release 2140.9.2 (2 and 3 January 2027, `flas
 
 Switch: `flashnext-4gpu` takes `x-bigcherry.helper.run: engine` and `min-release: 2140.9.2`, ordered by the owner. The public speed table for this model is empty until the next release test, because it only shows figures measured with the layout's present settings.
 
+Production start (3 January 2027, installed 2140.9.2, layouts of #4219, power profile `efficient`): answers and 6 of 6 images right, load test without failures, clean stop, power restored, no fault.
+
+Before S7, layouts with two engine ranks (3 January 2027, helpers in the engine, stock power):
+
+- On 2140.9.2 the third measuring engine of `flashnext-tp2xtx` ended without a message, inside the helper's code preload (rad0137). bc-serve refused the start. It was one failure in about 180 engine runs with helpers inside; twelve further starts of the layout were clean, so there is no stack trace.
+- Cause, from the code and one other log: the engine keeps the kernel records of libraries it closed, and a helper's library can be mapped at their addresses. The preload then takes those kernels for its own. In one start of `flashnext-4gpu` it tried 987 of them without harm; code that is no longer mapped ends the process. One rank or two makes no difference, and a helper process does not open and close the engine's libraries.
+- Fix: a closed library's records are marked and the preload skips them. bc-serve also names the signal that ended a measuring engine.
+- With the fix `flashnext-tp2xtx` and `qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers` started and answered with helpers in the engine, and `flashnext-4gpu` started three times. All 37 preloads found exactly their own 44 kernels. No fault, clean stops.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
