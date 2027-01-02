@@ -40,7 +40,6 @@ patches = [
   "rad0098_explicit_rank_arch",
   "rad0107_gdn_update_no_spill",
   "rad0102_native_device_weight_tables",
-  "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
   "rad0112_int8_kpar_launch",
   "rad0115_moe_down_tiles",
@@ -68,6 +67,7 @@ patches = [
   "rad0152_rum79_queue_pick",
   "rad0150_rum79_exchange_park",
   "rad0153_rsc69_draft_vocab_spans",
+  "rad0155_expert_split",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -164,6 +164,10 @@ patches = []
 [experiment.kv-trace]
 description = "RSC67: record the shape of KV cache traffic for offline replay (--kv-trace, off by default)."
 patches = ["rad0147_rsc67_kv_trace"]
+
+[experiment.expert-split]
+description = "ENG29: expert-split gives whole quantised experts in every architecture that takes the list; the engine refuses one that ignores it."
+patches = []
 
 [experiment.rsc53-experts-first]
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."

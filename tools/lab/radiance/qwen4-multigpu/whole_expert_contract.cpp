@@ -128,6 +128,38 @@ TEST(qwen4_default_remains_width_sharded_and_invalid_split_refuses) {
     }
 }
 
+// Four-bit experts are held whole as well, in uneven counts.
+TEST(qwen4_split_covers_four_bit_experts) {
+    std::vector<const char*> keys, vals; std::string types;
+    auto m = meta(keys, vals, types);
+    RadEncoding w4 = rad_enc_affine(RAD_I4, RAD_BF16, 1, 128);
+    rad_enc_copy_str(w4.transform, "fwht128");
+    {
+        const RadEncoding& e = w4;
+        int base = 0;
+        for (int rank = 0; rank < 3; ++rank) {
+            const int count = rank == 2 ? 64 : 96;
+            RadBuilder b;
+            b.encs.push_back({"ffn_gate_up_exps", e}); b.encs.push_back({"ffn_down_exps", e});
+            enc(b); auto c = bc(rank, 3, "96,96,64"); c.max_spec = 0;
+            REQUIRE_EQ(qwen4exp_fp8::declare(&b, &m, &c), RAD_OK);
+            const RecOp* s = find_op(b, "moe_scatter");
+            if (!s) s = find_op(b, "moe_scatter_inv");
+            REQUIRE(s != nullptr);
+            CHECK_EQ(pint(s, "n_expert"), count);
+            CHECK_EQ(pint(s, "expert_base"), base);
+            const RecWeight* w = find_w(b, ("blk.0.ffn_down_exps." + std::to_string(base) + ".weight").c_str());
+            REQUIRE(w != nullptr);
+            CHECK_EQ(w->d.shape[1], m.n_ff);
+            CHECK_EQ(w->d.shard, RAD_SHARD_NONE);
+            auto pass = kit(b, {1, 1}, {});
+            auto runs = run_passes(b, qwen4exp_fp8::step, {pass.get()}, rank, 3);
+            CHECK_PASSES(b, runs);
+            base += count;
+        }
+    }
+}
+
 TEST(qwen4_weighted_native_tp3_whole_expert_ranges) {
     std::vector<const char*> keys, vals; std::string types;
     auto m = meta(keys, vals, types);

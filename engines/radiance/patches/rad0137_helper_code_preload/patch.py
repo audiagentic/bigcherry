@@ -7,16 +7,17 @@ import re
 from bigcherry.patcher import Edit, FilePatch
 
 
-CODE = r'''int rad_code_preload(int ord) {
+CODE = r'''int rad_code_preload(int ord, const void* caller) {
     std::vector<Func*> own;
     {
         Registry& r = reg();
         std::lock_guard<std::mutex> lk(r.mu);
-        Dl_info self{};
+        Dl_info self{}, from{};
         if (!dladdr(reinterpret_cast<const void*>(&rad_code_preload), &self)) return 0;
+        if (!caller || !dladdr(caller, &from)) from = self;
         for (const auto& [stub, fn] : r.by_stub) {
             Dl_info di{};
-            if (dladdr(stub, &di) && di.dli_fbase == self.dli_fbase) own.push_back(fn);
+            if (dladdr(stub, &di) && (di.dli_fbase == self.dli_fbase || di.dli_fbase == from.dli_fbase)) own.push_back(fn);
         }
     }
     int n = 0;
@@ -46,7 +47,7 @@ PATCHES = (
 ''' + META, guard=re.escape("is loaded after the program loaded its own"), expect_matches=1, max_span_lines=2,
              rationale="A load the preload missed is named, once a module."),
         Edit(id="code-preload-export", mode="replace", anchor=re.escape(LAUNCH), text=CODE + LAUNCH,
-             guard=re.escape("int rad_code_preload(int ord)"), expect_matches=1, max_span_lines=2,
+             guard=re.escape("int rad_code_preload(int ord,"), expect_matches=1, max_span_lines=2,
              rationale="Inside the file's extern C block, so the helper can name it."),
     )),
 )

@@ -50,7 +50,7 @@ These are starting points for ENG30. Inventory the resolved recipe and active la
 
 | Capability | Current implementation | First check | Required evidence |
 |---|---|---|---|
-| Whole experts and per-rank kernels | rad0101, rad0016, rad0149 | ENG30 | Per-layer owner counts, actual kernel and device per rank |
+| Whole experts and per-rank kernels | rad0155, rad0016, rad0149 | ENG30 | Per-layer owner counts, actual kernel and device per rank |
 | Handoff and route capture | rad0002, rad0043, rad0044 | ENG31 | Replay reproduces the routed rows and reference sums |
 | Load, residency and buffers | expert_reader.h, worker_bootstrap.h, worker_footprint.h | ENG32 | Peak and steady allocations reconcile without duplicate weights |
 | Admission and generation lifetime | admission_ledger.h, owner_generation.h, lane_reload.h | ENG32 | Cancel, drain and reload leave no stale references |
@@ -123,19 +123,60 @@ Arm A is what they run. The other arms have results:
 
 On Hy4.1 the in-engine 6900 XT gave no consistent throughput gain. For these two models it could only free memory for a larger cache. Revisit when a cache beyond 1.4 million (Qwen4) or 2.7 million tokens (NemoChonk) is wanted.
 
+#### Every role is a layout setting (owner, 2 January 2027)
+
+A new arrangement must be tried by editing the layout file, with no code change and no rebuild. Read from the composed 2.14.0 source:
+
+| Role | Setting | Works today | Missing |
+|---|---|---|---|
+| Whole experts per tensor rank | `expert-split` | Qwen4 and Flash-Next (our rad0101), NemoChonk, DeepSeek, GLM and Ernie | Hy4.1 cuts every quantised expert into slices and never reads the list. Architectures that divide the experts evenly or by width also ignore it. S0. |
+| Attention and cache per rank | `tp-ownership`: `kv`, `q`, `kvfirst`, `lk`, `lv` | the 27B, Glimmer, NemoChonk | Refused for Qwen4, Flash-Next and Hy4.1. Qwen4 and Flash-Next choose their attention ranks themselves. A rank with no attention can be stated for NemoChonk only. S0b. |
+| Dense and shared layers per rank | `tp-ownership`: `ffn`, `shx` | as above. `shx` and a zero `ffn` share for NemoChonk only | as above |
+| Runner cards | `x-bigcherry.helpers` | Flash-Next and Qwen4, as processes | In the engine: S3. Beside whole experts: S6. |
+| Number of ranks | `tp` | 2 or 3 on the production models | Hy4.1 accepts 1, 2 or 4. Three ranks exist only in its lab patch. S0b. |
+
+An arm whose keys are all supported needs only a copied layout under `layouts/radiance/test`, then `explain`, then a start. A key that a model cannot honour must stop the start and be named. Ignoring it is a fault.
+
+**S0, the first step: one patch for `expert-split`.** Put the decision in the architectures' shared code, beside the shared MoE block. An explicit list then means whole experts for quantised formats too, with uneven counts. Each architecture calls it in place of its own division, before it probes the first expert and sizes its buffers. Without a list nothing changes, and the declarations must be equal byte for byte.
+
+- Move the slicing architectures first: Qwen4 with Flash-Next (`qwen4exp`) and Hy4.1 (`hyv4flash`). Then those that divide evenly. Those that read the list already keep their result.
+- The engine compares the stated list with what each rank declared and refuses a difference. This catches an architecture without the call.
+- It replaces rad0101 and the `expert-split` part of the Hy4.1 lab patch. Delete both in the same PR. rad0101's refusal of runners beside whole experts moves into the shared code until S6 lifts it.
+- Counts stay even, and each rank needs at least as many experts as a token selects. The kernels require both.
+- Tests, no card: for every MoE architecture we can declare, each expert has one owner for even and uneven lists at two and three ranks, where that count is supported. A bad list is refused. No list gives the old declaration. Then one short Qwen4 start to compare with rad0101.
+
+**S0b: `tp-ownership` for Qwen4, Flash-Next and Hy4.1**, including a rank with no attention, and three ranks for Hy4.1. This is work per architecture, because attention, recurrent state and drafter are declared there. Do it for a model only when an arm needs it. For Hy4.1 this is step 5 of [ENG39](ENG39.md), which also needs owners per layer. S0 alone makes no new Hy4.1 three-card arm possible.
+
+**What a setting can never supply:** a kernel for a format, width or card that has none, or memory a card lacks. Both must be refused before weights load. Width matters here: whole experts use the full-width kernel where slices used a narrower one.
+
 #### What the engine needs, in order
 
 Each step is one PR, leaves the helper processes working and carries no model names.
 
 | Step | Change | Stage | Done when |
 |---|---|---|---|
+| S0 | One shared `expert-split` patch, whole quantised experts in every MoE architecture. Replaces rad0101 | ENG33 | The tests above pass and rad0101 is gone |
+| S0b | `tp-ownership` for a model when an arm needs it | ENG34 | The stated shares are declared, unsupported ones refused |
 | S1 | Replay check for IQ4R routes: owner, rows, scales and weighted sums from captured synthetic input | ENG31 | The separate helper passes on all three card families |
 | S2 | Split the worker into a runner object and a thin process entry. Move its process-wide state (stop word, report flag, settings) into the object | ENG32 | Existing component tests pass for two runners in one test process |
 | S3 | Engine owns the runners. One setting selects `process` or `engine` for a layout's helper list, default `process` | ENG32 | S1 passes in both modes |
 | S4 | One memory plan for all cards. Runner budgets, lanes and staging are reserved before the cache is sized. Kernel selection per card covers runners | ENG32, ENG35 | Same experts per card and cache size as the process mode. An impossible plan is refused before loading |
 | S5 | Stop, drain, reload, cancel, lost runner, power save, heat recording, status and feature report | ENG36 | Each fault names the card. Restart works. Status shows experts per runner |
-| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. rad0101 refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
+| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
 | S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
+
+**S0 is merged** as an experiment (`rad0155_expert_split`), with its promotion in its own PR. Shared-code support covers Qwen4, Flash-Next and Hy4.1. The other architectures that ignore the list are refused at start.
+
+**S1 and S2, 2 January 2027.** One runner's state is now one object, and each of its threads is bound to it. `r3_native_iqr_worker_test --requests` answers requests of 1, 5 and 128 rows with Flash-Next's production experts (W4NL64, layer 20), one runner a card.
+
+| Check | Result |
+|---|---|
+| R9700, 7900 XTX and 6900 XT, one at a time | Error against the host reference at most 0.17 %, limit 0.5 % |
+| The three cards at once in one process | All nine result hashes equal to the separate runs |
+| Int8 fixture on the R9700, one runner then two on the same card | All hashes equal |
+| `flashnext-4gpu` with its helper processes | Starts, answers and stops cleanly. Speed not measured |
+
+**Open: trellis experts (IQ4R-V4) are not verified through a runner.** With the Qwen4 file on the R9700, the first request differed by 0.93 % from a host reference written for it, over the 0.5 % limit. In a CPU simulation with random data, leaving out one rounding before the int8 step moved a result by 0.74 %, so that limit cannot judge this format. This does not show that the runner is right. The reference was removed. Settle this before any layout uses trellis experts on a runner.
 
 S3 keeps the existing mailbox format, in ordinary pinned memory. Replacing it with direct calls is a later, separate change that needs a measured gain.
 
@@ -185,6 +226,33 @@ x-bigcherry:
     - {arch: "gfx1100", count: "all", placement: "head"}
     - {arch: "gfx1030", count: 1, placement: "tail"}
   helper: {combine: true, run: engine}   # process (default) | engine
+```
+
+All roles in one layout. The values show the form and are not a proposal:
+
+```yaml
+models:
+  m:
+    tp: 3
+    tp-ownership: "kv=0,0,1;kvfirst=0,0,0;q=0,0,16;ffn=6144,6144,0"   # attention and cache on rank 2, dense on 0 and 1
+    expert-split: "214,214,84"                                       # whole experts per rank
+x-bigcherry:
+  helpers: [{arch: "gfx1030", count: 1, placement: "tail"}]           # expert-only card
+```
+
+S0, the shared decision:
+
+```text
+place_experts(list, n_all, world, rank, width, cfg):
+    if world == 1 or list is empty: return KEEP       # the architecture's own default, unchanged
+    (count, base) = rad_expert_split(n_all, world, rank, step 2, list)   or refuse, naming the list
+    refuse if calibrating, or if runners are set and the pair is not supported yet
+    cfg.n_expert = count;  cfg.expert_base = cfg.probed_expert = base
+    cfg.n_expert_all = n_all;  cfg.n_ff_exp = width;  clear the slice tables
+    return WHOLE
+
+after declare:
+    if list given: for each rank, refuse unless declared count == list[rank]
 ```
 
 Start, one plan for every card:
@@ -244,12 +312,53 @@ Engines and layouts under engines/radiance and layouts/radiance. Use existing to
 
 At every stage apply the comparison rules above. Start with card-free tests. Hardware evidence must name the effective configuration and kernel, placement and scheduling receipts. Store compact reproductions and hashes under docs/evidence. Performance measurements use isolated leases. Never infer runtime activation from a build or a graph alone.
 
+### S3, 2 January 2027
+
+`x-bigcherry.helper.run: engine` runs the helpers on threads of the engine process (`libbc_expert_runners.so`). Without it nothing changes: one process a card. No shipped layout sets it.
+
+`flashnext-4gpu` test copy, stock power, one start in each mode on private builds of the same branch (the final engine start includes the fixes below):
+
+| | Processes | In the engine |
+|---|---|---|
+| Start to running | 176 s | 147 s |
+| 3,019-token prompt and 120 tokens | 1.57 s | 1.57 s |
+| Requests, rows and routes per helper | 2216 / 141476 / 575216, 2216 / 141476 / 594086, 689 / 135599 / 116458 | identical |
+| Kernels loaded ahead of use, per helper card | 44 of 44 | 44 of 44 |
+| Queue reloads on the RX 6900 XT | 12 | 12 |
+
+An earlier engine start was compared with the process start on the sealed plan: same experts per card and same memory plan, apart from host memory readings. The final start was not compared again. One start each is not a speed result; B1 stays open. After each start no mailbox, process or card memory was left behind, and there was no card fault.
+
+Found on the cards and fixed:
+
+- The measuring engine exits without teardown, so its runners left the mailbox behind and the next measuring round refused. bc-serve now removes it once that engine is gone.
+- The helper passed its card number where the core takes a high-priority flag. That was 0 in every helper process and 1 to 3 inside the engine, and the core refuses to reload a high-priority queue: the RX 6900 XT queue protection (rad0138) was off.
+- rad0137 loaded only the kernels in the core's own file ahead of use. It now also covers the file that calls it.
+- The core loads kernel libraries on one thread only. Three runners loading at once crashed the engine in one start. A load-only test on the cards crashed on its first try in `bundle_code_object`, while another thread closed the library being read. Runners are now set up one after another; 60 of 60 loads in order were clean. The weights still load in parallel.
+
+Open for S5: helper log lines go to the engine log, so the feature report and the calibration watch, which read helper logs, see none. Forced expert moves in a quality run need a helper process and are refused. A runner fault ends the engine.
+
+### S4, 2 January 2027
+
+bc-serve already plans every card in both modes, so most of S4 came with S3. Checked without cards:
+
+| Condition | Result |
+|---|---|
+| Same plan as the process mode | `explain` of `flashnext-4gpu`, the one production layout with helpers, is identical. The S3 card starts sealed the same experts per card and memory plan |
+| Impossible plan refused before loading | A helper budget above the card's memory is refused when the layout is resolved |
+| A card with less free memory than derived | Was missing. bc-serve now reads each helper's report from the engine's log, records it and plans once more, as it does when a helper process refuses. Session test: 23,534 MiB derived, 600 MiB free, planned with 600 |
+| Tuning record per card | Was wrong in one case. The record is chosen by the number of cards of one model the engine sees, so a helper card of a rank's model would have counted as a rank. rad0070 now leaves the engine's own helpers out. No shipped layout has such a pair, and it was not run on cards |
+
+No card start was made for S4.
+
+S5 (2027-01-02, card-free): with the helpers inside the engine, bc-serve reads each helper's lines from the engine log, so the feature report, start rates, held experts per helper and the calibration watch are no longer blind. The mailbox keeps its name until the owner has read which helper failed; the owner names that helper and its card, while serving and during start-up, and then removes the mailbox. Forced expert moves are refused before measuring in engine mode, because their report needs a helper process. Component tests pass, including a session in which the mailbox names a failed helper and a log shared by several helpers. Not tested: the start-up form of the message and the forced-moves refusal have no test of their own. Not run on cards yet: the report of a real engine-mode start, stop and restart, and a real lost runner.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
 
 - **No speed gain.** Likely for arm A. Its value is less code and one memory plan. If parity fails, keep the helper processes and record why.
 - **Shared failure.** One runner fault ends the engine. S5 covers it. Hardware faults already stopped work on other cards in earlier tests.
+- **Stale card addresses.** The engine's copies remember, per thread, where a registered host range is mapped for a card. They forget it only when the engine itself frees memory, not when a caller unregisters through HIP. A range registered again at the same host address can then be written through its old card address, which is a GPU fault. In S3 a model reload registers the mailbox again inside the engine process. The worker does copy to the mailbox by its host address: a small lane's results (`native_helper_executor.h`, `enqueue`). That is safe while each process registers it once. In S3 the engine must allocate the mailbox as its own pinned memory, which has one address for host and cards and clears the record when freed. Found with the worker's own request check, which faulted twice on its second request.
 - **Process-wide state.** The lab loads a separate library copy per worker to isolate it. S2 must remove the cause before S3.
 - **Three card families in one process.** Shown with a 6900 XT on Hy4.1 only. Check kernel selection for each card without running a model first.
 - **Arm B built too early.** The rerun of an existing layout comes before any code for it.
@@ -272,3 +381,6 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2026-12-30T21:39:36.232082+00:00 (updated-by): Updated: section:detailed_solution, section:validation
 - 2026-12-30T21:43:36.385917+00:00 (state-transition): State: pending → in_progress
 - 2027-01-01T22:33:26.189117+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:effort_risk, section:notes
+- 2027-01-02T03:40:20.809862+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T04:22:07.473800+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T05:30:50.993226+00:00 (updated-by): Updated: section:validation

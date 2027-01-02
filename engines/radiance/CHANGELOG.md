@@ -1,5 +1,33 @@
 # Changelog
 
+## [2140.9.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.1...bc-radiance-2140.9.2) (2027-01-02)
+
+
+### Fixes
+
+* **serving:** report and name helpers that run inside the engine (ENG29) ([#4204](https://github.com/audiagentic/bigcherry/issues/4204)) ([5d75b7f](https://github.com/audiagentic/bigcherry/commit/5d75b7f33f689390b8de75f2cd24c41df84e43b5))
+
+## [2140.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.0...bc-radiance-2140.9.1) (2027-01-02)
+
+
+### Fixes
+
+* **serving:** one memory plan for helpers inside the engine (ENG29) ([#4202](https://github.com/audiagentic/bigcherry/issues/4202)) ([82d6b1c](https://github.com/audiagentic/bigcherry/commit/82d6b1ca69e0577bdf1ad9c028af5687a6e9c6db))
+
+## [2140.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.8.0...bc-radiance-2140.9.0) (2027-01-02)
+
+
+### New and changed
+
+* **moe-remote:** run the expert helpers inside the engine (ENG29) ([#4200](https://github.com/audiagentic/bigcherry/issues/4200)) ([db136bc](https://github.com/audiagentic/bigcherry/commit/db136bc64ec45d739f3a40d71640f03a105944da))
+
+## [2140.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.2...bc-radiance-2140.8.0) (2027-01-02)
+
+
+### New and changed
+
+* **patch:** promote rad0155_expert_split ([#4196](https://github.com/audiagentic/bigcherry/issues/4196)) ([16da863](https://github.com/audiagentic/bigcherry/commit/16da86384a32ca6389129e8559c3873dee7f7938))
+
 ## [2140.7.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.1...bc-radiance-2140.7.2) (2026-12-30)
 
 

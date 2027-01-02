@@ -1845,6 +1845,32 @@ void refused_request_is_named() {
     assert(gone_cause(c.record()) == "helper 1 refused a request (status -22)");
 }
 
+// ENG29 S5: a helper inside the engine has no exit of its own. The mailbox names it, and the owner names its card.
+void runner_that_ends_the_engine_is_named() {
+    namespace shm = r3::moe_shm;
+    Case c("runner-fault");
+    c.behaviour["shm"] = fake_segment(g_case);
+    const std::string name = c.behaviour.at("shm");
+    c.prepare();
+    c.prepared.runner_cards = {"0000:03:00.0", "0000:06:00.0"};
+    const pid_t owner = c.owner();
+    c.wait_state({"running"});
+    const int fd = ::shm_open(name.c_str(), O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
+    assert(fd >= 0 && ::ftruncate(fd, off_t(sizeof(shm::Header))) == 0);
+    void* map = ::mmap(nullptr, sizeof(shm::Header), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    ::close(fd);
+    assert(map != MAP_FAILED);
+    auto* h = static_cast<shm::Header*>(map);
+    h->magic = shm::kMagic;
+    h->version = shm::kVersion;
+    shm::raise_fault(h, shm::fault_by_helper(1));
+    ::munmap(map, sizeof(shm::Header));
+    ::kill(c.engine_pid(), SIGKILL);
+    assert(exit_code(owner) == 1);
+    assert(gone_cause(c.record()) == "helper 1 (card 0000:06:00.0) failed and the engine stopped with it");
+    assert(!segment_exists(name));   // the owner removes what the runner leaves
+}
+
 void callback_nonstandard_regression() {
     Case c("nonstandard-apply");
     const auto marker = c.run / "control";
@@ -2942,7 +2968,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
     std::map<std::string, size_t> plan_files;   // what each arm's run folder holds
-    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
+    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "engine-runners", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
         // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
@@ -2967,6 +2993,9 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                 : n == "no-facts"   ? Arm{name, {}, 0, 0}
                 : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
+                // ENG29: the measuring engine holds the helpers and exits without teardown, so its transport outlives each measure
+                : n == "engine-runners"
+                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
                 : n == "remeasure-fails"
                     ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}, {"TEST_FAKE_FAIL_NTH_MEASURE", after}}, 3, 0}
                 : n == "room-shrinks"   // the remeasure holds 1 of the 4 reserved: one more measure with 1 reserved holds it
@@ -3006,6 +3035,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                 if (name == "handoff.heat") value = heat.string();
             }
         }
+        if (n == "engine-runners") native.inputs.options.decisions.emplace_back("helper.run", "engine");
         const fs::path log = g_root / (std::string("engine-first-") + arm.name + ".measures");
         auto& env = native.inputs.native_admission->runtime_overrides;
         env["TEST_FAKE_MEASURE_LOG"] = log.string();
@@ -3072,6 +3102,10 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             for (std::string line; std::getline(seen, line);) ++measures;
         }
         if (n == "no-facts") single_pass_measures = measures;
+        if (n == "engine-runners") {
+            const auto& left = start.admitted->spec.handoff->transport.shm;
+            assert(start.helpers.empty() && ::shm_open(left.c_str(), O_RDONLY | O_CLOEXEC, 0) < 0 && errno == ENOENT);
+        }
         const auto& spec = start.admitted->spec;
         const uint64_t units = spec.handoff ? static_cast<uint64_t>(spec.handoff->placement.engine_resident_units.value_or(0)) : 0;
         std::cerr << "engine-first " << arm.name << ": measures " << measures << " units " << units << std::endl;
@@ -3094,6 +3128,30 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     assert(single_pass_plan.at("helper-empty") == single_pass_plan.at("big-card"));
     assert(single_pass_plan.at("remeasure-fails") == single_pass_plan.at("no-facts"));
     assert(single_pass_plan.at("room-shrinks-again") == single_pass_plan.at("no-facts"));
+}
+
+// ENG29 S4: helpers inside the engine report their card's room in the engine's log. Without room for the derived budget the start
+// plans once more with what the cards have, as it does when a helper process refuses.
+void runners_without_room_are_planned_again() {
+    for (const int64_t room : {int64_t{0}, int64_t{600}}) {
+        const std::string name = "runner-room-" + std::to_string(room);
+        auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port(), Json::object(),
+                                                      bc::test::SessionLayout::helpers);
+        native.inputs.options.decisions.emplace_back("helper.run", "engine");
+        std::erase_if(native.inputs.options.decisions,   // stated budgets are never changed; derived ones are
+                      [](const auto& decision) { return decision.first == "memory.helper_budgets_mib"; });
+        native.inputs.options.helper_memory = g_root / (name + ".json");
+        if (room) native.inputs.native_admission->runtime_overrides["TEST_FAKE_RUNNER_ROOM_MIB"] = std::to_string(room);
+        const fs::path plan_dir = g_root / (name + "-plan");
+        fs::create_directories(plan_dir);
+        const auto start = ss::plan_engine_only(native.inputs, plan_dir, bc::test::standalone_plan_hooks());
+        const auto& helpers = start.admitted->spec.processes.helpers;
+        assert(!helpers.empty());
+        for (const auto& helper : helpers) {
+            std::cerr << "test: " << name << " budget " << helper.vram_budget_mib << std::endl;
+            assert(room ? helper.vram_budget_mib == room : helper.vram_budget_mib > 600);
+        }
+    }
 }
 
 // NCK27: every rank holds all its experts, so the start measures with no host pool. An engine that refuses that budget
@@ -3706,7 +3764,7 @@ int test_main(int argc, char** argv) {
          power_apply_reaches_the_admitted_plan, native_profile_ops_reaches_the_start, dispatch_stamps_reach_the_engine,
          host_kv_auto_sizes_the_admitted_tier, unstated_host_kv_takes_the_larger_of_the_default_and_auto,
          resumable_checkpoint_store_reaches_the_engine},
-        {engine_first_remeasure_is_derived_and_falls_back, predicted_host_pool_saves_a_round},
+        {engine_first_remeasure_is_derived_and_falls_back, runners_without_room_are_planned_again, predicted_host_pool_saves_a_round},
         {premeasurement_manifest_hook_integration, serve_status_stop, kept_cache_shutdown, kept_ram_cache,
          serve_command_keeps_the_cache, helpers_order_and_killed, refused_request_is_named,
          calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails,
@@ -3717,7 +3775,7 @@ int test_main(int argc, char** argv) {
          recorder_normal_stop_and_concurrent_validation, recorder_partial_and_missing_provider,
          recorder_early_exit_no_fake_totals, recorder_timeout_and_write_failure,
          recorder_owner_death_stays_incomplete,
-         native_config_inspector_invalid_report_refused, min_release_refused_before_the_inspector, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, serving_fault_cause, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
+         native_config_inspector_invalid_report_refused, min_release_refused_before_the_inspector, callback_nonstandard_regression, spawn_and_environment, engine_fails_to_start, engine_refuses_host_room, serving_fault_cause, runner_that_ends_the_engine_is_named, engine_dies_while_serving, signal_stops, start_detached_runs_and_stops, descendant_outliving_the_engine, inherited_descriptor_not_passed, owner_killed_fails_closed},
     };
     size_t first = 0, last = groups.size();
     if (!group.empty()) {

@@ -1,0 +1,12 @@
+schema = 1
+id = "rad0155_expert_split"
+order = 155
+state = "validated"
+kind = "enhancement"
+origin = "local"
+backend = "agnostic"
+plan-ids = ["ENG29"]
+requires = ["rad0002_moe_remote_handoff"]
+conflicts = []
+tags = ["moe-routing", "tensor-parallel"]
+architectures = ["common", "qwen4exp_fp8", "hyv4flash"]

@@ -12,6 +12,7 @@
 #include "feature_state.h"
 #include "helper_memory.h"
 #include "helper_vram.h"
+#include "worker_footprint.h"
 #include "live_policy_ingest.h"
 #include "calibration_watch.h"
 #include "recorder_capture.h"
@@ -2013,9 +2014,7 @@ class Owner {
             effective_["unavailable"] = "invalid diagnostics response";
         }
         try {
-            std::vector<std::string> logs;
-            for (const auto& path : helper_logs_) logs.push_back(read_file(path));
-            effective::report_features(effective_, engine_start, logs);
+            effective::report_features(effective_, engine_start, helper_texts());
         } catch (const std::exception&) {
             std::cerr << "bc-serve: feature state unavailable\n";
         }
@@ -2084,11 +2083,20 @@ class Owner {
     }
     bool save_failed_ = false;
 
+    // What each helper logged: its own log, or its lines in the engine's when the engine runs the helpers.
+    std::vector<std::string> helper_texts() const {
+        std::vector<std::string> out;
+        for (const auto& path : helper_logs_) out.push_back(read_file(path));
+        if (plan_.runner_cards.empty()) return out;
+        const std::string engine = read_file(engine_log_);
+        for (size_t i = 0; i < plan_.runner_cards.size(); ++i) out.push_back(effective::helper_lines(engine, i));
+        return out;
+    }
+
     // RSC63: one line with each stage's rate. A report only: nothing here may fail a start.
     void report_start_rates(double total_s) const {
         try {
-            std::vector<std::string> helpers;
-            for (const auto& path : helper_logs_) helpers.push_back(read_file(path));
+            const auto helpers = helper_texts();
             const auto seconds = [&](const char* key) { return record_.at("phases_ms").value(key, 0.0) / 1000.0; };
             const std::string line = bc::serving::start_rates(read_file(engine_log_), helpers, total_s,
                 seconds("measure"), seconds("runtime_identity"), seconds("helper_start"));
@@ -2138,12 +2146,13 @@ class Owner {
 
     // Off unless the session names a store. Any failure to watch or store is reported, never a serving failure.
     void start_calibration_watch() {
-        if (s_.calibration_ingest_store.empty() || helper_logs_.empty()) return;
+        if (s_.calibration_ingest_store.empty() || (helper_logs_.empty() && plan_.runner_cards.empty())) return;
+        const fs::path& log = helper_logs_.empty() ? engine_log_ : helper_logs_.front();   // only helper 0 writes the record
         try {
             const fs::path admitted = plan_.pinned_manifest ? plan_.pinned_manifest->path() : plan_.manifest;
-            calibration_watch_.emplace(helper_logs_.front(), s_.calibration_ingest_store,
+            calibration_watch_.emplace(log, s_.calibration_ingest_store,
                                        live_policy_target_from_manifest(admitted));
-            event("calibration_watch", {{"status", "watching"}, {"log", helper_logs_.front().string()},
+            event("calibration_watch", {{"status", "watching"}, {"log", log.string()},
                                         {"identity", calibration_watch_->identity()}});
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: calibration ingest not watching: " << e.what() << '\n';
@@ -2459,7 +2468,7 @@ class Owner {
     }
 
     void start_helpers() {
-        if (!plan_.helpers.empty() && keeping_ && plan_.pinned_manifest) {
+        if ((!plan_.helpers.empty() || !plan_.runner_visibility.empty()) && keeping_ && plan_.pinned_manifest) {
             const auto manifest = plan_.admitted_manifest();
             if (!manifest) throw PlanFailed(v2::render_human("helper mailbox", manifest.error()));
             room_for_mailbox(manifest.value());
@@ -2743,6 +2752,7 @@ class Owner {
         const auto typed = engine_admission_from_manifest(manifest.value(), false);
         if (!typed) throw PlanFailed(v2::render_human("native engine admission", typed.error()));
         for (const auto& [name, value] : typed.value().env) engine_env[name] = value;
+        for (const auto& [name, value] : plan_.runner_visibility) engine_env[name] = value;
         if (s_.dispatch_stamps && !quality) {
             engine_env["RADIANCE_AQL_STAMP"] = std::to_string(s_.dispatch_stamps);
             engine_env["RADIANCE_AQL_STAMP_OUT"] = (s_.run_dir / "dispatch-stamps.csv").string();
@@ -2846,6 +2856,12 @@ class Owner {
         return said;
     }
 
+    // The helper inside the engine that the mailbox names, with its card.
+    std::optional<std::string> failed_runner(const Mailbox& said) const {
+        if (said.named < 0 || size_t(said.named) >= plan_.runner_cards.size()) return std::nullopt;
+        return runner_text(said.named, plan_.runner_cards[size_t(said.named)]);
+    }
+
     // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
     // front reads it from the record as soon as the engine's connection drops, so it is written before the teardown.
     std::optional<std::string> served_child_gone() {
@@ -2868,8 +2884,9 @@ class Owner {
         const Mailbox said = read_mailbox();
         const Refused* refused = said.refused ? &*said.refused : nullptr;
         const size_t at = exit_cause(exits, said.named);
-        const std::string cause = cause_text(exits, said.named, refused);
-        if (refused && blamed_helper(exits, said.named) == exits.size())
+        const auto runner = failed_runner(said);
+        const std::string cause = runner ? *runner : cause_text(exits, said.named, refused);
+        if (runner || (refused && blamed_helper(exits, said.named) == exits.size()))
             std::cerr << "bc-serve: " << cause << '\n';
         // An event without a state of its own: the session is still "running" until the teardown says otherwise.
         record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", cause}});
@@ -2896,7 +2913,8 @@ class Owner {
             throw PlanFailed("the engine refused its host memory plan before loading weights (a resource refusal: memory "
                              "changed since the owner admitted the plan; the engine log names needed, available and "
                              "shortfall; the stored measurement is kept): a child exited during health gate: " + gone);
-        throw std::runtime_error("a child exited during health gate: " + gone);
+        const auto runner = failed_runner(read_mailbox());
+        throw std::runtime_error("a child exited during health gate: " + (runner ? *runner + "; " : std::string()) + gone);
     }
 
     bool wait_health() {
@@ -3697,6 +3715,7 @@ std::vector<HelperStart> helper_starts(HelperSelection selected, const fs::path&
     const Json& processes = selected.processes;
     const Json& facts = selected.facts;
     std::vector<HelperStart> starts;
+    if (helpers_in_engine(manifest)) return starts;   // the engine starts them (runner_visibility)
     for (size_t i = 0; i < processes.size(); ++i) {
         const Json& worker = processes.at(i);
         const std::string bdf = worker.at("bdf");
@@ -3722,6 +3741,27 @@ std::vector<HelperStart> helper_starts(HelperSelection selected, const fs::path&
         starts.push_back(std::move(h));
     }
     return starts;
+}
+
+// ENG29: with the helpers inside the engine process it sees their cards too, after its ranks. HIP reads GPU_MAX_HW_QUEUES at
+// its first call, and it counts per card, so the largest runner decides it, by the helper process's own rule.
+Env runner_visibility(const HelperSelection& selected, const fs::path& home, const v2::Manifest& manifest) {
+    if (!helpers_in_engine(manifest)) return {};
+    std::vector<std::string> cards = manifest.spec.processes.engine.device.gpus;
+    size_t queues = 0;
+    for (size_t i = 0; i < selected.processes.size(); ++i) {
+        cards.push_back(selected.processes.at(i).at("bdf").get<std::string>());
+        const auto settings = helper_settings(manifest, "helper" + std::to_string(i));
+        if (!settings) throw PlanFailed(v2::render_human("helper settings", settings.error()));
+        const HelperSettings& s = settings.value();
+        const auto lanes = r3::worker_footprint::lanes_for(
+            r3::worker_footprint::small_classes(s.small_lanes, s.handoff.small_rows, s.handoff.max_rows), s.handoff.max_rows,
+            s.helper.count, s.helper.index, s.helper.engine_ranks, s.helper.power_save);
+        queues = std::max(queues, size_t(std::count(lanes.open.begin(), lanes.open.end(), true)) + 3);
+    }
+    Env out = engine_visibility(home, cards, selected.facts);
+    out["GPU_MAX_HW_QUEUES"] = std::to_string(queues);
+    return out;
 }
 
 // A plan-cache miss must measure with the same helpers holding their memory as in the real start.
@@ -4639,6 +4679,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const Json round_facts = detect(round_options.sys_root);
         const Resolved round_resolved = resolve(round_options, round_facts, &settings);
         const auto& round_values = round_resolved.values;
+        if (in.lab_experiment && in.lab_experiment->transactions != 0 && round_values.at("helper").at("run") == "engine")
+            throw PlanFailed("forced expert moves need helper processes, whose report is asked for at the end; "
+                             "set x-bigcherry.helper.run to process for this run");
         if (round_resolved.manifest.at("process_helpers") != processes)
             throw PlanFailed("native v3 helper selection changed before measurement");
         const Json frozen_key = plan_key_inputs(
@@ -4828,12 +4871,20 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         std::vector<fs::path> helper_logs;
         const auto record_helper_memory = [&] {
             for (size_t i = 0; i < helper_logs.size(); ++i)
-                if (const auto room = helper_memory::reported(helper_logs[i]))
+                if (const auto room = helper_memory::reported(helper_logs[i], i))
                     helper_memory::store(in.options.helper_memory,
                                          helper_memory::key(round_values.at("layout").at("name").get<std::string>(), i,
                                                             processes.at(i).at("arch").get<std::string>(),
                                                             helper_lane_list(round_values)),
                                          *room);
+        };
+        // A helper refused: plan again when what was just recorded gives other budgets, once a start.
+        const auto replan_changed_budgets = [&] {
+            const auto budgets = [](const Json& values) { return values.at("memory").at("helper_budgets_mib"); };
+            const Json again = resolve(round_options, detect(round_options.sys_root), &settings).values;
+            if (!budget_replanned && budgets(again) != budgets(round_values))
+                throw HelperBudgetChanged("helper budgets " + budgets(round_values).dump() + " MiB do not fit the cards; " +
+                                          budgets(again).dump() + " MiB do");
         };
         try {
             launch_measure_helpers(measuring_helpers, run_dir, measuring, &group.pids, &helper_logs);
@@ -4841,16 +4892,12 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw;
         } catch (const PlanFailed&) {
             record_helper_memory();
-            const auto budgets = [](const Json& values) { return values.at("memory").at("helper_budgets_mib"); };
-            const Json again = resolve(round_options, detect(round_options.sys_root), &settings).values;
-            if (budget_replanned || budgets(again) == budgets(round_values))
-                throw;
-            throw HelperBudgetChanged("helper budgets " + budgets(round_values).dump() + " MiB do not fit the cards; " +
-                                      budgets(again).dump() + " MiB do");
+            replan_changed_budgets();
+            throw;
         }
         record_helper_memory();
         measured_helpers_mib = helper_resident_mib(group.pids);
-        require_segment(handoff);
+        if (!measuring_helpers.empty()) require_segment(handoff);
         launch.root.require_matches(snapshot.resolution_root());
         const auto measure = [&](const fs::path& plan_path, const fs::path& ranks_path,
                                  const fs::path& measurement_log, const std::string& split, const std::string& reason) {
@@ -4862,9 +4909,13 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 require_callback(hooks.engine_cards.invoke("session.hooks.engine_cards",
                                                            verified.parsed.spec.processes.engine.device.gpus),
                                  "measuring engine cards");
+            Env measuring_env = launch.environment;
+            for (const auto& [name, value] :
+                 runner_visibility({processes, current_facts}, frozen_runtime_home, verified.parsed))
+                measuring_env[name] = value;
             const pid_t measuring_pid = spawn(
                 measuring_argv,
-                launch.environment, measurement_log,
+                measuring_env, measurement_log,
                 [&](pid_t pid) {
                     if (hooks.started)
                         require_callback(hooks.started.invoke("session.hooks.started", ChildKind::measuring_engine,
@@ -4872,9 +4923,18 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                          "native v3 measuring engine registration");
                 },
                 measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
-            return wait_measuring_engine(measuring_pid, group, measuring);
+            const int status = wait_measuring_engine(measuring_pid, group, measuring);
+            // The measuring engine exits without teardown, so runners inside it cannot retire their transport; it is gone now.
+            if (helpers_in_engine(verified.parsed) && !handoff.empty() && ::shm_unlink(handoff.c_str()) != 0 && errno != ENOENT)
+                throw PlanFailed("native v3 cannot retire the measuring transport: " + errno_text());
+            return status;
         };
         const int measuring_status = measure(plan_path, ranks_path, measurement_log, measured_split, measured_reason);
+        if (helpers_in_engine(verified.parsed)) {   // their reports are in the engine's log
+            helper_logs.assign(processes.size(), measurement_log);
+            record_helper_memory();
+            if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0) replan_changed_budgets();
+        }
         if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0 ||
             !fs::is_regular_file(plan_path) || !fs::is_regular_file(ranks_path) ||
             fs::file_size(plan_path) == 0 || fs::file_size(ranks_path) == 0 ||
@@ -5280,6 +5340,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         }
         out.helpers = helper_starts({processes, after_facts}, frozen_runtime_home, helper_binary,
                                     final_snapshot.parsed, false);
+        out.runner_visibility = runner_visibility({processes, after_facts}, frozen_runtime_home, final_snapshot.parsed);
+        for (const auto& helper : final_snapshot.parsed.spec.processes.helpers)
+            if (!out.runner_visibility.empty()) out.runner_cards.push_back(helper.gpu);
         out.native_helper_resident_mib = measured_helpers_mib;
         out.handoff_shm = handoff;
         out.summary["plan_measurement_attempt"] = attempt_id;
@@ -5578,7 +5641,8 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     const CarriedLoad measured = load_carried_measurement(stored);
     if (!measured.carried || measured.carried->attempt != receipt.attempt_id ||
         v2::encode(accepted.spec.plan.engine_memory->expected) != measured.carried->plan_json ||
-        (measured.carried->resident.helpers_mib > 0) != !accepted.spec.processes.helpers.empty() ||
+        (measured.carried->resident.helpers_mib > 0) !=
+            (!accepted.spec.processes.helpers.empty() && !helpers_in_engine(accepted)) ||
         !accepted.spec.plan.resource_inputs)
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                            "replay: native owner measurement no longer matches the exact final manifest" +
@@ -5670,6 +5734,9 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
         throw PlanFailed("replay: native helper build changed during admission");
     out.helpers = helper_starts({current_config->manifest.at("process_helpers"), facts}, native_runtime_home,
                                 fs::absolute(helper_binary), accepted, false);
+    out.runner_visibility = runner_visibility({current_config->manifest.at("process_helpers"), facts}, native_runtime_home, accepted);
+    for (const auto& helper : accepted.spec.processes.helpers)
+        if (!out.runner_visibility.empty()) out.runner_cards.push_back(helper.gpu);
     if (accepted.spec.handoff) {
         out.handoff_shm = accepted.spec.handoff->transport.shm;
         if (!hooks.selected_segment)
