@@ -18,6 +18,17 @@ on:
       - 'tools/tests/campaign/**'
       - 'tools/tests/lab/**'
       - 'tools/tests/build/**'
+      - 'tools/tests/analysis/**'
+      - 'tools/tests/backend/**'
+      - 'tools/tests/cli/**'
+      - 'tools/tests/experiment/**'
+      - 'tools/tests/hardware/**'
+      - 'tools/tests/integration/**'
+      - 'tools/tests/prefill/**'
+      - 'tools/tests/profiling/**'
+      - 'tools/tests/serving/**'
+      - 'tools/tests/source/**'
+      - 'tools/tests/test_*.py'
       - 'tools/lab/radiance/**'
       - 'engines/**'
       - 'layouts/**'
@@ -88,16 +99,15 @@ jobs:
       - name: Test dependencies
         # jsonschema validates the serving manifest v1 contract's schema and examples (tools/tests/core/
         # test_serving_manifest_v1_contract.py); pinned so CI never picks up a new release unseen.
-        run: python -m pip install --quiet pytest jsonschema==4.26.0 pyyaml==6.0.3
+        # ruff: test_no_undefined_names fails in CI without it.
+        run: python -m pip install --quiet pytest jsonschema==4.26.0 pyyaml==6.0.3 ruff==0.17.8
       - name: Core, radiance and bench unit suites
         env:
-          PYTHONPATH: tools
-        run: |
-          python .github/scripts/ci_offline_check.py core-units bash -euc '
-            python -m unittest discover -s tools/tests/core -p "test_*.py"
-            python -m unittest discover -s tools/tests/radiance -p "test_*.py"
-            python -m unittest discover -s tools/tests/bench -p "test_*.py"
-          '
+          PYTHONPATH: tools:.
+        # pytest: these suites hold plain pytest functions as well as unittest classes, which discover never ran.
+        run: >-
+          python .github/scripts/ci_offline_check.py core-units python -m pytest -q -p no:cacheprovider
+          tools/tests/core tools/tests/radiance tools/tests/bench
       - name: Campaign suite dependencies
         # test_campaign_workers_build runs the build workers' ccache setup.
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
@@ -113,22 +123,13 @@ jobs:
         env:
           PYTHONPATH: tools:.
         run: python .github/scripts/ci_offline_check.py lab python -m pytest -q -p no:cacheprovider tools/tests/lab
-      - name: Independent GPU AI screen (card-free)
+      - name: Shared tooling suites (card-free)
         env:
-          PYTHONPATH: tools
-        run: python -m pytest -q -p no:cacheprovider tools/tests/hardware/test_ai_probe.py
-      - name: Cache-reuse workload suite (card-free)
-        # pytest functions, which the unittest discovery above imports but does not run.
-        env:
-          PYTHONPATH: tools
-        run: python -m pytest -q -p no:cacheprovider tools/tests/bench/test_reuse.py
-      - name: ROCm SDK suite
-        # The SDK tests keep every build bound to a named ROCm stack. The launcher's cleanup and plan-check tests
-        # went with the launcher (S16); the native owner's own tests cover those behaviours.
-        env:
-          PYTHONPATH: tools
-        run: |
-          python -m pytest -q -p no:cacheprovider tools/tests/build/test_rocm_sdk_explicit.py
+          PYTHONPATH: tools:.
+        run: >-
+          python -m pytest -q -p no:cacheprovider tools/tests/analysis tools/tests/backend tools/tests/build
+          tools/tests/cli tools/tests/experiment tools/tests/hardware tools/tests/integration tools/tests/prefill
+          tools/tests/profiling tools/tests/serving tools/tests/source tools/tests/test_*.py
       - name: Docs catalog and pin consistency
         # A bump left the generated enhancement catalog and the README pins stale on main for hours because no workflow
         # ran these tests. They compare the docs with the recipes, the patch registry and the patch evidence records.

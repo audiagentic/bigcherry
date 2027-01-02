@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ..core.paths import REPO_ROOT
 from ..engine_adapters import radiance_kernel_reach as reach
+from ..engine_adapters.radiance_kernel_code import load
 
 ROOT = REPO_ROOT / "engines/radiance"
 NEEDS = ROOT / "reference/kernel_needs.json"
@@ -52,8 +53,6 @@ def trace_report(args):
 
 
 def check_library(args):
-    from lab.radiance.kernel_code_compare import load
-
     needs = json.loads(args.needs.read_text())
     if needs["declarations"] != reach.declaration_digest(reach.layouts(LAYOUTS)):
         raise ValueError("configured layouts changed, run kernel-reach collect")

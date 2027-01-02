@@ -1,9 +1,7 @@
 """Comparison series and the advisory Gate E speed flag."""
 import datetime
-import hashlib
 import json
 import os
-import re
 import statistics
 import sys
 import tomllib
@@ -14,45 +12,20 @@ import yaml
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from bigcherry.core.results import _worse
+from bigcherry.release.comparison_records import digest, loads
+from bigcherry.release.comparison_records import layout_key as _layout_key
 
 SETTINGS = tomllib.loads((HERE / "comparison_gate.toml").read_text())
 STORE = HERE / "comparison_gate.jsonl"
 LOAD = HERE / "gate_e_load.py"
 
 
-def digest(value):
-    return hashlib.sha256(value if isinstance(value, bytes) else json.dumps(value, sort_keys=True).encode()).hexdigest()
-
-
 def layout_key(raw, heat):
-    doc = yaml.safe_load(raw)
-    doc["server"].pop("port", None)
-    model, = doc["models"].values()
-    doc["models"] = model
-    x = doc["x-bigcherry"]
-    for name in ("description", "variant-of", "differs", "recommended", "min-release"):
-        x.pop(name, None)
-    x.setdefault("power", {})["profile"] = "stock"
-    handoff = x.get("handoff", {})
-    if "heat" in handoff:
-        handoff["heat"] = digest(heat(handoff["heat"]))
-    key = digest(doc)
-    for pair in SETTINGS.get("equivalent", []):
-        if key == pair["old"] and pair["reason"] and pair["pr"]:
-            key = pair["new"]
-    return key
+    return _layout_key(raw, heat, SETTINGS.get("equivalent", []))
 
 
 def load_version(raw):
     return SETTINGS["load"][digest(raw)]
-
-
-def loads(line):
-    for part in line.split("; "):
-        match = re.match(r"(?:load (\S+)|([\w-]+) [\d-]+ s, .*?load): (.*easy1_tps=.*)", part)
-        if match:
-            yield match[1] or match[2], {k: float(x) for k, x in re.findall(
-                r"(\w+_(?:ms_step|tok_step|tps)|mixed_first_s)=([0-9.]+)", match[3])}
 
 
 def groups(check, drafting=False):

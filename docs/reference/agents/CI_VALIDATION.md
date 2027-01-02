@@ -5,8 +5,9 @@
 | Title | Yes | | | PR metadata |
 | Line endings | Yes | Yes | | Changed paths and tracked bytes |
 | Forbidden terms and names | Yes | Yes | | Changed paths, bytes and current configured terms |
-| Core, Radiance, bench, campaign, lab, hardware and explicit-SDK Python tests | Core area | Same workflow | | Test/source/fixture trees, runner and dependencies. Bench reuse is pytest-only and is imported but not executed by unittest discovery. |
-| Docs catalog, settings and release configuration freshness | Core area | Same workflow | | Generated pages, generator, settings, patch registry, recipes, evidence |
+| Core, Radiance, bench, campaign, lab and shared tooling Python tests, with the undefined-name check (pinned ruff) | Core area | Same workflow | | Test/source/fixture trees, runner and dependencies. All run with pytest; `test_ci_test_coverage.py` fails when a test folder has no job |
+| Documentation checks: generated pages, and the release events, planning items and instruction blocks the change touches | Always, no build | | | `.github/scripts/docs_checks.py` |
+| Docs catalog, settings and release configuration freshness | Always | Core workflow | | Generated pages, generator, settings, patch registry, recipes, evidence |
 | Release integration tests | Patch area | Same workflow | | Python source and fixtures, release and engine tree |
 | Source compile-check unit tests | Patch area and compile-only area | Both workflows | | Same source probe module and fixture |
 | Context and primary-root unit tests | Core area and patch area | Both workflows | | Shared unit modules |
@@ -55,10 +56,14 @@ validators in the new PR finished before its final build job started.
 Documentation-only examples [#4099](https://github.com/audiagentic/bigcherry/pull/4099),
 [#4130](https://github.com/audiagentic/bigcherry/pull/4130) and
 [#4084](https://github.com/audiagentic/bigcherry/pull/4084) previously waited
-7m31s, 7m03s and 6m58s through ci-pass. Documentation-only changes now keep the
-repository scans and ci-pass. Serving manifest schemas and fixtures remain test
+7m31s, 7m03s and 6m58s through ci-pass. Documentation-only changes keep the
+repository scans, the documentation checks and ci-pass. Serving manifest schemas and fixtures remain test
 inputs. Generated public pages still publish to the forks.
 
 [Docs-only run #4146](https://github.com/audiagentic/bigcherry/actions/runs/52679978275)
 completed in 40 seconds from the title check through ci-pass. Build, test and
 preview jobs skipped. The title, line-ending and forbidden-terms checks passed.
+
+llama.cpp-only tests and workflows are outside this coverage. One llama.cpp source-mechanics case,
+`test_split_reduce_telemetry.py::test_pristine_apply_replaces_existing_control_flow_without_duplication`, is
+deselected in the tuning step.

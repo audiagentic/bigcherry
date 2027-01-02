@@ -121,13 +121,22 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/bigcherry/hi18_run_corpus.py` | **TRANSITIONAL** | HI18-specific corpus runner; separate reusable reduction correctness from plan-specific corpus data before graduation. |
 | `tools/bigcherry/hi80_generate_correctness_evidence.py` | **GRADUATE** | Generic correctness-evidence generation mechanics; extract behind the maintained evidence API before retiring historical entrypoint. |
 | `tools/bigcherry/identity_separation.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
-| `tools/bigcherry/inventory.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
+| `tools/bigcherry/inventory.py` | **KEEP** | Retained compatibility facade: the module moved to `bigcherry.tuning.inventory`, which owns the code. |
 | `tools/bigcherry/lifecycle.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/moe_hostile_routing_sweep.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/moe_routing_gen.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/parity_loaders.py` | **TRANSITIONAL** | Historical parity/cutover helper; retain until permanent invariant ownership and zero-caller proof. |
 | `tools/bigcherry/parity.py` | **TRANSITIONAL** | Historical parity/cutover helper; retain until permanent invariant ownership and zero-caller proof. |
-| `tools/bigcherry/patcher.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
+| `tools/bigcherry/environment_inputs.py` | **KEEP** | Root owner: the typed, hashed non-patch environment inputs of a campaign. |
+| `tools/bigcherry/forbidden_terms.py` | **KEEP** | Root owner: the scanner the hooks, CI, `check.py` and the fork publisher call by this name. |
+| `tools/bigcherry/lab_worktree_lint.py` | **KEEP** | Root owner: the lab worktree rule `check.py` runs. |
+| `tools/bigcherry/model_constants.py` | **KEEP** | Root owner: the static model-constant guard. |
+| `tools/bigcherry/patch_admission.py` | **KEEP** | Root owner: the post-composition admission policy the patch gates and catalog call. |
+| `tools/bigcherry/serving_layouts.py` | **KEEP** | Root owner: where the serving layouts live and which of them a release packs. |
+| `tools/bigcherry/source_lint.py` | **KEEP** | Root owner: the broken-string-literal check `check.py` runs. |
+| `tools/bigcherry/release/comparison_records.py` | **KEEP** | Owner of the result-line and layout-settings readers the public pages and the lab comparison gate share. |
+| `tools/bigcherry/engine_adapters/radiance_kernel_code.py` | **KEEP** | Owner of the device-code reader; `tools/lab/radiance/kernel_code_compare.py` is its lab entry point. |
+| `tools/bigcherry/patcher.py` | **KEEP** | Retained compatibility facade: the module moved to `bigcherry.patch.apply`, which owns the code. |
 | `tools/bigcherry/pin_transition.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/pool_protocol.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/rank_replay.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
@@ -135,7 +144,7 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/bigcherry/recipes.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/release_validate.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/replay_build_audit.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
-| `tools/bigcherry/replay_cache.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
+| `tools/bigcherry/replay_cache.py` | **KEEP** | Retained compatibility facade: the module moved to `bigcherry.tuning.replay`, which owns the code. |
 | `tools/bigcherry/rocprof.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/transform_loader.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |
 | `tools/bigcherry/transform_records.py` | **MOVE** | Maintained product or shared foundation; move mechanically during TR03/TR04/TR09/TR10. |

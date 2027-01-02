@@ -46,7 +46,7 @@ def test_platform_status_prints_observed_features_and_strict_gate(tmp_path, monk
     monkeypatch.setattr(diagnostics.paths, "llama_root", lambda _: tmp_path)
     monkeypatch.setattr(diagnostics.source_audit, "git_revision", lambda _: ("abc", False))
     monkeypatch.setattr(diagnostics.releases, "all_records", lambda: [])
-    args = Namespace(llama_root=None, run_dir=tmp_path, strict_production_features=False)
+    args = Namespace(llama_root=str(tmp_path), run_dir=tmp_path, strict_production_features=False)
     assert diagnostics.cmd_status(args) == 0
     out = capsys.readouterr().out
     assert "calibration_key_missing" in out and "live_policy" in out

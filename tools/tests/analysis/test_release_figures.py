@@ -21,6 +21,11 @@ def tree(tmp_path: Path) -> Path:
     for part in (release_figures.README, release_figures.RECORD):
         (tmp_path / part).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / part, tmp_path / part)
+    # The repository README shows the table only where it carries the markers; give the copy a pair whatever it says today.
+    readme = tmp_path / release_figures.README
+    if not release_figures.BLOCK.search(readme.read_text(encoding="utf-8")):
+        readme.write_text(readme.read_text(encoding="utf-8") + "\n<!-- generated:peaks -->\n<!-- /generated -->\n",
+                          encoding="utf-8")
     (tmp_path / release_figures.DATA).parent.mkdir(parents=True)
     git(tmp_path, "init", "-q")
     git(tmp_path, "add", "layouts")
@@ -105,10 +110,13 @@ def test_a_result_of_uncommitted_layouts_is_refused(tree, tmp_path):
 
 
 def test_the_reference_pages_take_cache_and_session_from_the_result(tree, tmp_path):
-    for name in ("README.md", "qwen3.8-flash-next.md"):
+    for name, block in (("README.md", "sizes"), ("qwen3.8-flash-next.md", "release")):
         target = tree / public_pages.REFERENCE / name
         (target.parent / "images").mkdir(parents=True, exist_ok=True)
         shutil.copy(REPO_ROOT / public_pages.REFERENCE / name, target)
+        marker = f"<!-- generated:{block} -->\n"   # as above: the repository's page may not carry the block today
+        if marker not in target.read_text(encoding="utf-8"):
+            target.write_text(target.read_text(encoding="utf-8") + f"\n{marker}<!-- /generated -->\n", encoding="utf-8")
     source = tmp_path / "result"
     source.write_text(line(tree) + "\n")
     release_figures.record(tree, source, "2027-01-02")

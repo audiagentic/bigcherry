@@ -84,8 +84,16 @@ def render(data: dict) -> str:
 
 
 def main(argv: list[str]) -> int:
-    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="fail when the document differs from the data, write nothing")
+    args = parser.parse_args(argv)
     text = render(json.loads(DATA.read_text()))
+    if args.check:
+        if DOC.read_text() != text:
+            print(f"ERROR: {DOC.relative_to(ROOT)} differs from {DATA.name}; run this script without --check", file=sys.stderr)
+            return 1
+        print(f"unchanged {DOC.relative_to(ROOT)}")
+        return 0
     DOC.write_text(text)
     print(f"wrote {DOC.relative_to(ROOT)}")
     return 0

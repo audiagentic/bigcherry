@@ -24,11 +24,9 @@ catalog integration (RS03) land.
 from __future__ import annotations
 
 import subprocess
-import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from types import ModuleType
 
 from ..core.process import run_logged
 from . import registry as patch_registry
@@ -38,33 +36,6 @@ from .apply import FilePatch
 STATES: tuple[str, ...] = patch_registry.STATES
 RETIRED_STATES: tuple[str, ...] = patch_registry.RETIRED_STATES
 DEFAULT_STATE = "untested"
-
-
-def _load_module(path: Path) -> ModuleType:
-    """COMPATIBILITY SHIM (RS04): explicit-path legacy module loader.
-
-    All production implementation loading now goes through
-    ``patch_registry.load_implementation`` (descriptor-driven, byte-compile,
-    no importlib). This helper remains only for direct explicit-path callers
-    that predate the registry (e.g. a test inspecting one specific module's
-    constants by file path); it performs no discovery and no path guessing.
-
-    The rationale for byte-compiling the SOURCE directly (deliberately not
-    ``importlib``'s standard loader machinery, RV48/RE04 audit fix) is the
-    registry's: a mtime-keyed ``__pycache__`` can serve STALE bytecode for a
-    file whose on-disk bytes have already changed, and a patch module's
-    actual applied effect must never diverge from what ``content_hash`` says
-    it is.
-    """
-    name = f"bigcherry._patches.{path.stem}"
-    source = path.read_text(encoding="utf-8")
-    code = compile(source, str(path), "exec")
-    module = ModuleType(name)
-    module.__file__ = str(path)
-    # Register before exec so a patch module may import its siblings.
-    sys.modules[name] = module
-    exec(code, module.__dict__)
-    return module
 
 
 def module_state(path: Path) -> str:
