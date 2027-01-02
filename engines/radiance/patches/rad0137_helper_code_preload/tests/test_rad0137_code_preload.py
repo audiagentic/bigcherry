@@ -22,13 +22,13 @@ class CodePreloadPatch(unittest.TestCase):
             for _ in range(2):
                 apply_patch(PATCH.PATCHES[0], Path(tmp))
             text = target.read_text()
-            self.assertEqual(text.count("int rad_code_preload(int ord)"), 1)
+            self.assertEqual(text.count("int rad_code_preload(int ord,"), 1)
             self.assertEqual(text.count("is loaded after the program loaded its own"), 1)
             self.assertLess(text.index("int rad_code_preload"), text.index("hipError_t hipLaunchKernel"))
 
     def test_the_helper_calls_it_before_its_lanes_start(self):
         worker = (ROOT / "engines/radiance/components/moe-remote/r3_moe_worker.cpp").read_text()
-        self.assertLess(worker.index("rad_code_preload(ord)"), worker.index("if (!lanes.start())"))
+        self.assertLess(worker.index("rad_code_preload(ord, "), worker.index("if (!lanes.start())"))
 
 
 if __name__ == "__main__":

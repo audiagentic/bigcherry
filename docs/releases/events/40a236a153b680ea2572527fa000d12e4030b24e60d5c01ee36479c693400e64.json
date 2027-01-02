@@ -1,0 +1,22 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_034020_experimental-the-setting-help_7992",
+  "files": [
+    "engines/radiance/components/moe-remote/expert_runners.cpp",
+    "engines/radiance/components/moe-remote/engine/abi/bc_expert_runners.h",
+    "engines/radiance/components/moe-remote/engine/core/place/bc_moe_remote_build.cpp",
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/manifest_writer.cpp",
+    "engines/radiance/components/serving/v2/engine_admission.cpp",
+    "engines/radiance/patches/rad0137_helper_code_preload/patch.py"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "x-bigcherry.helper.run selects process (default) or engine. With engine, the engine admission carries the helper settings and the engine starts the helpers on threads through libbc_expert_runners.so, one after another, on the cards after its ranks. bc-serve removes the mailbox after a measuring engine that held them. rad0137 also preloads the caller's file; helper queues are created at normal priority.",
+  "timestamp-utc": "2027-01-02T03:40:20.900667Z",
+  "user-summary-candidate": "Experimental: the setting helper.run: engine runs the expert helpers inside the engine process instead of as separate processes. The default is unchanged."
+}

@@ -133,7 +133,7 @@ Extra cards hold and compute experts that do not fit on the engine cards.
 
 The engine can keep hot experts in spare device memory. A measured plan caps pinned host weights per rank after accounting for the experts.
 
-Keys: `x-bigcherry.helpers`, `x-bigcherry.helper.power-save`, `x-bigcherry.memory.helper-budgets-mib`. Works with **bc-serve**.
+Keys: `x-bigcherry.helpers`, `x-bigcherry.helper.run`, `x-bigcherry.helper.power-save`, `x-bigcherry.memory.helper-budgets-mib`. Works with **bc-serve**.
 
 | Model | Test | Measured |
 |---|---|---|
