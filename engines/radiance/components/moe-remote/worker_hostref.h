@@ -74,6 +74,74 @@ bool decode_row(const Container& f, const RadFileEntry* e, int64_t row, std::vec
     return true;
 }
 
+/* A trellis-coded matrix (IQR-V4) as floats in its stored, transformed basis: each column is tail-biting runs of four-bit
+ * codes, a row's value is the table entry of the last 16 code bits, times the row's scale and the 128-column group's. */
+bool decode_trellis(const Container& f, const RadFileEntry* e, std::vector<float>& out) {
+    const RadEncoding* enc = e ? f.encoding(e) : nullptr;
+    if (!enc || !rad_enc_valid(enc) || !rad_enc_is(enc, "trellis")) return false;
+    int64_t rows = 1, cols = 1;
+    rad_enc_view(e->rank, e->shape, &rows, &cols);
+    const int codes_ix = rad_enc_find(enc, "codes"), table_ix = rad_enc_find(enc, "trellis"),
+              row_ix = rad_enc_find(enc, "scale"), col_ix = rad_enc_find(enc, "scale.col");
+    if (codes_ix < 0 || table_ix < 0 || row_ix < 0 || col_ix < 0 || cols % 128) return false;
+    auto read = [&](int ix, uint32_t dtype, size_t bytes, void* to) {
+        const RadFilePlane* plane = f.plane(e, ix);
+        return plane && enc->plane[ix].dtype == dtype && plane->bytes == bytes && f.pread_full(plane->offset, to, bytes);
+    };
+    const size_t row_bytes = size_t(cols) / 2;
+    std::vector<uint8_t> codes(size_t(rows) * row_bytes);
+    std::vector<int8_t> table(65536);
+    std::vector<float> row_scale(size_t(rows), 0.f), col_scale(size_t(cols / 128), 0.f);
+    if (!read(codes_ix, RAD_U4, codes.size(), codes.data()) ||
+        !read(table_ix, enc->plane[table_ix].dtype, table.size(), table.data()) ||
+        !read(row_ix, RAD_F32, row_scale.size() * sizeof(float), row_scale.data()) ||
+        !read(col_ix, RAD_F32, col_scale.size() * sizeof(float), col_scale.data()))
+        return false;
+    const int64_t run = enc->plane[table_ix].block[0];
+    if (run < 4 || rows % run) return false;
+    out.resize(size_t(rows) * size_t(cols));
+    std::vector<uint32_t> state(size_t(cols), 0);
+    auto step = [&](int64_t r) {
+        const uint8_t* line = codes.data() + size_t(r) * row_bytes;
+        for (int64_t c = 0; c < cols; ++c)
+            state[size_t(c)] = ((state[size_t(c)] << 4) | ((uint32_t(line[c / 2]) >> (4 * (c & 1))) & 15u)) & 0xffffu;
+    };
+    for (int64_t first = 0; first < rows; first += run) {
+        for (int64_t r = first + run - 4; r < first + run; ++r) step(r);   // the run's tail is its first state
+        for (int64_t r = first; r < first + run; ++r) {
+            step(r);
+            float* line = out.data() + size_t(r) * size_t(cols);
+            for (int64_t c = 0; c < cols; ++c)
+                line[c] = float(table[state[size_t(c)]]) * row_scale[size_t(r)] * col_scale[size_t(c / 128)];
+        }
+    }
+    return true;
+}
+
+/* One matrix's rows for the host reference, in the stored basis, whichever way it is coded. */
+class HostRows {
+public:
+    HostRows(const Container& f, const RadFileEntry* e) : f_(f), e_(e) {
+        const RadEncoding* enc = f.encoding(e);
+        trellis_ = enc && rad_enc_is(enc, "trellis");
+        if (trellis_ && !decode_trellis(f, e, all_)) all_.clear();
+        int64_t rows = 1;
+        rad_enc_view(e->rank, e->shape, &rows, &cols_);
+    }
+    bool row(int64_t r, std::vector<float>& out) const {
+        if (!trellis_) return decode_row(f_, e_, r, out, false);
+        if (size_t(r + 1) * size_t(cols_) > all_.size()) return false;
+        out.assign(all_.begin() + r * cols_, all_.begin() + (r + 1) * cols_);
+        return true;
+    }
+private:
+    const Container& f_;
+    const RadFileEntry* e_;
+    std::vector<float> all_;
+    int64_t cols_ = 1;
+    bool trellis_ = false;
+};
+
 float dot_bf16(const uint16_t* x, const std::vector<float>& w) {
     float s=0.f; for(size_t i=0;i<w.size();++i) s += bf16(x[i])*w[i]; return s;
 }
@@ -247,7 +315,7 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
     std::vector<float> aq((size_t)q->rows * hid);
     MoeExpertDesc desc{};
     if (!bc::experts::describe_expert(f, q->layer, 0, &desc)) return -EINVAL;
-    if (desc.weight.format != MOE_FMT_IQ8R) return -ENOTSUP;   // the reference is the int8 expert's
+    if (desc.weight.format != MOE_FMT_IQ8R && desc.weight.format != MOE_FMT_IQR) return -ENOTSUP;   // the int8 activation pair's two forms
     const auto* codes = ptr<int8_t>(map, q->activation_q_offset);
     const auto* scales = ptr<float>(map, q->activation_s_offset);
     for (size_t i = 0; i < aq.size(); ++i) aq[i] = codes[i] * scales[i / 128];
@@ -281,19 +349,20 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
 
         const int32_t es = layer_slot(map, q->layer, e);
         if (es < 0) {
-            std::fprintf(stderr, "r3_moe_worker: int8 reference: layer %u expert %u has no runtime slot but is routed\n", q->layer, e);
+            std::fprintf(stderr, "r3_moe_worker: quantised reference: layer %u expert %u has no runtime slot but is routed\n", q->layer, e);
             return -ENOTSUP;
         }
         (void)es;
+        const HostRows gate_up(f, gu), down_rows(f, dn);
         const int64_t lo = 0;                 // every expert is served full width (RAD49)
         const int64_t width = dnc;
         const size_t mw = (size_t)dnc;
         std::vector<float> mid(ri.size() * mw, 0.0f);
 
         for (int64_t j = 0; j < width; ++j) {
-            if (!decode_row(f, gu, lo + j, wg, false) ||
-                !decode_row(f, gu, dnc + lo + j, wu, false)) {
-                std::fprintf(stderr, "r3_moe_worker: int8 reference: gate/up row %lld of expert %u (layer %u) cannot be decoded\n", (long long)j, e, q->layer);
+            if (!gate_up.row(lo + j, wg) ||
+                !gate_up.row(dnc + lo + j, wu)) {
+                std::fprintf(stderr, "r3_moe_worker: quantised reference: gate/up row %lld of expert %u (layer %u) cannot be decoded\n", (long long)j, e, q->layer);
                 return -ENOTSUP;
             }
             for (size_t a = 0; a < ri.size(); ++a) {
@@ -318,8 +387,8 @@ int compute_host_engine_quantized(const Container& f, void* map, Request* q,
         }
 
         for (int64_t h = 0; h < hid; ++h) {
-            if (!decode_row(f, dn, h, wd, false)) {
-                std::fprintf(stderr, "r3_moe_worker: int8 reference: down row %lld of expert %u (layer %u) cannot be decoded\n", (long long)h, e, q->layer);
+            if (!down_rows.row(h, wd)) {
+                std::fprintf(stderr, "r3_moe_worker: quantised reference: down row %lld of expert %u (layer %u) cannot be decoded\n", (long long)h, e, q->layer);
                 return -ENOTSUP;
             }
             for (size_t a = 0; a < ri.size(); ++a) {
