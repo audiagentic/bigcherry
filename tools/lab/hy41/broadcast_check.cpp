@@ -120,6 +120,27 @@ int main(int argc, char** argv) {
             sync.arrive_and_wait();
             op->fini(args.instance);
         }
+        p[5] = {"collect_gate",RAD_P_INT,1};
+        p[1].ival = 16*8192;
+        args.instance = nullptr;
+        CHECK(op->init(p,6,r,world,&args.instance) == RAD_OK);
+        for (int rows : {1,3,8,4,16,2,7,1,16}) {
+            const int n = 8192*rows;
+            values[0].shape[0] = p[1].ival = n;
+            values[1].shape[0] = 2*n;
+            ++step;
+            auto pattern = [&](int i,int rank) { return (i*11+step*77+rank*7)%31744; };
+            for (int i = 0; i < n; ++i) stripe_data[i] = pattern(i,r);
+            CHECK(rad_memcpy_async(values[0].data,stripe_data,n*2,stream) == RAD_OK);
+            sync.arrive_and_wait();
+            CHECK(op->launch(&args,stream) == RAD_OK);
+            if (!r) CHECK(rad_memcpy_async(stripe_data,values[1].data,n*4,stream) == RAD_OK);
+            CHECK(rad_stream_sync(stream) == RAD_OK);
+            if (!r) for (int i = 0; i < 2*n; ++i)
+                CHECK(stripe_data[i] == pattern((i/16384)*8192+i%8192,1+(i/8192)%2));
+        }
+        sync.arrive_and_wait();
+        op->fini(args.instance);
         for (auto& t : values) rad_dev_free(t.data,RAD_MEM_DEVICE);
         rad_dev_free(stripe_data,RAD_MEM_HOST_PINNED);
         rad_dev_free(x.data,RAD_MEM_DEVICE);

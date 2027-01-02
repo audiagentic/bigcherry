@@ -42,9 +42,9 @@
 +static const RadParamSpec publish_args[] = {
 +    {"world_size", RAD_P_INT, RAD_REQUIRED}, {"numel", RAD_P_INT, RAD_REQUIRED},
 +    {"dtype", RAD_P_STR, RAD_REQUIRED}, {"exact", RAD_P_INT, RAD_REQUIRED},
-+    {"owner", RAD_P_INT, RAD_REQUIRED}, {"projection_heads", RAD_P_INT, RAD_OPTIONAL}};
++    {"owner", RAD_P_INT, RAD_REQUIRED}, {"projection_heads", RAD_P_INT, RAD_OPTIONAL}, {"collect_gate", RAD_P_INT, RAD_OPTIONAL}};
 +static const RadOpSchema publish_schema = {
-+    "hy41_broadcast", publish_args, 6, kRadSo_3, 2, "Copy one rank's attention output to all ranks."};
++    "hy41_broadcast", publish_args, 7, kRadSo_3, 2, "Publish attention or gather two gate halves."};
 +
  static const RadKernelSchemaSubset& schemas() {
      static const auto subset = [] {

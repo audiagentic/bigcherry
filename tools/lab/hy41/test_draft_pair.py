@@ -22,6 +22,21 @@ LAUNCH = "kv-cache-tokens 1048576 config\n" + "".join(
 
 
 class PairChecks(unittest.TestCase):
+    def test_distributed_gate_keeps_one_pool(self):
+        lines = [f"HY01 split gate rank={r} max_rows=8\n" for r in range(3)]
+        log = ENGINE + "".join(lines)
+        self.assertEqual(verify(LAUNCH, log, attention={"gate_rows": 8}), SIZES)
+        for receipt, options in (
+            (log.replace(lines[1], ""), {"gate_rows": 8}),
+            (log, {"gate_rows": 4}),
+            (log, {"gate_rows": 8, "projection_heads": 16}),
+            (log, {"gate_rows": 8, "window_heads": 8}),
+        ):
+            with self.assertRaises(ValueError):
+                verify(LAUNCH, receipt, attention=options)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH.replace("295040", "9332000000"), log, attention={"gate_rows": 8})
+
     def test_partitions(self):
         self.assertEqual(verify(LAUNCH, ENGINE), SIZES)
         for before, after in (

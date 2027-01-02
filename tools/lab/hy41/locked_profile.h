@@ -107,18 +107,20 @@ inline Env placement(const Json& cfg) {
     require(opts.is_object(), "expected attention settings");
     for (const auto& key : opts.items())
         require(key.key() == "broadcast" || key.key() == "window_heads" ||
-                key.key() == "projection_heads" || key.key() == "layer_pairs",
+                key.key() == "projection_heads" || key.key() == "layer_pairs" ||
+                key.key() == "gate_rows",
                 "unexpected attention setting");
     const auto count = [&](const char* key) {
         return opts.contains(key) ? int(number(opts.at(key), 0, 64)) : 0;
     };
     const hy41_attention::Plan plan{opts.value("broadcast", false), count("window_heads"),
-                                   count("projection_heads"), count("layer_pairs")};
+                                   count("projection_heads"), count("layer_pairs"), count("gate_rows")};
     require(plan.valid(), "invalid or unsupported attention partition");
     Env env = {{"HY41_BROADCAST", std::to_string(plan.publish)},
             {"HY41_WINDOW", std::to_string(plan.window)},
             {"HY41_PROJECTION", std::to_string(plan.projection)},
             {"HY41_PAIRS", std::to_string(plan.pairs)},
+            {"HY41_GATE_ROWS", std::to_string(plan.gate_rows)},
             {"HY41_EXPERT_COUNTS", counts},
             {"GPU_MAX_HW_QUEUES", std::to_string(number(cfg.at("hardware_queues"), 1, 64))},
             {"HY41_FOURTH_FLOOR", std::to_string(floor)},

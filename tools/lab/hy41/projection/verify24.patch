@@ -1,0 +1,10 @@
+--- a/hy_moe_q.h
++++ b/hy_moe_q.h
+@@ -525,5 +525,6 @@
+     bool local_prompt = false;
+     bool use_fourth(int64_t n) const {
+-        return n <= 1024 && (!local_prompt || n <= 8 || n > 256);
++        // A two-token proposal verifies up to three rows per client.
++        return n <= fourth::row_limit && (!local_prompt || n <= 3 * fourth::batch || n > 256);
+     }
+     rad_op op_router = 0, op_topk = 0, op_scatter = 0;

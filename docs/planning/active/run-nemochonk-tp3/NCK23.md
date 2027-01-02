@@ -41,7 +41,7 @@ Pending, **not started**. The owner took it up again on 27 December and says whe
 
 1. [x] **Time today's layout again.** Done 2 January 2027 on 2140.9.2, [evidence](../../../evidence/2027-01-02-nck23-profile/README.md): 188 and 617 tok/s at 1 and 8 clients; at eight clients the XTX expert GEMMs take 9.1 ms of a timed step and the R9700 waits 9.5. Faster XTX expert kernels are still worth building; the joined exchange is bounded at about 5 % by exchange cost alone. Measurements 3 and 4 and step-by-step waiting were not run.
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
-3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
+3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. bigcherry-4. Rows sharing weights in the decode up projection was tried on 2 January 2027 and is rejected: same bytes, 42 to 49 % slower ([evidence](../../../evidence/2027-01-02-nck23-up-pair/README.md)). Steps 6 and 7 are left: on the earlier figures each is worth well under 1 % of a prompt or of a step.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
 5. [ ] Afterwards, only if step 1 still shows its cost: the three-rank fused exchange (launches above 15 % of the untimed step). The short draft vocabulary is now [NCK29](NCK29.md).
 

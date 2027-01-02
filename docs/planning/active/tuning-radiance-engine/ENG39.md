@@ -169,6 +169,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [DBlaze depths and adaptive verification](../../../evidence/2027-01-02-eng39-splits/adaptive/README.md) on ordered Engram with the paired vocabulary head. Fixed depth two remains the general writing reference at 59.69/128.62/205.84 tokens/s at 1/4/8 clients. Only 3 of 192 writing steps reached position seven. At the same 12% row cost and matching reply digests and verification histograms, shortening the proposal improved 53.54 to 56.50 single-stream. A 10% four-row cap gave 54.70. Copy reached 161.95 after the first token at fixed seven. Neither general writing at 100 nor prefill at 2,000 was reached. Twelve measured starts passed 144/144 retrievals and 228/240 short checks, missing the same Python slice on each start. No GPU fault, settings restored. Lab only. Exact text agreement, full-pool pressure and production qualification remain open.
 
+2 January 2027. [Attention projections and verification routing](../../../evidence/2027-01-02-eng39-splits/projections/README.md). The XTX half gates kept the 1M INT8 cache on the R9700 but lost 8.3% at eight clients against the identical local-gate runtime. The R9700 tile sweep did not beat the fixed-two reference either. The 9–256-row local prompt shortcut also caught speculative verification. Using the fourth card through 24 rows raised four/eight-client all-lane writing from 69.38/97.18 to 93.50/181.92 tok/s. Estimated nonresident demand on the two XTXs at eight fell from 696/712 to 15/16 MiB per engine step. Keep one active draft lane at 59.69/128.62/205.84. Next, test shorter verification under load against the measured 59.81 ms decode break-even time at eight clients, and check long continuations before any promotion. Each measured start passed 12 retrievals but missed the Python slice and concurrent writing changed. No GPU fault. Lab only.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -210,3 +212,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T06:23:46.195983+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T09:45:35.384466+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T11:06:13.749892+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T12:11:36.458774+00:00 (updated-by): Updated: section:notes
