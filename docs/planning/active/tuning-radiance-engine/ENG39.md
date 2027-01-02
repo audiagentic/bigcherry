@@ -163,6 +163,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [DBlaze V3 with split projections](../../../evidence/2027-01-02-eng39-splits/dblaze/README.md) at e3403d0fc. Three clean starts, all 36 retrievals passed, 58/60 short answers, no GPU fault. At 1/4/8 clients the original wrote 58.40/126.14/204.07 tokens/s and processed prompts at 1602/1684/1692. P16 wrote 51.95/124.58/194.65 with prefill 1307/1384/1397. Its matched placement control wrote 54.08/125.61/199.64. Keep the original as speed reference. Only P16 passed the Python slice. Outputs diverge across layouts and concurrent replays, so none qualifies. Next measure per-rank waits, single-owner transfers and draft step cost.
 
+2 January 2027. [Per-rank profiles and exchange trials](../../../evidence/2027-01-02-eng39-splits/exchange/README.md) completed. P16 stripe transfers occupied 0.87/5.74/5.74 ms per profiled step with DBlaze. The XTX draft vocabulary projection took about 1.08 ms per card. Changing transfer geometry, then broadcasting only the target and draft attention owner's results, cut the original layout's counted reductions from 94.47 to 47.23 per step. Writing stayed at 58.13/125.80/204.14 tokens/s and prefill fell to 1570/1628/1630. P16 still trailed it. No promotion. No new GPU faults. All 84 retrievals passed across the seven timed arms including two prior controls. Three original-layout starts missed the same slice question. Keep next-layer prefetch off pending a measured multi-rank scheduling solution. Isolate XTX projection cost, dense prefill transfer volume and concurrent output divergence before changing the design.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -201,3 +203,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T01:51:58.000663+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T05:08:01.254581+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T05:40:12.041581+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T06:23:46.195983+00:00 (updated-by): Updated: section:notes

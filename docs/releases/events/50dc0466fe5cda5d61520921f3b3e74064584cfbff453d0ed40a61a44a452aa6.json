@@ -1,0 +1,31 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_062403_compared-hy41-attention-excha_6055",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/exchange/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/collectives.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/draft-owner.diff",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/fourth.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/profile-steps.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/profiles.json",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/reductions.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/replays.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/shapes.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/exchange/traffic.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Record paired Hy4.1 operator traces, transfer tuning and single-owner target and draft attention broadcasts. Halving the measured all-reduce count did not improve DBlaze throughput. Retain the architecture delta only as experimental evidence.",
+  "timestamp-utc": "2027-01-02T06:24:03.445708Z",
+  "user-summary-candidate": "Compared Hy4.1 attention exchange options at one, four and eight clients. The original DBlaze setup remains the speed reference. No release settings changed."
+}

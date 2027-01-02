@@ -1,0 +1,50 @@
+--- a/hyv4flash_attn.h
++++ b/hyv4flash_attn.h
+@@ -41,19 +41,24 @@
+ #include <cassert>
+
+ namespace hyv4flash {
+-inline rad_op attention_exchange(RadBuilder* b, const Geom& g, int64_t width, rad_buf x,
+-                                 int layer, bool sliding, int* rc) {
+-    const auto plan = hy41_attention::current();
+-    if (!plan.publish || (sliding && (plan.window || plan.projection)))
+-        return decl_all_reduce(b, g, width, x, rc);
++inline rad_op owner_exchange(RadBuilder* b, const Geom& g, int64_t width, rad_buf x,
++                             int owner, int* rc) {
+     auto op = mk(b, "hy41_broadcast",
+                  {RAD_INT("world_size", g.world), RAD_RANGE("numel", width, g.max_tok * width),
+                   RAD_STR("dtype", "bf16"), RAD_INT("exact", 1),
+-                  RAD_INT("owner", sliding ? 0 : plan.owner(layer))}, {}, {x}, {x});
++                  RAD_INT("owner", owner)}, {}, {x}, {x});
+     *rc = op ? RAD_OK : RAD_E_UNSUPPORTED;
+     return op;
+ }
+
++inline rad_op attention_exchange(RadBuilder* b, const Geom& g, int64_t width, rad_buf x,
++                                 int layer, bool sliding, int* rc) {
++    const auto plan = hy41_attention::current();
++    if (!plan.publish || (sliding && (plan.window || plan.projection)))
++        return decl_all_reduce(b, g, width, x, rc);
++    return owner_exchange(b, g, width, x, sliding ? 0 : plan.owner(layer), rc);
++}
++
+
+ /* What a step's attention does, decided once a step on the host (every layer and rank agrees). */
+ struct StepPlan {
+--- a/hyv4flash_dfly.h
++++ b/hyv4flash_dfly.h
+@@ -852,7 +852,13 @@
+                     {}, {lbf});
+                 if (!op_empty_y || !op_empty_logits) return RAD_E_INVAL;
+             }
+-            op_ar_o = decl_all_reduce(b, g, E, o, &rc);
++            // Draft attention always belongs to rank zero, independent of target placement.
++            // The next FFN still has two contributors and requires a reduction.
++            const bool publish_o = g.world == 3 && hy41_attention::current().publish;
++            op_ar_o = publish_o ? owner_exchange(b, g, E, o, 0, &rc)
++                                : decl_all_reduce(b, g, E, o, &rc);
++            if (publish_o)
++                fprintf(stderr, "HY01 draft attention owner exchange rank=%d\n", s.rank);
+             RAD_ARCH_TRY(rc);
+             op_ar_y = decl_all_reduce(b, g, E, y, &rc);
+             RAD_ARCH_TRY(rc);

@@ -1,0 +1,16 @@
+earlier	later	clients	identical	total	same_proposal_count	same_accept_count
+dfdbp16	dfdbt256	1	3	3	3	3
+dfdbp16	dfdbt256	4	0	12	9	9
+dfdbp16	dfdbt256	8	2	24	21	21
+dfdbt256	dfdbpubt256	1	3	3	3	3
+dfdbt256	dfdbpubt256	4	0	12	8	8
+dfdbt256	dfdbpubt256	8	0	24	20	20
+dfdbpubt256	dfdbdraftt256	1	3	3	3	3
+dfdbpubt256	dfdbdraftt256	4	0	12	8	8
+dfdbpubt256	dfdbdraftt256	8	0	24	20	20
+dfdbbase	dfdbownt256	1	3	3	3	3
+dfdbbase	dfdbownt256	4	0	12	8	8
+dfdbbase	dfdbownt256	8	0	24	19	21
+dfdbownt256	dfdbquickt256	1	3	3	3	3
+dfdbownt256	dfdbquickt256	4	0	12	9	9
+dfdbownt256	dfdbquickt256	8	0	24	18	20
