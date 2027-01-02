@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from check_draft_pair import verify
+from check_draft_pair import verify, verify_spare
 
 HERE = Path(__file__).resolve().parent
 ENGINE = """--kv-cache-dtype i8
@@ -48,6 +48,31 @@ class PairChecks(unittest.TestCase):
         for before, after in (("1048576", "32768"), ("295040", "9228471680")):
             with self.assertRaises(ValueError):
                 verify(LAUNCH.replace(before, after), ENGINE)
+
+    def test_long_pages_and_sliding_windows_are_charged_separately(self):
+        for pairs in range(4):
+            for share in (0, 8, 16):
+                plan = {"layer_pairs": pairs, "window_heads": share}
+                peer = pairs * 720 + (177 if share else 0)
+                values = [(12 - pairs * 2) * 720 + 178, peer, peer]
+                sizes = [v * 2**20 + 1024 for v in values]
+                run = LAUNCH.replace(str(SIZES[0]), str(sizes[0])).replace(str(SIZES[1]), str(sizes[1]))
+                self.assertEqual(verify(run, ENGINE, attention=plan), sizes)
+                for size in set(sizes):
+                    with self.assertRaises(ValueError):
+                        verify(run.replace(str(size), str(size + 720 * 2**20)), ENGINE, attention=plan)
+
+    def test_host_spare_and_draft_off(self):
+        log = "--kv-cache-dtype i8 --ngram-placement ram --num-speculative-tokens 0 config"
+        self.assertEqual(verify(LAUNCH, log, depth=0), SIZES)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH, ENGINE, depth=0)
+        verify_spare(log, 0)
+        ok = log + " +4608 MiB donor headroom"
+        verify_spare(ok, 1536)
+        for invalid in (log, ok + " +4609 MiB donor headroom", log + " +34370 MiB donor headroom"):
+            with self.assertRaises(ValueError):
+                verify_spare(invalid, 1536)
 
     def test_build_has_no_legacy_modes(self):
         for flags in (

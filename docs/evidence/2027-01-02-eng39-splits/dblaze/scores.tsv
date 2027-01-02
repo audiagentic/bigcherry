@@ -1,0 +1,4 @@
+arm	widths	cold	broadcast	window	projection	pairs	host_kv_mib	kv_mib	resident	min_host_available_gib	serial_input	concurrent_input	quality	miss	free1	batch1	free4	batch4	free8	batch8	depth	pinned_gib	spare_mib
+dfdbbase	168/172/172	20/46/46	0	0	0	0	4096	8818/0/0	3334/5202/5202	79.43	2048	8186	19	slice	58.4	1602.02	126.14	1684.35	204.07	1692.26	2	96.05	4608
+dfdbp16	176/168/168	18/47/47	0	0	16	0	4096	8818/0/0	3719/4991/4991	78.6	2048	8186	20	-	51.95	1306.62	124.58	1383.63	194.65	1397.25	2	96.14	4608
+dfdbwide	176/168/168	18/47/47	0	0	0	0	4096	8818/0/0	3334/5181/5181	79.29	2048	8186	19	slice	54.08	1405.47	125.61	1602.96	199.64	1688.33	2	96.05	4608

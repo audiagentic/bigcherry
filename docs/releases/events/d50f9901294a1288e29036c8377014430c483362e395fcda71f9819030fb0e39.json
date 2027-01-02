@@ -1,0 +1,25 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_015210_the-experimental-hy41-split-l_7926",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/scores.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/check_draft_pair.py",
+    "tools/lab/hy41/placement.patch",
+    "tools/lab/hy41/test_draft_pair.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Apply the optional expert donor limit independently of KV ownership, check the recorded spare allowance and draft-off launches, and record 21 Hy4.1 attention trials under ENG39.",
+  "timestamp-utc": "2027-01-02T01:52:10.259664Z",
+  "user-summary-candidate": "The experimental Hy4.1 split layouts used 29\u201330 GiB less pinned host memory in matched tests. The production layouts are unchanged."
+}

@@ -1,0 +1,24 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_054026_hy41-ran-fastest-on-the-origi_7929",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/replays.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/dblaze/traffic.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Compare DBlaze V3 depth two with the original, P16 and placement-control layouts over 54 timing groups. Preserve draft acceptance, text digests, quality and placement results. P16 loses prefill and concurrent writing.",
+  "timestamp-utc": "2027-01-02T05:40:26.367862Z",
+  "user-summary-candidate": "Hy4.1 ran fastest on the original DBlaze layout in a private comparison. The split passed the short checks but lost throughput. No production setting changed."
+}

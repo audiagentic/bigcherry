@@ -1,0 +1,15 @@
+--- a/core/mem/kv.cpp
++++ b/core/mem/kv.cpp
+@@ -577,6 +577,12 @@
+             out[i] = 0;
+         }
+     }
++    /* A rank may own only sliding windows and share a peer's long-context
++     * table. Once every local window reached its physical cap, more tokens
++     * cost no local pages. Report the same limit as an all-zero rank and
++     * give its zero groups the peer count on the capped carve. */
++    if (open.empty() && !zeros.empty() && !dense && remaining > 0)
++        tokens = tokens_cap_ > 0 ? tokens_cap_ : kUnboundedTokens;
+     for (int32_t i : zeros) out[i] = remaining > 0 ? zero_blocks(plans_[i], tokens) : 0;
+     /* A dense-read group's floor is already charged; with no other open group the pool still pages
+      * one full-length sequence, which is what the report and the admission cap see, or under

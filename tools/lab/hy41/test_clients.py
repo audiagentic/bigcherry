@@ -51,6 +51,14 @@ class Clients(unittest.TestCase):
                         "started_at": 9, "steps_decode": n, "step_ns_decode": n * 32_000_000,
                     }))
             self.assertEqual(draft_report.group(folder, 1)[3:], (42.67, 55, 6, 3, 50, 9, 32))
+            for i in range(3):
+                src, dst = folder / f"free1-{i}", folder / f"free1-{i+10}"
+                for suffix in (".before", ".after"):
+                    dst.with_suffix(suffix).write_bytes(src.with_suffix(suffix).read_bytes())
+                sample = json.loads(src.with_suffix(".json").read_text())
+                sample.update(trial=i+10, wall=2)
+                dst.with_suffix(".json").write_text(json.dumps(sample))
+            self.assertEqual(draft_report.group(folder, 1, first_single_trial=10)[3], 64)
             path.with_suffix(".after").write_text(json.dumps({
                 "started_at": 10, "steps_decode": 24, "step_ns_decode": 800_000_000,
             }))

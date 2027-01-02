@@ -1,0 +1,29 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270101_234336_record-the-hy41-control-and-s_3807",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-attention/README.md",
+    "docs/evidence/2027-01-02-eng39-attention/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-attention/manifest.json",
+    "docs/evidence/2027-01-02-eng39-attention/rates.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/attention.h",
+    "tools/lab/hy41/attention.patch",
+    "tools/lab/hy41/broadcast.h",
+    "tools/lab/hy41/broadcast_check.cpp",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/exchange.patch",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/rebuild.sh"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exercise the reviewed Hy4.1 single-owner control at 1, 4 and 8 clients and record the HIP host lookup failure in a separate broadcast check. Link the revised check against Radiance AQL and test the private runtime partitions offline. Distributed inference remains unqualified.",
+  "timestamp-utc": "2027-01-01T23:43:36.883467Z",
+  "user-summary-candidate": "Record the Hy4.1 control and stop the distributed attention experiment at a standalone launch failure. Production layouts are unchanged."
+}
