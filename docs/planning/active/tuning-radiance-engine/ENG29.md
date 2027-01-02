@@ -424,6 +424,8 @@ Before S7, layouts with two engine ranks (3 January 2027, helpers in the engine,
 - Fix: a closed library's records are marked and the preload skips them. bc-serve also names the signal that ended a measuring engine.
 - With the fix `flashnext-tp2xtx` and `qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers` started and answered with helpers in the engine, and `flashnext-4gpu` started three times. All 37 preloads found exactly their own 44 kernels. No fault, clean stops.
 
+S7 part 1 (3 January 2027, own build, stock power): `flashnext-4gpu` started twice and `flashnext-tp2xtx`, which does not name the setting, once. No helper process, all helpers ready, answers and 6 of 6 images right, no failed request, clean stops, no fault. The first load test after the start gave 391 tokens/s on short prompts and 427 on real text at eight clients, as the first test after a start did before the change (391 to 403 and 414 to 430). Plans stored by releases that still had the setting are not reused: the first start measures again (146 s instead of 58 s).
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
