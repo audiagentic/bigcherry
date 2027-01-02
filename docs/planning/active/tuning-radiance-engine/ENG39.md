@@ -157,6 +157,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. The owner authorised the corrected GPU harness. The engine-linked exchange test passed 44 bit-exact cases on each of three ranks, including 8- and 16-head transfers. In the private build the long-history groups can stay on the first rank or move in pairs, independently of sliding-window head or output projection splits. S8 first refused capacity. Once the last local window had reached its cap the planner still counted the remote long table as locally limiting. The corrected inverse and host-backed carve passed, including equal block counts across owners. The engine now reports a 178 MiB pool per window-only peer. S8 and S16 passed serial and concurrent retrieval and 20 short checks each. Neither improved eight-client throughput over the original control. Continue the layout and cold-bank trials. This is a partial-load screen, with no production change.
 
+2 January 2027. [Attention placement trials](../../../evidence/2027-01-02-eng39-splits/README.md). The corrected AQL exchange passed 44 cases per rank. Finished 21 draft-off starts at 1, 4 and 8 clients with 1M shared INT8 capacity and Engram in RAM. All 252 retrievals and 416/420 short checks passed. The P16 repeat reached 43.03 tokens/s at one client but gave up 17.9% of prefill against the original control. Moving six long layers saved 4,320 MiB on the first rank and slowed writing at all three loads. Extending the donor limit to split ownership recovered 29–30 GiB pinned host memory. No promotion. Stopped the draft control before readiness after separate ENG29 R9700 copy faults. Its reported pinned-map fix matches our allocation method. Await owner clearance before a fresh exchange canary, draft-on comparisons and full occupancy tests.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -192,3 +194,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-01T23:14:17.813018+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 - 2027-01-01T23:41:39.581485+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T00:39:11.922845+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T01:51:58.000663+00:00 (updated-by): Updated: section:notes

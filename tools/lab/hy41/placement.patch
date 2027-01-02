@@ -64,8 +64,8 @@
                  }
 +                // Only cap optional donor slots. Keep the full measured overflow
 +                // and let the splitter account for the spare bytes actually granted.
-+                if (hy41 && per_card && facts[0].kv_ceiling > kMiB &&
-+                    facts[1].kv_ceiling <= kMiB && facts[2].kv_ceiling <= kMiB) {
++                // The expert spare budget is independent of KV ownership.
++                if (hy41 && per_card) {
 +                    const int64_t limit = fourth::setting("HY41_DONOR_MIB", 0, 16384);
 +                    if (limit < 0) return RAD_E_INVAL;
 +                    if (limit) for (auto& cap : donor_cap) cap = std::min(cap, limit);

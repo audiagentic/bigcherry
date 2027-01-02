@@ -59,7 +59,9 @@ staged copies after building for the destination machine.
   extra device architecture, pressure step, queues and donor limit.
   `host_staging_mib` adds headroom per rank above measured expert
   spill, bounded by the preferred pool and available host memory.
-  The spare device must be unique after tensor ranks are excluded.
+  `donor_mib` limits spare host space per rank after required spill
+  has been covered, regardless of which rank owns KV. Zero uses
+  native sizing. The spare device must be unique after tensor ranks are excluded.
   The owner's cold bank can grow with held KV up to the remaining
   bank capacity. Equal floor and capacity keep its size fixed.
 * The private attention experiment uses an optional `attention` object
@@ -139,7 +141,10 @@ Choose each library by the rank's architecture, as in the serving layout. Check 
 message shape before loading the model.
 Run `bash "$out/serve.sh"` and check serial recall followed by one
 four-client recall group before measuring performance.
-Check the resolved placement and kernel receipts. In a separate shell
+Check the resolved placement and kernel receipts. For the shared 1M
+pool, run `python3 "$lab/check_draft_pair.py" "$launch" "$engine_log"
+--placement "$out/dev/experts.json" --depth 0` with the launch and
+engine logs. Use the requested proposal depth for draft runs. In a separate shell
 use a new results directory for each run, set `port` to the configured
 loopback port, and isolate timing with the exclusive build lease.
 

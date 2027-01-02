@@ -27,10 +27,14 @@ def verify_pools(launch, attention):
 
 def verify(launch, engine, *, depth=2, attention=None):
     sizes = verify_pools(launch, attention or {})
+    proposal = (rf"speculation: 'dfly2\.1' proposes {depth} token" if depth
+                else r"--num-speculative-tokens\s+0\s")
     for pattern in (r"--kv-cache-dtype\s+i8\s", r"--ngram-placement\s+ram\s",
-                    rf"speculation: 'dfly2\.1' proposes {depth} token"):
+                    proposal):
         if not re.search(pattern, engine):
-            raise ValueError(f"missing setting or disabled drafting: {pattern}")
+            raise ValueError(f"setting or draft mode does not match: {pattern}")
+    if not depth:
+        return sizes
     lanes = {
         tuple(map(int, x))
         for x in re.findall(
@@ -48,6 +52,16 @@ def verify(launch, engine, *, depth=2, attention=None):
     return sizes
 
 
+def verify_spare(engine, limit):
+    # The cap is per rank and does not include required expert spill.
+    # Zero keeps the engine's default spare sizing.
+    if limit == 0:
+        return
+    totals = re.findall(r"[+](\d+) MiB donor headroom", engine)
+    if not totals or any(int(n) > 3 * limit for n in totals):
+        raise ValueError(f"unverified or excessive donor headroom for {limit} MiB per rank")
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("launch", type=Path)
@@ -55,5 +69,10 @@ if __name__ == "__main__":
     cli.add_argument("--depth", type=int, default=2)
     cli.add_argument("--placement", type=Path, help="runtime experts.json for a split trial")
     args = cli.parse_args()
-    plan = json.loads(args.placement.read_bytes()).get("attention") if args.placement else None
-    print("KV bytes by rank", verify(args.launch.read_text(), args.engine.read_text(), depth=args.depth, attention=plan))
+    engine = args.engine.read_text()
+    plan = None
+    if args.placement:
+        placement = json.loads(args.placement.read_bytes())
+        verify_spare(engine, placement["donor_mib"])
+        plan = placement.get("attention")
+    print("KV bytes by rank", verify(args.launch.read_text(), engine, depth=args.depth, attention=plan))

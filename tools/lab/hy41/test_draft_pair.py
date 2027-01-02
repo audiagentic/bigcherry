@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from check_draft_pair import verify
+from check_draft_pair import verify, verify_spare
 
 HERE = Path(__file__).resolve().parent
 ENGINE = """--kv-cache-dtype i8
@@ -61,6 +61,18 @@ class PairChecks(unittest.TestCase):
                 for size in set(sizes):
                     with self.assertRaises(ValueError):
                         verify(run.replace(str(size), str(size + 720 * 2**20)), ENGINE, attention=plan)
+
+    def test_host_spare_and_draft_off(self):
+        log = "--kv-cache-dtype i8 --ngram-placement ram --num-speculative-tokens 0 config"
+        self.assertEqual(verify(LAUNCH, log, depth=0), SIZES)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH, ENGINE, depth=0)
+        verify_spare(log, 0)
+        ok = log + " +4608 MiB donor headroom"
+        verify_spare(ok, 1536)
+        for invalid in (log, ok + " +4609 MiB donor headroom", log + " +34370 MiB donor headroom"):
+            with self.assertRaises(ValueError):
+                verify_spare(invalid, 1536)
 
     def test_build_has_no_legacy_modes(self):
         for flags in (
