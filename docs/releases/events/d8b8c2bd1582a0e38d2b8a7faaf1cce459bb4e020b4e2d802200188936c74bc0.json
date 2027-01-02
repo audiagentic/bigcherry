@@ -1,0 +1,17 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_042207_experimental-helperrun-engin_3905",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/helper_memory.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/patches/rad0070_managed_native_entry/patch.py"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "With helper.run: engine, bc-serve reads each helper's free card memory from the engine log, records it and plans once more when a derived budget does not fit. rad0070 leaves the engine's own helper cards out of the card count that selects the tuning record.",
+  "timestamp-utc": "2027-01-02T04:22:07.538126Z",
+  "user-summary-candidate": "Experimental helper.run: engine now recovers when a helper card has less free memory than planned, as the separate helper processes do."
+}
