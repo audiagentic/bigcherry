@@ -74,7 +74,10 @@ Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on i
 
 **From [NCK26](../../completed/run-nemochonk-tp3/NCK26.md), 27 December.** Its page keeps the figures. Each is measured on its own, and any repeatable gain ships.
 
-6. [ ] Prompt kernels on the XTX: the expert down projection (skipping empty upper waves took 2.7 to 4.7 % less time over 24 layers, four layers slower), then the GDP scan.
+6. [ ] Prompt kernels on the XTX: the expert down projection, then the GDP scan. Down projection, 3 January 2027:
+   skipping the empty half of a tile is 15 to 19 % slower at 256 to 512 rows and 4 % faster at 2048, so it is gated
+   at 1792 token rows ([evidence](../../../evidence/2027-01-03-nck23-prompt-half-tiles/README.md)). Left: a served
+   cold 32K prompt, A B B A, and the GDP scan.
 7. [x] Decode groups with 16 to 23 rows. Done 3 January 2027: the existing paired down projection now starts at 16
    token rows on a NemoChonk XTX rank, with 17 to 23 % less kernel time at 16 to 23 rows and the same bytes
    ([evidence](../../../evidence/2027-01-03-nck23-pair-from-16/README.md)). A separate kernel for these sizes was
