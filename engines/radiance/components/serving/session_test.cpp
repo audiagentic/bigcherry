@@ -3112,6 +3112,8 @@ void runners_without_room_are_planned_again() {
         auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port(), Json::object(),
                                                       bc::test::SessionLayout::helpers);
         native.inputs.options.decisions.emplace_back("helper.run", "engine");
+        std::erase_if(native.inputs.options.decisions,   // stated budgets are never changed; derived ones are
+                      [](const auto& decision) { return decision.first == "memory.helper_budgets_mib"; });
         native.inputs.options.helper_memory = g_root / (name + ".json");
         if (room) native.inputs.native_admission->runtime_overrides["TEST_FAKE_RUNNER_ROOM_MIB"] = std::to_string(room);
         const fs::path plan_dir = g_root / (name + "-plan");
