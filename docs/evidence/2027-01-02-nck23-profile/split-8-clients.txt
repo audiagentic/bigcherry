@@ -1,0 +1,42 @@
+steps in window: 256; table dumps per rank: [10, 10, 10]
+ms a step                               rank0    rank1    rank2
+expert GEMMs                             9.08     9.20     3.80
+exchange+wait                            6.05     6.03    13.87
+mixers (GDP, attention)                  2.75     2.74     1.73
+router, latent, scatter, gather          2.10     2.10     1.55
+residual reads/writes, norms             1.98     1.98     1.37
+other                                    1.86     1.85     1.93
+drafter (named weights)                  1.28     1.20     1.05
+shared expert                            1.11     1.11     0.78
+sum of op time                          26.20    26.20    26.07
+idle before launches                     2.40     2.40     2.62
+launches a step (no exchange)             674      674      668
+exchanges a step                        115.7    115.7    115.7
+transfer floor, ms a step: 18.11 over 203 shapes
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1669 - 2.4/step r0=175.2us r1=174.8us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1817 - 2.4/step r2=146.4us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #950 - 1.0/step r2=284.9us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #691 - 1.0/step r2=279.7us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1089 - 1.0/step r2=277.5us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #592 - 1.0/step r2=273.9us
+
+'other' on rank0, ms a step:
+  0.40 logits_gemm output.weight
+  0.30 quant_act_fp8 -
+  0.29 relu2_clamped_had_quant_i8g -
+  0.25 add -
+  0.07 fill -
+  0.05 embed_lookup token_embd.weight
+  0.05 row_topk -
+  0.04 gemm_nt_q blk.1.ffn_up.weight
+  0.04 gemm_nt_q blk.3.ffn_down.weight
+  0.04 gemm_nt_q blk.71.ffn_up.weight
+  0.04 gemm_nt_q blk.3.ffn_up.weight
+  0.04 gemm_nt_q blk.71.ffn_down.weight
+  0.04 gemm_nt_q blk.1.ffn_down.weight
+  0.04 gemm_nt_q blk.69.ffn_up.weight
+exchange rows per rank [107, 107, 107] same call counts in order: True
+transfer floor (least-waiting rank at each exchange): 4.37 ms a step
+  rank0 waits beyond it: 1.68 ms a step
+  rank1 waits beyond it: 1.66 ms a step
+  rank2 waits beyond it: 9.50 ms a step
