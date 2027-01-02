@@ -123,18 +123,46 @@ Arm A is what they run. The other arms have results:
 
 On Hy4.1 the in-engine 6900 XT gave no consistent throughput gain. For these two models it could only free memory for a larger cache. Revisit when a cache beyond 1.4 million (Qwen4) or 2.7 million tokens (NemoChonk) is wanted.
 
+#### Every role is a layout setting (owner, 2 January 2027)
+
+A new arrangement must be tried by editing the layout file, with no code change and no rebuild. Read from the composed 2.14.0 source:
+
+| Role | Setting | Works today | Missing |
+|---|---|---|---|
+| Whole experts per tensor rank | `expert-split` | Qwen4 and Flash-Next (our rad0101), NemoChonk, DeepSeek, GLM and Ernie | Hy4.1 cuts every quantised expert into slices and never reads the list. Architectures that divide the experts evenly or by width also ignore it. S0. |
+| Attention and cache per rank | `tp-ownership`: `kv`, `q`, `kvfirst`, `lk`, `lv` | the 27B, Glimmer, NemoChonk | Refused for Qwen4, Flash-Next and Hy4.1. Qwen4 and Flash-Next choose their attention ranks themselves. A rank with no attention can be stated for NemoChonk only. S0b. |
+| Dense and shared layers per rank | `tp-ownership`: `ffn`, `shx` | as above. `shx` and a zero `ffn` share for NemoChonk only | as above |
+| Runner cards | `x-bigcherry.helpers` | Flash-Next and Qwen4, as processes | In the engine: S3. Beside whole experts: S6. |
+| Number of ranks | `tp` | 2 or 3 on the production models | Hy4.1 accepts 1, 2 or 4. Three ranks exist only in its lab patch. S0b. |
+
+An arm whose keys are all supported needs only a copied layout under `layouts/radiance/test`, then `explain`, then a start. A key that a model cannot honour must stop the start and be named. Ignoring it is a fault.
+
+**S0, the first step: one patch for `expert-split`.** Put the decision in the architectures' shared code, beside the shared MoE block. An explicit list then means whole experts for quantised formats too, with uneven counts. Each architecture calls it in place of its own division, before it probes the first expert and sizes its buffers. Without a list nothing changes, and the declarations must be equal byte for byte.
+
+- Move the slicing architectures first: Qwen4 with Flash-Next (`qwen4exp`) and Hy4.1 (`hyv4flash`). Then those that divide evenly. Those that read the list already keep their result.
+- The engine compares the stated list with what each rank declared and refuses a difference. This catches an architecture without the call.
+- It replaces rad0101 and the `expert-split` part of the Hy4.1 lab patch. Delete both in the same PR. rad0101's refusal of runners beside whole experts moves into the shared code until S6 lifts it.
+- Counts stay even, and each rank needs at least as many experts as a token selects. The kernels require both.
+- Tests, no card: for every MoE architecture we can declare, each expert has one owner for even and uneven lists at two and three ranks, where that count is supported. A bad list is refused. No list gives the old declaration. Then one short Qwen4 start to compare with rad0101.
+
+**S0b: `tp-ownership` for Qwen4, Flash-Next and Hy4.1**, including a rank with no attention, and three ranks for Hy4.1. This is work per architecture, because attention, recurrent state and drafter are declared there. Do it for a model only when an arm needs it. For Hy4.1 this is step 5 of [ENG39](ENG39.md), which also needs owners per layer. S0 alone makes no new Hy4.1 three-card arm possible.
+
+**What a setting can never supply:** a kernel for a format, width or card that has none, or memory a card lacks. Both must be refused before weights load. Width matters here: whole experts use the full-width kernel where slices used a narrower one.
+
 #### What the engine needs, in order
 
 Each step is one PR, leaves the helper processes working and carries no model names.
 
 | Step | Change | Stage | Done when |
 |---|---|---|---|
+| S0 | One shared `expert-split` patch, whole quantised experts in every MoE architecture. Replaces rad0101 | ENG33 | The tests above pass and rad0101 is gone |
+| S0b | `tp-ownership` for a model when an arm needs it | ENG34 | The stated shares are declared, unsupported ones refused |
 | S1 | Replay check for IQ4R routes: owner, rows, scales and weighted sums from captured synthetic input | ENG31 | The separate helper passes on all three card families |
 | S2 | Split the worker into a runner object and a thin process entry. Move its process-wide state (stop word, report flag, settings) into the object | ENG32 | Existing component tests pass for two runners in one test process |
 | S3 | Engine owns the runners. One setting selects `process` or `engine` for a layout's helper list, default `process` | ENG32 | S1 passes in both modes |
 | S4 | One memory plan for all cards. Runner budgets, lanes and staging are reserved before the cache is sized. Kernel selection per card covers runners | ENG32, ENG35 | Same experts per card and cache size as the process mode. An impossible plan is refused before loading |
 | S5 | Stop, drain, reload, cancel, lost runner, power save, heat recording, status and feature report | ENG36 | Each fault names the card. Restart works. Status shows experts per runner |
-| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. rad0101 refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
+| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
 | S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
 
 S3 keeps the existing mailbox format, in ordinary pinned memory. Replacing it with direct calls is a later, separate change that needs a measured gain.
@@ -185,6 +213,33 @@ x-bigcherry:
     - {arch: "gfx1100", count: "all", placement: "head"}
     - {arch: "gfx1030", count: 1, placement: "tail"}
   helper: {combine: true, run: engine}   # process (default) | engine
+```
+
+All roles in one layout. The values show the form and are not a proposal:
+
+```yaml
+models:
+  m:
+    tp: 3
+    tp-ownership: "kv=0,0,1;kvfirst=0,0,0;q=0,0,16;ffn=6144,6144,0"   # attention and cache on rank 2, dense on 0 and 1
+    expert-split: "214,214,84"                                       # whole experts per rank
+x-bigcherry:
+  helpers: [{arch: "gfx1030", count: 1, placement: "tail"}]           # expert-only card
+```
+
+S0, the shared decision:
+
+```text
+place_experts(list, n_all, world, rank, width, cfg):
+    if world == 1 or list is empty: return KEEP       # the architecture's own default, unchanged
+    (count, base) = rad_expert_split(n_all, world, rank, step 2, list)   or refuse, naming the list
+    refuse if calibrating, or if runners are set and the pair is not supported yet
+    cfg.n_expert = count;  cfg.expert_base = cfg.probed_expert = base
+    cfg.n_expert_all = n_all;  cfg.n_ff_exp = width;  clear the slice tables
+    return WHOLE
+
+after declare:
+    if list given: for each rank, refuse unless declared count == list[rank]
 ```
 
 Start, one plan for every card:

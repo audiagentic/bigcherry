@@ -1,0 +1,14 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_000025_planning-only-try-card-arrang_8152",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG29.md"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG29: every role (attention and cache, dense, experts per rank, runner cards) is set in the layout file. Lists which keys work per model, a first shared expert-split patch that replaces rad0101, and what still needs code.",
+  "timestamp-utc": "2027-01-02T00:00:25.056185Z",
+  "user-summary-candidate": "Planning only: try card arrangements by editing a layout file."
+}
