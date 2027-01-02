@@ -18,7 +18,7 @@ under `engines/llamacpp/patches/`, `engines/radiance/patches/` or
 [patch and component documentation format](reference/DOC_STRUCTURE.md)
 defines the section headings used by the generated catalogues.
 
-See [Radiance layouts and models](reference/engines/radiance/README.md#choose-a-layout)
+See [Radiance layouts and models](reference/engines/radiance/README.md#choose-a-model)
 for the current starting points. [llama.cpp](reference/engines/llamacpp/README.md)
 is deprecated. Its build notes and patches remain available in the technical reference.
 The [Radiance lab history](archive/radiance/LAB_HISTORY.md) is archived.

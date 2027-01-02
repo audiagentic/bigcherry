@@ -3,7 +3,7 @@
 A dense model, served from upstream's IQ8R container with the DFlash drafter inside. The recommended config,
 [qwen27b-tp3-long-q8](configs/qwen27b-tp3-long-q8.md), runs it tensor-parallel over two RX 7900 XTX cards and one
 Radeon AI PRO R9700 with an uneven split. See the [GPU layout guide](../LAYOUTS.md) for setup, and
-[release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
+[release tests](../README.md#release-tests) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
 ![Qwen3.8-27B: what each card holds and how one step flows](images/qwen27b-tp3-long-q8.svg)

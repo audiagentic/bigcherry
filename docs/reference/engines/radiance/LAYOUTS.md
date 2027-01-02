@@ -34,4 +34,4 @@ starting a server. See the [runbook](RUNBOOK.md) for configuration and launch.
 
 `bc-serve` writes the [serving manifest](SERVING_MANIFEST.md) and passes
 sealed admission to the engine and role-specific settings to helpers.
-See [release validation](README.md#release-validation) for the tested bundles.
+See [release validation](README.md#release-tests) for the tested bundles.
