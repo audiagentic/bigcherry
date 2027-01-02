@@ -8,7 +8,6 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <string>
-#include <sys/mman.h>
 
 extern "C" {
 int rad_code_preload(int ord, const void* caller);
@@ -21,20 +20,19 @@ static void check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "r3_expert_runners_test: FAILED %s\n", why); std::exit(1); }
 }
 
-/* A library the engine closed leaves its kernels' records, here at an address of this program and with its code unmapped. They are
- * not this program's kernels: looking at them reads the unmapped code, or a device this test does not have. */
+/* A library the engine closed leaves its kernels' records, and another one can be mapped at their addresses: here a stub inside this
+ * program. Loading such a kernel would read code that is no longer mapped. */
 static void closed_library_is_not_preloaded() {
-    static const char stub = 0;
-    void* code = ::mmap(nullptr, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    check(code != MAP_FAILED, "a page for the library's code");
+    static const char stub = 0, code[64] = {};
+    const int own = rad_code_preload(-1, &stub);
     struct { unsigned magic, version; const void* binary; void* reserved; } wrapper{0, 0, code, nullptr};   // HIP refuses it
     void** handle = __hipRegisterFatBinary(&wrapper);
     check(handle, "the engine keeps a record of it");
     char name[] = "closed_kernel";
     __hipRegisterFunction(handle, &stub, name, name, 0, nullptr, nullptr, nullptr, nullptr, nullptr);
+    check(rad_code_preload(-1, &stub) == own + 1, "an open library's kernel is loaded ahead");
     __hipUnregisterFatBinary(handle);
-    ::munmap(code, 4096);
-    check(rad_code_preload(0, &stub) == 0, "a closed library's kernels are not loaded ahead");
+    check(rad_code_preload(-1, &stub) == own, "a closed library's kernel is not");
 }
 
 int main(int argc, char** argv) {

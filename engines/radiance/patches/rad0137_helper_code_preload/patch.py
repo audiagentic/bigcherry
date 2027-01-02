@@ -7,7 +7,8 @@ import re
 from bigcherry.patcher import Edit, FilePatch
 
 
-CODE = r'''int rad_code_preload(int ord, const void* caller) {
+CODE = r'''/* Returns how many of the program's kernels it loaded; for a negative device, how many it would load. */
+int rad_code_preload(int ord, const void* caller) {
     std::vector<Func*> own;
     {
         Registry& r = reg();
@@ -22,6 +23,7 @@ CODE = r'''int rad_code_preload(int ord, const void* caller) {
             if (dladdr(stub, &di) && (di.dli_fbase == self.dli_fbase || di.dli_fbase == from.dli_fbase)) own.push_back(fn);
         }
     }
+    if (ord < 0) return (int)own.size();
     int n = 0;
     for (Func* fn : own)
         if (resolve(fn, ord)) ++n;
