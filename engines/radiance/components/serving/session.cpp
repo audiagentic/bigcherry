@@ -4900,7 +4900,11 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                          "native v3 measuring engine registration");
                 },
                 measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
-            return wait_measuring_engine(measuring_pid, group, measuring);
+            const int status = wait_measuring_engine(measuring_pid, group, measuring);
+            // The measuring engine exits without teardown, so runners inside it cannot retire their transport; it is gone now.
+            if (helpers_in_engine(verified.parsed) && !handoff.empty() && ::shm_unlink(handoff.c_str()) != 0 && errno != ENOENT)
+                throw PlanFailed("native v3 cannot retire the measuring transport: " + errno_text());
+            return status;
         };
         const int measuring_status = measure(plan_path, ranks_path, measurement_log, measured_split, measured_reason);
         if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0 ||
