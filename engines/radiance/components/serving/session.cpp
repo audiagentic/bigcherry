@@ -4910,7 +4910,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             fs::file_size(plan_path) == 0 || fs::file_size(ranks_path) == 0 ||
             fs::file_size(plan_path) > v2::kMaxDocumentBytes || fs::file_size(ranks_path) > v2::kMaxDocumentBytes) {
             const std::string why = "native v3 measuring engine failed or produced incomplete plan/rank output" +
-                                    engine_reason(measurement_log) + "; see " + measurement_log.string();
+                                    (WIFSIGNALED(measuring_status) ? " (signal " + std::to_string(WTERMSIG(measuring_status)) + ")"
+                                                                   : std::string()) + engine_reason(measurement_log) + "; see " + measurement_log.string();
             // The engine's one source of this exit is its VRAM fit (rad0011, bc_plan_memory.cpp: static weights, staging
             // and the expert floor). The floor follows from the host pool, so a predicted pool can cause it.
             if (WIFEXITED(measuring_status) && WEXITSTATUS(measuring_status) == kEngineRoomRefusalExit) {

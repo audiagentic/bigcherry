@@ -1,0 +1,16 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_144929_fixes-a-rare-failed-start-when_7089",
+  "files": [
+    "engines/radiance/patches/rad0137_helper_code_preload/patch.py",
+    "engines/radiance/components/moe-remote/expert_runners_test.cpp",
+    "engines/radiance/components/serving/session.cpp"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0137 marks the kernel records of a closed library and the code preload skips them; a runner library mapped at a closed library's addresses took its kernels for its own. bc-serve names the signal that ends a measuring engine.",
+  "timestamp-utc": "2027-01-02T14:49:29.561866Z",
+  "user-summary-candidate": "Fixes a rare failed start when expert helpers run inside the engine."
+}

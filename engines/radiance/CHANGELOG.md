@@ -1,5 +1,17 @@
 # Changelog
 
+## [2140.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.10.0...bc-radiance-2140.10.1) (2027-01-02)
+
+
+### Fixes
+
+* **radiance:** a helper's code preload skips closed libraries (ENG29) ([#4229](https://github.com/audiagentic/bigcherry/issues/4229)) ([b0144e6](https://github.com/audiagentic/bigcherry/commit/b0144e69b8085cfe78d8e9e5d18b3ac485e686ee))
+
+
+### Performance
+
+* **radiance:** start the paired down projection at 16 token rows on NemoChonk XTX ranks (NCK23) ([#4230](https://github.com/audiagentic/bigcherry/issues/4230)) ([2652bde](https://github.com/audiagentic/bigcherry/commit/2652bde8251f33f396235998471063ce292c1bc7))
+
 ## [2140.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.3...bc-radiance-2140.10.0) (2027-01-02)
 
 

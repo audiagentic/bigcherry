@@ -31,11 +31,10 @@ cd worktrees/<type>/<topic>
 ## 2. Work, commit, PR
 
 - Commit and push from the slice; `gh pr create --fill --base main` (conventional title: feat/fix/docs/ci/chore...).
-- Ledger: `record_change_event` writes into the primary checkout's `docs/releases/CURRENT_RELEASE_LEDGER.ndjson`.
-  Move the new line into the slice's copy and commit it with the PR, then `git restore` the primary checkout's file -
-  an uncommitted ledger line there blocks `git pull`.
-- Planning: the ag-planning MCP tools also write into the primary checkout; move a created/edited item file into the
-  slice before committing. Plan groups need a build-/patching-/run-/tuning- prefix.
+- Planning and ledger: follow `docs/reference/agents/WORKFLOW.md`. Give the ag-planning and ag-ledger tools the
+  slice's path as `worktree`, and commit the plan files and the event file under `docs/releases/events/` with the work.
+  Nothing writes the primary checkout or the frozen `CURRENT_RELEASE_LEDGER.ndjson`. Plan groups need a
+  build-/patching-/run-/tuning- prefix.
 
 ## 3. Merge
 

@@ -4,8 +4,8 @@
 #include "bc_nck_dot.h"
 static_assert(!nck_dot::use_pair(304, 5, 0));
 static_assert(!nck_dot::use_pair(304, 5, 4));
-static_assert(!nck_dot::use_pair(303, 5, 20));
-static_assert(nck_dot::use_pair(304, 5, 20));
+static_assert(!nck_dot::use_pair(203, 5, 20));
+static_assert(nck_dot::use_pair(204, 5, 20));
 static_assert(nck_dot::use_pair(303, 6, 20));
 static_assert(!nck_dot::use_wide(200, 5, 0));
 static_assert(!nck_dot::use_wide(200, 5, 4));

@@ -2,7 +2,7 @@
 id: BRL02
 order: 0
 plan: build-release-ledger
-state: pending
+state: completed
 created-at: '2026-12-30T09:09:07.946031+00:00'
 breadth: ''
 skill: advanced
@@ -19,13 +19,13 @@ Extend BRL01 without rewriting history. Use Glimmer edbb96757 as the reference s
 
 ## Steps
 
-1. [ ] Glimmer B1 and R-REL-3. Explain the frozen baseline and individual event files in docs/releases/README.md. Test the combined reader for mixed history, duplicate identities, legacy IDs and conflicting records. Preserve the Radiance public summary path. The llama.cpp consumer is deprecated and excluded.
-2. [ ] Check that shared release fixtures publish only to temporary stores. Retain historical llama.cpp records unchanged. Exclude the b10362 investigation (R-REL-1 and R-CI-14).
-3. [ ] R-REL-2 and R-REL-5. Inventory unresolved Radiance commit, tag and snapshot links. Label unresolved provenance explicitly. Repair relative links at generation time and check representative output. Never substitute an unverified revision.
-4. [ ] Glimmer M1. Classify narrative investigations, static checks, hardware measurements, retained payloads and release acceptance. Require scope, revision and limitations for prose, reproducible steps for checks, structured provenance for new hardware runs and checksums for retained payloads. Reuse existing patch validation and provenance schemas.
-5. [ ] Design a new-bundle check with fixtures for each class. Separate historical omissions from new failures. Document how to handle unknown provenance without inventing it.
-6. [ ] Align the Claude slice skill with WORKFLOW.md for both planning and per-event ledger writes in the task worktree. Verify the supported combined reader before adding any reader. Document status semantics before considering promotion.
-7. [ ] Record a linked correction to chg_20261230_045323_qwen4-now-runs-on-three-cards_9442. RSC69 shipped 1,048,576 tokens with scaling disabled. The proposed 2,097,152 with yarn:2 was not qualified. Preserve the original event and the owner's test decision.
+1. [x] Glimmer B1 and R-REL-3. Done: docs/releases/README.md explains the frozen baseline and the event files; tools/tests/release/test_ledger_history.py covers mixed history, duplicates, legacy ids and conflicts against the ledger component's reader. llama.cpp excluded.
+2. [x] Done: the release tests (980 on 3 January 2027) leave the tracked store unchanged. Historical llama.cpp records unchanged; b10362 excluded.
+3. [x] R-REL-2 and R-REL-5. Done: generated snapshots rewrite relative links to resolve from releases/; inventory in releases/README.md. v1.14.0 has unresolved provenance. Old snapshots are not rewritten.
+4. [x] Glimmer M1. Done: classes and what each needs in docs/evidence/README.md; schema 2 provenance is validated with core/provenance.
+5. [x] Done: tools/docs/check_evidence.py with fixtures (tools/tests/release/test_evidence_bundles.py). Bundles dated up to 3 January 2027 are not judged. Unknown provenance is stated as provenance_unknown.
+6. [x] Done: the slice skill follows WORKFLOW.md; status semantics documented. No new reader.
+7. [x] Done: correction event recorded; the original is unchanged.
 
 ## Detailed Solution & Technical Design
 
@@ -74,3 +74,5 @@ At review time 285 of 536 evidence directories held only Markdown. Seven had all
 - RV9909
 - 2026-12-30T11:46:59.856404+00:00 (updated-by): Updated: section:steps, section:files, section:validation, section:acceptance_criteria
 - 2026-12-30T11:51:31.126348+00:00 (updated-by): Updated: section:steps, section:files, section:acceptance_criteria
+- 2027-01-02T14:03:32.776893+00:00 (updated-by): Updated: section:steps
+- 2027-01-02T14:03:32.885789+00:00 (state-transition): State: pending → completed
