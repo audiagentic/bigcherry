@@ -18,11 +18,11 @@ model while RDNA2 and RDNA3 cards handle selected experts.
 - **[Simplify model setup.](docs/reference/engines/radiance/FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
 - **[Investigate performance.](docs/reference/engines/radiance/FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
 
-Availability depends on the model, hardware and selected build. llama.cpp is parked (deprecated); its [engineering reference](docs/reference/engines/llamacpp/README.md) is retained. See the [patch and component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md) for details and validation status.
+Availability depends on the model, hardware and selected build. llama.cpp is parked (deprecated); its [engineering reference](docs/reference/engines/llamacpp/README.md) is retained. The current Radiance source inventory contains 78 patches (59 validated, 14 untested and five diagnostic) and 12 components. See the [patch and component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md) for details and validation status.
 
 ## Primary model performance
 
-The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.9.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.9.2) (2 January 2027), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
 The current Qwen4 production layout uses two RX 7900 XTX cards and one R9700; the earlier two-card results are not applicable to it. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
 

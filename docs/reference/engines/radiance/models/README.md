@@ -13,7 +13,7 @@ performance and configs. For what BigCherry adds over upstream Radiance, feature
 | [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 1,048,576 [8] | 1,048,576 x 8 [14] | No scaling. Eight sessions share a 16/8 KV cache with all experts on the cards [15]. Earlier releases used a smaller cache; see [15]. |
 | [Qwen3.6-35B-A3B](qwen3.6-35b-a3b.md) | 262,144 [8] | none shipped | `rope-scaling` is the Radiance setting [6] |
 
-The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.9.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.9.2) (2 January 2027), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
 Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 

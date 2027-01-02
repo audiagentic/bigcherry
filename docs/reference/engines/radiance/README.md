@@ -27,7 +27,7 @@ Availability depends on the model, hardware and selected build. The [patch and c
 
 ## Primary model performance
 
-The current published bundle is [2140.7.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.7.2) (31 December 2026 in Australia), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+The current published bundle is [2140.9.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.9.2) (2 January 2027), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
 
 The [primary model deployment table](../../../../README.md#primary-model-performance) and [model index](models/README.md) identify the layouts and configured context limits. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
 
@@ -60,6 +60,8 @@ Bundle 2140.0.0 moves to upstream Radiance 2.14.0 and fixes the faults found whi
 Bundle 2140.6.0 adds a target of up to 144 retained conversation snapshots for the 27B under the tier-first policy, limited by available pinned RAM. This was checked offline, not with a new card run. Bundle 2140.7.0 includes the three-card Qwen4 draft vocabulary correction; short draft blocks remain experimental. See the [Qwen4 model page](models/qwen4-35b-a3b.md) and the [serving component](../../../../engines/radiance/components/serving/README.md).
 
 Bundle 2140.7.1 adds recovery of a single unresolved native power journal on the next power-applying start, when the owner lock is held and the GPUs are idle. Bundle 2140.7.2 preserves declared native INT8 KV row widths, including latent KV groups. The [patch detail](../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md) records the regression check. Hy4.1-Flash three- and four-card experiments remain lab-only. Four-card qualification was stopped after recurring GPU faults; the cause remains unresolved. See the [prefill qualification record](../../../evidence/2027-01-01-hy41-native-prompt/README.md) and [fault comparison](../../../evidence/2027-01-01-hy41-fault-window/README.md). Neither qualifies a production layout or the released bundle.
+
+Bundle 2140.8.0 generalises whole-expert placement with `expert-split` for Qwen4, Flash-Next and Hy4.1, replacing rad0101. Bundle 2140.9.2 includes the optional in-engine helper mode and its memory planning and reporting fixes. The default remains separate helper processes; no production layout selects engine mode. Private Flash-Next comparisons found similar throughput and identical top-20 probabilities on eight greedy prompts, but a real helper fault has not been qualified on cards. See the [expert-split patch](../../../../engines/radiance/patches/rad0155_expert_split/SUMMARY.md), [helper component](../../../../engines/radiance/components/moe-remote/README.md) and [qualification record](../../../planning/active/tuning-radiance-engine/ENG29.md). The separate Hy4.1 lab control and exchange launch failure are recorded in [ENG39 evidence](../../../evidence/2027-01-02-eng39-attention/README.md); they do not qualify a released configuration.
 
 Find the current Radiance bundle in [BigCherry releases](https://github.com/audiagentic/bigcherry/releases).
 The [release test log](../../../evidence/2026-11-24-gate-e-runs/README.md)
