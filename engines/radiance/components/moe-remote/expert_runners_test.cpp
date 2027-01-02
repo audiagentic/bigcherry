@@ -34,8 +34,9 @@ int main(int argc, char** argv) {
     settings.shares = {1};
     const std::string document = bc::serving::helper_settings_to_json(settings).dump();
     const BcExpertRunner runner{document.c_str(), 7};
+    char why_not_null[8];   // a refusal must clear the output
     for (int i = 0; i < 40; ++i) {   // more often than there are slots
-        BcExpertRunners* out = reinterpret_cast<BcExpertRunners*>(&runner);
+        BcExpertRunners* out = reinterpret_cast<BcExpertRunners*>(why_not_null);
         char why[256] = "";
         check(start(&runner, 1, &out, why, sizeof why) != RAD_OK && !out, "a runner without a model is refused");
         if (std::string(why).find("helper0 on device 7") == std::string::npos) std::fprintf(stderr, "%s\n", why);
