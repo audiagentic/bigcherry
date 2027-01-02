@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20270102_020324_internal-one-patch-instead-of_8756",
+  "files": [
+    "engines/radiance/patches/rad0155_expert_split/patch.py",
+    "engines/radiance/patches/rad0155_expert_split/patch.toml",
+    "engines/radiance/patches/archive/rad0101_qwen4_whole_expert_split/patch.toml",
+    "engines/radiance/patches/archive/ARCHIVE.md",
+    "engines/radiance/recipes.toml"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Fold rad0101 into rad0155 and archive it. The composed source is unchanged except for one duplicate include.",
+  "timestamp-utc": "2027-01-02T02:03:24.893936Z",
+  "user-summary-candidate": "Internal: one patch instead of two for whole experts per rank."
+}
