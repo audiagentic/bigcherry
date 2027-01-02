@@ -26,7 +26,7 @@ struct BcExpertRunners {
         }
         for (auto& t : threads) {
             if (t->thread.joinable()) t->thread.join();
-            rad_engine_release(t->claim, t->context->slot, 1);
+            rad::rad_engine_release(t->claim, t->context->slot, 1);
         }
     }
 };
@@ -47,7 +47,7 @@ extern "C" int bc_expert_runners_start(const BcExpertRunner* wanted, size_t coun
             auto t = std::make_unique<RunnerThread>();
             t->claim = "bc_expert_runner:" + settings.value().role;
             int slot = -1;
-            if (const int rc = rad_engine_claim(t->claim, 1, &slot); rc != RAD_OK)
+            if (const int rc = rad::rad_engine_claim(t->claim, 1, &slot); rc != RAD_OK)
                 return refuse(settings.value().role + ": no instance slot left in the engine process");
             t->context = std::make_unique<r3_serving::RunnerContext>(std::move(settings.value()), wanted[i].device, slot);
             all->threads.push_back(std::move(t));

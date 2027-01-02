@@ -75,7 +75,7 @@ target_compile_definitions(bc_expert_runners PRIVATE ${worker_definitions})
 target_include_directories(bc_expert_runners PRIVATE ${worker_includes})
 target_link_libraries(bc_expert_runners PRIVATE "$<COMPILE_ONLY:rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
 set_target_properties(bc_serving_v2 bc_jcs bc_experts PROPERTIES POSITION_INDEPENDENT_CODE ON)
-set_target_properties(bc_expert_runners PROPERTIES BC_WHOLE_RAD_CORE ON HIP_STANDARD 17 HIP_STANDARD_REQUIRED ON
+set_target_properties(bc_expert_runners PROPERTIES BC_WHOLE_RAD_CORE ON HIP_STANDARD 20 HIP_STANDARD_REQUIRED ON
   LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/radiance_home/helpers
   BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "${r3moe_sdk_lib}")
 set(worker_libraries "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>" radiance::abi bc_experts bc_serving_v2 ${CMAKE_DL_LIBS} ${RAD_HIP_RUNTIME} Threads::Threads)
