@@ -5,29 +5,8 @@
 #include "engine/abi/bc_expert_runners.h"
 
 #include <future>
-#include <csignal>
-#include <execinfo.h>
-#include <sys/syscall.h>
-#include <unistd.h>
 
 namespace {
-// DIAGNOSTIC ONLY, not for merge: where a crash in this process happened.
-const bool g_crash_trace = [] {
-    void* warm[1];
-    (void)::backtrace(warm, 1);
-    struct sigaction sa{};
-    sa.sa_handler = [](int sig) {
-        void* at[64];
-        const int n = ::backtrace(at, 64);
-        ::dprintf(2, "CRASH signal %d thread %ld\n", sig, long(::syscall(SYS_gettid)));
-        ::backtrace_symbols_fd(at, n, 2);
-        std::signal(sig, SIG_DFL);
-        std::raise(sig);
-    };
-    sa.sa_flags = SA_RESETHAND;
-    for (const int sig : {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE}) ::sigaction(sig, &sa, nullptr);
-    return true;
-}();
 struct RunnerThread {
     std::string claim;   // the name its instance slot is held under
     std::unique_ptr<r3_serving::RunnerContext> context;
