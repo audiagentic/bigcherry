@@ -1,0 +1,6 @@
+{"set": "real", "clients": 1, "tokens": 2048, "tok_s": 188.1, "steps": 921.0, "ms_step": 11.386, "tok_step": 2.22}
+{"set": "real", "clients": 8, "tokens": 4096, "tok_s": 616.8, "steps": 287.0, "ms_step": 22.123, "tok_step": 14.27}
+easy1_tps=304.0 easy8_tps=1110.1 easy1_ms_step=12.03 easy1_tok_step=3.75 easy1_first_s=0.02 easy1_pause_s=0.01 easy1_other_s=0.09 easy8_ms_step=24.85 easy8_tok_step=29.26 real1_tps=191.8 real8_tps=598.4 real1_ms_step=11.50 real1_tok_step=2.34 real1_first_s=0.10 real1_pause_s=0.01 real1_other_s=0.31 real8_ms_step=24.03 real8_tok_step=15.63 mixed_first_s=3.10 mixed_pause_s=0.54 mixed_active=4/4 mixed_p95_ms=94.48 mixed_worst_ms=537.00 mixed_done_s=6.31 repeat=3/4 failed=0
+--- timed
+{"set": "real", "clients": 1, "tokens": 2048, "tok_s": 106.2, "steps": 931.0, "ms_step": 20.123, "tok_step": 2.2}
+{"set": "real", "clients": 8, "tokens": 4096, "tok_s": 419.3, "steps": 286.0, "ms_step": 32.56, "tok_step": 14.32}
