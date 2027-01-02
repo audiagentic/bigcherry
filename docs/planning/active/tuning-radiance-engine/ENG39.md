@@ -165,6 +165,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [Per-rank profiles and exchange trials](../../../evidence/2027-01-02-eng39-splits/exchange/README.md) completed. P16 stripe transfers occupied 0.87/5.74/5.74 ms per profiled step with DBlaze. The XTX draft vocabulary projection took about 1.08 ms per card. Changing transfer geometry, then broadcasting only the target and draft attention owner's results, cut the original layout's counted reductions from 94.47 to 47.23 per step. Writing stayed at 58.13/125.80/204.14 tokens/s and prefill fell to 1570/1628/1630. P16 still trailed it. No promotion. No new GPU faults. All 84 retrievals passed across the seven timed arms including two prior controls. Three original-layout starts missed the same slice question. Keep next-layer prefetch off pending a measured multi-rank scheduling solution. Isolate XTX projection cost, dense prefill transfer volume and concurrent output divergence before changing the design.
 
+2 January 2027. [XTX kernels and expert transfer overlap](../../../evidence/2027-01-02-eng39-splits/kernels/README.md). Nine isolated DBlaze V3 starts, all 108 retrievals passed, power restored, no GPU fault. The XTX Engram reference is libgeneric. Rejected a matrix tile that differed on 3,140 synthetic outputs. The ascending-K FMA tile and paired tiled vocabulary projection matched both serving references and all three single-writer texts. At 1/4/8, writing rose from 58.34/126.59/203.97 to 59.78/127.63/205.59 tokens/s. Two expert prompt streams cut sender waits 26–39% but gave 59.86/127.78/204.50 writing and 1613/1682/1690 prefill. Keep the original expert queue and the exact kernels as the next lab control. The slice answer still fails (19/20). Do not promote. Next measure long-prompt device costs and draft efficiency. At 31 ms even three tokens per step fall short of 100 tokens/s.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -204,3 +206,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T05:08:01.254581+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T05:40:12.041581+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T06:23:46.195983+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T09:45:35.384466+00:00 (updated-by): Updated: section:notes

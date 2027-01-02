@@ -1,0 +1,74 @@
+--- a/fourth_prefill.h
++++ b/fourth_prefill.h
+@@ -1,7 +1,7 @@
+ #pragma once
+ // Inside namespace fourth. A prompt and the next decode share weights, never
+ // queue state. One outstanding prompt per owner, including during graph replay.
+-constexpr int prompt_capacity = 4096, prompt_chunk = 1024;
++constexpr int prompt_capacity = 4096, prompt_chunk = 256;
+ struct PromptIndex {
+     int count, slots[prompt_capacity], weights[prompt_capacity];
+ };
+@@ -121,10 +121,10 @@
+                             hipHostMallocMapped | hipHostMallocCoherent | hipHostMallocPortable));
+         std::memset(h, 0, sizeof(*h));
+         check(hipSetDevice(aux));
+-        auto *w = alloc<Scratch<prompt_chunk>>();
+-        runner = std::thread([this, w, weights, aux, khz, &stop] {
++        auto *scratch = alloc<Scratch<prompt_chunk>>(2);
++        runner = std::thread([this, scratch, weights, aux, khz, &stop] {
+             check(hipSetDevice(aux));
+-            hipStream_t stream{};
++            hipStream_t streams[2]{};
+             long long calls = 0, routes = 0, us = 0;
+             while (!stop.load(std::memory_order_relaxed)) {
+                 if (__atomic_load_n(&h->state, __ATOMIC_ACQUIRE) != 1) {
+@@ -134,8 +134,11 @@
+                 // Start the three decode lanes before issuing
+                 // the first prompt. Prompt and decode share the same pool
+                 // of hardware queues on the expert device.
+-                if (!stream)
+-                    check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
++                if (!streams[0]) {
++                    for (auto &stream : streams)
++                        check(hipStreamCreateWithFlags(&stream, hipStreamNonBlocking));
++                    std::fprintf(stderr, "HY01 pipelined prompt owner=%d chunk=%d\n", rank, prompt_chunk);
++                }
+                 int n = h->count;
+                 if (n <= 0 || n > prompt_capacity)
+                     fail("prompt count");
+@@ -148,6 +151,11 @@
+                         rank, calls, routes, us, 1000. * h->wait_ticks / khz);
+                 auto begin = std::chrono::steady_clock::now();
+                 for (int i = 0; i < n; i += prompt_chunk) {
++                    // Each stream owns its scratch and disjoint return slots. FIFO
++                    // order protects reuse even when the owner sends a full batch.
++                    const int lane = (i / prompt_chunk) & 1;
++                    auto stream = streams[lane];
++                    auto *w = scratch + lane;
+                     const int rows = std::min(n - i, prompt_chunk);
+                     check(hipMemcpyAsync(w->in, h->in + i, sizeof(Input) * rows, hipMemcpyHostToDevice,
+                                          stream));
+@@ -158,7 +166,8 @@
+                     check(hipMemcpyAsync(h->out + i, w->out, sizeof(w->out[0]) * rows, hipMemcpyDeviceToHost,
+                                          stream));
+                 }
+-                check(hipStreamSynchronize(stream));
++                check(hipStreamSynchronize(streams[0]));
++                if (n > prompt_chunk) check(hipStreamSynchronize(streams[1]));
+                 us += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() -
+                                                                             begin)
+                           .count();
+@@ -168,9 +177,9 @@
+             }
+             std::fprintf(stderr, "HY01 prompt owner=%d calls=%lld routes=%lld service_us=%lld\n", rank, calls,
+                          routes, us);
+-            if (stream)
+-                check(hipStreamDestroy(stream));
+-            check(hipFree(w));
++            for (auto stream : streams)
++                if (stream) check(hipStreamDestroy(stream));
++            check(hipFree(scratch));
+         });
+     }
+     void close() {
