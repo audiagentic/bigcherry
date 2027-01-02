@@ -366,6 +366,8 @@ def _load_target_capabilities(target_manifest: dict[str, Any], *, vendor_root: P
             f"{vendor_root} is actually at {actual_revision!r} -- this manifest was not "
             f"generated from the exact materialized root it claims"
         )
+    if dirty is None:
+        raise ProjectionError(f"git status failed in vendor_root {vendor_root}: it cannot be shown to be clean")
     if dirty:
         # A dirty tree with the SAME manifest_hash/build_descriptor_hash and
         # the SAME declared producer_capabilities could still have different

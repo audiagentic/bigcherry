@@ -104,7 +104,8 @@ comparison with the retired Bash launcher.
 `bc-serve init [MODEL] --work-root DIR [--model-root DIR]` writes an editable config for this host's cards. It detects
 the cards by architecture, reads the configs of `--configs` or `BIGCHERRY_CONFIGS` for the model (by name or model path, e.g. `qwen27b`,
 `flashnext`), keeps those whose `x-bigcherry.ranks` and `helpers` the cards satisfy (and, with `--model-root`, whose
-model file exists), and copies the best one to `DIR/configs/NAME.yaml`: most cards used, then the config marked
+model file exists) and, on an installed release, whose `x-bigcherry.min-release` it meets (a build that is no release
+cannot check this and says so), and copies the best one to `DIR/configs/NAME.yaml`: most cards used, then the config marked
 `x-bigcherry.recommended: true`, then the longest context. It prints the `bc-serve start` line to use, never overwrites
 an existing file (`--name` picks another), and refuses with each candidate's reason when none fits. `--list` shows the
 candidates without writing. The copy is an ordinary native config; memory sizes are still derived at start.

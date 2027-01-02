@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from ..core import environment, paths
 
-REMOVABLE, DIRTY, UNIQUE, IN_USE = "removable", "dirty", "unique", "in_use"
+REMOVABLE, DIRTY, UNIQUE, IN_USE, UNKNOWN = "removable", "dirty", "unique", "in_use", "unknown"
 
 
 @dataclass(frozen=True)
@@ -36,10 +36,13 @@ def parse_porcelain(text: str) -> list[LabWorktree]:
     return found
 
 
-def classify(*, dirty: bool, on_origin: bool, in_use: bool = False) -> str:
-    """In use beats everything (a running job); dirty wins over unique: all of them mean keep."""
+def classify(*, dirty: bool | None, on_origin: bool, in_use: bool = False) -> str:
+    """In use beats everything (a running job); dirty wins over unique. ``dirty`` None: git could not inspect the tree.
+    Every state but removable means keep."""
     if in_use:
         return IN_USE
+    if dirty is None:
+        return UNKNOWN
     if dirty:
         return DIRTY
     return REMOVABLE if on_origin else UNIQUE
@@ -54,7 +57,7 @@ def _inspect_script(repo_root: str) -> str:
         'busy=$(for p in /proc/[0-9]*; do readlink "$p/cwd" "$p"/fd/* 2>/dev/null | sed "s|$|/|"; done)',
         'git -C "$repo" worktree list --porcelain | sed -n "s/^worktree //p" | while IFS= read -r wt; do',
         '  head=$(git -C "$wt" rev-parse HEAD 2>/dev/null)',
-        '  dirty=0; test -n "$(git -C "$wt" status --porcelain 2>/dev/null)" && dirty=1',
+        '  dirty=0; if s=$(git -C "$wt" status --porcelain 2>/dev/null); then test -n "$s" && dirty=1; else dirty="?"; fi',
         '  onorigin=0; test -n "$(git -C "$repo" branch -r --contains "$head" 2>/dev/null)" && onorigin=1',
         '  inuse=0; printf "%s\\n" "$busy" | grep -qF -e "$wt/" && inuse=1',
         '  printf "STATE\\t%s\\t%s\\t%s\\t%s\\n" "$wt" "$dirty" "$onorigin" "$inuse"',
@@ -69,11 +72,11 @@ def parse_inspection(output: str) -> list[tuple[LabWorktree, str]]:
     head, _, listing = output.replace("\r\n", "\n").partition("LIST-BEGIN\n")
     if "FETCH-FAILED" in head:
         raise ValueError("lab fetch failed; refusing to classify against a stale origin")
-    flags: dict[str, tuple[bool, bool, bool]] = {}
+    flags: dict[str, tuple[bool | None, bool, bool]] = {}
     for line in head.splitlines():
         parts = line.split("\t")
         if parts[0] == "STATE" and len(parts) == 5:
-            flags[parts[1]] = (parts[2] == "1", parts[3] == "1", parts[4] == "1")
+            flags[parts[1]] = ({"0": False, "1": True}.get(parts[2]), parts[3] == "1", parts[4] == "1")
     result = []
     for tree in parse_porcelain(listing):
         dirty, on_origin, in_use = flags.get(tree.path, (True, False, True))

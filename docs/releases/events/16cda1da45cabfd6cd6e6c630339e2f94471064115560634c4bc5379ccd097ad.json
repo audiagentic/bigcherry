@@ -1,0 +1,18 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_122818_lab-runs-that-force-expert-mov_8498",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_forced_move.h",
+    "engines/radiance/components/moe-remote/worker_settings.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/serving_test.cpp"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Helper 0 prints its forced-placement report once the schedule is over, and bc-serve reads it from the helper's log or, with helper.run engine, from the engine's log. The SIGUSR1 request and the refusal of forced moves in engine mode are gone.",
+  "timestamp-utc": "2027-01-02T12:28:18.646308Z",
+  "user-summary-candidate": "Lab runs that force expert moves also work when the expert helpers run inside the engine."
+}
