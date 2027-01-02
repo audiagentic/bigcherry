@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_122258_tested-and-rejected-a-nemochon_8039",
+  "files": [
+    "docs/evidence/2027-01-02-nck23-up-pair/README.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK23.md"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23 step 3: pairing rows in the XTX decode up projection gives equal bytes but is 42-49 % slower; rejected.",
+  "timestamp-utc": "2027-01-02T12:22:58.337956Z",
+  "user-summary-candidate": "Tested and rejected a NemoChonk expert kernel variant."
+}
