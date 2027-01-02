@@ -1,0 +1,29 @@
+pre-qXrA7XyL
+equal pointer-9 plain
+equal pointer-9 HOLES
+equal pointer-9 SPECIAL_SCALES
+equal pointer-10 plain
+equal pointer-10 HOLES
+equal pointer-10 SPECIAL_SCALES
+== pointer final/shipped
+256 total 1.001 median 1.001 slower r0L12:1.016 r0L21:1.010 r0L32:1.006 r0L9:1.006 r0L25:1.005 r0L25:1.018 r0L23:1.025 r1L45:1.007
+1024 total 1.0 median 0.997 slower r0L9:1.008 r0L25:1.008 r0L23:1.008 r1L36:1.012 r1L45:1.007 r1L61:1.014
+1536 total 0.998 median 0.998 slower r0L25:1.007 r1L7:1.006
+1791 total 1.001 median 1.0 slower r0L16:1.012 r1L66:1.016
+1792 total 0.974 median 0.979 slower r0L21:1.025 r0L16:1.068 r0L12:1.009 r0L5:1.046 r0L57:1.024 r1L18:1.083 r1L45:1.022 r1L12:1.043 r1L61:1.053
+1920 total 0.979 median 0.977 slower r0L21:1.015 r0L16:1.031 r0L5:1.035 r0L25:1.008 r1L45:1.062 r1L7:1.023 r1L12:1.077 r1L61:1.054 r1L66:1.121
+2048 total 0.967 median 0.97 slower r0L16:1.076 r0L32:1.021 r1L61:1.065 r1L66:1.072
+equal strided-9 plain
+equal strided-9 HOLES
+equal strided-9 SPECIAL_SCALES
+equal strided-10 plain
+equal strided-10 HOLES
+equal strided-10 SPECIAL_SCALES
+== strided final/shipped
+256 total 1.0 median 1.001 slower r0L5:1.010 r0L34:1.022 r0L57:1.007 r1L43:1.013 r1L21:1.010 r1L12:1.010 r1L61:1.009 r1L66:1.013
+1024 total 1.0 median 1.001 slower r0L9:1.009 r0L25:1.006 r1L36:1.006 r1L21:1.007 r1L7:1.011 r1L12:1.009
+1536 total 0.998 median 0.999 slower r0L5:1.009 r1L61:1.005
+1791 total 1.001 median 1.001 slower r0L5:1.006 r0L9:1.011 r0L57:1.006 r1L36:1.008 r1L45:1.009 r1L54:1.005
+1792 total 0.974 median 0.979 slower r0L16:1.073 r0L12:1.042 r0L5:1.064 r0L57:1.092 r1L18:1.073 r1L45:1.018 r1L12:1.023 r1L61:1.023
+1920 total 0.969 median 0.966 slower r0L16:1.036 r0L5:1.010 r1L45:1.045 r1L7:1.042 r1L61:1.055 r1L66:1.091
+2048 total 0.958 median 0.961 slower r0L16:1.084 r1L61:1.027 r1L66:1.072

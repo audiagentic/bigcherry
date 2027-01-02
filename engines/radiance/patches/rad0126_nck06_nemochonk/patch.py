@@ -589,4 +589,48 @@ int body(const RadArgs* a, RadStream stream) {""",
     ),
 )
 
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT)
+# NCK23 step 6: on large prompt batches the wave pairs whose 32 rows of a tile are empty skip the products.
+# Only the NemoChonk down projection (4096 to 768) from 1792 token rows; all other calls keep today's code.
+PRE = FilePatch(
+    path="libr3d/r3d_moe_gemm_mxfp4a8.hip",
+    language="none",
+    description="Nano gfx1100 prompt down projection: skip empty half tiles",
+    edits=(
+        edit(
+            "pre-min-rows",
+            "constexpr long long kDecMaxRows = 48;",
+            """constexpr long long kDecMaxRows = 48;
+constexpr long long kSkipMinTokens = 1792;   // token rows (T is routes); a loss at 1024 and below, none at 1536""",
+        ),
+        edit(
+            "pre-template",
+            "__global__ __launch_bounds__(kPThreads) void moe_mx_pre_kernel(",
+            """template <bool kSkipEmptyHalf>
+__global__ __launch_bounds__(kPThreads) void moe_mx_pre_kernel(""",
+        ),
+        edit(
+            "pre-skip-begin",
+            "        /* ---- compute: per 32-wide group, 2 k steps x 2 x 2 tiles, then the fold */\n",
+            """if (!kSkipEmptyHalf || wm * 32 < re - rs) {
+        /* ---- compute: per 32-wide group, 2 k steps x 2 x 2 tiles, then the fold */
+""",
+        ),
+        edit(
+            "pre-skip-end",
+            "        }\n        __syncthreads();\n    }\n    /* ---- store the tile's rows",
+            """}
+        }
+        __syncthreads();
+    }
+    /* ---- store the tile's rows""",
+        ),
+        edit(
+            "pre-launch",
+            "        moe_mx_pre_kernel<<<pgrid, pblk, 0, (hipStream_t)s>>>(",
+            """auto pre = c.K == 4096 && c.N == 768 && c.T >= kSkipMinTokens * c.top_k ? moe_mx_pre_kernel<true> : moe_mx_pre_kernel<false>;
+        pre<<<pgrid, pblk, 0, (hipStream_t)s>>>(""",
+        ),
+    ),
+)
+
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT, PRE)
