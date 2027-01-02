@@ -760,6 +760,7 @@ Radiance patches also use `bigcherry --engine radiance patch-promote <id> --evid
 | `tools/bigcherry/bench/radiance_lab_records.py` | **KEEP** | Platform MRC06 adapter for native C++ calibration receipts, needle/image and leased RSC02 evidence; never imported into the C++ serving runtime. |
 
 | `tools/lab/radiance/qwen4-multigpu/check_whole_expert.py` | **TRANSITIONAL** | Card-free experiment declaration contract runner. |
+| `tools/lab/radiance/qwen4-multigpu/hy4_split_contract.cpp` | **TRANSITIONAL** | Hy4 cases of that contract. |
 | `tools/lab/radiance/qwen4-multigpu/whole_expert_contract.cpp` | **TRANSITIONAL** | Recording builder and native remote-map experiment contract. |
 | `tools/lab/radiance/qwen4-multigpu/prepare_arms.py` | **TRANSITIONAL** | Qwen4 whole-expert matched lab configurations; offline preparation only, not a serving authority. |
 | `tools/lab/radiance/qwen4-multigpu/layer_placement.py` | **TRANSITIONAL** | RSC35/RUM36 offline expert placement proxy; lab-only, not a latency or serving authority. |

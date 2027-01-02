@@ -8,7 +8,7 @@ from unittest import mock
 from bigcherry.core import config, engines, paths
 from bigcherry.patch import patchset
 
-WHOLE = "rad0155_expert_split"
+WHOLE = "rad0101_qwen4_whole_expert_split"
 TABLES = "rad0102_native_device_weight_tables"
 
 

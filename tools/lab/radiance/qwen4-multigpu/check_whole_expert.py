@@ -13,7 +13,7 @@ EVIDENCE = REPO / "docs/evidence/2026-12-07-qwen4-tp2-collective-contract"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True,
-                        help="composed Radiance source (the managed source carries rad0155)")
+                        help="composed Radiance source (with experiment expert-split)")
     parser.add_argument("--scratch", type=Path, required=True,
                         help="existing executable scratch directory")
     parser.add_argument("--cxx", default="clang++")

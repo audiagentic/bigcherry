@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_002123_experimental-expert-split-can_2628",
+  "files": [
+    "engines/radiance/patches/rad0155_expert_split/patch.py",
+    "engines/radiance/recipes.toml",
+    "tools/lab/radiance/qwen4-multigpu/check_whole_expert.py",
+    "tools/lab/radiance/qwen4-multigpu/hy4_split_contract.cpp",
+    "tools/lab/radiance/qwen4-multigpu/whole_expert_contract.cpp"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "rad0155, experiment expert-split: one shared rule gives each tensor rank whole routed experts from expert-split, for Qwen4 and Hy4 and for int8 and four-bit experts. The engine refuses an architecture that ignores the list. Untested on cards; production is unchanged.",
+  "timestamp-utc": "2027-01-02T00:21:23.308656Z",
+  "user-summary-candidate": "Experimental: expert-split can give every card whole experts on more models and formats."
+}
