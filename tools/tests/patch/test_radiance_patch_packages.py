@@ -69,7 +69,7 @@ SOURCE_FILES = (
     "abi/rad_types.h", "arch/common/rad_arch.h", "arch/common/rad_block_hc.h", "arch/qwen4exp_fp8/rad_block_mtp_hc.h",
     "arch/qwen4exp_fp8/qwen4exp_fp8.cpp", "arch/common/rad_block_moe_q.h",
     "core/CMakeLists.txt", "core/config.cpp", "core/engine.cpp", "core/engine.h", "core/engine_bringup.cpp", "core/engine_load.cpp", "core/engine_server.cpp",
-    "core/fleet/fleet.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
+    "core/fleet/fleet.cpp", "core/format/machine_key.cpp", "core/main.cpp", "core/place/planner.cpp", "core/runtime/ctx.cpp", "core/runtime/ctx.h",
     "core/runtime/issue.cpp",
     "tests/CMakeLists.txt", "tests/arch_fakes.h",
 )
@@ -895,7 +895,8 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
     def test_main_edits_are_thin_calls_into_the_extension_point(self):
         patches = _load(RAD0070)
         self.assertEqual({p.path for p in patches if not p.create},
-                         {"core/main.cpp", "core/CMakeLists.txt", "tests/CMakeLists.txt", "core/fleet/fleet.cpp"})
+                         {"core/main.cpp", "core/CMakeLists.txt", "tests/CMakeLists.txt", "core/fleet/fleet.cpp",
+                          "core/format/machine_key.cpp"})
         self.assertFalse(any(p.create for p in patches))
         main_patch = next(p for p in patches if p.path == "core/main.cpp")
         self.assertEqual(len(main_patch.edits), 4)  # includes, typed callable, closure, bind
@@ -953,6 +954,15 @@ class TestManagedNativeEntryPatch(unittest.TestCase):
                 self.assertIn(f"add_test(NAME {name} COMMAND {name})", tests)
             self.assertLess(tests.index("if(TARGET bc_native_fleet_config_test)"),
                             tests.index("get_property(RAD_ALL_TESTS DIRECTORY PROPERTY TESTS)"))
+        finally:
+            temp.cleanup()
+
+    def test_the_tuning_key_counts_the_ranks_cards_only(self):
+        temp, root = self._applied()
+        try:
+            key = (root / "core/format/machine_key.cpp").read_text(encoding="utf-8")
+            self.assertEqual(key.count("i < total - (int)bc_serving_engine_runners().settings.size(); ++i)"), 1)
+            self.assertNotIn("i < total; ++i)", key)
         finally:
             temp.cleanup()
 
