@@ -1,0 +1,15 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_151859_nemochonk-decode-on-the-7900-x_1748",
+  "files": [
+    "engines/radiance/components/libr3d-bc/bc_nck_dot.h",
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23 step 7: the paired MXFP4 down projection starts at 16 token rows (51 local rows and routes at least 5/16 of the expert count) instead of 24. Same bytes; 17-23 % less kernel time at 16-23 rows on one gfx1100; kernel code unchanged. Served speed not measured.",
+  "timestamp-utc": "2027-01-02T15:18:59.998634Z",
+  "user-summary-candidate": "NemoChonk decode on the 7900 XTX does less work per step with 16 to 23 tokens in flight."
+}

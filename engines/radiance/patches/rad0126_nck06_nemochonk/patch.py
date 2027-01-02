@@ -544,6 +544,7 @@ int body(const RadArgs* a, RadStream stream) {""",
     if (!chain && m.ag32 && m.T <= nck_limits::small_routes && m.topk == nck_limits::top_k && m.parts == 1 &&
         m.sorted_a &&
         m.k[0] == 4096 && m.k[1] == 4096 && m.n[0] == 768 && m.n[1] == 768) {
+        /* bc_nck_dot.h decides: the pair from 16 token rows on a NemoChonk XTX rank (NCK23 step 7). */
         if (nck_dot::use_pair(m.T, m.experts, r4d_geti_or(a, "experts_total", 0))) {
             return R4D_EMIT(stream, nck_dot::dot_decode_pair,
                             dim3(96 / nck_dot::down_outputs, m.T), dim3(256), 0,

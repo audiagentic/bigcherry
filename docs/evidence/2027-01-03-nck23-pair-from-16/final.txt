@@ -1,0 +1,31 @@
+cross-EJFzFOrs
+equal pointer plain
+equal pointer special
+== pointer final/shipped
+12 1.0 min 0.992 max 1.003
+14 1.0 min 0.997 max 1.006
+15 1.0 min 0.995 max 1.004
+16 0.818 min 0.734 max 0.982
+17 0.807 min 0.703 max 0.981
+18 0.795 min 0.689 max 0.932
+20 0.773 min 0.65 max 0.945
+22 0.783 min 0.622 max 0.939
+23 0.777 min 0.612 max 0.869
+24 1.003 min 0.992 max 1.008
+28 0.999 min 0.993 max 1.008
+32 1.001 min 0.992 max 1.009
+equal strided plain
+equal strided special
+== strided final/shipped
+12 1.0 min 0.996 max 1.003
+14 0.999 min 0.994 max 1.009
+15 1.001 min 0.995 max 1.004
+16 0.809 min 0.72 max 1.009
+17 0.807 min 0.692 max 1.003
+18 0.776 min 0.685 max 0.932
+20 0.763 min 0.66 max 0.936
+22 0.782 min 0.637 max 0.928
+23 0.769 min 0.627 max 0.878
+24 0.998 min 0.994 max 1.005
+28 1.001 min 0.993 max 1.008
+32 1.0 min 0.988 max 1.009

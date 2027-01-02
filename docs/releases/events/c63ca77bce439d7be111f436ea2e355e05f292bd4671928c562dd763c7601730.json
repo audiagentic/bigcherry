@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_140332_correction-a-qwen4-session-is_9533",
+  "files": [
+    "layouts/radiance/production/qwen4-tp3-iq8r.yaml"
+  ],
+  "plan-item-ids": [
+    "RSC69",
+    "BRL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Correction to chg_20261230_045323_qwen4-now-runs-on-three-cards_9442: RSC69 shipped max-model-len 1,048,576 with rope-scaling none. The 2,097,152 with yarn:2 that the event describes was proposed and not qualified. The owner's test decision stands and the original event is unchanged.",
+  "timestamp-utc": "2027-01-02T14:03:32.502002Z",
+  "user-summary-candidate": "Correction: a Qwen4 session is limited to 1,048,576 tokens, with no context scaling."
+}

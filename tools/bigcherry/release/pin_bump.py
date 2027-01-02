@@ -2799,6 +2799,7 @@ def _write_release_doc_best_effort(
             patch_ids=patch_ids,
             pin_info=pin_info,
             selection_label=f"--source {selector_name}",
+            link_dir=release_records.RELEASES_DIR,
         )
         release_records.RELEASES_DIR.mkdir(parents=True, exist_ok=True)
         (release_records.RELEASES_DIR / f"{target_ref}-patches.md").write_text(
