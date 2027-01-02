@@ -40,7 +40,6 @@ patches = [
   "rad0098_explicit_rank_arch",
   "rad0107_gdn_update_no_spill",
   "rad0102_native_device_weight_tables",
-  "rad0101_qwen4_whole_expert_split",
   "rad0111_moe_route_report_opt_out",
   "rad0112_int8_kpar_launch",
   "rad0115_moe_down_tiles",
@@ -68,6 +67,7 @@ patches = [
   "rad0152_rum79_queue_pick",
   "rad0150_rum79_exchange_park",
   "rad0153_rsc69_draft_vocab_spans",
+  "rad0155_expert_split",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.

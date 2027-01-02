@@ -150,7 +150,7 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0082_kv_cache_method` | 427 | one tier method only |
 | `rad0083_prefix_early_publish` | 235 | a prefix is published at close or preemption only (`publish_prefix`) |
 | `rad0098_explicit_rank_arch` | 64 | the fleet still requires one GPU family per engine (`core/fleet/fleet.cpp`) |
-| `rad0101_qwen4_whole_expert_split` | 84 | `--expert-split` exists, the Qwen4 plugin does not use it |
+| `rad0155_expert_split` | 137 | `--expert-split` exists, the Qwen4 and Hy4 plugins do not use it |
 | `rad0102_native_device_weight_tables` | 80 | no table hand-over; used by the helper prequeue |
 | `rad0106_moe_route_observer` | 128 | route callback now maintained in `moe-remote/engine` (RUM75) |
 | `rad0107_gdn_update_no_spill` | 31 | upstream kernel unchanged at the patched lines |

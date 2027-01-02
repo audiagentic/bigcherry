@@ -37,7 +37,7 @@ CATALOG = (
             "Measure cold TTFT and decode gaps under mixed requests.", group="Serving and operations"),
     Feature("grouped_prefill", "NCK15", "native span adapter", "prefill-span-pass prefill-span prefill-span-min prefill-span-first",
             "Require span above one. Count routed passes and test pipeline compatibility.", "moe", group="Experts and helpers"),
-    Feature("expert_split", "NCK16", "native rad0101 rad0126", "expert-split",
+    Feature("expert_split", "NCK16", "native rad0155 rad0126", "expert-split",
             "Verify each expert contributes once. Compare weighted ownership with equal shares.", "moe multi_rank", group="Splitting across cards"),
     Feature("expert_down_pair", "NCK26", "libr3d-bc rad0126", "",
             "Check the issued kernel and compare all output bytes with the scalar launch.", "moe", group="Experts and helpers"),

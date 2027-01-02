@@ -13,15 +13,15 @@ EVIDENCE = REPO / "docs/evidence/2026-12-07-qwen4-tp2-collective-contract"
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True,
-                        help="composed Radiance source (the managed source carries rad0101)")
+                        help="composed Radiance source (the managed source carries rad0155)")
     parser.add_argument("--scratch", type=Path, required=True,
                         help="existing executable scratch directory")
     parser.add_argument("--cxx", default="clang++")
     args = parser.parse_args()
     source = args.source.resolve(strict=True)
     arch = source / "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
-    if b"experimental whole experts" not in arch.read_bytes():
-        raise ValueError("source must include rad0101")
+    if b"bc_whole_experts(ctx" not in arch.read_bytes():
+        raise ValueError("source must include rad0155")
     print("Architecture SHA256:", hashlib.sha256(arch.read_bytes()).hexdigest(), flush=True)
     with tempfile.TemporaryDirectory(prefix="qwen4-ep-", dir=args.scratch) as tmp:
         d = Path(tmp)
@@ -43,6 +43,15 @@ def main():
                         "-DBC_MOE_REMOTE_DIAG", "-ldl", "-pthread",
                         "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
+        hy4, root = d / "hy4", d / "include"
+        root.mkdir()
+        (root / "arch").symlink_to(source / "arch/common")
+        subprocess.run([args.cxx, "-std=c++17", "-O0", *[f"-I{x}" for x in (
+            root, source / "tests", source / "arch/hyv4flash", source / "arch/common", source / "abi",
+            source / "kernelcommon", remote / "abi", remote / "arch/common",
+            REPO / "engines/radiance/components/moe-remote/engine")],
+            str(HERE / "hy4_split_contract.cpp"), "-ldl", "-pthread", "-o", str(hy4)], check=True)
+        subprocess.run([str(hy4)], check=True)
 
 if __name__ == "__main__":
     main()
