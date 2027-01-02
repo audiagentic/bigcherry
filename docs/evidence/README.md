@@ -31,6 +31,23 @@ Before committing, verify that the README/manifest name the exact BigCherry revi
 
 Patch validation remains owned by `tools/bigcherry/patch/evidence.py` and the patch-validation workflow. Campaigns should keep using their existing artifact/provenance writers. This convention is only the durable tracked envelope for otherwise ad-hoc non-patch verification.
 
+## What a new bundle needs
+
+`tools/docs/check_evidence.py` checks bundles dated after 3 January 2027 by what they hold. Older bundles are history
+and are not judged or completed after the fact.
+
+| Bundle | Needs |
+| --- | --- |
+| Prose only (an investigation) | `Scope:`, `Revision:` and `Limits:` lines in `README.md` |
+| Static check | the same, `Evidence: static check`, and the steps in a code block |
+| Files besides `README.md` and `manifest.json` | `SHA256SUMS` listing each of them |
+| Hardware run (`kind` `non-patch-hardware-verification`) | `manifest.json` with `schema_version`, `plan_item_ids`, `hardware`, `result` or `verdict`, and `provenance` (schema 2) or `provenance_unknown` saying why |
+| Release acceptance (`kind` `release-acceptance`) | as a hardware run, and `release_id` |
+
+```bash
+PYTHONPATH=tools python3 tools/docs/check_evidence.py [docs/evidence/<bundle> ...]
+```
+
 ## TR00 tooling rationalisation
 
 `tooling-rationalisation/TR00/` contains the immutable 383-row implementation-start disposition evidence. The maintained 385-row registry is [`../reference/tooling/TOOL_DISPOSITION.md`](../reference/tooling/TOOL_DISPOSITION.md); the two RA39 lab rows are current-only and are intentionally absent from the historical bundle.

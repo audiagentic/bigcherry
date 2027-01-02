@@ -20,3 +20,16 @@ ignored `artifacts/`, not here.
 Do not move or delete historical release records merely because their pin is no
 longer current: `tools/bigcherry/release/records.py` treats this directory as
 the canonical release compatibility history.
+
+## Snapshot links and provenance
+
+A `*-patches.md` snapshot records the BigCherry and upstream revisions it was made from. Links in a snapshot generated
+after 3 January 2027 resolve from this directory. Older snapshots copied each patch summary's links unchanged, so their
+relative links do not resolve; read them from the patch directory at the recorded revision. They are not rewritten.
+
+Checked on 3 January 2027, for the 19 Radiance snapshots:
+
+- Unresolved provenance: `v1.14.0-patches.md` records BigCherry revision `be4d1604b`, which is in neither the
+  repository nor GitHub. Do not substitute another revision for it.
+- The other 18 revisions are on GitHub. Most are pull-request commits that a squash merge left off `main`.
+- `v1.7.0` to `v1.9.0` and `v2.10.1` have no `bc-radiance-*` release tag.

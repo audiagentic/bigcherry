@@ -829,6 +829,7 @@ def cmd_patch_doc(args: Namespace) -> int:
             patch_ids=patch_ids,
             pin_info=pin_info,
             selection_label=selection_label,
+            link_dir=Path(args.out).parent if args.out else None,
         )
     except patch_docs.PatchDocError as exc:
         print(f"patch-doc: {exc}", file=sys.stderr)

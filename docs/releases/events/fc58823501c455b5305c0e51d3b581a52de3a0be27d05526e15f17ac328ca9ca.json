@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_140332_release-patch-summaries-now-ha_1603",
+  "files": [
+    "tools/docs/check_evidence.py",
+    "tools/bigcherry/patch/docs.py",
+    "tools/bigcherry/release/pin_bump.py",
+    "tools/bigcherry/cli/patch.py",
+    "docs/releases/README.md",
+    "docs/evidence/README.md",
+    "releases/README.md",
+    ".claude/skills/bigcherry-slice-workflow/SKILL.md"
+  ],
+  "plan-item-ids": [
+    "BRL02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "BRL02: document and test the two-store release history; check new evidence bundles by content; relative links in generated patch snapshots resolve from releases/; record unresolved snapshot provenance; slice skill follows WORKFLOW.md for planning and ledger writes.",
+  "timestamp-utc": "2027-01-02T14:03:32.514019Z",
+  "user-summary-candidate": "Release patch summaries now have working links, and new test evidence is checked for what it needs."
+}

@@ -25,6 +25,7 @@ quietly render as an M<N-patch doc (gpt-dev-agent review, 2026-08-31).
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -211,12 +212,29 @@ def resolve_patch_descriptors(
     return [registry.by_id[pid] for pid in patch_ids], registry.root
 
 
+_RELATIVE_LINK = re.compile(r"(\]\()(?![a-z][a-z0-9+.-]*:|#|/)([^)#\s]+)")
+
+
+def _relink(text: str, source_dir: Path, link_dir: Path) -> str:
+    """A SUMMARY.md's relative links, rewritten to resolve from the directory the merged doc is written to. A
+    link whose target does not exist is left as written."""
+    def moved(match: re.Match) -> str:
+        target = (source_dir / match[2]).resolve()
+        if not target.exists():
+            return match[0]
+        slash = "/" if match[2].endswith("/") else ""
+        return match[1] + Path(os.path.relpath(target, link_dir.resolve())).as_posix() + slash
+
+    return _RELATIVE_LINK.sub(moved, text)
+
+
 def render_release_doc(
     *,
     descriptors: list["patch_registry.PatchDescriptor"],
     patches_root: Path,
     pin_info: dict[str, str],
     selection_label: str,
+    link_dir: Path | None = None,
 ) -> str:
     """Merge SUMMARY.md files for ``descriptors`` into one release doc, in
     the order given (the caller's resolved order is meaningful -- e.g. a
@@ -238,7 +256,10 @@ def render_release_doc(
     lines.append("")
 
     for descriptor in descriptors:
-        lines.append(read_patch_summary(descriptor, patches_root).rstrip())
+        summary = read_patch_summary(descriptor, patches_root).rstrip()
+        if link_dir is not None:
+            summary = _relink(summary, patch_summary_path(descriptor, patches_root).parent, link_dir)
+        lines.append(summary)
         lines.append("")
         lines.append("---")
         lines.append("")
@@ -253,6 +274,7 @@ def render_patch_selection_doc(
     pin_info: dict[str, str],
     selection_label: str,
     patches_dir: Path | None = None,
+    link_dir: Path | None = None,
 ) -> str:
     """Shared entry point for every caller (patch-doc CLI, pin-bump,
     campaign build): exact-resolve ``patch_ids`` then render the doc.
@@ -270,5 +292,5 @@ def render_patch_selection_doc(
     descriptors, patches_root = resolve_patch_descriptors(engine, patch_ids, patches_dir=patches_dir)
     return render_release_doc(
         descriptors=descriptors, patches_root=patches_root,
-        pin_info=pin_info, selection_label=selection_label,
+        pin_info=pin_info, selection_label=selection_label, link_dir=link_dir,
     )
