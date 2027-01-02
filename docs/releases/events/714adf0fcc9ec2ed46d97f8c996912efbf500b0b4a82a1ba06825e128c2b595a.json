@@ -1,0 +1,21 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_053051_when-the-helpers-run-inside-th_5028",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_segment.h",
+    "engines/radiance/components/serving/effective_features.h",
+    "engines/radiance/components/serving/effective_features_test.cpp",
+    "engines/radiance/components/serving/serving_fault.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_test.cpp"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "ENG29 S5: in engine mode bc-serve splits the engine log into per-helper lines for the feature report, start rates, held expert counts and calibration watch; the runner library leaves the mailbox name to the owner, which names a failed helper and its card from it; forced expert moves are refused before measuring.",
+  "timestamp-utc": "2027-01-02T05:30:51.031542Z",
+  "user-summary-candidate": "When the helpers run inside the engine, the start report shows each helper again, and a failed helper is named with its card."
+}
