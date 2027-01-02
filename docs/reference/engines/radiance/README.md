@@ -1,55 +1,48 @@
 # Radiance in BigCherry
 
-BigCherry builds on upstream Radiance **v2.14.0** to run inference across
-mixed-generation AMD GPUs. An RDNA4 card can run the engine while RDNA2
-and RDNA3 helpers process selected experts. The right layout depends on
-the model, VRAM and bandwidth across the cards.
+BigCherry builds on upstream Radiance **v2.14.0** to run inference across mixed-generation AMD GPUs. The right layout
+depends on the model, VRAM and bandwidth across the cards.
 
-## What BigCherry adds
+## Choose a model
 
-Run `PYTHONPATH=tools python -m bigcherry feature-report --inventory`
-to see upstream options alongside BigCherry providers. The
-[feature review guide](../../../guides/RADIANCE_EXTENSIONS.md#review-features-before-creating-a-config)
-also covers an unfamiliar container and verified diagnostics from a run.
+The [model table](../../../../README.md#primary-model-performance) on the home page names the production layout, cards,
+speed and longest session of each model. Each model's page says what its layout turns on:
+[Qwen3.8-27B](models/qwen3.8-27b.md), [Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md),
+[Qwen4-35B-A3B](models/qwen4-35b-a3b.md), [Muse Glimmer 1.5 30B](models/muse-glimmer-1.5-30b.md),
+[NemoChonk Nano 95B-A7B](models/nemochonk-nano-95b-a7b.md) and [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md).
+[Context lengths](models/README.md) lists each model's window, and the
+[configuration examples](../../../../layouts/radiance/README.md) list the other layouts.
 
-- **[Use different generations of Radeon GPUs together.](FEATURES.md#mixed-generation-gpus)** Run the model on newer hardware while older cards contribute useful processing power.
-- **[Share large models across cards.](FEATURES.md#distributed-inference)** Split model calculations across GPUs, or send selected expert calculations to helper cards according to available memory and bandwidth.
-- **[Store models more compactly.](FEATURES.md#model-compression)** Additional low-precision kernels, including IQR and IQ8R, support compressed model weights.
-- **[Process long prompts more efficiently.](FEATURES.md#prompt-processing)** Overlap prompt processing across GPUs and improve how cards exchange intermediate results.
-- **[Handle several requests together.](FEATURES.md#concurrent-requests)** Control how competing prompts are processed so long requests need not monopolise the engine.
-- **[Use memory more efficiently.](FEATURES.md#memory-management)** Compact attention caches, reusable prompt prefixes and memory tiering help manage long conversations and multiple sessions.
-- **[Generate tokens in groups.](FEATURES.md#speculative-decoding)** Speculative decoding enhancements help supported models propose and verify several tokens at a time.
-- **[Simplify model setup.](FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
-- **[Investigate performance.](FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
+## Start it
 
-Availability depends on the model, hardware and selected build. The [patch and component catalogue](ENHANCEMENTS.md) lists the current patch packages and components with their status. The catalogue describes the current source tree; not every listed package is included in the published bundle. The two separate experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and [RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped. Validated packages are not necessarily selected in every build. Each component's settings carry their own status. The current source inventory has 78 patches (59 validated, 14 untested and five diagnostic) and 12 components.
-[Features over plain Radiance](models/features.md) is the one table of what releases add, which configs use it and what proves it.
+[Install a verified release](RUNBOOK.md#install-a-verified-release). A release carries no layout, so take `layouts/radiance`
+from this repository. Then, with `BC` set to the installed `radiance_home/bin/bc-serve`:
 
-## Primary model performance
+```bash
+export BIGCHERRY_CONFIGS=/path/to/bigcherry/layouts/radiance/production
+$BC explain qwen4-tp3-iq8r --model-root /path/to/models
+$BC start qwen4-tp3-iq8r --model-root /path/to/models --run-dir /path/to/run --work-root /path/to/work
+$BC status --run-dir /path/to/run --json
+$BC stop --run-dir /path/to/run
+```
 
-The current published bundle is [2140.9.2](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.9.2) (2 January 2027), pinned to upstream Radiance 2.14.0. No exact-bundle Gate E result is recorded; the latest retained pass is 2140.5.0. Earlier measurements do not qualify the current release.
+`explain` opens no card. See [start, inspect and stop](RUNBOOK.md#start-inspect-and-stop) and
+[a config for a new host](RUNBOOK.md#a-config-for-a-new-host).
 
-The [primary model deployment table](../../../../README.md#primary-model-performance) and [model index](models/README.md) identify the layouts and configured context limits. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
+## Features
 
-Qwen4 now uses the three-card IQ8R layout `qwen4-tp3-iq8r` (two RX 7900 XTX and one R9700), with whole experts split 86/86/84 and three draft tokens. Release 2140.7.0 is the minimum for its unequal-vocabulary drafter rescoring. The earlier two-card measurements and the development three-card experiments do not qualify that release.
+[BigCherry features](BIGCHERRY_FEATURES.md) says what each feature does and how to turn it on;
+[settings](SETTINGS.md) lists key defaults. The [patch and component catalogue](ENHANCEMENTS.md) lists every package with
+its status. The two experimental libraries, [RDNA2](../../../../engines/radiance/components/libr2d-exp/README.md) and
+[RDNA3](../../../../engines/radiance/components/libr3d-exp/README.md), are not shipped.
 
-For workload details, see [Qwen3.8-27B](models/metrics/qwen3.8-27b.md), [Flash-Next](models/metrics/qwen3.8-flash-next.md), [Qwen4-35B](models/metrics/qwen4-35b-a3b.md), [Glimmer](models/muse-glimmer-1.5-30b.md) and [NemoChonk](models/nemochonk-nano-95b-a7b.md).
+## Build
 
-## Choose a layout
+The [runbook](RUNBOOK.md#build-for-development) covers building. Rules for every kernel library we build or change are in
+[kernel library rules](KERNEL_LIBRARIES.md), how to write one in [kernel patterns](KERNEL_PATTERNS.md), and the history of
+the scheduler and patches in [implementation notes](IMPLEMENTATION_NOTES.md).
 
-Start with the [configuration examples](../../../../layouts/radiance/README.md)
-and then follow the [build and serving runbook](RUNBOOK.md). See the
-[scheduler and patch history](IMPLEMENTATION_NOTES.md) for technical details.
-
-Rules for every kernel library we build or change: [kernel library rules](KERNEL_LIBRARIES.md).
-How to write one, with the evidence: [kernel patterns](KERNEL_PATTERNS.md).
-
-For model-specific starting points, see [Qwen3.8-27B](models/qwen3.8-27b.md),
-[Qwen3.8-Flash-Next](models/qwen3.8-flash-next.md), [Qwen4-35B-A3B](models/qwen4-35b-a3b.md),
-[Muse Glimmer 1.5 30B](models/muse-glimmer-1.5-30b.md), [NemoChonk Nano 95B-A7B](models/nemochonk-nano-95b-a7b.md) and [Qwen3.6-35B-A3B](models/qwen3.6-35b-a3b.md).
-[Context lengths](models/README.md) lists each model's window, how it is extended and what was tested.
-
-## Release validation
+## Release tests
 
 Bundle 2130.8.0 adds matrix-core sliding-window decode for Glimmer's 16/8 cache on R9700, native XTX prefill for packed GQA6 attention, and a zero host expert pool when every rank can hold its experts. The serving front can select a model by request name and retain eligible conversation caches across swaps in RAM or on disk; large disk saves are attempted before stopping. See the [Glimmer kernel evidence](../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md), [XTX prefill evidence](../../../evidence/2026-12-28-glm11-prefill-gqa6/README.md), [expert memory evidence](../../../evidence/2026-12-27-nck27/README.md) and [serving component](../../../../engines/radiance/components/serving/README.md). These changes do not establish full strict loader and manifest qualification or a model-level speedup on this release.
 

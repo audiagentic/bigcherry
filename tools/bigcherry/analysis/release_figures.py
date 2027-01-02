@@ -139,9 +139,7 @@ def reference_block(root: Path, model: dict, kept: dict) -> str:
         "| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | "
         "Mixed first token (s) |\n| ---: | ---: | ---: | ---: | ---: |\n"
         f"| {v['real1_tps']:.1f} | {v['real8_tps']:.1f} | {v['easy1_tps']:.1f} | {v['easy8_tps']:.1f} | "
-        f"{v['mixed_first_s']:.2f} |\n\n"
-        "Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client "
-        "output. The test does not check output quality or how many full-length sessions run at once.\n"
+        f"{v['mixed_first_s']:.2f} |\n"
     )
 
 

@@ -1,6 +1,6 @@
 # Radiance performance comparisons
 
-Start with [release validation](README.md#release-validation). For technical
+Start with [release validation](README.md#release-tests). For technical
 background see the [v2.4.1 candidate measurements](../../../evidence/2026-11-30-rel02-2.4.1-regression/README.md).
 Prompt processing rate, decode step latency and client output throughput
 are different metrics.

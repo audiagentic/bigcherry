@@ -6,7 +6,7 @@ Muse Glimmer is served from the IQ8R community conversion with its DFlash2 draft
 
 ## Features enabled
 
-The production layout [glimmer15-tp3-iq8r-bf16i8](../../../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+The production layout [glimmer15-tp3-iq8r-bf16i8](../../../../../layouts/radiance/production/glimmer15-tp3-iq8r-bf16i8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](../BIGCHERRY_FEATURES.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
 
 | Feature | What it does here |
 | --- | --- |
@@ -45,8 +45,6 @@ Shared KV cache: 2,499,040 tokens. Longest session: 1,048,576 tokens.
 | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | ---: | ---: | ---: | ---: | ---: |
 | 137.9 | 455.3 | 306.6 | 710.2 | 6.46 |
-
-Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
 <!-- /generated -->
 
 </details>

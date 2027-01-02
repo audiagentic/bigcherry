@@ -5,14 +5,14 @@ IQ4R routed experts; the tensor-parallel configs use the `hcbf16` container (W4N
 recommended config, [flashnext-4gpu](configs/flashnext-4gpu.md), runs the engine on a Radeon AI PRO R9700 and spreads
 the routed experts over helpers inside the engine on two RX 7900 XTX cards (the hottest experts) and an RX 6900 XT (a
 share of the coldest). See the [GPU layout guide](../LAYOUTS.md) for setup, and
-[release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
+[release tests](../README.md#release-tests) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
 
 ![Qwen3.8-Flash-Next: what each card holds and how one step flows](images/flashnext-4gpu.svg)
 
 ## Features enabled
 
-The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](../BIGCHERRY_FEATURES.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
 
 | Feature | What it does here |
 | --- | --- |
