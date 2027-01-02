@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.10.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.3...bc-radiance-2140.10.0) (2027-01-02)
+
+
+### New and changed
+
+* **layouts:** run the Flash-Next helpers inside the engine (ENG29) ([#4219](https://github.com/audiagentic/bigcherry/issues/4219)) ([fa8f146](https://github.com/audiagentic/bigcherry/commit/fa8f146e3230b94204f11090a0e3a1b96c6c5e89))
+
 ## [2140.9.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.2...bc-radiance-2140.9.3) (2027-01-02)
 
 
