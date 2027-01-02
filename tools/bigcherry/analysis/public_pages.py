@@ -7,7 +7,6 @@ stands behind which model is in public_pages.toml, which is not published: a pub
 
 from __future__ import annotations
 
-import importlib.util
 import posixpath
 import re
 import tomllib
@@ -16,13 +15,14 @@ from pathlib import Path
 import yaml
 
 from ..core.paths import REPO_ROOT
+from ..release import comparison_records
 from . import feature_page, model_diagrams
 from .radiance_catalog import CATALOG, TEXT
 
 PAGES = Path("docs/public/radiance")
 MODELS = Path(__file__).with_name("public_pages.toml")
 LAYOUTS = Path("layouts/radiance")
-RECORDS = Path("tools/lab/radiance/comparison_gate.jsonl")
+COMPARISON = Path("tools/lab/radiance/comparison_gate.toml")   # data only: the settings recorded as equivalent
 FEATURES = "BIGCHERRY_FEATURES.md"
 # The repository's own model pages show the same drawings: each production layout and each config page that shows one.
 REFERENCE = Path("docs/reference/engines/radiance/models")
@@ -35,11 +35,9 @@ def models(root: Path = REPO_ROOT) -> list[dict]:
     return tomllib.loads(MODELS.read_text(encoding="utf-8"))["model"]
 
 
-def _records_module(root: Path):
-    spec = importlib.util.spec_from_file_location("comparison_records", root / RECORDS.with_name("comparison_records.py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def layout_key(root: Path, raw: bytes, heat) -> str:
+    equivalent = tomllib.loads((root / COMPARISON).read_text(encoding="utf-8")).get("equivalent", [])
+    return comparison_records.layout_key(raw, heat, equivalent)
 
 
 def layout_path(root: Path, name: str) -> Path:

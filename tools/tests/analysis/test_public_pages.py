@@ -19,8 +19,7 @@ def test_the_committed_pages_match_and_name_nothing_private():
 def tree(tmp_path):
     for folder in (public_pages.PAGES, public_pages.LAYOUTS):
         shutil.copytree(REPO_ROOT / folder, tmp_path / folder)
-    for name in (public_pages.RECORDS.with_name("comparison_records.py"),
-                 public_pages.RECORDS.with_name("comparison_gate.toml"), release_figures.DATA,
+    for name in (public_pages.COMPARISON, release_figures.DATA,
                  release_figures.RECORD, release_figures.README):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / name, tmp_path / name)

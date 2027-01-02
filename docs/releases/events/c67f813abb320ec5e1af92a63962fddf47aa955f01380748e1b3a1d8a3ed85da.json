@@ -1,0 +1,19 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_134022_ci-now-runs-the-tests-it-was-s_2802",
+  "files": [
+    ".github/workflows/pr-ci.yml",
+    ".github/workflows/core-offline-validation.yml",
+    ".github/workflows/patch-offline-validation.yml",
+    ".github/scripts/docs_checks.py",
+    "tools/bigcherry/release/comparison_records.py",
+    "tools/bigcherry/engine_adapters/radiance_kernel_code.py"
+  ],
+  "plan-item-ids": [
+    "BU11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "BU11: core, radiance, bench, release and tuning suites and the previously unrun tooling folders run with pytest in hosted CI; ruff is pinned and required for the undefined-name check; documentation-only PRs get a no-build docs-checks job; comparison-record and device-code readers moved into packages; unused patchset loader removed; root module dispositions reconciled.",
+  "timestamp-utc": "2027-01-02T13:40:22.188374Z",
+  "user-summary-candidate": "CI now runs the tests it was silently skipping and checks documentation-only changes."
+}

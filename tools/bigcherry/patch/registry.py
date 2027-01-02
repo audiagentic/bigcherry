@@ -958,7 +958,7 @@ def _exec_implementation(
     synthetic module, extract ``PATCH``/``PATCHES``.
 
     Deliberately not ``importlib`` (RV48/RE04 audit fix, inherited from
-    ``patchset._load_module``): the standard loader's mtime-keyed pycache can
+    the retired ``patchset`` loader): the standard loader's mtime-keyed pycache can
     serve stale bytecode for a file whose on-disk bytes have changed, and a
     patch's applied effect must never diverge from its content hash.
 

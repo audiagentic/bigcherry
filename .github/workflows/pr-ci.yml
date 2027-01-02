@@ -92,6 +92,18 @@ jobs:
           tools/tests/bench/**
           tools/tests/campaign/**
           tools/tests/lab/**
+          tools/tests/analysis/**
+          tools/tests/backend/**
+          tools/tests/build/**
+          tools/tests/cli/**
+          tools/tests/experiment/**
+          tools/tests/hardware/**
+          tools/tests/integration/**
+          tools/tests/prefill/**
+          tools/tests/profiling/**
+          tools/tests/serving/**
+          tools/tests/source/**
+          tools/tests/test_*.py
           tools/lab/radiance/**
           engines/**
           layouts/**
@@ -339,6 +351,29 @@ jobs:
     uses: ./.github/workflows/forbidden-terms.yml
     secrets: inherit   # FORBIDDEN_TERMS: a called workflow sees no repository secret unless passed
 
+  # Always, without a build: generated pages, and the events, planning items and instruction blocks this PR touches.
+  # A documentation-only change skips every area job below, so its checks live here.
+  docs-checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet pytest pyyaml==6.0.3
+      - name: Documentation checks
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BIGCHERRY_ENVIRONMENT: config/environment.example.toml
+          PYTHONPATH: tools
+        run: |
+          python .github/scripts/docs_checks.py --base "$BASE"
+          python -m pytest -q -p no:cacheprovider tools/tests/test_docs_catalog.py \
+            tools/tests/test_settings_page.py tools/tests/release/test_config_pages.py
+
   # Per area: run only when the PR touches its paths (changed_paths.py fails safe to "run").
   core-offline:
     needs: changes
@@ -421,7 +456,7 @@ jobs:
   ci-pass:
     # The single required gate. Skipped jobs (area not touched) count as passing; failed or cancelled do not.
     if: always()
-    needs: [changes, index-line-endings, scan-changed-files, core-offline, offline-patch, compile-only, radiance, layouts, fork-preview]
+    needs: [changes, index-line-endings, scan-changed-files, docs-checks, core-offline, offline-patch, compile-only, radiance, layouts, fork-preview]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

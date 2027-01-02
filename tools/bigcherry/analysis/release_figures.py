@@ -13,6 +13,7 @@ from pathlib import Path
 
 import yaml
 
+from ..release import comparison_records
 from . import model_diagrams, public_pages
 
 DATA = Path("tools/bigcherry/analysis/release_figures.json")
@@ -30,8 +31,7 @@ ROW = re.compile(r"\s*(\|\s*)?\d+\.\d+\.\d+ \|")
 
 def result(root: Path, line: str) -> tuple[str, dict[str, dict]]:
     """Everything a result line holds: the release and each layout's figures."""
-    records = public_pages._records_module(root)
-    found = {name: dict(values) for name, values in records.loads(line)}
+    found = {name: dict(values) for name, values in comparison_records.loads(line)}
     joint = re.search(r"decode tok/s: ([^;]+); prefill tok/s at about 1k tokens: ([^;]+);", line)
     if joint:
         for decode, prefill in zip(joint[1].split(", "), joint[2].split(", ")):
@@ -47,8 +47,7 @@ def result(root: Path, line: str) -> tuple[str, dict[str, dict]]:
 
 
 def settings_key(root: Path, layout: str) -> str:
-    records = public_pages._records_module(root)
-    return records.layout_key(public_pages.layout_path(root, layout).read_bytes(),
+    return public_pages.layout_key(root,public_pages.layout_path(root, layout).read_bytes(),
                               lambda ref: (root / public_pages.LAYOUTS / "heat" / Path(ref).name).read_bytes())
 
 
@@ -64,8 +63,7 @@ def tested_settings(root: Path, line: str) -> dict[str, str]:
             raise ValueError(f"{path} is not in layouts revision {named[1]}")
         return shown.stdout
 
-    records = public_pages._records_module(root)
-    return {model["layout"]: records.layout_key(
+    return {model["layout"]: public_pages.layout_key(root,
         at(public_pages.LAYOUTS / "production" / f"{model['layout']}.yaml"),
         lambda ref: at(public_pages.LAYOUTS / "heat" / Path(ref).name)) for model in public_pages.models(root)}
 

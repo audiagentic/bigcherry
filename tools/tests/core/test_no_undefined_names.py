@@ -3,6 +3,7 @@ still used, so the patch-validation producer broke at its last step). Check the 
 from __future__ import annotations
 
 import importlib.util
+import os
 import subprocess
 import sys
 import unittest
@@ -11,9 +12,16 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[2]
 
 
-@unittest.skipUnless(importlib.util.find_spec("ruff") or importlib.util.find_spec("pyflakes"), "needs ruff or pyflakes")
+LINTER = importlib.util.find_spec("ruff") or importlib.util.find_spec("pyflakes")
+
+
 class UndefinedNameTests(unittest.TestCase):
     def test_tool_tree_has_no_undefined_names(self) -> None:
+        if not LINTER:
+            # Optional on a developer's machine; a hosted job installs a pinned ruff and must not pass without it.
+            if os.environ.get("CI"):
+                self.fail("no linter in CI: the job must install ruff")
+            self.skipTest("needs ruff or pyflakes")
         if importlib.util.find_spec("ruff"):
             cmd = [sys.executable, "-m", "ruff", "check", str(TOOLS / "bigcherry"), "--select", "F821", "--no-cache"]
         else:
