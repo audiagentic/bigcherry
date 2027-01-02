@@ -31,6 +31,7 @@ int main(int argc, char** argv) {
     settings.model = "/nonexistent/model.rad";
     settings.handoff.shm = "/r3-moe-runner-test";
     settings.budgets_mib = {1};
+    settings.budget_mib = 1;
     settings.shares = {1};
     const std::string document = bc::serving::helper_settings_to_json(settings).dump();
     const BcExpertRunner runner{document.c_str(), 7};
