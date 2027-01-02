@@ -1,0 +1,18 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_011550_expert-split-now-works-for-hy4_2383",
+  "files": [
+    "engines/radiance/patches/rad0155_expert_split/patch.toml",
+    "engines/radiance/patches/rad0155_expert_split/evidence/promotion.json",
+    "engines/radiance/recipes.toml",
+    "releases/evidence/rad0155_expert_split-promotion.md",
+    "docs/reference/engines/radiance/ENHANCEMENTS.md"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Promote rad0155_expert_split to the production sources. expert-split selects whole quantised experts through one shared rule for Qwen4 and Hy4, and a start is refused when an architecture ignores the list. Declared graphs of the current Qwen4 layout are unchanged.",
+  "timestamp-utc": "2027-01-02T01:15:50.187296Z",
+  "user-summary-candidate": "expert-split now works for Hy4 and four-bit experts too, and a model that cannot use it says so at start."
+}
