@@ -32,9 +32,13 @@ static const RadKernelInfo* select_row(int device, const char* path) {
 }
 
 int main(int argc, char** argv) {
-    const bool proposals = argc == 2+2*world && !std::strcmp(argv[argc-1], "--proposals");
+    const bool proposals = (argc == 2+2*world || argc == 3+2*world) &&
+                           !std::strcmp(argv[1+2*world], "--proposals");
+    const std::string depth = argc == 3+2*world ? argv[2+2*world] : "2";
+    if (depth != "2" && depth != "3" && depth != "4") return 2;
+    const int ids = 8 * (depth[0] - '0');
     if (!proposals && argc != 1+2*world) {
-        std::fprintf(stderr,"expected three pairs of device ordinal and exchange plugin path [--proposals]\n");
+        std::fprintf(stderr,"expected three pairs of device ordinal and exchange plugin path [--proposals [2|3|4]]\n");
         return 2;
     }
     std::array<int,world> devices{};
@@ -71,7 +75,6 @@ int main(int argc, char** argv) {
         sync.arrive_and_wait();
         // Match the solo draft exchange at its actual bound, including
         // the small mailbox, alternating IDs and repeated buffer reuse.
-        constexpr int ids = 8 * 2;
         if (proposals) p[1].ival = x.shape[0] = ids * 2;
         CHECK(op->init(p,5,r,world,&args.instance) == RAD_OK);
         if (proposals) {

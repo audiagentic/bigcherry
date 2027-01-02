@@ -59,7 +59,10 @@ class PairChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(LAUNCH, log, depth=4)
         with self.assertRaises(ValueError):
-            verify(LAUNCH, log, depth=4, solo=True)
+            verify(LAUNCH, log.replace("proposes 4", "proposes 5"), depth=5, solo=True)
+        for depth in (3, 4):
+            self.assertEqual(verify(LAUNCH, log.replace("proposes 4", f"proposes {depth}"),
+                                    depth=depth, solo=True), SIZES)
         solo = log.replace("proposes 4", "proposes 2")
         self.assertEqual(verify(LAUNCH, solo, solo=True), SIZES)
         for invalid in (ENGINE, solo.replace("ffn=9216", "ffn=4608"),

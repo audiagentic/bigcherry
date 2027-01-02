@@ -18,7 +18,7 @@ TOPICS = (
 )
 
 
-def generate(port, clients, trial, index, barrier, prefill):
+def generate(port, clients, trial, index, barrier, prefill, limit=128):
     prompt = (
         f"Project {clients * 100 + trial * 10 + index}. "
         f"Write an extensive numbered list of 100 ways to improve {TOPICS[index]}. "
@@ -29,7 +29,7 @@ def generate(port, clients, trial, index, barrier, prefill):
             f"Section {i}. This line describes the weather. Today it is cloudy.\n"
             for i in range(96)
         ) + "What is the weather? Reply with one word."
-    limit = 1 if prefill else 128
+    limit = 1 if prefill else limit
     body = {
         "model": "hy41",
         "messages": [{"role": "user", "content": prompt}],
@@ -52,17 +52,19 @@ def generate(port, clients, trial, index, barrier, prefill):
     }
 
 
-def sample(out, port, clients, trial, prefill):
+def sample(out, port, clients, trial, prefill, limit=128):
     mode = "batch" if prefill else "free"
     base = out / f"{mode}{clients}-{trial}"
     gate = Barrier(clients + 1)
     snapshot(port, base.with_suffix(".before"))
     with ThreadPoolExecutor(max_workers=clients) as pool:
-        jobs = [pool.submit(generate, port, clients, trial, i, gate, prefill) for i in range(clients)]
+        jobs = [pool.submit(generate, port, clients, trial, i, gate, prefill, limit) for i in range(clients)]
         start = time.monotonic()
         gate.wait(timeout=30)
         rows = [job.result() for job in jobs]
         wall = time.monotonic() - start
+    # Allow the engine to publish its final step counters outside the timed interval.
+    time.sleep(0.15)
     snapshot(port, base.with_suffix(".after"))
     result = {
         "clients": clients, "trial": trial, "rows": rows, "wall": wall,
@@ -78,7 +80,15 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--port", type=int, required=True)
     cli.add_argument("--prefill", action="store_true", help="measure concurrent uncached prompts through first token")
+    cli.add_argument("--burst", action="store_true", help="twelve short four-writer groups for admission timing")
     args = cli.parse_args()
+    if args.burst:
+        if args.prefill:
+            cli.error("--burst uses writing prompts")
+        args.out.mkdir(exist_ok=False)
+        for trial in range(20, 32):
+            sample(args.out, args.port, 4, trial, False, limit=8)
+        sys.exit(0)
     for clients in (1, 4, 8):
         for trial in range(3):
             sample(args.out, args.port, clients, trial, args.prefill)

@@ -42,8 +42,8 @@ def verify(launch, engine, *, depth=2, attention=None, solo=False):
                     proposal):
         if not re.search(pattern, engine):
             raise ValueError(f"setting or draft mode does not match: {pattern}")
-    if solo and (depth != 2 or (attention or {}).get("layer_pairs")):
-        raise ValueError("solo draft needs two proposals and one KV owner")
+    if solo and (depth not in (2, 3, 4) or (attention or {}).get("layer_pairs")):
+        raise ValueError("solo draft needs two to four proposals and one KV owner")
     if not depth:
         return sizes
     lanes = {
@@ -84,6 +84,7 @@ if __name__ == "__main__":
     cli.add_argument("launch", type=Path)
     cli.add_argument("engine", type=Path)
     cli.add_argument("--depth", type=int, default=2)
+    cli.add_argument("--solo", action="store_true", help="require a rank-zero drafter and a single KV owner")
     cli.add_argument("--placement", type=Path, help="runtime experts.json for a split trial")
     args = cli.parse_args()
     engine = args.engine.read_text()
@@ -92,4 +93,4 @@ if __name__ == "__main__":
         placement = json.loads(args.placement.read_bytes())
         verify_spare(engine, placement["donor_mib"])
         plan = placement.get("attention")
-    print("KV bytes by rank", verify(args.launch.read_text(), engine, depth=args.depth, attention=plan))
+    print("KV bytes by rank", verify(args.launch.read_text(), engine, depth=args.depth, attention=plan, solo=args.solo))

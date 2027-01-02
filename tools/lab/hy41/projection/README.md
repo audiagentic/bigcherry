@@ -113,6 +113,46 @@ its own full vocabulary head. Each peer still declares a proposal
 buffer for its verifier. A single writer publishes the IDs in place
 through the existing bitwise attention exchange. Append
 `--proposals` to the three device/plugin pairs of `check-broadcast`
-to test repeated transfers with the actual 64-byte bound. Check each
+to test repeated transfers with the 64-byte bound at depth two. Check each
 rank's log with `check_draft_pair.verify(..., solo=True)` and verify
 KV ownership before comparing the rates.
+
+## Solo timing and burst admission
+
+Only the lab build supports these controls. Rebuild the private
+launcher after changing [locked_profile.h](../locked_profile.h).
+The launcher forwards explicitly selected settings from `experts.json`.
+Changing a setting only requires restarting the test server.
+
+- Apply [idle.patch](idle.patch) at the composed engine source root
+  before building the scheduler. Set `idle_batch_us` to 0–5000.
+  Zero or omission keeps immediate admission. If no decoder is running
+  and there is room for other requests, the scheduler can wait once
+  for the remainder of that interval from the first waiting request's
+  arrival. It releases the queue lock while waiting. The OS may
+  wake the thread later than requested.
+- The solo architecture applies [short-prompt.patch](short-prompt.patch)
+  after the verification patch. Set `prompt_min_rows` in the expert
+  settings to the first prompt size that uses the expert-only device.
+  Values from 25 to 257 are accepted. Omission keeps 257. Steps of
+  up to 24 rows always use the separate verification queue.
+- Set `profile_every` to an integer from 1 to 4096 for the number of
+  steps between cumulative operator tables with `profile-ops: true`.
+  Subtract tables within one workload. Remove profiling for timings.
+- With the single-owner cache and eight clients, test two, three or
+  four proposals via `num-speculative-tokens`. Keep `draft-max-lanes`
+  at one for these trials. Check each size before serving with
+  `check-broadcast` and the three device/plugin pairs followed by
+  `--proposals 2`, `--proposals 3` or `--proposals 4`. The payloads are
+  64, 96 and 128 bytes per peer respectively.
+
+After the standard writing and prompt trials use a fresh output folder
+with `free_clients.py OUT --burst --port PORT`. This sends twelve groups
+of four uncached short prompts with eight output tokens each. Compare
+the earliest and latest first-token times within each group, the median
+within each group and the difference in `steps_mixed` between its
+snapshots. The longer writing groups have a separate latency result.
+
+For each solo start, check the partition and donor headroom with
+`python3 check_draft_pair.py LAUNCH ENGINE --placement experts.json --depth N --solo`
+from the parent folder. See the [profile, settings and latency measurements](../../../../docs/evidence/2027-01-02-eng39-splits/admission/README.md).

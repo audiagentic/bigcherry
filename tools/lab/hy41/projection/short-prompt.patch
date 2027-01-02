@@ -1,0 +1,25 @@
+--- a/hy_moe_q.h
++++ b/hy_moe_q.h
+@@ -523,8 +523,8 @@
+     // Small prompt steps still have the activation loan. The resident
+     // experiment leaves those steps on the TP owners.
+-    bool local_prompt = false;
++    int64_t prompt_min_rows = 257;
+     bool use_fourth(int64_t n) const {
+         // A two-token proposal verifies up to three rows per client.
+-        return n <= fourth::row_limit && (!local_prompt || n <= fourth::queue_rows || n > 256);
++        return n <= fourth::row_limit && (n <= fourth::queue_rows || n >= prompt_min_rows);
+     }
+     rad_op op_router = 0, op_topk = 0, op_scatter = 0;
+@@ -2565,5 +2565,10 @@
+             if (g.world != hy41_split::ranks || c.n_expert != hy41_split::current().width(g.rank) || c.top_k != 16 || g.n_embd != 1536 ||
+                 !op_scatter || !gin_q || !gin_s || l < 1 || l > fourth::layers) return RAD_E_INVAL;
+-            local_prompt = true;
++            if (const char* arg = std::getenv("HY41_PROMPT_MIN_ROWS")) {
++                char* end = nullptr;
++                const auto rows = std::strtol(arg, &end, 10);
++                if (*end || rows <= fourth::queue_rows || rows > 257) return RAD_E_INVAL;
++                prompt_min_rows = rows;
++            }
+             cold_send = rw(b, RAD_OP(b, "hy41_send",
+                 RAD_PARAMS(RAD_RANGE("M",1,1024), RAD_INT("block_id",l),RAD_INT("owner",g.rank)), RAD_NOWEIGHTS),

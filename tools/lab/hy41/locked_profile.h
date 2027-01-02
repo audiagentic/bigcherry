@@ -129,6 +129,12 @@ inline Env placement(const Json& cfg) {
             {"HY41_COLD_1", std::to_string(left)}, {"HY41_COLD_2", std::to_string(right)},
             {"HY41_OWNER_HOT", std::to_string(hot)},
             {"HY41_DONOR_MIB", std::to_string(number(cfg.at("donor_mib"), 0, 16384))}};
+    if (cfg.contains("idle_batch_us"))
+        env.emplace("HY41_IDLE_BATCH_US", std::to_string(number(cfg.at("idle_batch_us"), 0, 5000)));
+    if (cfg.contains("prompt_min_rows"))
+        env.emplace("HY41_PROMPT_MIN_ROWS", std::to_string(number(cfg.at("prompt_min_rows"), 25, 257)));
+    if (cfg.contains("profile_every"))
+        env.emplace("RADIANCE_PROFILE_EVERY", std::to_string(number(cfg.at("profile_every"), 1, 4096)));
     if (cfg.contains("verify_row_pct")) {
         const auto& price = cfg.at("verify_row_pct");
         require(price.is_number_integer() && price >= 1 && price <= 100,

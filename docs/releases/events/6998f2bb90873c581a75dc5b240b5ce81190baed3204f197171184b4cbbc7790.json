@@ -1,0 +1,42 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_172047_hy41-lab-measurements-cut-med_4461",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/admission/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/admission/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/admission/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/arrivals.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/bursts.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/admission/operators.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/positions.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/queues.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/service.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/workloads.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/admission/writing.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/broadcast_check.cpp",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/check_draft_pair.py",
+    "tools/lab/hy41/free_clients.py",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/projection/README.md",
+    "tools/lab/hy41/projection/idle.patch",
+    "tools/lab/hy41/projection/short-prompt.patch",
+    "tools/lab/hy41/projection/solo.patch",
+    "tools/lab/hy41/test_clients.py",
+    "tools/lab/hy41/test_draft_pair.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Measured Hy4.1 on four GPUs with single-owner DBlaze. Added bounded idle admission, configurable prompt offload, per-step profiling controls and three- and four-proposal transfer checks to the lab. Recorded 144 throughput trials, a refused depth-four pin plan, the matched reruns and answer differences.",
+  "timestamp-utc": "2027-01-02T17:20:47.540899Z",
+  "user-summary-candidate": "Hy4.1 lab measurements cut median first-token time for four simultaneous writers from 304 to 173 ms with a slower first arrival. Production settings remain unchanged."
+}
