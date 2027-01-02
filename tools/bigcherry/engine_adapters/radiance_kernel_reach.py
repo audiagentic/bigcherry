@@ -56,8 +56,8 @@ def read_layout(path: Path, source: str) -> Layout:
 def layouts(directory: Path, extra: Iterable[Path] = ()) -> list[Layout]:
     """A checkout's layouts/radiance folder (production and test; what a release packs is "shipped"), or one folder of YAML."""
     if (directory / "production").is_dir():
-        packed = set(serving_layouts.packed_files(directory.parents[1]))
-        found = serving_layouts.layout_files(directory.parents[1])
+        packed = set(serving_layouts.packed_files(directory.parent.parent))
+        found = serving_layouts.layout_files(directory.parent.parent)
         shipped, others = [p for p in found if p in packed], [p for p in found if p not in packed]
     else:
         shipped, others = sorted(directory.glob("*.yaml")), []

@@ -679,7 +679,7 @@ def exec_capable_tempdir(fallback_parent: Path) -> Path | None:
     Some tests compile a small program into a temporary directory and run it; where that directory is mounted
     ``noexec`` (a hardened container's /tmp) they fail with "permission denied", which a bump would report as a
     failure of the new revision. The fallback lives under the work root, which is exec-capable by construction."""
-    probe_dir = Path(tempfile.gettempdir())
+    probe_dir = Path(tempfile.gettempdir())  # tr14: external-by-design, the system temp directory is what is being tested
     try:
         with tempfile.NamedTemporaryFile("w", dir=probe_dir, suffix=".sh", delete=False) as handle:
             handle.write("#!/bin/sh\nexit 0\n")

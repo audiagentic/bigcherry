@@ -139,6 +139,9 @@ _USER_FOLDER_DEFAULT_RE = re.compile(
 # A line that only OBSERVES an external location (e.g. a disk-pressure guard reading free space on the
 # temp filesystem) and never writes there carries this marker; it must name what is observed.
 _OBSERVED_ONLY_MARKER = "# tr14: observed-only"
+# A line whose location outside the project is the point (state that must be found from any checkout, a probe of the
+# system temp directory) carries this marker followed by the reason.
+_EXTERNAL_MARKER = "# tr14: external-by-design,"
 _ARTIFACTS_REFERENCE_RE = re.compile(r"artifacts/([A-Za-z0-9][A-Za-z0-9._-]*)")
 
 
@@ -784,7 +787,7 @@ def tooling_hygiene(root: Path) -> tuple[HygieneDiagnostic, ...]:
             for number, line in enumerate(lines, start=1):
                 if line.lstrip().startswith("#"):
                     continue
-                if _USER_FOLDER_DEFAULT_RE.search(line) and _OBSERVED_ONLY_MARKER not in line:
+                if _USER_FOLDER_DEFAULT_RE.search(line) and _OBSERVED_ONLY_MARKER not in line and _EXTERNAL_MARKER not in line:
                     findings.append(
                         _diagnostic(
                             root,
