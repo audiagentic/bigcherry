@@ -49,7 +49,7 @@
 #include "worker_forced_move.h"
 #include "worker_policy_driver.h"
 
-extern "C" int rad_code_preload(int ord) __attribute__((weak));
+extern "C" int rad_code_preload(int ord, const void* caller) __attribute__((weak));
 
 /* The lanes with a stream: those the runner serves, or every protocol lane with power save off. */
 static std::vector<bool> lanes_open(bool save, uint32_t count, uint32_t index, uint32_t world, uint32_t classes) {
@@ -73,6 +73,11 @@ static int run_runner(int argc, char** argv, void (*before_first_wait)()) {
         }
         return backend_accepts(model, argv[3], true) ? 0 : 3;
     }
+    std::fprintf(stderr, "r3_moe_worker: role %s, segment %s\n", settings.role.c_str(), settings.handoff.shm.c_str());
+    if (settings.vecio)
+        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_VECIO on - 16-byte lane I/O\n");
+    if (settings.sparse_act)
+        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT on - sparse large-lane activation copy\n");
     /* --replay-sweep MODEL FILE...: one process, one model load and one expert allocation for every capture, each replayed
      * once under the one immutable manifest. */
     static std::vector<ReplayInput> sweep_replays;
@@ -594,8 +599,10 @@ static int run_runner(int argc, char** argv, void (*before_first_wait)()) {
             }
         }
         r3::policy::LaneServiceSource lane_service_signal(h->slot_count); // process-private sampled service data for this helper
-        /* RSC57: no code load while lanes wait (rad0137; absent without the patch). */
-        if (int ord = 0; rad_code_preload && hipGetDevice(&ord) == hipSuccess) (void)rad_code_preload(ord);
+        /* RSC57: no code load while lanes wait (rad0137; absent without the patch). In the runner library this file's kernels are
+         * not in the core's file, so it says where it is. */
+        static const char kHere = 0;
+        if (int ord = 0; rad_code_preload && hipGetDevice(&ord) == hipSuccess) (void)rad_code_preload(ord, &kHere);
         /* RSC57: the warm steps and the code load are done and the lane queues now sit empty until the first burst, which may
          * not start them. Reload each before any lane thread runs. This is also the first timing of the net's bound. */
         for (uint32_t lane = 0; lane < h->counts.lanes; ++lane)
@@ -840,7 +847,6 @@ int main(int argc, char** argv) {
     }
     r3_serving::RunnerBinding bound(*context);
     const auto& settings = context->settings;
-    std::fprintf(stderr, "r3_moe_worker: role %s, segment %s\n", settings.role.c_str(), settings.handoff.shm.c_str());
     // Diagnostic subcommands follow the strict manifest/role prefix. The
     // ordinary serving invocation obtains its model exclusively from values.
     std::vector<char*> args{argv[0]};
@@ -866,10 +872,6 @@ int main(int argc, char** argv) {
             lanes += s;
         (void)::setenv("GPU_MAX_HW_QUEUES", std::to_string(lanes + 3).c_str(), 0);
     }
-    if (settings.vecio)
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_VECIO on - 16-byte lane I/O\n");
-    if (settings.sparse_act)
-        std::fprintf(stderr, "r3_moe_worker: R3_MOE_WORKER_SPARSE_ACT on - sparse large-lane activation copy\n");
     /* Armed before the runner's first wait (segment attach, the engine's maps): a stop signal must end every one of them. No
      * SA_RESTART (std::signal sets it): futex waits return EINTR and their loops see the stop word. Until then a signal ends
      * the process, which holds nothing shared yet. */

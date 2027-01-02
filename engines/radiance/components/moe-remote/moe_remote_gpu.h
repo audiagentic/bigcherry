@@ -881,7 +881,7 @@ public:
             if (open[lane] && !w.stream) {
                 /* the native program runs on Radiance's own stream, which it borrows */
                 RadStream native_stream = nullptr;
-                if (rad_stream_create(&native_stream, device_) != RAD_OK) return false;
+                if (rad_stream_create(&native_stream, /*high_priority=*/0) != RAD_OK) return false;
                 w.stream = reinterpret_cast<hipStream_t>(native_stream);
                 for (auto* event : {&w.sample_start, &w.sample_stop, &w.done_event}) {
                     RadEvent native = nullptr;
