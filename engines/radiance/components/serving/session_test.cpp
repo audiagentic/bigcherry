@@ -1847,6 +1847,7 @@ void refused_request_is_named() {
 
 // ENG29 S5: a helper inside the engine has no exit of its own. The mailbox names it, and the owner names its card.
 void runner_that_ends_the_engine_is_named() {
+    namespace shm = r3::moe_shm;
     Case c("runner-fault");
     c.behaviour["shm"] = fake_segment(g_case);
     const std::string name = c.behaviour.at("shm");

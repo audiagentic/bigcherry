@@ -2856,6 +2856,12 @@ class Owner {
         return said;
     }
 
+    // The helper inside the engine that the mailbox names, with its card.
+    std::optional<std::string> failed_runner(const Mailbox& said) const {
+        if (said.named < 0 || size_t(said.named) >= plan_.runner_cards.size()) return std::nullopt;
+        return runner_text(said.named, plan_.runner_cards[size_t(said.named)]);
+    }
+
     // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
     // front reads it from the record as soon as the engine's connection drops, so it is written before the teardown.
     std::optional<std::string> served_child_gone() {
@@ -2878,9 +2884,8 @@ class Owner {
         const Mailbox said = read_mailbox();
         const Refused* refused = said.refused ? &*said.refused : nullptr;
         const size_t at = exit_cause(exits, said.named);
-        const bool runner = said.named >= 0 && size_t(said.named) < plan_.runner_cards.size();
-        const std::string cause = runner ? runner_text(said.named, plan_.runner_cards[size_t(said.named)])
-                                         : cause_text(exits, said.named, refused);
+        const auto runner = failed_runner(said);
+        const std::string cause = runner ? *runner : cause_text(exits, said.named, refused);
         if (runner || (refused && blamed_helper(exits, said.named) == exits.size()))
             std::cerr << "bc-serve: " << cause << '\n';
         // An event without a state of its own: the session is still "running" until the teardown says otherwise.
@@ -2908,7 +2913,8 @@ class Owner {
             throw PlanFailed("the engine refused its host memory plan before loading weights (a resource refusal: memory "
                              "changed since the owner admitted the plan; the engine log names needed, available and "
                              "shortfall; the stored measurement is kept): a child exited during health gate: " + gone);
-        throw std::runtime_error("a child exited during health gate: " + gone);
+        const auto runner = failed_runner(read_mailbox());
+        throw std::runtime_error("a child exited during health gate: " + (runner ? *runner + "; " : std::string()) + gone);
     }
 
     bool wait_health() {
