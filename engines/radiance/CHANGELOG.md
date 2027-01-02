@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.8.0...bc-radiance-2140.9.0) (2027-01-02)
+
+
+### New and changed
+
+* **moe-remote:** run the expert helpers inside the engine (ENG29) ([#4200](https://github.com/audiagentic/bigcherry/issues/4200)) ([db136bc](https://github.com/audiagentic/bigcherry/commit/db136bc64ec45d739f3a40d71640f03a105944da))
+
 ## [2140.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.2...bc-radiance-2140.8.0) (2027-01-02)
 
 
