@@ -337,6 +337,19 @@ Found on the cards and fixed:
 
 Open for S5: helper log lines go to the engine log, so the feature report and the calibration watch, which read helper logs, see none. Forced expert moves in a quality run need a helper process and are refused. A runner fault ends the engine.
 
+### S4, 2 January 2027
+
+bc-serve already plans every card in both modes, so most of S4 came with S3. Checked without cards:
+
+| Condition | Result |
+|---|---|
+| Same plan as the process mode | `explain` of `flashnext-4gpu`, the one production layout with helpers, is identical. The S3 card starts sealed the same experts per card and memory plan |
+| Impossible plan refused before loading | A helper budget above the card's memory is refused when the layout is resolved |
+| A card with less free memory than derived | Was missing. bc-serve now reads each helper's report from the engine's log, records it and plans once more, as it does when a helper process refuses. Session test: 23,534 MiB derived, 600 MiB free, planned with 600 |
+| Tuning record per card | Was wrong in one case. The record is chosen by the number of cards of one model the engine sees, so a helper card of a rank's model would have counted as a rank. rad0070 now leaves the engine's own helpers out. No shipped layout has such a pair, and it was not run on cards |
+
+No card start was made for S4.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -367,3 +380,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2026-12-30T21:43:36.385917+00:00 (state-transition): State: pending → in_progress
 - 2027-01-01T22:33:26.189117+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:effort_risk, section:notes
 - 2027-01-02T03:40:20.809862+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T04:22:07.473800+00:00 (updated-by): Updated: section:validation
