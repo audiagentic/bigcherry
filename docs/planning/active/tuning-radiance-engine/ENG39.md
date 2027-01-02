@@ -167,6 +167,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [XTX kernels and expert transfer overlap](../../../evidence/2027-01-02-eng39-splits/kernels/README.md). Nine isolated DBlaze V3 starts, all 108 retrievals passed, power restored, no GPU fault. The XTX Engram reference is libgeneric. Rejected a matrix tile that differed on 3,140 synthetic outputs. The ascending-K FMA tile and paired tiled vocabulary projection matched both serving references and all three single-writer texts. At 1/4/8, writing rose from 58.34/126.59/203.97 to 59.78/127.63/205.59 tokens/s. Two expert prompt streams cut sender waits 26–39% but gave 59.86/127.78/204.50 writing and 1613/1682/1690 prefill. Keep the original expert queue and the exact kernels as the next lab control. The slice answer still fails (19/20). Do not promote. Next measure long-prompt device costs and draft efficiency. At 31 ms even three tokens per step fall short of 100 tokens/s.
 
+2 January 2027. [DBlaze depths and adaptive verification](../../../evidence/2027-01-02-eng39-splits/adaptive/README.md) on ordered Engram with the paired vocabulary head. Fixed depth two remains the general writing reference at 59.69/128.62/205.84 tokens/s at 1/4/8 clients. Only 3 of 192 writing steps reached position seven. At the same 12% row cost and matching reply digests and verification histograms, shortening the proposal improved 53.54 to 56.50 single-stream. A 10% four-row cap gave 54.70. Copy reached 161.95 after the first token at fixed seven. Neither general writing at 100 nor prefill at 2,000 was reached. Twelve measured starts passed 144/144 retrievals and 228/240 short checks, missing the same Python slice on each start. No GPU fault, settings restored. Lab only. Exact text agreement, full-pool pressure and production qualification remain open.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -207,3 +209,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T05:40:12.041581+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T06:23:46.195983+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T09:45:35.384466+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T11:06:13.749892+00:00 (updated-by): Updated: section:notes

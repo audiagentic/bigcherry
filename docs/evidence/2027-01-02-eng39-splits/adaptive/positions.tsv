@@ -1,0 +1,421 @@
+arm	task	position	reached	accepted	conditional_pct	prefix_pct	stats_minus_usage
+dfdbsweep2	free1	1	198	123	62.12	62.12	0
+dfdbsweep2	free1	2	123	59	47.97	29.8	0
+dfdbsweep2	free4	1	2	1	50.0	50.0	0
+dfdbsweep2	free4	2	1	1	100.0	50.0	0
+dfdbsweep2	free8	1	2	2	100.0	100.0	0
+dfdbsweep2	free8	2	2	2	100.0	100.0	0
+dfdbsweep2	writing	1	207	117	56.52	56.52	2
+dfdbsweep2	writing	2	117	60	51.28	28.99	2
+dfdbsweep2	math	1	162	130	80.25	80.25	0
+dfdbsweep2	math	2	130	93	71.54	57.41	0
+dfdbsweep2	code	1	155	132	85.16	85.16	-1
+dfdbsweep2	code	2	132	95	71.97	61.29	-1
+dfdbsweep2	copy	1	129	129	100.0	100.0	0
+dfdbsweep2	copy	2	129	128	99.22	99.22	0
+dfdbone	free1	1	255	128	50.2	50.2	0
+dfdbone	free4	1	4	3	75.0	75.0	0
+dfdbone	free8	1	2	2	100.0	100.0	0
+dfdbone	writing	1	243	140	57.61	57.61	1
+dfdbone	math	1	212	170	80.19	80.19	0
+dfdbone	code	1	210	173	82.38	82.38	0
+dfdbone	copy	1	193	191	98.96	98.96	0
+dfdbsweep3	free1	1	202	103	50.99	50.99	0
+dfdbsweep3	free1	2	103	55	53.4	27.23	0
+dfdbsweep3	free1	3	55	22	40.0	10.89	0
+dfdbsweep3	free4	1	3	3	100.0	100.0	0
+dfdbsweep3	free4	2	3	3	100.0	100.0	0
+dfdbsweep3	free4	3	3	3	100.0	100.0	0
+dfdbsweep3	free8	1	4	3	75.0	75.0	0
+dfdbsweep3	free8	2	3	3	100.0	75.0	0
+dfdbsweep3	free8	3	3	3	100.0	75.0	0
+dfdbsweep3	writing	1	196	113	57.65	57.65	1
+dfdbsweep3	writing	2	113	54	47.79	27.55	1
+dfdbsweep3	writing	3	54	21	38.89	10.71	1
+dfdbsweep3	math	1	133	113	84.96	84.96	0
+dfdbsweep3	math	2	113	80	70.8	60.15	0
+dfdbsweep3	math	3	80	57	71.25	42.86	0
+dfdbsweep3	code	1	135	109	80.74	80.74	0
+dfdbsweep3	code	2	109	81	74.31	60.0	0
+dfdbsweep3	code	3	81	57	70.37	42.22	0
+dfdbsweep3	copy	1	97	96	98.97	98.97	0
+dfdbsweep3	copy	2	96	96	100.0	98.97	0
+dfdbsweep3	copy	3	96	95	98.96	97.94	0
+dfdbsweep4	free1	1	194	100	51.55	51.55	0
+dfdbsweep4	free1	2	100	58	58.0	29.9	0
+dfdbsweep4	free1	3	58	23	39.66	11.86	0
+dfdbsweep4	free1	4	23	10	43.48	5.15	0
+dfdbsweep4	free4	1	2	2	100.0	100.0	0
+dfdbsweep4	free4	2	2	2	100.0	100.0	0
+dfdbsweep4	free4	3	2	2	100.0	100.0	0
+dfdbsweep4	free4	4	2	0	0.0	0.0	0
+dfdbsweep4	free8	1	3	3	100.0	100.0	0
+dfdbsweep4	free8	2	3	3	100.0	100.0	0
+dfdbsweep4	free8	3	3	3	100.0	100.0	0
+dfdbsweep4	free8	4	3	0	0.0	0.0	0
+dfdbsweep4	writing	1	193	109	56.48	56.48	1
+dfdbsweep4	writing	2	109	54	49.54	27.98	1
+dfdbsweep4	writing	3	54	22	40.74	11.4	1
+dfdbsweep4	writing	4	22	8	36.36	4.15	1
+dfdbsweep4	math	1	126	108	85.71	85.71	0
+dfdbsweep4	math	2	108	75	69.44	59.52	0
+dfdbsweep4	math	3	75	48	64.0	38.1	0
+dfdbsweep4	math	4	48	31	64.58	24.6	0
+dfdbsweep4	code	1	131	104	79.39	79.39	0
+dfdbsweep4	code	2	104	75	72.12	57.25	0
+dfdbsweep4	code	3	75	52	69.33	39.69	0
+dfdbsweep4	code	4	52	24	46.15	18.32	0
+dfdbsweep4	copy	1	81	81	100.0	100.0	0
+dfdbsweep4	copy	2	81	78	96.3	96.3	0
+dfdbsweep4	copy	3	78	76	97.44	93.83	0
+dfdbsweep4	copy	4	76	74	97.37	91.36	0
+dfdbsweep5	free1	1	197	103	52.28	52.28	0
+dfdbsweep5	free1	2	103	52	50.49	26.4	0
+dfdbsweep5	free1	3	52	18	34.62	9.14	0
+dfdbsweep5	free1	4	18	9	50.0	4.57	0
+dfdbsweep5	free1	5	9	3	33.33	1.52	0
+dfdbsweep5	free4	1	2	2	100.0	100.0	0
+dfdbsweep5	free4	2	2	2	100.0	100.0	0
+dfdbsweep5	free4	3	2	2	100.0	100.0	0
+dfdbsweep5	free4	4	2	0	0.0	0.0	0
+dfdbsweep5	free4	5	0	0		0.0	0
+dfdbsweep5	free8	1	4	3	75.0	75.0	0
+dfdbsweep5	free8	2	3	3	100.0	75.0	0
+dfdbsweep5	free8	3	3	3	100.0	75.0	0
+dfdbsweep5	free8	4	3	0	0.0	0.0	0
+dfdbsweep5	free8	5	0	0		0.0	0
+dfdbsweep5	writing	1	191	108	56.54	56.54	1
+dfdbsweep5	writing	2	108	56	51.85	29.32	1
+dfdbsweep5	writing	3	56	20	35.71	10.47	1
+dfdbsweep5	writing	4	20	7	35.0	3.66	1
+dfdbsweep5	writing	5	7	3	42.86	1.57	1
+dfdbsweep5	math	1	126	105	83.33	83.33	0
+dfdbsweep5	math	2	105	67	63.81	53.17	0
+dfdbsweep5	math	3	67	40	59.7	31.75	0
+dfdbsweep5	math	4	40	29	72.5	23.02	0
+dfdbsweep5	math	5	29	16	55.17	12.7	0
+dfdbsweep5	code	1	132	100	75.76	75.76	0
+dfdbsweep5	code	2	100	71	71.0	53.79	0
+dfdbsweep5	code	3	71	45	63.38	34.09	0
+dfdbsweep5	code	4	45	24	53.33	18.18	0
+dfdbsweep5	code	5	24	17	70.83	12.88	0
+dfdbsweep5	copy	1	68	68	100.0	100.0	0
+dfdbsweep5	copy	2	68	67	98.53	98.53	0
+dfdbsweep5	copy	3	67	64	95.52	94.12	0
+dfdbsweep5	copy	4	64	64	100.0	94.12	0
+dfdbsweep5	copy	5	64	64	100.0	94.12	0
+dfdbsweep6	free1	1	191	102	53.4	53.4	0
+dfdbsweep6	free1	2	102	57	55.88	29.84	0
+dfdbsweep6	free1	3	57	17	29.82	8.9	0
+dfdbsweep6	free1	4	17	9	52.94	4.71	0
+dfdbsweep6	free1	5	9	3	33.33	1.57	0
+dfdbsweep6	free1	6	3	3	100.0	1.57	0
+dfdbsweep6	free4	1	3	3	100.0	100.0	0
+dfdbsweep6	free4	2	3	3	100.0	100.0	0
+dfdbsweep6	free4	3	3	3	100.0	100.0	0
+dfdbsweep6	free4	4	3	0	0.0	0.0	0
+dfdbsweep6	free4	5	0	0		0.0	0
+dfdbsweep6	free4	6	0	0		0.0	0
+dfdbsweep6	free8	1	1	1	100.0	100.0	0
+dfdbsweep6	free8	2	1	1	100.0	100.0	0
+dfdbsweep6	free8	3	1	1	100.0	100.0	0
+dfdbsweep6	free8	4	1	0	0.0	0.0	0
+dfdbsweep6	free8	5	0	0		0.0	0
+dfdbsweep6	free8	6	0	0		0.0	0
+dfdbsweep6	writing	1	193	100	51.81	51.81	1
+dfdbsweep6	writing	2	100	58	58.0	30.05	1
+dfdbsweep6	writing	3	58	21	36.21	10.88	1
+dfdbsweep6	writing	4	21	8	38.1	4.15	1
+dfdbsweep6	writing	5	8	4	50.0	2.07	1
+dfdbsweep6	writing	6	4	3	75.0	1.55	1
+dfdbsweep6	math	1	121	97	80.17	80.17	0
+dfdbsweep6	math	2	97	66	68.04	54.55	0
+dfdbsweep6	math	3	66	42	63.64	34.71	0
+dfdbsweep6	math	4	42	32	76.19	26.45	0
+dfdbsweep6	math	5	32	17	53.12	14.05	0
+dfdbsweep6	math	6	17	14	82.35	11.57	0
+dfdbsweep6	code	1	117	91	77.78	77.78	0
+dfdbsweep6	code	2	91	68	74.73	58.12	0
+dfdbsweep6	code	3	68	46	67.65	39.32	0
+dfdbsweep6	code	4	46	28	60.87	23.93	0
+dfdbsweep6	code	5	28	18	64.29	15.38	0
+dfdbsweep6	code	6	18	15	83.33	12.82	0
+dfdbsweep6	copy	1	60	59	98.33	98.33	0
+dfdbsweep6	copy	2	59	57	96.61	95.0	0
+dfdbsweep6	copy	3	57	57	100.0	95.0	0
+dfdbsweep6	copy	4	57	55	96.49	91.67	0
+dfdbsweep6	copy	5	55	55	100.0	91.67	0
+dfdbsweep6	copy	6	55	55	100.0	91.67	0
+dfdbsweep7	free1	1	192	102	53.12	53.12	0
+dfdbsweep7	free1	2	102	55	53.92	28.65	0
+dfdbsweep7	free1	3	55	16	29.09	8.33	0
+dfdbsweep7	free1	4	16	8	50.0	4.17	0
+dfdbsweep7	free1	5	8	3	37.5	1.56	0
+dfdbsweep7	free1	6	3	3	100.0	1.56	0
+dfdbsweep7	free1	7	3	3	100.0	1.56	0
+dfdbsweep7	free4	1	2	2	100.0	100.0	0
+dfdbsweep7	free4	2	2	2	100.0	100.0	0
+dfdbsweep7	free4	3	2	2	100.0	100.0	0
+dfdbsweep7	free4	4	2	0	0.0	0.0	0
+dfdbsweep7	free4	5	0	0		0.0	0
+dfdbsweep7	free4	6	0	0		0.0	0
+dfdbsweep7	free4	7	0	0		0.0	0
+dfdbsweep7	free8	1	3	3	100.0	100.0	0
+dfdbsweep7	free8	2	3	3	100.0	100.0	0
+dfdbsweep7	free8	3	3	3	100.0	100.0	0
+dfdbsweep7	free8	4	3	0	0.0	0.0	0
+dfdbsweep7	free8	5	0	0		0.0	0
+dfdbsweep7	free8	6	0	0		0.0	0
+dfdbsweep7	free8	7	0	0		0.0	0
+dfdbsweep7	writing	1	193	99	51.3	51.3	1
+dfdbsweep7	writing	2	99	53	53.54	27.46	1
+dfdbsweep7	writing	3	53	23	43.4	11.92	1
+dfdbsweep7	writing	4	23	9	39.13	4.66	1
+dfdbsweep7	writing	5	9	4	44.44	2.07	1
+dfdbsweep7	writing	6	4	3	75.0	1.55	1
+dfdbsweep7	writing	7	3	3	100.0	1.55	1
+dfdbsweep7	math	1	117	95	81.2	81.2	0
+dfdbsweep7	math	2	95	64	67.37	54.7	0
+dfdbsweep7	math	3	64	41	64.06	35.04	0
+dfdbsweep7	math	4	41	32	78.05	27.35	0
+dfdbsweep7	math	5	32	17	53.12	14.53	0
+dfdbsweep7	math	6	17	12	70.59	10.26	0
+dfdbsweep7	math	7	12	7	58.33	5.98	0
+dfdbsweep7	code	1	122	95	77.87	77.87	0
+dfdbsweep7	code	2	95	69	72.63	56.56	0
+dfdbsweep7	code	3	69	43	62.32	35.25	0
+dfdbsweep7	code	4	43	23	53.49	18.85	0
+dfdbsweep7	code	5	23	17	73.91	13.93	0
+dfdbsweep7	code	6	17	13	76.47	10.66	0
+dfdbsweep7	code	7	13	6	46.15	4.92	0
+dfdbsweep7	copy	1	52	51	98.08	98.08	0
+dfdbsweep7	copy	2	51	50	98.04	96.15	0
+dfdbsweep7	copy	3	50	48	96.0	92.31	0
+dfdbsweep7	copy	4	48	47	97.92	90.38	0
+dfdbsweep7	copy	5	47	47	100.0	90.38	0
+dfdbsweep7	copy	6	47	47	100.0	90.38	0
+dfdbsweep7	copy	7	47	47	100.0	90.38	0
+dfdbnative7	free1	1	199	101	50.75	50.75	0
+dfdbnative7	free1	2	101	61	60.4	30.65	0
+dfdbnative7	free1	3	28	10	35.71	5.03	0
+dfdbnative7	free1	4	10	6	60.0	3.02	0
+dfdbnative7	free1	5	6	3	50.0	1.51	0
+dfdbnative7	free1	6	3	2	66.67	1.01	0
+dfdbnative7	free1	7	0	0		0.0	0
+dfdbnative7	free4	1	3	3	100.0	100.0	0
+dfdbnative7	free4	2	3	3	100.0	100.0	0
+dfdbnative7	free4	3	2	2	100.0	66.67	0
+dfdbnative7	free4	4	0	0		0.0	0
+dfdbnative7	free4	5	0	0		0.0	0
+dfdbnative7	free4	6	0	0		0.0	0
+dfdbnative7	free4	7	0	0		0.0	0
+dfdbnative7	free8	1	4	3	75.0	75.0	0
+dfdbnative7	free8	2	3	3	100.0	75.0	0
+dfdbnative7	free8	3	1	1	100.0	25.0	0
+dfdbnative7	free8	4	0	0		0.0	0
+dfdbnative7	free8	5	0	0		0.0	0
+dfdbnative7	free8	6	0	0		0.0	0
+dfdbnative7	free8	7	0	0		0.0	0
+dfdbnative7	writing	1	201	106	52.74	52.74	1
+dfdbnative7	writing	2	106	57	53.77	28.36	1
+dfdbnative7	writing	3	24	10	41.67	4.98	1
+dfdbnative7	writing	4	10	4	40.0	1.99	1
+dfdbnative7	writing	5	4	3	75.0	1.49	1
+dfdbnative7	writing	6	3	3	100.0	1.49	1
+dfdbnative7	writing	7	0	0		0.0	1
+dfdbnative7	math	1	138	113	81.88	81.88	0
+dfdbnative7	math	2	113	78	69.03	56.52	0
+dfdbnative7	math	3	38	28	73.68	20.29	0
+dfdbnative7	math	4	23	13	56.52	9.42	0
+dfdbnative7	math	5	13	10	76.92	7.25	0
+dfdbnative7	math	6	10	7	70.0	5.07	0
+dfdbnative7	math	7	0	0		0.0	0
+dfdbnative7	code	1	145	112	77.24	77.24	0
+dfdbnative7	code	2	112	83	74.11	57.24	0
+dfdbnative7	code	3	32	21	65.62	14.48	0
+dfdbnative7	code	4	21	13	61.9	8.97	0
+dfdbnative7	code	5	13	9	69.23	6.21	0
+dfdbnative7	code	6	9	5	55.56	3.45	0
+dfdbnative7	code	7	0	0		0.0	0
+dfdbnative7	copy	1	63	62	98.41	98.41	0
+dfdbnative7	copy	2	62	60	96.77	95.24	0
+dfdbnative7	copy	3	60	60	100.0	95.24	0
+dfdbnative7	copy	4	60	57	95.0	90.48	0
+dfdbnative7	copy	5	48	48	100.0	76.19	0
+dfdbnative7	copy	6	48	48	100.0	76.19	0
+dfdbnative7	copy	7	0	0		0.0	0
+dfdbnshort7	free1	1	200	101	50.5	50.5	0
+dfdbnshort7	free1	2	101	61	60.4	30.5	0
+dfdbnshort7	free1	3	25	9	36.0	4.5	0
+dfdbnshort7	free1	4	9	6	66.67	3.0	0
+dfdbnshort7	free1	5	6	3	50.0	1.5	0
+dfdbnshort7	free1	6	3	2	66.67	1.0	0
+dfdbnshort7	free1	7	0	0		0.0	0
+dfdbnshort7	free4	1	3	3	100.0	100.0	0
+dfdbnshort7	free4	2	3	3	100.0	100.0	0
+dfdbnshort7	free4	3	2	2	100.0	66.67	0
+dfdbnshort7	free4	4	0	0		0.0	0
+dfdbnshort7	free4	5	0	0		0.0	0
+dfdbnshort7	free4	6	0	0		0.0	0
+dfdbnshort7	free4	7	0	0		0.0	0
+dfdbnshort7	free8	1	3	3	100.0	100.0	0
+dfdbnshort7	free8	2	3	3	100.0	100.0	0
+dfdbnshort7	free8	3	1	1	100.0	33.33	0
+dfdbnshort7	free8	4	0	0		0.0	0
+dfdbnshort7	free8	5	0	0		0.0	0
+dfdbnshort7	free8	6	0	0		0.0	0
+dfdbnshort7	free8	7	0	0		0.0	0
+dfdbnshort7	writing	1	201	106	52.74	52.74	1
+dfdbnshort7	writing	2	106	57	53.77	28.36	1
+dfdbnshort7	writing	3	22	10	45.45	4.98	1
+dfdbnshort7	writing	4	10	4	40.0	1.99	1
+dfdbnshort7	writing	5	4	3	75.0	1.49	1
+dfdbnshort7	writing	6	3	3	100.0	1.49	1
+dfdbnshort7	writing	7	0	0		0.0	1
+dfdbnshort7	math	1	146	115	78.77	78.77	0
+dfdbnshort7	math	2	115	84	73.04	57.53	0
+dfdbnshort7	math	3	21	15	71.43	10.27	0
+dfdbnshort7	math	4	15	14	93.33	9.59	0
+dfdbnshort7	math	5	14	7	50.0	4.79	0
+dfdbnshort7	math	6	7	4	57.14	2.74	0
+dfdbnshort7	math	7	0	0		0.0	0
+dfdbnshort7	code	1	149	116	77.85	77.85	0
+dfdbnshort7	code	2	116	87	75.0	58.39	0
+dfdbnshort7	code	3	31	18	58.06	12.08	0
+dfdbnshort7	code	4	18	9	50.0	6.04	0
+dfdbnshort7	code	5	9	7	77.78	4.7	0
+dfdbnshort7	code	6	7	2	28.57	1.34	0
+dfdbnshort7	code	7	0	0		0.0	0
+dfdbnshort7	copy	1	65	64	98.46	98.46	0
+dfdbnshort7	copy	2	64	62	96.88	95.38	0
+dfdbnshort7	copy	3	54	54	100.0	83.08	0
+dfdbnshort7	copy	4	54	52	96.3	80.0	0
+dfdbnshort7	copy	5	52	52	100.0	80.0	0
+dfdbnshort7	copy	6	46	46	100.0	70.77	0
+dfdbnshort7	copy	7	0	0		0.0	0
+dfdbcut7	free1	1	203	107	52.71	52.71	0
+dfdbcut7	free1	2	94	54	57.45	26.6	0
+dfdbcut7	free1	3	29	9	31.03	4.43	0
+dfdbcut7	free1	4	9	7	77.78	3.45	0
+dfdbcut7	free1	5	6	3	50.0	1.48	0
+dfdbcut7	free1	6	0	0		0.0	0
+dfdbcut7	free1	7	0	0		0.0	0
+dfdbcut7	free4	1	2	2	100.0	100.0	0
+dfdbcut7	free4	2	2	2	100.0	100.0	0
+dfdbcut7	free4	3	2	2	100.0	100.0	0
+dfdbcut7	free4	4	2	0	0.0	0.0	0
+dfdbcut7	free4	5	0	0		0.0	0
+dfdbcut7	free4	6	0	0		0.0	0
+dfdbcut7	free4	7	0	0		0.0	0
+dfdbcut7	free8	1	3	3	100.0	100.0	0
+dfdbcut7	free8	2	3	3	100.0	100.0	0
+dfdbcut7	free8	3	3	3	100.0	100.0	0
+dfdbcut7	free8	4	3	0	0.0	0.0	0
+dfdbcut7	free8	5	0	0		0.0	0
+dfdbcut7	free8	6	0	0		0.0	0
+dfdbcut7	free8	7	0	0		0.0	0
+dfdbcut7	writing	1	203	116	57.14	57.14	1
+dfdbcut7	writing	2	97	47	48.45	23.15	1
+dfdbcut7	writing	3	28	15	53.57	7.39	1
+dfdbcut7	writing	4	5	2	40.0	0.99	1
+dfdbcut7	writing	5	1	1	100.0	0.49	1
+dfdbcut7	writing	6	0	0		0.0	1
+dfdbcut7	writing	7	0	0		0.0	1
+dfdbcut7	math	1	145	120	82.76	82.76	0
+dfdbcut7	math	2	120	76	63.33	52.41	0
+dfdbcut7	math	3	50	34	68.0	23.45	0
+dfdbcut7	math	4	9	8	88.89	5.52	0
+dfdbcut7	math	5	0	0		0.0	0
+dfdbcut7	math	6	0	0		0.0	0
+dfdbcut7	math	7	0	0		0.0	0
+dfdbcut7	code	1	138	108	78.26	78.26	0
+dfdbcut7	code	2	108	76	70.37	55.07	0
+dfdbcut7	code	3	58	44	75.86	31.88	0
+dfdbcut7	code	4	16	13	81.25	9.42	0
+dfdbcut7	code	5	4	3	75.0	2.17	0
+dfdbcut7	code	6	0	0		0.0	0
+dfdbcut7	code	7	0	0		0.0	0
+dfdbcut7	copy	1	71	67	94.37	94.37	0
+dfdbcut7	copy	2	67	64	95.52	90.14	0
+dfdbcut7	copy	3	60	60	100.0	84.51	0
+dfdbcut7	copy	4	49	48	97.96	67.61	0
+dfdbcut7	copy	5	39	39	100.0	54.93	0
+dfdbcut7	copy	6	30	30	100.0	42.25	0
+dfdbcut7	copy	7	20	20	100.0	28.17	0
+dfdbprice7	free1	1	203	107	52.71	52.71	0
+dfdbprice7	free1	2	94	54	57.45	26.6	0
+dfdbprice7	free1	3	29	9	31.03	4.43	0
+dfdbprice7	free1	4	9	7	77.78	3.45	0
+dfdbprice7	free1	5	6	3	50.0	1.48	0
+dfdbprice7	free1	6	0	0		0.0	0
+dfdbprice7	free1	7	0	0		0.0	0
+dfdbprice7	free4	1	4	3	75.0	75.0	0
+dfdbprice7	free4	2	3	3	100.0	75.0	0
+dfdbprice7	free4	3	2	2	100.0	50.0	0
+dfdbprice7	free4	4	2	0	0.0	0.0	0
+dfdbprice7	free4	5	0	0		0.0	0
+dfdbprice7	free4	6	0	0		0.0	0
+dfdbprice7	free4	7	0	0		0.0	0
+dfdbprice7	free8	1	3	3	100.0	100.0	0
+dfdbprice7	free8	2	3	3	100.0	100.0	0
+dfdbprice7	free8	3	3	3	100.0	100.0	0
+dfdbprice7	free8	4	3	0	0.0	0.0	0
+dfdbprice7	free8	5	0	0		0.0	0
+dfdbprice7	free8	6	0	0		0.0	0
+dfdbprice7	free8	7	0	0		0.0	0
+dfdbprice7	writing	1	203	116	57.14	57.14	1
+dfdbprice7	writing	2	97	47	48.45	23.15	1
+dfdbprice7	writing	3	28	15	53.57	7.39	1
+dfdbprice7	writing	4	5	2	40.0	0.99	1
+dfdbprice7	writing	5	1	1	100.0	0.49	1
+dfdbprice7	writing	6	0	0		0.0	1
+dfdbprice7	writing	7	0	0		0.0	1
+dfdbprice7	math	1	145	120	82.76	82.76	0
+dfdbprice7	math	2	120	76	63.33	52.41	0
+dfdbprice7	math	3	50	34	68.0	23.45	0
+dfdbprice7	math	4	9	8	88.89	5.52	0
+dfdbprice7	math	5	0	0		0.0	0
+dfdbprice7	math	6	0	0		0.0	0
+dfdbprice7	math	7	0	0		0.0	0
+dfdbprice7	code	1	138	108	78.26	78.26	0
+dfdbprice7	code	2	108	76	70.37	55.07	0
+dfdbprice7	code	3	58	44	75.86	31.88	0
+dfdbprice7	code	4	16	13	81.25	9.42	0
+dfdbprice7	code	5	4	3	75.0	2.17	0
+dfdbprice7	code	6	0	0		0.0	0
+dfdbprice7	code	7	0	0		0.0	0
+dfdbprice7	copy	1	71	67	94.37	94.37	0
+dfdbprice7	copy	2	67	64	95.52	90.14	0
+dfdbprice7	copy	3	60	60	100.0	84.51	0
+dfdbprice7	copy	4	49	48	97.96	67.61	0
+dfdbprice7	copy	5	39	39	100.0	54.93	0
+dfdbprice7	copy	6	30	30	100.0	42.25	0
+dfdbprice7	copy	7	20	20	100.0	28.17	0
+dfdbcut4	free1	1	199	110	55.28	55.28	0
+dfdbcut4	free1	2	104	55	52.88	27.64	0
+dfdbcut4	free1	3	30	12	40.0	6.03	0
+dfdbcut4	free1	4	11	6	54.55	3.02	0
+dfdbcut4	free4	1	2	2	100.0	100.0	0
+dfdbcut4	free4	2	2	2	100.0	100.0	0
+dfdbcut4	free4	3	2	2	100.0	100.0	0
+dfdbcut4	free4	4	2	0	0.0	0.0	0
+dfdbcut4	free8	1	4	4	100.0	100.0	0
+dfdbcut4	free8	2	4	3	75.0	75.0	0
+dfdbcut4	free8	3	3	3	100.0	75.0	0
+dfdbcut4	free8	4	3	0	0.0	0.0	0
+dfdbcut4	writing	1	200	115	57.5	57.5	1
+dfdbcut4	writing	2	113	53	46.9	26.5	1
+dfdbcut4	writing	3	27	13	48.15	6.5	1
+dfdbcut4	writing	4	9	3	33.33	1.5	1
+dfdbcut4	math	1	145	121	83.45	83.45	0
+dfdbcut4	math	2	121	77	63.64	53.1	0
+dfdbcut4	math	3	59	39	66.1	26.9	0
+dfdbcut4	math	4	15	8	53.33	5.52	0
+dfdbcut4	code	1	134	108	80.6	80.6	0
+dfdbcut4	code	2	108	81	75.0	60.45	0
+dfdbcut4	code	3	74	53	71.62	39.55	0
+dfdbcut4	code	4	22	13	59.09	9.7	0
+dfdbcut4	copy	1	84	83	98.81	98.81	0
+dfdbcut4	copy	2	83	82	98.8	97.62	0
+dfdbcut4	copy	3	78	77	98.72	91.67	0
+dfdbcut4	copy	4	66	64	96.97	76.19	0

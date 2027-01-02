@@ -27,6 +27,8 @@ cp "$lab"/fourth{,_order}.h "$lab/hy41_split.h" src/core/
 cp "$lab"/{attention,locked_profile,hy41_split,fourth,model_directory}.h components/serving/
 cp "$lab/helper_w4.hip" components/libr3d-bc/
 (cd src && git apply "$lab"/{placement,fp8,occupancy,shared_pool,window_pool}.patch)
+cp "$lab/verify/price.h" src/core/sched/
+(cd src && git apply "$lab"/verify/{prefix,short}.patch)
 (cd components && git apply -p4 "$lab/host_pool.patch" &&
   git apply "$lab"/{locked,native_prompt,decode}.patch)
 
