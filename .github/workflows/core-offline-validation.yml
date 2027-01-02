@@ -124,12 +124,18 @@ jobs:
           PYTHONPATH: tools:.
         run: python .github/scripts/ci_offline_check.py lab python -m pytest -q -p no:cacheprovider tools/tests/lab
       - name: Shared tooling suites (card-free)
+        # Deselected: four cases that need the llama.cpp source pin, which this job does not fetch. The hi18 and Vulkan
+        # cases are llama.cpp-only; the generated-layout case runs in the patch job, which has the pin.
         env:
           PYTHONPATH: tools:.
         run: >-
           python -m pytest -q -p no:cacheprovider tools/tests/analysis tools/tests/backend tools/tests/build
           tools/tests/cli tools/tests/experiment tools/tests/hardware tools/tests/integration tools/tests/prefill
           tools/tests/profiling tools/tests/serving tools/tests/source tools/tests/test_*.py
+          --deselect tools/tests/build/test_generated_layout.py::GeneratedLayoutTests::test_generated_root_receives_compile_inputs_not_source_tree
+          --deselect tools/tests/hardware/test_hi18_reduce_correctness_probe.py::test_patch_applies_cleanly_against_the_real_checkout
+          --deselect tools/tests/hardware/test_hi18_reduce_correctness_probe.py::test_patch_is_idempotent
+          --deselect tools/tests/integration/test_vulkan_audit.py::test_vulkan_audit_runs_clean_on_the_real_vendored_tree
       - name: Docs catalog and pin consistency
         # A bump left the generated enhancement catalog and the README pins stale on main for hours because no workflow
         # ran these tests. They compare the docs with the recipes, the patch registry and the patch evidence records.

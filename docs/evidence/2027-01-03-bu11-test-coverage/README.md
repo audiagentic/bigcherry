@@ -24,3 +24,7 @@ Collected test IDs per folder at 1df8e3e6e, before this change. "Ran before" is 
 Running everything once found six failures, all hidden by the gaps: four release-figure tests (the repository pages no
 longer carry the generated blocks they expected), one feature-status test calling an older command signature, and one
 llama.cpp source-mechanics case. The first five are fixed in their fixtures; the last is excluded as llama.cpp-only.
+
+The first hosted run also showed four cases that need the llama.cpp source pin, present on the build host and not in the
+core job: two HI18 probe cases and one Vulkan audit case (llama.cpp-only, excluded) and one generated-layout case, which
+keeps running in the patch job.
