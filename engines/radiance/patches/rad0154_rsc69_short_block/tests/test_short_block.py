@@ -34,8 +34,9 @@ def test_short_block_is_an_experiment_only(tmp_path):
             after = texts[ARCH]
     assert after == before.replace("    o.allow_couple = true;", "    o.allow_couple = true;\n    o.short_block = true;")
     assert after.count("o.short_block = true;") == 1
+    complete = texts[ARCH]
     assert apply_patch(focal, REPO, dry_run=True, texts=texts).ok
-    assert texts[ARCH] == after
+    assert texts[ARCH] == complete
 
     def pinned(path):
         return subprocess.check_output(["git", "-C", str(checkout), "show", f"{data['pinned']}:{path}"], text=True)
