@@ -26,6 +26,36 @@ __global__ void hy41_publish(int4* data, R4DArWidePeers<int4, 2> peers,
         for (int k = first + threadIdx.x; k < end; k += blockDim.x)
             data[k] = local[offset + k];
 }
+// Both peers already hold the normalised input. Each sends the gate logits
+// of its own half to the attention owner. Never send KV rows or keys.
+// The slot is disjoint by sender, including on repeated changes of M.
+__global__ void hy41_collect_gate(const int4* half_gate, int4* gate,
+                                   R4DArWidePeers<int4, 2> peers, const int4* local,
+                                   unsigned* flags, unsigned* seq, int stride,
+                                   int rank, int words, int drain, int acq, int pub) {
+    __shared__ unsigned ticket, slot;
+    r4d_ar_seq_take(seq, R4D_AR_WIDE_MAX_BLOCKS, ticket, slot);
+    const int span = (words + int(gridDim.x) - 1) / int(gridDim.x);
+    const int first = int(blockIdx.x)*span;
+    const int end = first+span < words ? first+span : words;
+    const size_t base = size_t(slot)*3*stride;
+    if (rank) {
+        // The first peer of either sender is rank zero.
+        const size_t to = base + size_t(rank)*stride;
+        for (int i = first+threadIdx.x; i < end; i += blockDim.x)
+            peers.scratch[0][to+i] = half_gate[i];
+    }
+    r4d_ar_handshake<3>(peers, flags, blockIdx.x, rank, 2u*ticket, drain, acq, pub);
+    if (!rank) {
+        constexpr int cols = 8192/8;
+        for (int i = first+threadIdx.x; i < end; i += blockDim.x) {
+            const int pos = (i/cols)*2*cols+i%cols;
+            gate[pos] = local[base+stride+i];
+            gate[pos+cols] = local[base+2*stride+i];
+        }
+    }
+}
+
 // Each peer reads a compact stripe of the expanded window values. The
 // owner packs its own columns locally. All ranks use the same peer span,
 // grid and ticket progression, including the last partial grid block.
@@ -62,9 +92,11 @@ extern "C" int hy41_broadcast(const RadArgs* args, RadStream stream) {
     ArCall call{};
     if (!args) return RAD_E_INVAL;
     const long stripe = r4d_geti_or(args, "projection_heads", 0);
+    const long collect = r4d_geti_or(args, "collect_gate", 0);
+    if (collect && (stripe || collect != 1 || args->n_t != 2)) return RAD_E_SHAPE;
     RadArgs source = *args;
     // ar_setup checks the full input. A stripe has a separately checked compact output.
-    if (stripe && source.n_t == 2) source.n_t = 1;
+    if ((collect || stripe) && source.n_t == 2) source.n_t = 1;
     const int rc = ar_setup(&source, &call, 0);
     if (rc != RAD_OK) return rc;
     const ArInst* in = call.in;
@@ -83,6 +115,19 @@ extern "C" int hy41_broadcast(const RadArgs* args, RadStream stream) {
     int blocks = call.nblocks;
     if (blocks <= 0 || blocks > R4D_AR_WIDE_MAX_BLOCKS ||
         call.nthreads < 64 || call.nthreads > 1024) return RAD_E_SHAPE;
+    if (collect) {
+        const RadTensor* y = r4d_opt(args, 1);
+        if (owner || call.numel < 8192 || call.numel > 16*8192 || call.numel % 8192 ||
+            call.numel/8 > in->slot16 || args->t[0].dtype != RAD_BF16 ||
+            !y || !y->data || y->dtype != RAD_BF16 || !r4d_contig(y) ||
+            !r4d_aligned(y->data,16) || r4d_addr(y) == call.inp ||
+            r4d_numel(y) != 2*call.numel) return RAD_E_SHAPE;
+        hy41_collect_gate<<<blocks, call.nthreads, 0, (hipStream_t)stream>>>(
+            (const int4*)call.inp, (int4*)y->data, peers, (const int4*)in->my_scratch,
+            (unsigned*)in->my_flags, (unsigned*)in->my_seq, int(in->slot16),
+            in->rank, int(call.numel/8), call.drain, call.acq, call.pub);
+        return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
+    }
     if (stripe) {
         constexpr int heads = 64, value = 256, elems = heads * value;
         const RadTensor* y = r4d_opt(args, 1);

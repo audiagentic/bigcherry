@@ -89,6 +89,7 @@ def build(src, out, jobs):
     run("git", "apply", HERE / "architecture.patch")
     run("git", "apply", HERE / "attention.patch")
     run("git", "apply", HERE / "verify/block.patch")
+    run("git", "apply", HERE / "projection/gate.patch")
     moe = ENGINE / "components/moe-remote/engine"
     arch_includes = [
         moe / part for part in (".", "abi", "core", "core/place", "arch/common")
