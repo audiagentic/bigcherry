@@ -350,6 +350,8 @@ bc-serve already plans every card in both modes, so most of S4 came with S3. Che
 
 No card start was made for S4.
 
+S5 (2027-01-02, card-free): with the helpers inside the engine, bc-serve reads each helper's lines from the engine log, so the feature report, start rates, held experts per helper and the calibration watch are no longer blind. The mailbox keeps its name until the owner has read which helper failed; the owner names that helper and its card, while serving and during start-up, and then removes the mailbox. Forced expert moves are refused before measuring in engine mode, because their report needs a helper process. Component tests pass, including a session in which the mailbox names a failed helper and a log shared by several helpers. Not tested: the start-up form of the message and the forced-moves refusal have no test of their own. Not run on cards yet: the report of a real engine-mode start, stop and restart, and a real lost runner.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -381,3 +383,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2027-01-01T22:33:26.189117+00:00 (updated-by): Updated: section:detailed_solution, section:code_samples, section:effort_risk, section:notes
 - 2027-01-02T03:40:20.809862+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T04:22:07.473800+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T05:30:50.993226+00:00 (updated-by): Updated: section:validation
