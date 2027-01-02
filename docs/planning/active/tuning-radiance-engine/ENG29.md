@@ -165,6 +165,19 @@ Each step is one PR, leaves the helper processes working and carries no model na
 | S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
 | S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
 
+**S0 is merged** as an experiment (`rad0155_expert_split`), with its promotion in its own PR. Shared-code support covers Qwen4, Flash-Next and Hy4.1. The other architectures that ignore the list are refused at start.
+
+**S1 and S2, 2 January 2027.** One runner's state is now one object, and each of its threads is bound to it. `r3_native_iqr_worker_test --requests` answers requests of 1, 5 and 128 rows with Flash-Next's production experts (W4NL64, layer 20), one runner a card.
+
+| Check | Result |
+|---|---|
+| R9700, 7900 XTX and 6900 XT, one at a time | Error against the host reference at most 0.17 %, limit 0.5 % |
+| The three cards at once in one process | All nine result hashes equal to the separate runs |
+| Int8 fixture on the R9700, one runner then two on the same card | All hashes equal |
+| `flashnext-4gpu` with its helper processes | Starts, answers and stops cleanly. Speed not measured |
+
+**Open: trellis experts (IQ4R-V4) are not verified through a runner.** With the Qwen4 file on the R9700, the first request differed by 0.93 % from a host reference written for it, over the 0.5 % limit. In a CPU simulation with random data, leaving out one rounding before the int8 step moved a result by 0.74 %, so that limit cannot judge this format. This does not show that the runner is right. The reference was removed. Settle this before any layout uses trellis experts on a runner.
+
 S3 keeps the existing mailbox format, in ordinary pinned memory. Replacing it with direct calls is a later, separate change that needs a measured gain.
 
 #### Checks for arm A
@@ -305,6 +318,7 @@ Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the
 
 - **No speed gain.** Likely for arm A. Its value is less code and one memory plan. If parity fails, keep the helper processes and record why.
 - **Shared failure.** One runner fault ends the engine. S5 covers it. Hardware faults already stopped work on other cards in earlier tests.
+- **Stale card addresses.** The engine's copies remember, per thread, where a registered host range is mapped for a card. They forget it only when the engine itself frees memory, not when a caller unregisters through HIP. A range registered again at the same host address can then be written through its old card address, which is a GPU fault. In S3 a model reload registers the mailbox again inside the engine process. The worker does copy to the mailbox by its host address: a small lane's results (`native_helper_executor.h`, `enqueue`). That is safe while each process registers it once. In S3 the engine must allocate the mailbox as its own pinned memory, which has one address for host and cards and clears the record when freed. Found with the worker's own request check, which faulted twice on its second request.
 - **Process-wide state.** The lab loads a separate library copy per worker to isolate it. S2 must remove the cause before S3.
 - **Three card families in one process.** Shown with a 6900 XT on Hy4.1 only. Check kernel selection for each card without running a model first.
 - **Arm B built too early.** The rerun of an existing layout comes before any code for it.
