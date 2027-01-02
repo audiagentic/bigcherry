@@ -360,6 +360,24 @@ RANKS = r"""
             CHECK_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),expected);
         }
     }
+    // Mixed TP2: the XTX owns dense FFN and the R9700 owns all sparse attention.
+    for (int rank = 0; rank < 2; ++rank) {
+        RadBuilder b;
+        set_full_iq8r_128(b);
+        RadBuildCtx ctx=build_ctx(rank,2);
+        ctx.max_spec=3;
+        ctx.tp_ownership="kv=0,1;kvfirst=0,0;q=0,16;lk=12,12;lv=12,12;ffn=12288,0;shx=2048,2048";
+        ctx.expert_split="210,302";
+        if (packed_trial) {
+            ctx.kv_layout=RAD_KVQ_B16I8;
+            ctx.kv_dtype=RAD_U8;
+        }
+        REQUIRE_EQ(mistrallarge5::declare(&b,f.meta(),&ctx),RAD_OK);
+        auto& m=*mistrallarge5::models[rank];
+        CHECK_EQ(m.g.attn_zero,rank==0);
+        CHECK_EQ(m.moe_cfg.expert_base,rank==0 ? 0 : 210);
+        CHECK_EQ(m.moe_cfg.n_expert,rank==0 ? 210 : 302);
+    }
     std::vector<std::string> reference;
     for (int spec : {0, 3}) for (int rank = 0; rank < 3; ++rank) {
         RadBuilder b;
