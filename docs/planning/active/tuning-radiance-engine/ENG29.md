@@ -398,6 +398,13 @@ Arm A is complete except for a real lost helper on a card, which has only been t
 
 Before S7: forced expert moves (lab runs) are refused in engine mode, because their report is asked from a helper process. S7 must give them another way to report, or drop them, before it deletes the process path.
 
+Migration, steps 1 and 2 (2 January 2027, `flashnext-4gpu` test copy, stock power):
+
+- Forced expert moves inside the engine, build of #4215: 12 of 12 committed, none aborted, clean stop.
+- Simulated lost helper inside the engine: `helper_fault` was set by hand in the mailbox, as helper 1, during a request. bc-serve named helper 1 with its card and exited with an error within about 3 s; no mailbox, process or card memory was left, and a later start served requests. The engine's queue ends with `HSA_STATUS_ERROR_EXCEPTION` in `mailbox_add_prepare_kernel`. That is the designed trap of its wait on a failed helper, as in the RUM31 tests. A helper that really crashes on a card was not tried.
+- Release 2140.9.2 inside the engine against the release installed until then (2140.7.1, processes), one start each: 16.7k-token prompts 2,943 and 2,936 tokens/s; 18.28 / 28.47 / 40.82 and 18.28 / 28.97 / 40.86 ms a step at 1 / 4 / 8 clients; same experts per card and cache; image answers 6 of 6 in both. Some short CPU compiles ran beside the 2140.7.1 arm; its figures match the earlier undisturbed process starts. 2140.9.2 is installed for production.
+- Open: in the short eight-client sample of the load test, two of three engine-mode starts were 1 to 2 % lower in tokens/s than the three process starts. One sample a start; repeats are needed before the layout is switched.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -434,3 +441,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2027-01-02T06:37:19.432067+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T07:00:02.375929+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T11:55:04.334728+00:00 (updated-by): Updated: section:detailed_solution
+- 2027-01-02T12:47:37.107278+00:00 (updated-by): Updated: section:validation
