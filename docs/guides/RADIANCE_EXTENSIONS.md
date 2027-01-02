@@ -407,7 +407,7 @@ Select a leased XTX by its HIP ordinal for the device step.
 ```bash
 mkdir -p "$RUN"
 PYTHONPATH=tools RADIANCE_SRC="$RADIANCE_SRC" NCK_DOT_TEST_OUT="$RUN/dot" \
-  python3 -m pytest -q tools/tests/patch/test_nck06_tp3.py -k ownership
+  python3 -m pytest -q engines/radiance/patches/rad0127_nck04_sparse_i8/tests/test_nck06_tp3.py -k ownership
 test -x "$RUN/dot" || exit 1
 agent-lease acquire gpu --ttl 5m --est 1m --purpose "Nano signed MXFP4 device check" \
   --wait -- env HIP_VISIBLE_DEVICES="$XTX" "$RUN/dot"

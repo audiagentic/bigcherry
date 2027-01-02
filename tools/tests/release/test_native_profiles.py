@@ -19,6 +19,18 @@ def load(name: str) -> dict:
     return yaml.safe_load((serving_layouts.layout_path(ROOT, name)).read_text(encoding="utf-8"))
 
 
+def load_any(name: str) -> dict:
+    """A layout by name, packed or not."""
+    found, = CONFIGS.glob(f"*/{name}.yaml")
+    return yaml.safe_load(found.read_text(encoding="utf-8"))
+
+
+def differences(mine: dict, base: dict) -> set:
+    """The settings two configs do not share. The port says where a server listens, not what it does."""
+    a, b = paths(mine), paths(base)
+    return {k for k in a.keys() | b.keys() if a.get(k) != b.get(k) and k != "server.port"}
+
+
 def paths(document: dict) -> dict:
     """Every leaf of a config as {yaml path: value}; description, variant-of, differs and recommended (bc-serve init's
     choice) are provenance, not settings."""
@@ -80,15 +92,18 @@ class NativeProfileTests(unittest.TestCase):
         self.assertEqual(re.findall(r'add\("engine\.kv_cache_dtype", "string", "(\w+)"', source), ["bf16_i8"])
 
     def test_a_variant_differs_from_its_base_exactly_where_it_says(self):
-        for name in NAMES:
-            section = load(name)["x-bigcherry"]
+        for found in sorted(CONFIGS.glob("*/*.yaml")):
+            section = load_any(found.stem)["x-bigcherry"]
             if "variant-of" not in section:
                 continue
-            with self.subTest(name=name):
-                mine, base = paths(load(name)), paths(load(section["variant-of"]))
-                actual = {k for k in mine.keys() | base.keys() if mine.get(k) != base.get(k) and k != "server.port"}
+            with self.subTest(name=found.stem):
+                actual = differences(load_any(found.stem), load_any(section["variant-of"]))
                 self.assertEqual(actual, set(section["differs"]))
 
+    def test_the_variant_comparison_sees_a_changed_added_and_dropped_setting(self):
+        base = {"server": {"port": 1}, "models": {"m": {"tp": 1, "gone": 2}}, "x-bigcherry": {"description": "base"}}
+        mine = {"server": {"port": 2}, "models": {"m": {"tp": 2}}, "x-bigcherry": {"description": "mine", "new": 3}}
+        self.assertEqual(differences(mine, base), {"models.m.tp", "models.m.gone", "x-bigcherry.new"})
 
 if __name__ == "__main__":
     unittest.main()

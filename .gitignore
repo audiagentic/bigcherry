@@ -139,3 +139,6 @@ prodtest_loop.sh
 
 # PA47 linked slice worktrees live under the primary checkout.
 /worktrees/
+
+# Process ids written at the checkout root (BRC03).
+/*.pid

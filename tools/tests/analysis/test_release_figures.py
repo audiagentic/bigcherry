@@ -117,3 +117,12 @@ def test_the_reference_pages_take_cache_and_session_from_the_result(tree, tmp_pa
     assert "| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | 123,456 | 123,456 |" in (
         tree / public_pages.REFERENCE / "README.md").read_text()
     assert release_figures.check(tree) == []
+
+
+def test_the_record_reader_takes_rows_with_and_without_outer_bars_and_past_prose(tmp_path):
+    record = tmp_path / release_figures.RECORD
+    record.parent.mkdir(parents=True)
+    record.write_text("| Release | Id |\n|---|---|\n| 1.0.0 | a | PASS (x) |\n1.1.0 | b | PASS (y)\n\n"
+                      "1.1.0: a note that quotes | PASS | in prose.\n\n| 1.2.0 | c | FAIL: z |\n| 1.3.0 | d | PASS (w) |\n")
+    assert release_figures.passed_rows(tmp_path) == ["1.0.0 | a | PASS (x)", "1.1.0 | b | PASS (y)",
+                                                     "1.3.0 | d | PASS (w)"]

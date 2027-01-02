@@ -25,6 +25,7 @@ DECODE = {"easy1_tps": (1, "repetitive text"), "easy8_tps": (8, "repetitive text
           "quick_decode": (1, "one short prompt")}
 BLOCK = re.compile(r"(<!-- generated:peaks -->\n)(.*?)(<!-- /generated -->)", re.S)
 NUMBER = r"([0-9.]+)"
+ROW = re.compile(r"\s*(\|\s*)?\d+\.\d+\.\d+ \|")
 
 
 def result(root: Path, line: str) -> tuple[str, dict[str, dict]]:
@@ -79,9 +80,10 @@ def missing(root: Path, line: str) -> list[str]:
 
 
 def passed_rows(root: Path) -> list[str]:
-    """The result lines of the Gate E record that passed, oldest first, without the table's outer bars."""
+    """The result lines of the Gate E record that passed, oldest first, without the table's outer bars. Markdown allows a
+    row without them, so a row is known by its release number."""
     text = (root / RECORD).read_text(encoding="utf-8")
-    return [row.strip().strip("|").strip() for row in text.splitlines() if row.startswith("|") and "| PASS " in row]
+    return [row.strip().strip("|").strip() for row in text.splitlines() if ROW.match(row) and "| PASS " in row]
 
 
 def data(root: Path) -> dict | None:
@@ -295,7 +297,7 @@ def record(root: Path, source: Path, date: str) -> list[str]:
     rows = passed_rows(root)
     if not rows or rows[-1] != line:
         text = (root / RECORD).read_text(encoding="utf-8").splitlines(keepends=True)
-        last = max(i for i, row in enumerate(text) if row.startswith("|"))
+        last = max(i for i, row in enumerate(text) if ROW.match(row))  # the record may hold other tables
         text.insert(last + 1, f"| {line} |\n")
         (root / RECORD).write_text("".join(text), encoding="utf-8")
         written.append(str(RECORD))

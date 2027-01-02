@@ -143,7 +143,7 @@ queue, with a firing pre-flight: see
 Host facts (address, paths, toolchain, ports, device inventory) live in
 `config/environment.local.toml` (gitignored; created from
 [`config/environment.example.toml`](../../../config/environment.example.toml)); `source
-tools/bigcherry-env.sh` exports them as `$BC_*`. See
+tools/env/bigcherry-env.sh` exports them as `$BC_*`. See
 [ENVIRONMENT.md](../ENVIRONMENT.md).
 
 **`~/bigcherry` is the live tree — a real local git clone.** Git operations
@@ -654,7 +654,7 @@ source tools/rocm-env.sh 7.1
 ```
 
 This sets `ROCM_PATH`/`HIP_PATH` (the same variables
-`tools/bigcherry/toolchain.py` captures for build-identity records), so any
+`tools/bigcherry/build/toolchain.py` captures for build-identity records), so any
 recipe or manual `cmake` invocation below that references `$env:HIP_PATH`
 picks up the selected vendored version. A system-wide ROCm install (e.g.
 `C:\Program Files\AMD\ROCm\7.1`) still works unmodified if you'd rather not

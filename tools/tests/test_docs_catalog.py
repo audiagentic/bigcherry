@@ -63,3 +63,11 @@ def test_kernel_catalog_evidence_files_exist() -> None:
     assert names
     for name in names:
         assert (ROOT / "docs/evidence/2026-12-06-kernel-sweep" / name).is_file(), name
+
+
+def test_planning_landing_page_is_generated_from_the_active_items() -> None:
+    from docs import generate_planning_index as index
+
+    assert index.render() == index.render()
+    assert (ROOT / "docs/planning/README.md").read_text(encoding="utf-8") == index.render(), (
+        "run tools/docs/generate_planning_index.py")
