@@ -162,8 +162,9 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0120_glm03_kvfirst` | 173 | no uneven split, so no first KV head |
 | `rad0121_glm04_museglimmer_owned` | 85 | no uneven split in the Glimmer plugin |
 | `rad0128_glm10_pipelined_prefill` | 197 | no pipelined prefill in the Glimmer plugin |
+| `rad0155_expert_split` | 172 | `--expert-split` exists, the Hy4 plugin does not use it and a model that ignores the list starts anyway |
 
-Total: 10882 lines.
+Total: 11054 lines.
 
 One removal is possible by choice rather than because upstream covers it: `rad0049_qwen4exp_e4m3_kv` (295 lines) serves
 `kv-cache-dtype: fp8` on Flash-Next, which no shipped config selects. The cheapest check is a build of the composed

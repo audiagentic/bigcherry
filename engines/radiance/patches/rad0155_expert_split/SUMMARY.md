@@ -1,6 +1,6 @@
 # Whole experts from `expert-split`
 
-**Status:** untested
+**Status:** validated
 **Plan item:** ENG29
 
 ## Summary
