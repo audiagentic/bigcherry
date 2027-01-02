@@ -5,8 +5,9 @@
 // planes as stored, and forms every output element in double.
 // --requests replaces that with whole requests (ENG29): one runner for each DEVICE=PLUGIN[,PLUGIN...], all at once in this
 // process, each answering synthetic requests through its own lanes; owners, rows, scales and weighted sums are checked
-// against the host reference.
-//   usage: native_iqr_worker_test RADIANCE_HOME - MODEL.rad [--layer L] [--format iqr|w4nl64] --requests DEVICE=PLUGIN[,PLUGIN...] ...
+// against the host reference. Trellis-coded experts have no whole-request reference: rounding before the int8 step alone
+// moves a request by more than the 0.5 % limit, and the GEMM check above is the tight one.
+//   usage: native_iqr_worker_test RADIANCE_HOME - MODEL.rad [--layer L] [--format w4nl64|iq8r] --requests DEVICE=PLUGIN[,PLUGIN...] ...
 //   usage: native_iqr_worker_test RADIANCE_HOME PLUGIN[,PLUGIN...] MODEL.rad [--layer L] [--expert E] [--host] [--like LIB.so] [--time] [--dump FILE]
 // PLUGINs are the card type's archs.yaml list (the last one is the card's own library). --host stops before the first
 // device call: the decode is checked against the container's stored trellis table and against the codes' own
@@ -499,7 +500,7 @@ int run(int argc, char** argv) {
     const std::string home = argv[1], plugins = argv[2], path = argv[3];
     uint32_t layer = 0, expert = 0;
     bool host_only = false;
-    std::string like, format = "iqr";
+    std::string like, format = "w4nl64";
     std::vector<Card> cards;
     for (int i = 4; i < argc; ++i) {
         const std::string a = argv[i];
