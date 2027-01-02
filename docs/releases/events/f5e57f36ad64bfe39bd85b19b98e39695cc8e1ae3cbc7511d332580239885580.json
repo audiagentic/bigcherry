@@ -1,0 +1,18 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20270102_170418_the-repositorys-own-checks-pa_2367",
+  "files": [
+    "tools/bigcherry/check.py",
+    "tools/bigcherry/cli/power_cmds.py",
+    "tools/bigcherry/serving_layouts.py",
+    "tools/bigcherry/engine_adapters/radiance_kernel_reach.py",
+    "tools/bigcherry/release/pin_bump.py"
+  ],
+  "plan-item-ids": [
+    "BU10"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Tooling-hygiene TR14 findings fixed: repository root taken from paths or the data directory instead of parent counts; the two deliberate outside-the-project locations carry an explicit external-by-design marker. BU10 closed.",
+  "timestamp-utc": "2027-01-02T17:04:18.649747Z",
+  "user-summary-candidate": "The repository's own checks pass again."
+}

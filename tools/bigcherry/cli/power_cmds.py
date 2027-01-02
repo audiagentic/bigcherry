@@ -23,7 +23,7 @@ import sys
 from argparse import Namespace
 from pathlib import Path
 
-from ..core import environment
+from ..core import environment, paths
 from ..engine_adapters import radiance_inventory, radiance_layout
 from ..hardware import gpu_power, power_setup
 from ..hardware import lease as gpu_lease
@@ -41,7 +41,7 @@ def _journal_dir() -> Path:
     root = os.environ.get("BC_WORK_ROOT")
     if root:
         return Path(root) / PLATFORM_JOURNALS
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")  # tr14: external-by-design, restore must find the journal from any checkout
     return Path(base) / "bigcherry" / "power-journals"
 
 
@@ -98,7 +98,7 @@ def _command(args: Namespace, *words: str) -> str:
     """A bigcherry command line as this session runs it: this checkout's tools and environment file."""
     host = ["--host", args.host] if getattr(args, "host", None) else []
     env = os.environ.get("BIGCHERRY_ENVIRONMENT")
-    cmd = [*(["BIGCHERRY_ENVIRONMENT=" + env] if env else []), f"PYTHONPATH={Path(__file__).resolve().parents[2]}",
+    cmd = [*(["BIGCHERRY_ENVIRONMENT=" + env] if env else []), f"PYTHONPATH={paths.REPO_ROOT / 'tools'}",
            sys.executable or "python3", "-m", "bigcherry", *words, *host]
     return " ".join(shlex.quote(c) for c in cmd)
 

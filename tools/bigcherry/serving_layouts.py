@@ -4,6 +4,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from .core import paths
+
 ROOT = "layouts/radiance"
 FOLDERS = (f"{ROOT}/production", f"{ROOT}/test")
 HEAT = f"{ROOT}/heat"
@@ -52,5 +54,5 @@ def kernel_list(layout: dict) -> str:
     server = layout.get("server", {})
     if "kernels" in server:
         return server["kernels"]
-    archs = Path(__file__).resolve().parents[2] / "engines/radiance/archs.yaml"
+    archs = paths.REPO_ROOT / "engines/radiance/archs.yaml"
     return ",".join(composed_list(layout, yaml.safe_load(archs.read_text(encoding="utf-8"))["arch"]))
