@@ -214,13 +214,20 @@ __global__ __launch_bounds__(256) void dot_decode_wide(
 }
 
 // Each wave reuses weights on two adjacent sorted rows within one expert.
-// Cold generated routes broke even near 70 local rows. At 76 both table
-// layouts won on both samples. Estimate from ownership without a host sync.
+// From 76 local rows the pair always runs. Below that it also runs from 51, when a step has at least
+// 5/16 as many routes as the model has experts (16 token rows at top-10 and 512 experts): an expert
+// then often has two rows. Measured 3 January 2027, 164 local experts: 17 to 23 % less kernel time at
+// 16 to 23 token rows with the same bytes, and some route lists slower at 14 and below (NCK23 step 7).
+// Estimate from ownership without a host sync.
 constexpr int down_outputs = 4;
 constexpr int pair_min_rows = 76;
+constexpr int dense_pair_min_rows = 51;
 constexpr bool use_pair(int routes, int local, int64_t total) {
-  return local > 0 && total >= local &&
-         int64_t(routes) * local / total >= pair_min_rows;
+  if (local <= 0 || total < local)
+    return false;
+  const auto rows = int64_t(routes) * local / total;
+  return rows >= pair_min_rows ||
+         (rows >= dense_pair_min_rows && int64_t(routes) * 16 >= total * 5);
 }
 // A hole or a leading slot cannot suppress its neighbour's output.
 __host__ __device__ constexpr int down_span(int r, int begin, int end, const int *sorted) {
