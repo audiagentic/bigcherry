@@ -25,7 +25,7 @@ def verify_pools(launch, attention):
     return sizes
 
 
-def verify(launch, engine, *, depth=2, attention=None):
+def verify(launch, engine, *, depth=2, attention=None, solo=False):
     sizes = verify_pools(launch, attention or {})
     threshold = (attention or {}).get("gate_rows", 0)
     if threshold:
@@ -42,6 +42,8 @@ def verify(launch, engine, *, depth=2, attention=None):
                     proposal):
         if not re.search(pattern, engine):
             raise ValueError(f"setting or draft mode does not match: {pattern}")
+    if solo and (depth != 2 or (attention or {}).get("layer_pairs")):
+        raise ValueError("solo draft needs two proposals and one KV owner")
     if not depth:
         return sizes
     lanes = {
@@ -56,6 +58,12 @@ def verify(launch, engine, *, depth=2, attention=None):
         (1, 0, 4608, 0, 60416),
         (2, 0, 4608, 60416, 120832),
     }
+    if solo:
+        expected = {
+            (0, 1, 9216, 0, 120832),
+            (1, 0, 0, 0, 0),
+            (2, 0, 0, 0, 0),
+        }
     if lanes != expected:
         raise ValueError(f"wrong draft partitions: {sorted(lanes)}")
     return sizes

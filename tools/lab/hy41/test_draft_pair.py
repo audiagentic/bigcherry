@@ -58,6 +58,14 @@ class PairChecks(unittest.TestCase):
             verify(LAUNCH, log)
         with self.assertRaises(ValueError):
             verify(LAUNCH, log, depth=4)
+        with self.assertRaises(ValueError):
+            verify(LAUNCH, log, depth=4, solo=True)
+        solo = log.replace("proposes 4", "proposes 2")
+        self.assertEqual(verify(LAUNCH, solo, solo=True), SIZES)
+        for invalid in (ENGINE, solo.replace("ffn=9216", "ffn=4608"),
+                        solo.replace("rank=2", "rank=1"), solo + ENGINE):
+            with self.assertRaises(ValueError):
+                verify(LAUNCH, invalid, solo=True)
 
     def test_pool(self):
         for before, after in (("1048576", "32768"), ("295040", "9228471680")):

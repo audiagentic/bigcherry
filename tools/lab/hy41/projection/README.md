@@ -69,15 +69,50 @@ Keep the reference placement. In a private copy, apply
 directory before compiling `hyv4flash.cpp`. The measured pair used
 the fixed depth architecture immediately after `architecture.patch`
 and `attention.patch`, before `verify/block.patch` and `projection/gate.patch`.
-The width change also applies after both optional patches. Leave it
-out for the control. It only changes the
-row cutoff in `MoeQ::use_fourth`. It does not change the eight-client
-limit or enlarge the prequeued decode buffers.
+For the historical prompt-executor comparison use the sources at
+`c0af71203`, including its width patch.
 
-One anchor and two proposals per client give up to 24 verification
-rows. The trial sends 9–24 rows through the existing fourth-device
-prompt executor, which also handles ordinary prompts in this size
-range. Requests through eight rows still use the prequeued executor.
-Groups of 25–256 remain local and larger groups use the prompt
-executor in both builds. Compare the prompt and queue counters along
-with the rank stream bytes in `traffic.py` and check output digests.
+## Wide verification and solo drafting
+
+Build the two test architectures in separate private directories.
+Use the same composed source and the rebuilt fourth-device plugin for both.
+
+```sh
+python3 -B "$lab/build.py" "$src" "$out/pair" --jobs 0 --verification pair
+python3 -B "$lab/build.py" "$src" "$out/solo" --jobs 0 --verification solo
+```
+
+With two draft tokens plus the anchor, eight clients can verify up
+to 24 rows. Both apply [verify24.patch](verify24.patch) after the
+two architecture patches to send 9–24 rows to the queue. The queue also
+takes ordinary prompts that fall in this range. It leaves 25–256
+rows local and larger prompts on the previous prompt path with the
+reference settings. Each producer has its own queue, with space for
+384 routes per request. Four routes run in each graph launch.
+Input packing crosses route boundaries.
+Weighted sums never cross a token or tile boundary. A token split
+between tiles can still return multiple partial sums.
+
+The [measurements](../../../../docs/evidence/2027-01-02-eng39-splits/verification/README.md)
+include a comparison with 16 routes per tile. To repeat that control,
+set `tile_size` in a private copy of `fourth.h` to 16 and rebuild
+both `libhyfour.so` and `fourth_check`. Keep the same model, layout,
+placement, draft depth, eight draft lanes and paired draft architecture.
+
+Test every producing rank with `fourth_check` before timing. Compare
+one and eight draft lanes separately. Inspect the logged routes,
+returned vectors and wait at the producer. The counters are cumulative
+samples over mixed requests. They cannot measure verification alone.
+
+The single-owner trial also applies
+[solo.patch](solo.patch) to the private architecture directory before
+compiling. Use the upstream header from the pin via the source root
+include path. Omit the adaptive and gate patches. Keep all long KV
+on logical rank zero. The single-rank DFly2.1 path on that rank uses
+its own full vocabulary head. Each peer still declares a proposal
+buffer for its verifier. A single writer publishes the IDs in place
+through the existing bitwise attention exchange. Append
+`--proposals` to the three device/plugin pairs of `check-broadcast`
+to test repeated transfers with the actual 64-byte bound. Check each
+rank's log with `check_draft_pair.verify(..., solo=True)` and verify
+KV ownership before comparing the rates.

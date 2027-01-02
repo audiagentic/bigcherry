@@ -5,7 +5,10 @@
 namespace fourth {
 constexpr int layers = 41, local = hy41_split::max_width, copies = 96, hidden = 1536;
 constexpr int owners = hy41_split::ranks, experts = hy41_split::total, tile_size = 4;
-constexpr int row_limit = 1024, batch = 8, top = 16, max_routes = batch * top;
+constexpr int row_limit = 1024, batch = 8, top = 16;
+// Two proposals plus the anchor for each client. Keep admission at eight clients.
+constexpr int queue_rows = 3 * batch, max_routes = queue_rows * top;
+static_assert(tile_size <= 256 && tile_size <= max_routes);
 constexpr unsigned gate_bytes = 2433024, expert_bytes = 3649536;
 #ifdef __HIPCC__
 #define FOURTH_FN __host__ __device__

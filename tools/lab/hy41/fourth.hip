@@ -124,15 +124,18 @@ __global__ void send(Device *d, Channel *h, int *ids, const unsigned *q, const f
     __syncthreads();
     if (!n)
         return;
-    for (int r = 0; r < n; ++r) {
-        int row = d->slots[r] / top;
-        for (int i = t; i < hidden / 4; i += blockDim.x) {
-            unsigned a = q[row * (hidden / 4) + i];
-            h->in[r].q[i] =
-                gen_q8_pack4_i8(e4(a), e4(a >> 8), e4(a >> 16), e4(a >> 24), 127.f / 448.f);
-        }
-        if (t < 12)
-            h->in[r].s[t] = scales[row * 12 + t] * (448.f / 127.f);
+    // Flatten across routes so the tail of a 384-word row shares
+    // the block with the next row. Keep the original per-token scales.
+    constexpr int words = hidden / 4;
+    for (int k = t; k < n * words; k += blockDim.x) {
+        const int r = k / words, i = k % words, row = d->slots[r] / top;
+        unsigned a = q[row * words + i];
+        h->in[r].q[i] =
+            gen_q8_pack4_i8(e4(a), e4(a >> 8), e4(a >> 16), e4(a >> 24), 127.f / 448.f);
+    }
+    for (int k = t; k < n * 12; k += blockDim.x) {
+        const int r = k / 12, i = k % 12, row = d->slots[r] / top;
+        h->in[r].s[i] = scales[row * 12 + i] * (448.f / 127.f);
     }
     __threadfence_system();
     __syncthreads();
@@ -379,7 +382,7 @@ int launch_send(const RadArgs *a, RadStream s) {
     for (int i = 0; i < 5; ++i)
         if (!t[i].data || !rad_tensor_is_contiguous(t + i))
             return RAD_E_SHAPE;
-    if (rows > batch)
+    if (rows > queue_rows)
         return ex.prompt.send(ex.d, t, rows, layer, (hipStream_t)s);
     send<<<1, 256, 0, (hipStream_t)s>>>(ex.d, ex.h, (int *)t[0].data, (unsigned *)t[1].data,
                                         (float *)t[2].data, (int *)t[3].data, (float *)t[4].data, rows,
