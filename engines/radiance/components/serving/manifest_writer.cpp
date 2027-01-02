@@ -120,6 +120,7 @@ Json helper_common(const Json& values) {
         }
         out[path[0]][path[1]] = std::move(v);
     }
+    out["runtime"]["run"] = values.at("helper").at("run");   // not in the table: no helper process setting has this meaning
     return out;
 }
 
