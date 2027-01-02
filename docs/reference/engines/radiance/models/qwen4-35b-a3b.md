@@ -9,7 +9,7 @@ cards are [tests](../../../../../layouts/radiance/test/README.md) too: they are 
 
 ## Features enabled
 
-The production layout [qwen4-tp3-iq8r](../../../../../layouts/radiance/production/qwen4-tp3-iq8r.yaml), as of 30 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+The production layout [qwen4-tp3-iq8r](../../../../../layouts/radiance/production/qwen4-tp3-iq8r.yaml), as of 30 December 2026. What each feature does across models, and its proof, is in [features](../BIGCHERRY_FEATURES.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
 
 | Feature | What it does here |
 | --- | --- |

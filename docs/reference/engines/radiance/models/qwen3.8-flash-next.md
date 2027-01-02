@@ -12,7 +12,7 @@ what was tested at length are in [context length](README.md).
 
 ## Features enabled
 
-The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+The production layout [flashnext-4gpu](../../../../../layouts/radiance/production/flashnext-4gpu.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](../BIGCHERRY_FEATURES.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
 
 | Feature | What it does here |
 | --- | --- |

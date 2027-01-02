@@ -2,7 +2,7 @@
 
 The models BigCherry documents for Radiance. This page is the one place for context lengths; each model page covers its
 performance and configs. For what BigCherry adds over upstream Radiance, feature by feature, see
-[features](features.md).
+[features](../BIGCHERRY_FEATURES.md).
 
 | Model | Native length | Longest shipped config | Extended length and how it is reached |
 | --- | ---: | ---: | --- |
@@ -19,6 +19,10 @@ Earlier results remain in the [release evidence](../../../../evidence/2026-11-24
 
 <details>
 <summary>Historical release-test record (not current-release measurements)</summary>
+
+Quick decode is a 128-token completion timed at the client.
+Eight-request throughput is aggregate client output.
+The test does not check output quality or how many full-length sessions run at once.
 
 <!-- generated:sizes -->
 Production layouts in the release test of 2140.5.0. Eight sessions share the cache.

@@ -109,7 +109,7 @@ Before an offer, check each against upstream's newest version and remove our nam
 
 ### Earlier reviews, not repeated
 
-Options of 2.12: ENG18 (all 204, each with a verdict). Patches against 2.12: [feature table](../../../reference/engines/radiance/models/features.md). 2.13: RUM73. 2.14 kernels, cache and launch layer: RUM79. Features by layout: RSC49. New options since 2.12.1: `per-card-budget`, `kld-progress`, `prefill-staging`, `reply-snapshot`, `spec-ngram-cost`, `grammar-mask-mib` and two limits for making video. None was removed.
+Options of 2.12: ENG18 (all 204, each with a verdict). Patches against 2.12: feature table of 22 December 2026 (removed by RUM89, in git history). 2.13: RUM73. 2.14 kernels, cache and launch layer: RUM79. Features by layout: RSC49. New options since 2.12.1: `per-card-budget`, `kld-progress`, `prefill-staging`, `reply-snapshot`, `spec-ngram-cost`, `grammar-mask-mib` and two limits for making video. None was removed.
 
 ## Code Samples & Guidance
 

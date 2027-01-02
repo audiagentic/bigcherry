@@ -1,24 +1,8 @@
 # BigCherry
 
-The source pin is **Radiance 2.14.0**.
-
-BigCherry builds and tests inference engines for AMD GPUs. The focus is
-**Radiance on mixed-generation Radeon systems**: an RDNA4 card can run the
-model while RDNA2 and RDNA3 cards handle selected experts.
-
-## What BigCherry adds
-
-- **[Use different generations of Radeon GPUs together.](docs/reference/engines/radiance/FEATURES.md#mixed-generation-gpus)** Run the model on newer hardware while older cards contribute useful processing power.
-- **[Share large models across cards.](docs/reference/engines/radiance/FEATURES.md#distributed-inference)** Split model calculations across GPUs, or send selected expert calculations to helper cards according to available memory and bandwidth.
-- **[Store models more compactly.](docs/reference/engines/radiance/FEATURES.md#model-compression)** Additional low-precision kernels, including IQR and IQ8R, support compressed model weights.
-- **[Process long prompts more efficiently.](docs/reference/engines/radiance/FEATURES.md#prompt-processing)** Overlap prompt processing across GPUs and improve how cards exchange intermediate results.
-- **[Handle several requests together.](docs/reference/engines/radiance/FEATURES.md#concurrent-requests)** Control how competing prompts are processed so long requests need not monopolise the engine.
-- **[Use memory more efficiently.](docs/reference/engines/radiance/FEATURES.md#memory-management)** Compact attention caches, reusable prompt prefixes and memory tiering help manage long conversations and multiple sessions.
-- **[Generate tokens in groups.](docs/reference/engines/radiance/FEATURES.md#speculative-decoding)** Speculative decoding enhancements help supported models propose and verify several tokens at a time.
-- **[Simplify model setup.](docs/reference/engines/radiance/FEATURES.md#simplified-setup)** Serving tools check memory requirements and record configurations for reuse. Full strict loader and manifest integration remains subject to end-to-end qualification.
-- **[Investigate performance.](docs/reference/engines/radiance/FEATURES.md#performance-diagnostics)** Optional diagnostic builds help identify bottlenecks and understand expert routing; these are not default production features.
-
-Availability depends on the model, hardware and selected build. llama.cpp is parked (deprecated); its [engineering reference](docs/reference/engines/llamacpp/README.md) is retained. The current Radiance source inventory contains 78 patches (59 validated, 14 untested and five diagnostic) and 12 components. See the [patch and component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md) for details and validation status.
+BigCherry builds and tests inference engines for AMD GPUs, with **Radiance on mixed-generation Radeon systems** first:
+an RDNA4 card can run the model while RDNA2 and RDNA3 cards handle selected experts. The source pin is
+**Radiance 2.14.0**.
 
 ## Primary model performance
 
@@ -47,12 +31,21 @@ For all models, native and extended lengths and what was tested, see
 
 Historical figures remain in the [release measurements](docs/evidence/2026-11-24-gate-e-runs/README.md).
 
-### Production layout changes of 29 December 2026
-
-The current Flash-Next layout uses adaptive four-token drafting, two helper hand-off lanes and a learned expert ranking. Glimmer uses a shorter draft block under concurrent load. Earlier layout experiments and their limitations are linked from the [Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md) and [Glimmer](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md) pages. They do not establish a current-release speedup.
-
 ## Get started
 
-1. [Choose a release or build Radiance](GETTING_STARTED.md).
-2. [See Radiance layouts and release validation](docs/reference/engines/radiance/README.md).
-3. [Find detailed build, serving and test documentation](docs/reference/README.md).
+1. [Install a release or build Radiance](GETTING_STARTED.md).
+2. [Choose a model and start it](docs/reference/engines/radiance/README.md#start-it).
+3. [Find the build, serving and test documentation](docs/reference/README.md).
+
+## What BigCherry adds
+
+- **[Use different generations of Radeon GPUs together.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#splitting-across-cards)**
+- **[Put experts on helper cards.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#experts-and-helpers)** Large models use the memory of every card.
+- **[Keep long conversations.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#cache-and-sessions)** Compact caches, reusable prompt prefixes and a cache in RAM.
+- **[Draft several tokens at a time.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#drafting)**
+- **[Serve from one config.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#serving-and-operations)** `bc-serve` checks memory and starts, swaps and stops models.
+- **[Add kernels for AMD cards.](docs/reference/engines/radiance/BIGCHERRY_FEATURES.md#kernels)** Including compressed weight formats such as IQR and IQ8R.
+
+llama.cpp is parked (deprecated); its [engineering reference](docs/reference/engines/llamacpp/README.md) is retained. The
+[patch and component catalogue](docs/reference/engines/radiance/ENHANCEMENTS.md) lists each package and its validation
+status. Availability depends on the model, hardware and selected build.

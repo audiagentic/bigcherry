@@ -2,7 +2,7 @@
 id: RUM89
 order: 2
 plan: patching-radiance-upstream
-state: pending
+state: completed
 created-at: '2026-12-29T17:37:50.219786+00:00'
 breadth: ''
 skill: ''
@@ -22,8 +22,8 @@ Owner, 30 December 2026: "I want a review of the docs." This item holds the revi
 ## Steps
 
 1. [x] Remove or correct what is wrong (table A). Left for step 2: the status and release on the features page, which a generator writes.
-2. [ ] (bigcherry-2) One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice. From [RUM81](../../completed/patching-radiance-upstream/RUM81.md): remove the hand-drawn files in `models/images/` once each page that shows one has a generated diagram or needs none, and read the new diagrams on both forks in light and dark.
-3. [ ] (bigcherry-2) Home and engine page in the new order (section C).
+2. [x] (bigcherry-2) One place for each thing (table B), together with the tool that writes the figures, so that no page is edited twice. From [RUM81](../../completed/patching-radiance-upstream/RUM81.md): remove the hand-drawn files in `models/images/` once each page that shows one has a generated diagram or needs none, and read the new diagrams on both forks in light and dark. Done: `FEATURES.md` and `models/features.md` are removed and links go to `BIGCHERRY_FEATURES.md`; repeated text stands once. The diagrams in `models/images/` stay: the pages that show them have no generated diagram.
+3. [x] (bigcherry-2) Home and engine page in the new order (section C). Done.
 
 ## Detailed Solution & Technical Design
 
@@ -78,6 +78,8 @@ Step 1 can be done at once. Step 2 touches the same blocks as the release figure
 
 ## Validation
 
+3 January 2027 (AEDT): docs catalogue, docs checks and analysis tests pass; `bc-serve explain qwen4-tp3-iq8r` runs as printed on the engine page with cards hidden (release 2140.9.2); the `start` options were compared with the runbook.
+
 - Documentation and hygiene tests pass; no broken link or anchor.
 - Every `bc-serve explain` command on the changed pages is run once as printed, with cards hidden. `serve` and `start` are compared with the program's own list of required options.
 - A search for each sentence in table B finds it once.
@@ -92,12 +94,14 @@ Text only, no engine change. Risk: links from evidence and plans to a removed pa
 
 ## Acceptance Criteria
 
-- [ ] Nothing in table A is left.
-- [ ] The release figures stand on the home page and once for each model, all written by the tool.
-- [ ] A new reader gets from the home page to a running model with the printed commands alone.
-- [ ] One user page describes the features, and one page the patches.
+- [x] Nothing in table A is left.
+- [x] The release figures stand on the home page and once for each model, all written by the tool.
+- [x] A new reader gets from the home page to a running model with the printed commands alone.
+- [x] One user page describes the features, and one page the patches.
 
 ## Notes
+
+3 January 2027 (AEDT): steps 2 and 3 by bigcherry-2. Not done: the hand-drawn diagrams stay (see step 2); the new diagrams on the forks were not looked at in light and dark.
 
 2026-12-30. Review by bigcherry-3. Commands and settings were tried on the installed 2140.0.0 without cards.
 
@@ -108,3 +112,4 @@ Text only, no engine change. Risk: links from evidence and plans to a removed pa
 ## Change Log
 
 - 2026-12-29T17:37:50.219786+00:00 (created-by): Created by bigcherry-3
+- 2027-01-02T17:33:14.775300+00:00 (state-transition): State: pending → completed

@@ -10,7 +10,7 @@ what was tested at length are in [context length](README.md).
 
 ## Features enabled
 
-The production layout [qwen27b-tp3-long-q8](../../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](features.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
+The production layout [qwen27b-tp3-long-q8](../../../../../layouts/radiance/production/qwen27b-tp3-long-q8.yaml), as of 29 December 2026. What each feature does across models, and its proof, is in [features](../BIGCHERRY_FEATURES.md); key defaults are in [settings](../SETTINGS.md). This says what is switched on, not that each was measured on this model.
 
 | Feature | What it does here |
 | --- | --- |
@@ -56,8 +56,6 @@ Shared KV cache: 931,504 tokens. Longest session: 931,504 tokens.
 | Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
 | ---: | ---: | ---: | ---: | ---: |
 | 162.7 | 571.4 | 270.8 | 783.0 | 2.80 |
-
-Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
 <!-- /generated -->
 
 </details>

@@ -1,0 +1,17 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_173318_shorter-radiance-front-pages-w_7201",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/README.md",
+    "tools/bigcherry/analysis/release_figures.py"
+  ],
+  "plan-item-ids": [
+    "RUM88",
+    "RUM89"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM88 and RUM89: home and engine pages reordered; FEATURES.md and models/features.md removed in favour of BIGCHERRY_FEATURES.md; the quick-decode note is said once on the models index.",
+  "timestamp-utc": "2027-01-02T17:33:18.988953Z",
+  "user-summary-candidate": "Shorter Radiance front pages with the commands to start a model and one feature page."
+}
