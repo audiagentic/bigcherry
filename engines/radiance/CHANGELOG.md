@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.8.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.2...bc-radiance-2140.8.0) (2027-01-02)
+
+
+### New and changed
+
+* **patch:** promote rad0155_expert_split ([#4196](https://github.com/audiagentic/bigcherry/issues/4196)) ([16da863](https://github.com/audiagentic/bigcherry/commit/16da86384a32ca6389129e8559c3873dee7f7938))
+
 ## [2140.7.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.7.1...bc-radiance-2140.7.2) (2026-12-30)
 
 
