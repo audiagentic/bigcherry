@@ -26,13 +26,17 @@ The current published bundle is [2140.9.2](https://github.com/audiagentic/bigche
 
 The current Qwen4 production layout uses two RX 7900 XTX cards and one R9700; the earlier two-card results are not applicable to it. Current-release single-stream and concurrent throughput, prefill, latency, reference KLD, top-1 agreement, draft acceptance and maximum-context concurrency are not yet qualified.
 
-| Production model and layout | GPU topology | Weights | KV cache |
-| --- | --- | --- | --- |
-| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md), `qwen27b-tp3-long-q8` | 2 × RX 7900 XTX + R9700 | IQ8R | BF16 keys, INT8 values |
-| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md), `flashnext-4gpu` | R9700 with 2 × XTX and RX 6900 XT helpers | FP8, IQ4R experts | INT8 |
-| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md), `qwen4-tp3-iq8r` | 2 × XTX + R9700 | IQ8R | INT8 |
-| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md), `glimmer15-tp3-iq8r-bf16i8` | 2 × XTX + R9700 | IQ8R | BF16 keys, INT8 values |
-| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md), `nemochonk-tp3-xtx` | 2 × XTX + R9700 | IQ8R, INT8 head, MXFP4 experts | BF16 keys, INT8 values |
+<!-- generated:peaks -->
+| Model and layout | Cards | Decode, t/s | Prefill, t/s | Shared KV cache, tokens | Longest session, tokens | Weights | KV cache type |
+| --- | --- | --- | --- | ---: | ---: | --- | --- |
+| [Qwen3.8-27B](docs/reference/engines/radiance/models/qwen3.8-27b.md)<br>`qwen27b-tp3-long-q8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 783 (8 clients, repetitive text); everyday prompts 571 | 2,656 (1 client, 1K-token prompt) | 931,504 | 931,504 | IQ8R | bf16 keys, int8 values |
+| [Qwen3.8-Flash-Next](docs/reference/engines/radiance/models/qwen3.8-flash-next.md)<br>`flashnext-4gpu` | Radeon AI PRO R9700; helpers: 2 x RX 7900 XTX, RX 6900 XT | not measured yet with today's settings | - | - | - | FP8, IQ4R experts | int8 |
+| [Qwen4-35B-A3B](docs/reference/engines/radiance/models/qwen4-35b-a3b.md)<br>`qwen4-tp3-iq8r` | 2 x RX 7900 XTX and Radeon AI PRO R9700 | not measured yet with today's settings | - | - | - | IQ8R | int8 |
+| [Muse Glimmer 1.5 30B](docs/reference/engines/radiance/models/muse-glimmer-1.5-30b.md)<br>`glimmer15-tp3-iq8r-bf16i8` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 710 (8 clients, repetitive text); everyday prompts 455 | 2,430 (1 client, 1K-token prompt) | 2,499,040 | 1,048,576 | IQ8R | bf16 keys, int8 values |
+| [NemoChonk Nano 95B-A7B](docs/reference/engines/radiance/models/nemochonk-nano-95b-a7b.md)<br>`nemochonk-tp3-xtx` | 2 x RX 7900 XTX, Radeon AI PRO R9700 | 1,117 (8 clients, repetitive text); everyday prompts 599 | 3,842 (1 client, 34K-token prompt) | 2,674,912 | 1,048,576 | IQ8R, INT8 head, MXFP4 experts | bf16 keys, int8 values |
+
+Peak figures of the release test of BC Radiance 2140.5.0, 30 December 2026, stock power. Tokens a second; the highest the test measured, with its clients and prompt.
+<!-- /generated -->
 
 These are the repository's production layouts, one for each model. Layouts are separate from the runtime release. Every one allows 8 sessions, and they share the cache. Qwen4 also
 has test layouts with the smaller IQ4R-V4 container, on [two RX 7900 XTX](docs/reference/engines/radiance/models/configs/qwen4-tp2-xtx-iq4r.md) and on

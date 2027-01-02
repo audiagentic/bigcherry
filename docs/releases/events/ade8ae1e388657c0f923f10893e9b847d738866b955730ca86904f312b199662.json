@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_135829_restored-the-release-test-perf_6262",
+  "files": [
+    "README.md",
+    "docs/reference/engines/radiance/models/README.md"
+  ],
+  "plan-item-ids": [
+    "RUM93"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RUM93: restore the generated release-test blocks that #4179 removed (front page and collapsed historical records on model pages), labelled with 2140.5.0; release_figures tests pass again.",
+  "timestamp-utc": "2027-01-02T13:58:29.893849Z",
+  "user-summary-candidate": "Restored the release-test performance figures, labelled with the release they were measured on."
+}

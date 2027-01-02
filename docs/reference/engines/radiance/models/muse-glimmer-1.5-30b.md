@@ -30,6 +30,27 @@ The current published bundle is [2140.9.2](https://github.com/audiagentic/bigche
 
 Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
+<!-- generated:release -->
+[Release test](../../../../evidence/2026-11-24-gate-e-runs/README.md) of BC Radiance [2140.5.0](https://github.com/audiagentic/bigcherry/releases/tag/bc-radiance-2140.5.0), 30 December 2026, stock power, production layout.
+
+Shared KV cache: 2,499,040 tokens. Longest session: 1,048,576 tokens.
+
+| Quick decode (t/s) | Quick prefill, 1K prompt (t/s) | Long prefill (t/s) | Long prompt (tokens) |
+| ---: | ---: | ---: | ---: |
+| 314.9 | 2430 | 2424 | 32,352 |
+
+| Real 1 (t/s) | Real 8 aggregate (t/s) | Repetitive 1 (t/s) | Repetitive 8 aggregate (t/s) | Mixed first token (s) |
+| ---: | ---: | ---: | ---: | ---: |
+| 137.9 | 455.3 | 306.6 | 710.2 | 6.46 |
+
+Quick decode is a 128-token completion timed at the client. Eight-request throughput is aggregate client output. The test does not check output quality or how many full-length sessions run at once.
+<!-- /generated -->
+
+</details>
+
 ## Production changes of 29 December 2026
 
 The measured layout shortens drafts from two decoding sequences and uses the coded exchange for large prompt steps. Earlier [exchange evidence](../../../../evidence/2026-12-29-glm16-exchange/README.md), [drafting evidence](../../../../evidence/ENG22-law/README.md) and [windowed decode evidence](../../../../evidence/2026-12-28-glimmer-windowed-decode-16-8/README.md) describe the configuration choices and their limits.

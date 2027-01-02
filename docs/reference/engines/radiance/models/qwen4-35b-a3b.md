@@ -37,6 +37,15 @@ The current published bundle is [2140.9.2](https://github.com/audiagentic/bigche
 
 Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
+<!-- generated:release -->
+Not measured yet with today's settings.
+<!-- /generated -->
+
+</details>
+
 The [three-card scheduling study](../../../../evidence/2026-12-30-integrated-qwen/README.md) used 2140.7.1 and separate controlled settings; it is not current-release qualification.
 
 See [detailed metrics](metrics/qwen4-35b-a3b.md). The packed GQA8 cache on R9700 remains separate from this INT8 layout; see the [patch detail](../../../../../engines/radiance/patches/rad0056_b16i8_kv/SUMMARY.md).

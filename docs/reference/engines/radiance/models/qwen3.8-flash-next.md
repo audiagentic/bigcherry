@@ -41,6 +41,15 @@ The current published bundle is [2140.9.2](https://github.com/audiagentic/bigche
 
 Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
+<!-- generated:release -->
+Not measured yet with today's settings.
+<!-- /generated -->
+
+</details>
+
 ## Production changes of 29 December 2026
 
 The production layout uses adaptive drafting up to four tokens, two helper lanes (5 and 32 rows) and a learned expert ranking. Earlier comparisons and quality limitations are retained in [drafting evidence](../../../../evidence/ENG22-law/README.md), [helper lane evidence](../../../../evidence/2026-12-26-rsc56-step-b/README.md) and [expert ranking evidence](../../../../evidence/RUM57/README.md). They are not current-release comparisons. See [detailed metrics](metrics/qwen3.8-flash-next.md). Its helpers run inside the engine process (`x-bigcherry.helper.run: engine`), which needs release 2140.9.2 or later. See the [helper component](../../../../../engines/radiance/components/moe-remote/README.md).
