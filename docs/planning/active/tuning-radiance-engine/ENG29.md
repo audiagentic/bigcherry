@@ -107,6 +107,8 @@ Estimated cache for B1 with no expert in RAM, from RSC70's memory figures and an
 
 More experts on the 6900 XT slowed prompts in December. B1 therefore starts behind on prompts and, at today's share of that card, on cache. Moving the helpers into the engine removes neither cost, as both come from the tensor exchange and the fixed weights on each rank.
 
+**Result, 2 January 2027: B1 fails its rule.** Prompts are 34 % slower than production on the current release. S6 is not written and B2 does not start. Figures are under Validation.
+
 **Decision rule for B1.** After A, rerun `flashnext-tp2xtx` against production on the current release. It needs no new code. Stop if prompts are still slower by more than the spread between two production starts. Otherwise write S6. Do not start B2 unless a card-free declaration shows at least production's cache.
 
 Repeat the rerun if a faster stock prompt kernel for the XTX appears. The modified XTX kernels from Hy4.1 are excluded while their faults are unexplained.
@@ -162,7 +164,7 @@ Each step is one PR, leaves the helper processes working and carries no model na
 | S3 | Engine owns the runners. One setting selects `process` or `engine` for a layout's helper list, default `process` | ENG32 | S1 passes in both modes |
 | S4 | One memory plan for all cards. Runner budgets, lanes and staging are reserved before the cache is sized. Kernel selection per card covers runners | ENG32, ENG35 | Same experts per card and cache size as the process mode. An impossible plan is refused before loading |
 | S5 | Stop, drain, reload, cancel, lost runner, power save, heat recording, status and feature report | ENG36 | Each fault names the card. Restart works. Status shows experts per runner |
-| S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
+| S6 | Not to be written: B1 failed its rule on 2 January 2027. Was, only if B1 passes: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
 | S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
 
 **S0 is merged** as an experiment (`rad0155_expert_split`), with its promotion in its own PR. Shared-code support covers Qwen4, Flash-Next and Hy4.1. The other architectures that ignore the list are refused at start.
@@ -352,6 +354,33 @@ No card start was made for S4.
 
 S5 (2027-01-02, card-free): with the helpers inside the engine, bc-serve reads each helper's lines from the engine log, so the feature report, start rates, held experts per helper and the calibration watch are no longer blind. The mailbox keeps its name until the owner has read which helper failed; the owner names that helper and its card, while serving and during start-up, and then removes the mailbox. Forced expert moves are refused before measuring in engine mode, because their report needs a helper process. Component tests pass, including a session in which the mailbox names a failed helper and a log shared by several helpers. Not tested: the start-up form of the message and the forced-moves refusal have no test of their own. Not run on cards yet: the report of a real engine-mode start, stop and restart, and a real lost runner.
 
+S5 on cards and arm A (2027-01-02, test copy of `flashnext-4gpu`, stock power, one build, main at #4204): two engine-mode starts were clean (start, per-helper report, stop, start again). Then fresh starts in the order process, engine, engine, process. No fault, no process or mailbox left, power settings unchanged.
+
+| Measure (mean of two starts) | Process | Engine | Spread of the two controls |
+|---|---|---|---|
+| Decode, ms a step, 1 / 4 / 8 clients | 18.29 / 28.63 / 40.72 | 18.31 / 28.80 / 40.69 | 0.0 / 0.8 / 2.1 % |
+| Tokens/s, 1 / 4 / 8 clients | 144.5 / 334.6 / 442.0 | 144.3 / 334.4 / 445.4 | 0.0 / 1.0 / 1.8 % |
+| First token, 1 / 4 / 8 clients | 85.5 / 166.5 / 238.9 ms | 85.9 / 169.2 / 242.7 ms | 0.6 / 0.1 / 4.2 % |
+| Cold prompt, 16.7k tokens | 5.68 s | 5.69 s | |
+| Cache | 941,800 tokens | 941,800 tokens | |
+
+Experts per card are the same in both modes (4,086 / 9,722 / 9,722 / 1,548). Device memory differs by less than 1 MiB a card. The first token at four clients is 2.6 ms later in both engine starts, which is more than the control spread. In the release load test one engine start gave 401 tokens/s for eight clients on real text against 423 in the other three starts; its step time was not longer. First token and worst pause under mixed load were equal (2.15 s, 0.59 s).
+
+Still to run for arm A: the known answer near 500,000 tokens, the S1 replay, the first token with an image, and a real lost helper.
+
+Long known answer (2027-01-02, engine mode, `flashnext-4gpu` test copy): a passphrase at half depth of a 511,153-token prompt came back exactly. One case.
+
+B1 (2027-01-02): one start of `flashnext-tp2xtx` with helper processes against the two process-mode production starts of arm A, same build, stock power, same workload. The test copy took production's expert ranking and its four adaptive drafts with traversal verification; it kept its own model file, 524,288 cache tokens and no small hand-off lane.
+
+| Measure | Production layout | `flashnext-tp2xtx` | Change |
+|---|---|---|---|
+| Cold prompt, 16.7k tokens | 2,937 tokens/s | 1,947 tokens/s | -34 % |
+| Tokens/s, 1 / 4 / 8 clients | 144.5 / 334.6 / 442.0 | 137.5 / 190.8 / 319.4 | -5 / -43 / -28 % |
+| Decode, ms a step, 1 / 4 / 8 clients | 18.29 / 28.63 / 40.72 | 18.44 / 51.14 / 61.70 | +1 / +79 / +52 % |
+| Cache | 941,800 tokens | 524,408 tokens (set by the layout) | |
+
+The two production starts were within 1 % of each other on prompts, so B1 fails its rule: S6 is not written and B2 does not start. One start was enough, as the gap is far outside the spread. The decode figures are less certain than the prompt figure: this layout was not tuned for the four drafts, and without the small lane its four-client step is unusually long. No fault, nothing left behind, power settings unchanged.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -384,3 +413,5 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2027-01-02T03:40:20.809862+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T04:22:07.473800+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T05:30:50.993226+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T05:59:40.302054+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T06:37:19.432067+00:00 (updated-by): Updated: section:validation
