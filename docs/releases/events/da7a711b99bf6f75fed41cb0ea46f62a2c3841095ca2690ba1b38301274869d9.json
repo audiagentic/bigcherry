@@ -1,0 +1,15 @@
+{
+  "change-class": "docs",
+  "event-id": "chg_20270102_110328_measured-where-a-nemochonk-dec_1794",
+  "files": [
+    "docs/evidence/2027-01-02-nck23-profile/README.md",
+    "docs/planning/active/run-nemochonk-tp3/NCK23.md"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23 step 1: per-step split of the production NemoChonk layout on 2140.9.2 (exchange, waiting, expert GEMMs, drafter, launches).",
+  "timestamp-utc": "2027-01-02T11:03:28.654118Z",
+  "user-summary-candidate": "Measured where a NemoChonk decode step goes on three cards."
+}

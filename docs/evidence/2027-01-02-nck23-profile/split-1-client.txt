@@ -1,0 +1,42 @@
+steps in window: 903; table dumps per rank: [30, 30, 30]
+ms a step                               rank0    rank1    rank2
+exchange+wait                            3.55     3.53     6.38
+expert GEMMs                             2.99     3.05     1.26
+mixers (GDP, attention)                  2.20     2.19     1.53
+residual reads/writes, norms             1.68     1.67     1.34
+other                                    1.66     1.65     1.72
+router, latent, scatter, gather          1.58     1.57     1.35
+drafter (named weights)                  0.92     0.89     0.87
+shared expert                            0.76     0.75     0.68
+sum of op time                          15.33    15.31    15.14
+idle before launches                     2.41     2.41     2.67
+launches a step (no exchange)             680      680      675
+exchanges a step                        117.0    117.0    117.0
+transfer floor, ms a step: 8.98 over 203 shapes
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1669 - 2.7/step r0=119.8us r1=119.7us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1817 - 2.7/step r2=57.0us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1549 - 1.0/step r0=138.0us r1=138.3us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #933 - 1.0/step r0=137.2us r1=137.4us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #1425 - 1.0/step r0=137.2us r1=137.4us r2=43.2us
+   all_reduce world_size=3 dtype=bf16 exact=1 min_bytes=131072  #769 - 1.0/step r0=136.8us r1=137.2us
+
+'other' on rank0, ms a step:
+  0.35 logits_gemm output.weight
+  0.26 quant_act_fp8 -
+  0.25 relu2_clamped_had_quant_i8g -
+  0.22 add -
+  0.07 fill -
+  0.05 row_topk -
+  0.04 gemm_nt_q blk.3.ffn_down.weight
+  0.04 embed_lookup token_embd.weight
+  0.03 gemm_nt_q blk.1.ffn_up.weight
+  0.03 gemm_nt_q blk.3.ffn_up.weight
+  0.03 gather_rows -
+  0.03 gemm_nt_q blk.1.ffn_down.weight
+  0.03 gemm_nt_q blk.71.ffn_down.weight
+  0.03 gemm_nt_q blk.69.ffn_up.weight
+exchange rows per rank [107, 107, 107] same call counts in order: True
+transfer floor (least-waiting rank at each exchange): 2.18 ms a step
+  rank0 waits beyond it: 1.37 ms a step
+  rank1 waits beyond it: 1.36 ms a step
+  rank2 waits beyond it: 4.21 ms a step

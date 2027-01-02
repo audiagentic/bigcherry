@@ -39,7 +39,7 @@ The percentages come from a model, not from a run of the changed engine.
 
 Pending, **not started**. The owner took it up again on 27 December and says when it starts. The order:
 
-1. [ ] **Time today's layout again.** The four points under Measurements, on the current release and the shipped layout (three cards, all experts resident, the cache takes the rest). The timings below are from 24 December and older kernels. bigcherry-4.
+1. [x] **Time today's layout again.** Done 2 January 2027 on 2140.9.2, [evidence](../../../evidence/2027-01-02-nck23-profile/README.md): 188 and 617 tok/s at 1 and 8 clients; at eight clients the XTX expert GEMMs take 9.1 ms of a timed step and the R9700 waits 9.5. Faster XTX expert kernels are still worth building; the joined exchange is bounded at about 5 % by exchange cost alone. Measurements 3 and 4 and step-by-step waiting were not run.
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
 3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. codex-nck13.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
