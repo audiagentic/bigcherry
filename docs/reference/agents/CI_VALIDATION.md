@@ -68,3 +68,5 @@ llama.cpp-only tests and workflows are outside this coverage. One llama.cpp sour
 `test_split_reduce_telemetry.py::test_pristine_apply_replaces_existing_control_flow_without_duplication`, is
 deselected in the tuning step. The shared tooling step deselects two HI18 probe cases and one Vulkan audit case
 (llama.cpp-only) and one generated-layout case that needs the llama.cpp pin and runs in the patch job.
+
+Release automation has its own page: [RELEASE_AUTOMATION.md](../build/RELEASE_AUTOMATION.md).

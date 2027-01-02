@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071  # v4; a tag can move, and this step gets the release token
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
@@ -164,13 +164,15 @@ jobs:
           cleared=$(PYTHONPATH=tools python3 -m bigcherry.release.release_line clear .)
           if [ -z "${cleared}" ]; then exit 0; fi
           branch=chore/release-as-clear
-          if [ -n "$(gh pr list --head "${branch}" --state open --json number --jq '.[].number')" ]; then exit 0; fi
+          # Either unpin path may already have one open (pin-release names its branch chore/release-as-clear-<version>).
+          if [ -n "$(gh pr list --state open --json headRefName --jq '.[].headRefName | select(startswith("chore/release-as-clear"))')" ]; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -B "${branch}"
           git add release-please-config.json
           git commit -q -m "chore: clear release-as for released lines" -m "Released: ${cleared//$'\n'/, }. The key only starts a line; keeping it would make release-please propose the released version again."
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${branch}"
+          git config credential.https://github.com.helper '!gh auth git-credential'   # reads GH_TOKEN
+          bash .github/scripts/push_release_as_clear.sh "https://github.com/${GITHUB_REPOSITORY}.git" "${branch}"
           url=$(gh pr create --base main --head "${branch}" --title "chore: clear release-as for released lines" --body "Opened by the release-please workflow: the manifest has reached the pinned release-as, so the release exists. Merges itself when checks pass.")
           gh pr merge "${url}" --auto --squash
 
@@ -188,7 +190,8 @@ jobs:
           cd rewrite-src
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          PYTHONPATH=tools python3 -m bigcherry.release.manifest_reconcile . "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config credential.https://github.com.helper '!gh auth git-credential'   # reads GH_TOKEN
+          PYTHONPATH=tools python3 -m bigcherry.release.manifest_reconcile . "https://github.com/${GITHUB_REPOSITORY}.git"
 
       # Publish by itself (owner): the bc-radiance release PR is queued to merge once its checks pass, unless it is
       # labelled release:hold or a pin bump is not yet recorded on main. Runs last, on the reconciled branch.
