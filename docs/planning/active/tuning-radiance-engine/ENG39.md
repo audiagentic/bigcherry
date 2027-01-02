@@ -171,6 +171,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [Attention projections and verification routing](../../../evidence/2027-01-02-eng39-splits/projections/README.md). The XTX half gates kept the 1M INT8 cache on the R9700 but lost 8.3% at eight clients against the identical local-gate runtime. The R9700 tile sweep did not beat the fixed-two reference either. The 9–256-row local prompt shortcut also caught speculative verification. Using the fourth card through 24 rows raised four/eight-client all-lane writing from 69.38/97.18 to 93.50/181.92 tok/s. Estimated nonresident demand on the two XTXs at eight fell from 696/712 to 15/16 MiB per engine step. Keep one active draft lane at 59.69/128.62/205.84. Next, test shorter verification under load against the measured 59.81 ms decode break-even time at eight clients, and check long continuations before any promotion. Each measured start passed 12 retrievals but missed the Python slice and concurrent writing changed. No GPU fault. Lab only.
 
+2 January 2027 UTC. [Wide verification](../../../evidence/2027-01-02-eng39-splits/verification/README.md) extended the RX 6900 XT queue and weighted pre-sum to 24 rows. Wider verification still lost with concurrent drafting. Running DBlaze on the R9700 alone with one draft lane, 160/176/176 experts and 24/44/44 cold copies per layer gave 62.44/128.29/205.58 aggregate writing tokens/s at 1/4/8 clients. The split reference gave 59.69/128.62/205.84. Prefill stayed within 0.7%. All six new starts and both standalone queue checks passed without GPU faults. The final start scored 20/20 short answers but four-client writing TTFT rose and free replies changed. Retain as a lab candidate for repeatability, longer context and quality checks. No production change.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -213,3 +215,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T09:45:35.384466+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T11:06:13.749892+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T12:11:36.458774+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T13:33:18.353597+00:00 (updated-by): Updated: section:notes

@@ -91,17 +91,17 @@ int main(int argc, char **argv) {
     ex.d = alloc<Device>();
     check(hipMemcpy(ex.d, &init, sizeof(init), hipMemcpyHostToDevice));
     auto *ids = alloc<int>(max_routes);
-    auto *q = alloc<unsigned>(batch * hidden / 4);
-    auto *s = alloc<float>(batch * 12);
+    auto *q = alloc<unsigned>(queue_rows * hidden / 4);
+    auto *s = alloc<float>(queue_rows * 12);
     auto *scores = alloc<float>(max_routes);
     auto *pos = alloc<int>();
     auto *out = alloc<uint16_t>(hidden * max_routes);
     // FP8 448 converts to signed 127. Exercise the actual primary packing
     // and the return path with a nonzero vector, including on graph replay.
-    check(hipMemsetAsync(q, 0x7e, batch * hidden, stream));
+    check(hipMemsetAsync(q, 0x7e, queue_rows * hidden, stream));
     check(hipStreamSynchronize(stream));
-    float scales[batch * 12];
-    for (int i = 0; i < batch * 12; ++i)
+    float scales[queue_rows * 12];
+    for (int i = 0; i < queue_rows * 12; ++i)
         scales[i] = (1 + i / 12) / 512.f;
     check(hipMemcpy(s, scales, sizeof(scales), hipMemcpyHostToDevice));
     check(hipSetDevice(ex.aux));
@@ -130,7 +130,7 @@ int main(int argc, char **argv) {
     std::memcpy(reference, ex.h->out, sizeof(reference));
     if (!reference[0][0] || reference[0][0] == reference[1][0] || reference[0][0] == reference[top][0])
         fail("channel reference");
-    if constexpr (row_limit > batch) {
+    if constexpr (row_limit > queue_rows) {
         // Independent reference above uses the original uncaptured INT8
         // executor. Compare every channel output and every diverted slot.
         ex.prompt.start(rank, ex.aux, ex.weights, ex.stop);
@@ -142,7 +142,7 @@ int main(int argc, char **argv) {
         auto *py = alloc<uint16_t>(n * hidden);
         std::vector<float> sf(row_limit * 12);
         for (int i = 0; i < row_limit * 12; ++i)
-            sf[i] = scales[i % (batch * 12)];
+            sf[i] = scales[i % (queue_rows * 12)];
         check(hipMemsetAsync(pq, 0x7e, row_limit * hidden, stream));
         check(hipMemcpyAsync(ps, sf.data(), sf.size() * 4, hipMemcpyHostToDevice, stream));
         RadTensor src[4]{}, dst[2]{};
@@ -153,7 +153,7 @@ int main(int argc, char **argv) {
         dst[0].data = py;
         dst[1].data = pm;
         for (bool inverse : {true, false})
-            for (int rows : {9, 127, 512, 1024})
+            for (int rows : {queue_rows + 1, 127, 512, 1024})
                 for (int width : {0, 2, 16}) {
                     const int nr = rows * top, count = std::min(prompt_capacity, rows * width),
                               held = width * 96;
@@ -207,7 +207,7 @@ int main(int argc, char **argv) {
         // Exercise zero, odd and even counts, both maps and multi-tile
         // continuation up to every top-k slot. Each row differs.
         int before[max_routes] = {}, after[max_routes] = {};
-        int rows = i % batch + 1, width = i % 17, held = width * 96;
+        int rows = i % queue_rows + 1, width = i % 17, held = width * 96;
         int n = rows * width;
         float weight[max_routes] = {}, observed[max_routes] = {};
         for (int j = 0; j < rows * top; ++j) {
@@ -219,7 +219,7 @@ int main(int argc, char **argv) {
         check(hipMemcpyAsync(pos, &held, 4, hipMemcpyHostToDevice, stream));
         send<<<1, 256, 0, stream>>>(ex.d, ex.h, ids, q, s, pos, scores, rows, 1);
         check(hipMemsetAsync(ids, 0xff, sizeof(before), stream));
-        const bool inverse = (i / 136) % 2;
+        const bool inverse = (i / (queue_rows * 17)) % 2;
         join<<<1, 256, 0, stream>>>(ex.d, ex.h, out, ids, scores, rows, inverse);
         check(hipMemcpyAsync(observed, scores, sizeof(observed), hipMemcpyDeviceToHost, stream));
         check(hipMemcpyAsync(after, ids, sizeof(after), hipMemcpyDeviceToHost, stream));

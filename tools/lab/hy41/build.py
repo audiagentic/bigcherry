@@ -56,7 +56,7 @@ extern "C" const RadKernelInfo* rad_kernel_at(int i) {
     )
 
 
-def build(src, out, jobs):
+def build(src, out, jobs, verification=None):
     if (
         not (src / "abi/rad_builder.h").is_file()
         or "rad_weight_shard_span" not in (src / "abi/rad_builder.h").read_text()
@@ -88,8 +88,14 @@ def build(src, out, jobs):
     (out / "hy_moe_q.h").write_bytes((out / "arch/rad_block_moe_q.h").read_bytes())
     run("git", "apply", HERE / "architecture.patch")
     run("git", "apply", HERE / "attention.patch")
-    run("git", "apply", HERE / "verify/block.patch")
-    run("git", "apply", HERE / "projection/gate.patch")
+    if verification:
+        # Compare both fixed-depth DFly implementations on the same route policy.
+        run("git", "apply", HERE / "projection/verify24.patch")
+        if verification == "solo":
+            run("git", "apply", HERE / "projection/solo.patch")
+    else:
+        run("git", "apply", HERE / "verify/block.patch")
+        run("git", "apply", HERE / "projection/gate.patch")
     moe = ENGINE / "components/moe-remote/engine"
     arch_includes = [
         moe / part for part in (".", "abi", "core", "core/place", "arch/common")
@@ -176,5 +182,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--jobs", type=int, choices=range(9), default=6)
+    parser.add_argument("--verification", choices=("pair", "solo"),
+                        help="build a fixed-depth lab variant with wide expert verification")
     args = parser.parse_args()
-    build(args.source.resolve(), args.output.resolve(), args.jobs)
+    build(args.source.resolve(), args.output.resolve(), args.jobs, args.verification)

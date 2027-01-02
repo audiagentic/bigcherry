@@ -1,0 +1,111 @@
+--- a/hyv4flash.cpp
++++ b/hyv4flash.cpp
+@@ -57,5 +57,6 @@
+ #include "hyv4flash_calib.h"
+ #include "hyv4flash_vision.h"
+-#include "hyv4flash_dfly.h"
++// Use the unpartitioned upstream draft on the attention owner only.
++#include <arch/hyv4flash/hyv4flash_dfly.h>
+ #include <arch/rad_block_hc.h>   // HcProject; hyv4flash_common.h imports rad::arch
+
+@@ -135,4 +136,5 @@
+     rad_buf tail_meta = 0;
+     rad_op pack_h = 0, pack_post = 0, unpack_hidden = 0;
++    rad_op publish_ids = 0;
+     Dfly df{};       /* DFly2, the block drafter (hyv4flash_dfly.h) */
+     int arm = kArmBf16;   /* the routed arms' activation codes (Ffn::arm) */
+@@ -540,5 +542,6 @@
+ static int drafter(RadBuilder* b, Model& m) {
+     Names& nm = m.nm;
+-    const Shape& s = m.s;
++    auto s = m.s;
++    s.world = 1;
+     const char* dp = "model.dfly_layers";
+     /* Served, the drafter's weights are read every step; declared only, maybe never. The access
+@@ -904,5 +907,5 @@
+         } else RAD_ARCH_TRY(lay.ix.declare(b, nm, s, local, l, m.iw, m.tr.xn, lay.attn.w.qa, index,
+                                     m.kv_tail, kv, ap, first_ix));
+-        RAD_ARCH_TRY(m.df.declare_snap(b, nm, s, g, l, m.iw));
++        if (!s.rank) RAD_ARCH_TRY(m.df.declare_snap(b, nm, s, g, l, m.iw));
+     }
+     if (!local.attn_zero) RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
+@@ -1070,5 +1073,9 @@
+                 config.pairs, config.publish, config.projection);
+     }
+-    m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
++    auto ds = s;
++    ds.rank = 0;
++    ds.world = 1;
++    ds.sparse_r = ds.sparse;
++    m.df.configure(b, meta, ds, ctx);   /* before the trunk: the snapshots follow its indexers */
+     /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises
+      * its input itself into the rank's code pair (Lin), declared at the first one. */
+@@ -1263,7 +1270,48 @@
+     RAD_ARCH_TRY(rad_declare_plugin_words(b, fourth::layers));
+     const bool dfly = s.dfly_layers > 0 && rad_ctx_draft_head(ctx);
+-    if (dfly) RAD_ARCH_TRY(drafter(b, m));
+-    if (dfly && m.df.served)
+-        RAD_ARCH_TRY(m.df.declare(b, nm, s, g, m.token, m.head, m.final_hidden, m.kv_sparse, m.iw));
++    if (dfly) {
++        // The main model keeps its full TP geometry. DFly borrows rank zero's
++        // token embedding, selection snapshots and sparse cache, never its partial head.
++        if (s.world != 3 || hy41_attention::current().pairs || !m.df.served ||
++            !m.df.own_head || !m.df.enable_lc || m.df.enable_hc || m.df.depth != 2 ||
++            s.n_vocab != 120832 || g.max_seqs <= 0 || (g.max_seqs * m.df.depth) % 4)
++            return refuse("solo draft needs DFly2.1, own head, aligned proposals and rank-zero KV");
++        if (!s.rank) {
++            auto dg = g;
++            dg.world = dg.attn_world = 1;
++            dg.tp_owned = false;
++            dg.n_vocab = s.n_vocab;
++            dg.vocab_off = 0;
++            RAD_ARCH_TRY(drafter(b, m));
++            if (m.df.ff != 9216 || !m.df.served) return refuse("wrong solo draft FFN");
++            RAD_ARCH_TRY(m.df.declare(b, nm, ds, dg, m.token, m.head, m.final_hidden, m.kv_sparse, m.iw));
++            if (!m.df.served) return refuse("draft refused on attention owner");
++        } else {
++            // Each verifier's advance_all reads its own buffer handle.
++            m.df.tokens = decl_b(b, nm.f("dfly.tokens"), RAD_I32,
++                                 {g.max_seqs, m.df.depth}, RAD_BUF_PERSIST);
++            if (!m.df.tokens) return RAD_E_INVAL;
++            RadDrafterDecl dd{};
++            dd.name = "dfly2.1";
++            dd.kind = RAD_DRAFT_BLOCK;
++            dd.depth = (int)m.df.depth;
++            dd.proposal = m.df.tokens;
++            dd.proposal_pitch = m.df.depth;
++            dd.mask_token = m.df.mask;
++            dd.window = 1;
++            dd.block = m.df.block;
++            RAD_ARCH_TRY(rad_declare_drafter(b, &dd));
++            if (m.df.block_lo) RAD_ARCH_TRY(rad_drafter_short_block(b, m.df.block_lo));
++        }
++        m.publish_ids = mk(b, "hy41_broadcast",
++                           {RAD_INT("world_size", g.world),
++                            RAD_INT("numel", 2 * g.max_seqs * m.df.depth),
++                            RAD_STR("dtype", "bf16"), RAD_INT("exact", 1),
++                            RAD_INT("owner", 0)}, {}, {m.df.tokens}, {m.df.tokens});
++        if (!m.publish_ids) return refuse("no proposal exchange");
++        std::fprintf(stderr, "HY01 draft rank=%d attention=%d ffn=%lld vocab=[0,%lld) local_correction=1\n",
++                     s.rank, int(!s.rank), (long long)(s.rank ? 0 : m.df.ff),
++                     (long long)(s.rank ? 0 : s.n_vocab));
++    }
+     if (dfly && !m.df.served) {
+         /* Declined after the manifest (its declare found a handle it could not read): the linears
+@@ -1407,5 +1455,15 @@
+             return;
+         }
+-        if (batch->draft_pass > 0) m.df.query(c, batch);
++        if (batch->draft_pass > 0) {
++            if (!s.rank) m.df.query(c, batch);
++            // This op only moves int4 words. Expose the exact I32 storage
++            // as pairs of 16-bit words, with no arithmetic or conversion.
++            auto* ids = rad_buf_ptr(c, m.df.tokens);
++            if (!ids) {
++                rad_step_fail(c, "missing proposal buffer");
++                return;
++            }
++            RAD_ISSUE(c, m.publish_ids, praw(ids, RAD_BF16, 2 * m.g.max_seqs * m.df.depth));
++        }
+         return;
+     }

@@ -1,0 +1,37 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_133333_hy41-lab-tests-reached-6244_8091",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/verification/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/verification/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/verification/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/verification/positions.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/queues.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/workloads.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/verification/writing.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/broadcast_check.cpp",
+    "tools/lab/hy41/build.py",
+    "tools/lab/hy41/check_draft_pair.py",
+    "tools/lab/hy41/fourth.h",
+    "tools/lab/hy41/fourth.hip",
+    "tools/lab/hy41/fourth_check.hip",
+    "tools/lab/hy41/projection/README.md",
+    "tools/lab/hy41/projection/solo.patch",
+    "tools/lab/hy41/projection/verify24.patch",
+    "tools/lab/hy41/test_draft_pair.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Extend the lab RX 6900 XT expert queue and weighted returns to 24 rows, broadcast DBlaze proposals from one owner, and compare six measured starts with two controls at 1, 4 and 8 clients.",
+  "timestamp-utc": "2027-01-02T13:33:33.705625Z",
+  "user-summary-candidate": "Hy4.1 lab tests reached 62.44 tokens/s for one writer with rebalanced experts. Concurrent drafting still cost throughput. Production settings are unchanged."
+}
