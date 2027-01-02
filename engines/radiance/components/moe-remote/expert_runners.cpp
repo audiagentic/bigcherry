@@ -40,6 +40,7 @@ extern "C" int bc_expert_runners_start(const BcExpertRunner* wanted, size_t coun
     };
     try {
         auto all = std::make_unique<BcExpertRunners>();
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(kStartupWaitSeconds);
         for (size_t i = 0; i < count; ++i) {
             const auto document = nlohmann::json::parse(wanted[i].settings, nullptr, false);
             auto settings = bc::serving::helper_settings_from_json(document);
@@ -60,15 +61,15 @@ extern "C" int bc_expert_runners_start(const BcExpertRunner* wanted, size_t coun
             });
             added.result = run.get_future();
             added.thread = std::thread(std::move(run));
-        }
-        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(kStartupWaitSeconds);
-        for (auto& t : all->threads)
-            while (!t->context->attached.load(std::memory_order_acquire)) {
+            // One at a time until it waits for the engine's maps: the core loads kernel libraries on one thread only (the code of
+            // a library is what was registered while it was opened). A runner waits for no later one; the weights still load together.
+            while (!added.context->attached.load(std::memory_order_acquire)) {
                 for (auto& other : all->threads)
                     if (other->ended()) return refuse(other->name() + " ended before it was ready; its log lines say why");
-                if (std::chrono::steady_clock::now() > deadline) return refuse(t->name() + " was not ready in time");
+                if (std::chrono::steady_clock::now() > deadline) return refuse(added.name() + " was not ready in time");
                 std::this_thread::sleep_for(std::chrono::milliseconds(50));
             }
+        }
         *out = all.release();
         return RAD_OK;
     } catch (const std::exception& failure) {
