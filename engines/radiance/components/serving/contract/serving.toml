@@ -336,9 +336,8 @@ path = "$defs/helperCommon/runtime/run"
 kind = "enum"
 values = ["process", "engine"]
 cpp_type = "HelperRun"
-default = "process"
 optional = true
-doc = "Where the helpers run: `process` starts one helper process a card, `engine` runs them on threads of the engine process."
+doc = "Where the helpers run. Absent or `process` starts one helper process a card, `engine` runs them on threads of the engine process."
 
 [[field]]
 path = "$defs/helperCommon/lanes"
