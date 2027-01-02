@@ -1,5 +1,13 @@
 # Changelog
 
+## [2140.9.3](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.2...bc-radiance-2140.9.3) (2027-01-02)
+
+
+### Fixes
+
+* **radiance:** report forced expert moves in both helper modes (ENG29) ([#4215](https://github.com/audiagentic/bigcherry/issues/4215)) ([c2a1e60](https://github.com/audiagentic/bigcherry/commit/c2a1e602a784c9fab8332ac0f266449c6a134992))
+* **serving:** refuse invalid model, lane and config inputs early (RSC74) ([#4216](https://github.com/audiagentic/bigcherry/issues/4216)) ([bbb1bcd](https://github.com/audiagentic/bigcherry/commit/bbb1bcd009784962b9865e561ebdee7e2bae9c54))
+
 ## [2140.9.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.1...bc-radiance-2140.9.2) (2027-01-02)
 
 

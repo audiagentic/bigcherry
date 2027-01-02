@@ -1,0 +1,24 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_122332_radiance-serving-now-refuses-d_9374",
+  "files": [
+    "engines/radiance/components/serving/experts.h",
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/config_init.cpp",
+    "engines/radiance/components/serving/main.cpp",
+    "engines/radiance/components/serving/v2/manifest.cpp",
+    "engines/radiance/components/moe-remote/worker_footprint.h",
+    "engines/radiance/components/kernel-shared/mailbox/moe_remote_shm.h",
+    "engines/radiance/components/libr3d-bc/moe/moe_i8_tile_layout.cpp",
+    "tools/bigcherry/core/calibration_records.py",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "docs/reference/engines/radiance/RUNBOOK.md"
+  ],
+  "plan-item-ids": [
+    "RSC74"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSC74: overflow-safe expert container table and plane checks; tiled int8 layout refuses dimensions past its 32-bit address function; mailbox diagnostics require the full structural check before reading requests; small_lanes over four, zero or unsorted is refused instead of cut; Python calibration verdict follows the native row rules; bc-serve init applies min-release and keeps output names inside <work-root>/configs; cache reclaim behaviour documented and tested.",
+  "timestamp-utc": "2027-01-02T12:23:32.460705Z",
+  "user-summary-candidate": "Radiance serving now refuses damaged or out-of-range model, lane and config inputs early, and bc-serve init no longer suggests a config that needs a newer release."
+}

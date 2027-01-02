@@ -165,7 +165,8 @@ def render_pin_status(report, trees) -> str:
         vendor += f" (tag {', '.join(local.vendor_tags)})"
     if local.vendor_head:
         vendor += (
-            f"  [{local.vendor_modified} modified, {local.vendor_untracked} untracked]"
+            "  [working tree state unknown]" if local.vendor_modified is None
+            else f"  [{local.vendor_modified} modified, {local.vendor_untracked} untracked]"
         )
     lines.append(f"  vendor HEAD   {vendor}")
     if local.records:

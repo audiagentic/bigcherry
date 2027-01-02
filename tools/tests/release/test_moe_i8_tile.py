@@ -48,7 +48,43 @@ int main() {
 '''
 
 
+# The layout hook on its own: libr4d's is stubbed to pass the codes operand on, and only the shape is judged.
+GEOMETRY = r'''
+#include <cstdint>
+#include <cstdio>
+#include "moe_i8_tile_layout.cpp"
+extern "C" int r4d_rad_layout_moe_i8(const RadParam*, int, int, const RadEncoding*, const int*, const RadTensor*, int, RadLayout*) {
+    return RAD_E_UNSUPPORTED;
+}
+int main() {
+    const auto plane = [](int64_t N, int64_t K) {
+        RadTensor t{};
+        t.rank = 2;
+        t.shape[0] = N;
+        t.shape[1] = K;
+        RadLayout out{};
+        return bc_rad_layout_moe_i8_tile(nullptr, 0, 2, nullptr, nullptr, &t, 1, &out);
+    };
+    const int64_t wide = int64_t(1) << 32;   // offset() takes 32-bit rows and columns
+    std::printf("%d %d %d %d\n", plane(64, 128) == RAD_OK, plane(64, wide) == RAD_E_SHAPE, plane(wide, 128) == RAD_E_SHAPE,
+                plane(int64_t(1) << 62, int64_t(1) << 31) == RAD_E_SHAPE);
+    return 0;
+}
+'''
+
+
 class TiledExpertForm(unittest.TestCase):
+    def test_dimensions_past_the_address_function_are_refused(self):
+        src_root = lr.source()
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "g.cpp"
+            src.write_text(GEOMETRY, encoding="utf-8")
+            built = subprocess.run([lr.host_cxx(), "-std=c++17", f"-I{BC}", f"-I{BC / 'moe'}", f"-I{src_root / 'abi'}",
+                                    f"-I{src_root / 'libr4d'}", str(src), "-o", str(Path(td) / "g")], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            ran = subprocess.run([str(Path(td) / "g")], capture_output=True, text=True)
+            self.assertEqual(ran.stdout.strip(), "1 1 1 1", ran.stdout + ran.stderr)
+
     def test_the_address_function_is_a_bijection_with_contiguous_passes(self):
         with tempfile.TemporaryDirectory() as td:
             src = Path(td) / "t.cpp"

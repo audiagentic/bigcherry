@@ -1,0 +1,25 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_130200_run-records-and-cleanup-no-lon_6827",
+  "files": [
+    "tools/bigcherry/core/run_manifest.py",
+    "tools/bigcherry/core/recorder.py",
+    "tools/bigcherry/core/results.py",
+    "tools/bigcherry/core/run_records.py",
+    "tools/bigcherry/core/workspace.py",
+    "tools/bigcherry/source/audit.py",
+    "tools/bigcherry/doctor.py",
+    "tools/bigcherry/patch/pinned_source.py",
+    "tools/bigcherry/release/pin_status.py",
+    "tools/bigcherry/cli/remote_run.py",
+    "tools/bigcherry/cli/slice_lab_worktrees.py",
+    "tools/bigcherry/tuning/replay_projection.py"
+  ],
+  "plan-item-ids": [
+    "WSL12"
+  ],
+  "status": "unreleased",
+  "technical-summary": "WSL12: manifest patches cannot move harvest or retention state and malformed run objects are reported, not raised; absent metric groups read as missing; a repeated root key rejects a recorder snapshot; relative or linked vendor roots read the pinned source; a failed git status is unknown instead of clean (run manifests, audit, doctor, pin status, replay projection, remote run, lab worktree prune).",
+  "timestamp-utc": "2027-01-02T13:02:00.853234Z",
+  "user-summary-candidate": "Run records and cleanup no longer treat a failed Git check or a damaged run as clean or verified."
+}

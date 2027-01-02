@@ -1,5 +1,6 @@
 """MRC04 contract: narrow keys, provenance and lock-safe store (no engine needed)."""
 
+import re
 import contextlib
 import copy
 import io
@@ -8,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from bigcherry.core import paths
 from bigcherry.__main__ import main
 from bigcherry.core import calibration_records as cr
 
@@ -191,6 +193,26 @@ class CalibrationRecordsTests(unittest.TestCase):
         path.write_text(text + text[text.index("\n[[live_policy_record]]"):])
         with self.assertRaisesRegex(cr.CalibrationError, "second record of one identity"):
             cr.read_native_toml(path)
+
+    def test_what_serving_refuses_is_never_current(self):
+        text = (FIXTURES / "production-2026-11-20.migrated.toml").read_text()
+        path = self.root / "row.toml"
+        for old, new in (
+            ('layout = "flashnext-4gpu"\nobjective', 'objective'),      # required text field
+            ('objective = "balanced"\nseeded', 'objective = ""\nseeded'),
+            ("txn_p50_ns = 3028779239", "txn_p50_ns = 4028779239"),     # above p95
+            ("lane_lost_ns = 12613082", "hot_set_k = 12613082"),        # a prior among the costs
+            ("lane_lost_ns = 12613082", "lane_lost_ns = 12613082\nunheard_of_ns = 1"),
+        ):
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1))
+            self.assertEqual([row["status"] for row in cr.read_native_toml(path)], ["invalid"], new)
+
+    def test_the_native_quantity_names_are_the_ones_serving_reads(self):
+        source = (paths.REPO_ROOT / "engines/radiance/components/serving/live_policy_migrate.cpp").read_text()
+        for function, names in (("cost_names", cr._NATIVE_COSTS), ("prior_names", cr._NATIVE_PRIORS)):
+            body = source[source.index(f"{function}() {{"):]
+            self.assertEqual(set(re.findall(r'"(\w+)"', body[:body.index("};")])), names, function)
 
     def test_a_store_in_an_old_form_is_refused_with_the_command(self):
         for name in ("production-2026-11-20.toml", "production-2026-11-19-with-hash-only.toml"):

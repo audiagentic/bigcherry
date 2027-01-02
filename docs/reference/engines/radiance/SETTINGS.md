@@ -130,6 +130,13 @@ reduces the extra snapshots if free memory or the pin limit is tight. The
 leaves the saved cache file budget unchanged. When switching models, the engine still picks
 the most recent complete prefixes whose blocks and snapshots fit.
 
+### The saved cache file
+
+A managed stop writes the cache to `save_ram`, or to `save_disk` when that keeps more conversations. Before a new file is written the older one
+is left in place, so a failed write keeps it. The one exception: when removing the engine's own older file is the only
+way to keep more conversations in the space there is, it is removed first, and the log says `removed ... to make room
+for a longer save`. If that write then fails, neither the old cache nor the new one is on disk.
+
 ## About the layout itself
 
 | Key | Meaning | Left out |

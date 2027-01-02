@@ -81,13 +81,15 @@ def _git(args: list, cwd: Path | None) -> str | None:
 
 
 def source_identity(repo: Path | None) -> tuple[str | None, bool | None]:
-    """(commit, dirty) of the repository the command ran from; (None, None) when it is not a git checkout."""
+    """(commit, dirty) of the repository the command ran from; (None, None) when it is not a git checkout.
+    ``dirty`` is None when git cannot say."""
     if repo is None:
         return None, None
     commit = _git(["rev-parse", "HEAD"], repo)
     if commit is None:
         return None, None
-    return commit, bool(_git(["status", "--porcelain"], repo))
+    status = _git(["status", "--porcelain"], repo)
+    return commit, None if status is None else bool(status)
 
 
 def create_run(root: Path, kind: str, topic: str, *, plan_item: str | None, engine: str, argv: list, purpose: str = "",
