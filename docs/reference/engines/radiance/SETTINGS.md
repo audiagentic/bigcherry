@@ -66,7 +66,7 @@ copies and save drains are excluded. Copy-all has no overlap window.
 | `expert-split` | Routed experts per rank | even counts summing to the model's | even split | unequal cards or caches |
 | `ngram-placement` | Where the n-gram table lives | `auto`, `vram`, `ram`, `disk` | `auto`: first of VRAM, RAM, disk that holds it | host memory is wanted elsewhere |
 | `x-bigcherry.helpers` | Cards that serve experts without being engine ranks | list of `{arch, count, placement}` | none | spare cards |
-| `x-bigcherry.helper.run` | Where the helpers run | `process`: one helper process a card. `engine`: inside the engine process | `process` | never yet: `engine` is under test (ENG29) |
+| `x-bigcherry.helper.run` | Where the helpers run | `process`: one helper process a card. `engine`: inside the engine process | `process` | `engine` with release 2140.9.2 or later (`flashnext-4gpu` uses it): same speed, one process to run |
 | `x-bigcherry.helper.*` | `combine`, `combine-min-rows`, `combine-threads`, `power-save`, `count`, `engine-ranks` | see the schema | no combining; `combine-min-rows` 256 | rarely; `combine` for combined helpers |
 | `x-bigcherry.handoff.heat` | Expert heat file that seeds placement | `@layouts/heat/NAME` | a layout with helpers is refused | with helpers |
 | `x-bigcherry.handoff.heat-form` | Form of that file | `counts`, `hot-first` | a layout with helpers is refused | with `heat` |

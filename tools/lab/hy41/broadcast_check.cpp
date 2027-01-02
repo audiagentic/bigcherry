@@ -32,8 +32,9 @@ static const RadKernelInfo* select_row(int device, const char* path) {
 }
 
 int main(int argc, char** argv) {
-    if (argc != 1+2*world) {
-        std::fprintf(stderr,"expected three pairs of device ordinal and exchange plugin path\n");
+    const bool proposals = argc == 2+2*world && !std::strcmp(argv[argc-1], "--proposals");
+    if (!proposals && argc != 1+2*world) {
+        std::fprintf(stderr,"expected three pairs of device ordinal and exchange plugin path [--proposals]\n");
         return 2;
     }
     std::array<int,world> devices{};
@@ -68,7 +69,32 @@ int main(int argc, char** argv) {
         args.t = &x;
         args.n_t = 1;
         sync.arrive_and_wait();
+        // Match the solo draft exchange at its actual bound, including
+        // the small mailbox, alternating IDs and repeated buffer reuse.
+        constexpr int ids = 8 * 2;
+        if (proposals) p[1].ival = x.shape[0] = ids * 2;
         CHECK(op->init(p,5,r,world,&args.instance) == RAD_OK);
+        if (proposals) {
+            auto* tokens = reinterpret_cast<uint32_t*>(data);
+            for (int step = 0; step < 512; ++step) {
+                auto pattern = [&](int i, int rank) {
+                    return uint32_t((step*541+rank*101+i*13691)%120832);
+                };
+                for (int i = 0; i < ids; ++i) tokens[i] = pattern(i,r);
+                CHECK(rad_memcpy_async(x.data,data,ids*4,stream) == RAD_OK);
+                CHECK(op->launch(&args,stream) == RAD_OK);
+                CHECK(rad_memcpy_async(data,x.data,ids*4,stream) == RAD_OK);
+                CHECK(rad_stream_sync(stream) == RAD_OK);
+                for (int i = 0; i < ids; ++i) CHECK(tokens[i] == pattern(i,0));
+            }
+            sync.arrive_and_wait();
+            op->fini(args.instance);
+            rad_dev_free(x.data,RAD_MEM_DEVICE);
+            rad_dev_free(data,RAD_MEM_HOST_PINNED);
+            rad_stream_destroy(stream);
+            std::fprintf(stderr,"rank %d passed 512 proposal cases\n",r);
+            return;
+        }
         int step = 0;
         for (int rows : {1,4,8,127,1024,7,1,1024,3,1}) for (int owner = 0; owner < world; ++owner) {
             const int n = 4096*rows;

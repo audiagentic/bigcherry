@@ -95,9 +95,12 @@ staged copies after building for the destination machine.
 The front checks the selected model directory, the expert and Engram
 planes, partition and bank sizes, required files and available devices.
 The engine checks the model dimensions and the actual pinned counts.
-The extra device receives a prequeued four-row tile stream from each
-rank and returns weighted partial sums. Placement, power and model
-changes require a new start. They require no recompilation.
+The extra device handles up to 24 rows per prequeued request. It
+processes four routes at a time and returns weighted partial sums for
+routes of the same token within each tile. See the [verification and
+draft trials](projection/README.md#wide-verification-and-solo-drafting).
+Placement, power and model changes require a new start. They require
+no recompilation.
 
 ## Card-free checks
 

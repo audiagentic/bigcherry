@@ -56,7 +56,7 @@ def test_a_flow_table_entry_changes_alone_and_a_new_leaf_is_added(tmp_path):
     assert result.returncode == 0, result.stderr
     text = out.read_text()
     assert 'handoff: {heat: "/run/heat", heat-form: hot-first, histogram-period-s: 1, small-lanes: [5, 32], histogram: "/run/heat.live"}' in text
-    assert "helper: {combine: false}" in text
+    assert 'helper: {combine: false, run: "engine"}' in text
     assert len(changed_lines(BASE, out)) == 4   # two lines replaced
 
 

@@ -148,6 +148,7 @@ x-bigcherry:
   helpers:
   - {arch: gfx1100, count: all, placement: head}
   - {arch: gfx1030, count: 1, placement: tail}
+  helper: {run: engine}
 ```
 
 ### Helpers sum their own results
