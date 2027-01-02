@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.9.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.1...bc-radiance-2140.9.2) (2027-01-02)
+
+
+### Fixes
+
+* **serving:** report and name helpers that run inside the engine (ENG29) ([#4204](https://github.com/audiagentic/bigcherry/issues/4204)) ([5d75b7f](https://github.com/audiagentic/bigcherry/commit/5d75b7f33f689390b8de75f2cd24c41df84e43b5))
+
 ## [2140.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.0...bc-radiance-2140.9.1) (2027-01-02)
 
 
