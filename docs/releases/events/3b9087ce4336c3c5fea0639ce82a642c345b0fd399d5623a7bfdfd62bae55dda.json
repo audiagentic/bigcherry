@@ -1,0 +1,36 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_094547_hy41-lab-trials-improved-sing_9567",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/kernels/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/engram.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/replays.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/standalone.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/traffic.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/kernels/waits.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/xtx/README.md",
+    "tools/lab/hy41/xtx/build.sh",
+    "tools/lab/hy41/xtx/check.cpp",
+    "tools/lab/hy41/xtx/generate.py",
+    "tools/lab/hy41/xtx/head_pair.h",
+    "tools/lab/hy41/xtx/pipeline.patch",
+    "tools/lab/hy41/xtx/rows.cpp",
+    "tools/lab/hy41/xtx/small_bias.h"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Add isolated Hy4.1 ordered BF16 Engram and paired FP8 draft vocabulary kernels, a two-stream expert prompt transfer experiment and measured 1/4/8-client comparisons. Keep production unchanged.",
+  "timestamp-utc": "2027-01-02T09:45:47.036956Z",
+  "user-summary-candidate": "Hy4.1 lab trials improved single-writer speed from 58.34 to 59.78 tokens/s while preserving the three reference replies. The extra expert stream reduced waits but did not improve overall speed consistently."
+}

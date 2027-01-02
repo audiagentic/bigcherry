@@ -21,6 +21,9 @@ This build uses the native packed BF16 prompt kernel. Both faulting
 variants have been removed. Stop on the first device fault and preserve
 the logs.
 
+The [XTX draft and expert transfer trials](xtx/README.md) use separate
+lab plugins. The standard lab build below does not enable them.
+
 ## Build once
 
 From the checkout root, set `lab=tools/lab/hy41`. Use a fresh output
