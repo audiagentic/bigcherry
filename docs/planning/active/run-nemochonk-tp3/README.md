@@ -48,6 +48,7 @@ Record each missing shared capability once and link affected models to it.
 | [NCK27](../../completed/run-nemochonk-tp3/NCK27.md) | **Done** (28 December): Stop pinning about 65 GiB of host memory for experts that are already on the cards | RSC48 review |
 | [NCK28](NCK28.md) | **Waits for the owner's choice**: NemoChonk Flash 422B, layouts to choose from | None |
 | [NCK29](NCK29.md) | Drafting over a short vocabulary | None |
+| [NCK30](NCK30.md) | A block drafter in place of the built-in one; **waits for a download approval** (1.04 GiB) | None |
 
 ## Fast lab screens for NCK14–20
 
