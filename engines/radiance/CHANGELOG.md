@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.9.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.9.0...bc-radiance-2140.9.1) (2027-01-02)
+
+
+### Fixes
+
+* **serving:** one memory plan for helpers inside the engine (ENG29) ([#4202](https://github.com/audiagentic/bigcherry/issues/4202)) ([82d6b1c](https://github.com/audiagentic/bigcherry/commit/82d6b1ca69e0577bdf1ad9c028af5687a6e9c6db))
+
 ## [2140.9.0](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.8.0...bc-radiance-2140.9.0) (2027-01-02)
 
 
