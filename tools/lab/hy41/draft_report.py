@@ -53,11 +53,12 @@ def workloads(folder):
                round(generated / steps, 3), round(ns / steps / 1e6, 3), round(median(rates), 2))
 
 
-def group(folder, clients):
+def group(folder, clients, *, first_single_trial=0):
     rates, groups = [], []
     proposed = accepted = steps = ns = 0
     start = None
-    for trial in range(3):
+    first = first_single_trial if clients == 1 else 0
+    for trial in range(first, first + 3):
         path = folder / f"free{clients}-{trial}"
         sample = json.loads(path.with_suffix(".json").read_text())
         rows = sample["rows"]
@@ -82,7 +83,11 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("folders", nargs="+", type=Path)
     cli.add_argument("--workloads", action="store_true", help="Report single-stream draft_workload.py trials")
+    cli.add_argument("--first-single-trial", type=int, default=0,
+                     help="First writing trial at one client, e.g. 10 after workload probes")
     args = cli.parse_args()
+    if args.first_single_trial < 0 or (args.workloads and args.first_single_trial):
+        cli.error("--first-single-trial requires group mode and a nonnegative trial number")
     if args.workloads:
         results = [row for folder in args.folders for row in workloads(folder)]
         table = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
@@ -90,7 +95,8 @@ if __name__ == "__main__":
                         "decode_steps", "tokens_per_step", "mean_step_ms", "median_decode_tps"))
         table.writerows(results)
         sys.exit(0)
-    results = [group(folder, clients) for folder in args.folders for clients in (1, 4, 8)]
+    results = [group(folder, clients, first_single_trial=args.first_single_trial)
+               for folder in args.folders for clients in (1, 4, 8)]
     table = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
     table.writerow(("arm", "clients", "trials", "group_tps", "client_decode_tps", "proposed",
                     "accepted", "percent", "decode_steps", "mean_step_ms"))

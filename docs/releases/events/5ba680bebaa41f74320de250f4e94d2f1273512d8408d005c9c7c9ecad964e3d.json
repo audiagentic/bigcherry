@@ -1,0 +1,27 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_050815_a-hy41-projection-split-impro_2776",
+  "files": [
+    "docs/evidence/2027-01-02-eng39-splits/drafting/README.md",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/SHA256SUMS",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/answers.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/groups.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/manifest.json",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/rates.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/replays.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/scores.tsv",
+    "docs/evidence/2027-01-02-eng39-splits/drafting/traffic.tsv",
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/draft_report.py",
+    "tools/lab/hy41/test_clients.py"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Report offset single-client draft trials and record nine Hy4.1 runs with projection and sliding splits against matched controls, including repeats, expert traffic and output differences.",
+  "timestamp-utc": "2027-01-02T05:08:15.297630Z",
+  "user-summary-candidate": "A Hy4.1 projection split improved single-client generation in lab tests but reduced eight-client throughput. The serving defaults are unchanged."
+}

@@ -156,6 +156,12 @@ python3 "$lab/decode_transfer.py" "$results" --port "$port"
 python3 "$lab/traffic.py" "$results"/decode*.before
 ```
 
+For group runs after workload probes, use fresh single-client writing
+prompts 10–12 to avoid prefix reuse. Keep trials 0–2 at four and eight
+clients. Read those results with
+`python3 "$lab/draft_report.py" --first-single-trial 10 "$group_results"`.
+The report checks the trial IDs and engine start across each group.
+
 ## Earlier trials
 
 [Revision 84705880d](https://github.com/audiagentic/bigcherry/tree/84705880d/tools/lab/hy41)

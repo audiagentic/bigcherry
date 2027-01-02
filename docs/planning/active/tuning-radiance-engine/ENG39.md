@@ -159,6 +159,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [Attention placement trials](../../../evidence/2027-01-02-eng39-splits/README.md). The corrected AQL exchange passed 44 cases per rank. Finished 21 draft-off starts at 1, 4 and 8 clients with 1M shared INT8 capacity and Engram in RAM. All 252 retrievals and 416/420 short checks passed. The P16 repeat reached 43.03 tokens/s at one client but gave up 17.9% of prefill against the original control. Moving six long layers saved 4,320 MiB on the first rank and slowed writing at all three loads. Extending the donor limit to split ownership recovered 29–30 GiB pinned host memory. No promotion. Stopped the draft control before readiness after separate ENG29 R9700 copy faults. Its reported pinned-map fix matches our allocation method. Await owner clearance before a fresh exchange canary, draft-on comparisons and full occupancy tests.
 
+2 January 2027. Owner authorised a fresh canary. [Draft-on comparisons](../../../evidence/2027-01-02-eng39-splits/drafting/README.md) at 49fb9fd13 passed all 132 AQL checks and 108 retrievals across nine starts. No GPU fault, all power settings restored. Keep full-history ownership on the first rank. P16 with the two-rank stock drafter reached 54.12/124.90/194.20 aggregate writing tokens/s at 1/4/8 clients. Its clean matched control reached 49.99/125.41/202.08. P16 reduced single-writer mean decode step time from 33.96 to 31.77 ms but cost 17.5% of eight-client prefill. Neither smaller split preserved eight-client throughput. Retain the previous settings. Five controls missed the Python slice. Long concurrent continuations differed even across repeated starts of the same layout. Keep the trials experimental. Compare the first divergent logits under controlled batch ordering with drafting off and on before full occupancy, recovery or release qualification.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -195,3 +197,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-01T23:41:39.581485+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T00:39:11.922845+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T01:51:58.000663+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T05:08:01.254581+00:00 (updated-by): Updated: section:notes
