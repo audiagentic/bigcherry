@@ -41,6 +41,15 @@ Reviewed on 30 December at the owner's request: first what can close soonest, th
 | 20 | [RUM84](../patching-radiance-upstream/RUM84.md) | One command for a new Radiance version: its first use is the next version |
 | 21 | [ENG28](ENG28.md) | Tuning the small decode kernels; first the list, without cards |
 
+**Ideas from a community fork, 3 January 2027.** Not in the order yet; its figures are not checked here.
+
+| Item | Expected | Needs |
+|---|---|---|
+| [ENG40](ENG40.md) | Flash-Next replies about 10 to 20 % faster with a block drafter | Approval for a 1.12 GiB download |
+| [NCK30](../run-nemochonk-tp3/NCK30.md) | NemoChonk replies 0 to 7 % faster with a block drafter | Approval for a 1.04 GiB download |
+| [ENG41](ENG41.md) | Image encoder on one card: about 4 % more cache on the 27B, 852 MiB on two cards for Qwen4 | Nothing |
+| [RSC75](../run-serving-configuration/RSC75.md) | No speed: ends reasoning that repeats itself; first count how often it happens | Nothing |
+
 **Open, but waiting; nobody works on these:**
 
 | Order | Item | Waits for |
