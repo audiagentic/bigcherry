@@ -8,9 +8,33 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <string>
+#include <sys/mman.h>
+
+extern "C" {
+int rad_code_preload(int ord, const void* caller);
+void** __hipRegisterFatBinary(const void* data);
+void __hipRegisterFunction(void**, const void*, char*, const char*, unsigned, void*, void*, void*, void*, int*);
+void __hipUnregisterFatBinary(void**);
+}
 
 static void check(bool ok, const char* why) {
     if (!ok) { std::fprintf(stderr, "r3_expert_runners_test: FAILED %s\n", why); std::exit(1); }
+}
+
+/* A library the engine closed leaves its kernels' records, here at an address of this program and with its code unmapped. They are
+ * not this program's kernels: looking at them reads the unmapped code, or a device this test does not have. */
+static void closed_library_is_not_preloaded() {
+    static const char stub = 0;
+    void* code = ::mmap(nullptr, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    check(code != MAP_FAILED, "a page for the library's code");
+    struct { unsigned magic, version; const void* binary; void* reserved; } wrapper{0, 0, code, nullptr};   // HIP refuses it
+    void** handle = __hipRegisterFatBinary(&wrapper);
+    check(handle, "the engine keeps a record of it");
+    char name[] = "closed_kernel";
+    __hipRegisterFunction(handle, &stub, name, name, 0, nullptr, nullptr, nullptr, nullptr, nullptr);
+    __hipUnregisterFatBinary(handle);
+    ::munmap(code, 4096);
+    check(rad_code_preload(0, &stub) == 0, "a closed library's kernels are not loaded ahead");
 }
 
 int main(int argc, char** argv) {
@@ -21,6 +45,8 @@ int main(int argc, char** argv) {
     const auto start = (decltype(&bc_expert_runners_start))::dlsym(library, "bc_expert_runners_start");
     const auto stop = (decltype(&bc_expert_runners_stop))::dlsym(library, "bc_expert_runners_stop");
     check(start && stop, "both functions are exported");
+
+    closed_library_is_not_preloaded();
 
     int engine = -1;
     check(rad::rad_engine_claim("engine", 2, &engine) == RAD_OK && engine == 0, "the engine claims its ranks first");
