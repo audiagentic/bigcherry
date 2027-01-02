@@ -161,6 +161,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. Owner authorised a fresh canary. [Draft-on comparisons](../../../evidence/2027-01-02-eng39-splits/drafting/README.md) at 49fb9fd13 passed all 132 AQL checks and 108 retrievals across nine starts. No GPU fault, all power settings restored. Keep full-history ownership on the first rank. P16 with the two-rank stock drafter reached 54.12/124.90/194.20 aggregate writing tokens/s at 1/4/8 clients. Its clean matched control reached 49.99/125.41/202.08. P16 reduced single-writer mean decode step time from 33.96 to 31.77 ms but cost 17.5% of eight-client prefill. Neither smaller split preserved eight-client throughput. Retain the previous settings. Five controls missed the Python slice. Long concurrent continuations differed even across repeated starts of the same layout. Keep the trials experimental. Compare the first divergent logits under controlled batch ordering with drafting off and on before full occupancy, recovery or release qualification.
 
+2 January 2027. [DBlaze V3 with split projections](../../../evidence/2027-01-02-eng39-splits/dblaze/README.md) at e3403d0fc. Three clean starts, all 36 retrievals passed, 58/60 short answers, no GPU fault. At 1/4/8 clients the original wrote 58.40/126.14/204.07 tokens/s and processed prompts at 1602/1684/1692. P16 wrote 51.95/124.58/194.65 with prefill 1307/1384/1397. Its matched placement control wrote 54.08/125.61/199.64. Keep the original as speed reference. Only P16 passed the Python slice. Outputs diverge across layouts and concurrent replays, so none qualifies. Next measure per-rank waits, single-owner transfers and draft step cost.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -198,3 +200,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T00:39:11.922845+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T01:51:58.000663+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T05:08:01.254581+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T05:40:12.041581+00:00 (updated-by): Updated: section:notes
