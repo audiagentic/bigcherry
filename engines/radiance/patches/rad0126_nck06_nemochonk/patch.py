@@ -31,6 +31,10 @@ def plugin(path, *edits):
 
 MAIN = plugin(
     "mistrallarge5.cpp",
+    # Mixed TP2 must take the same unfused collectives on both ranks. A declared
+    # RDNA4 operation need not have an implementation on the RDNA3 rank.
+    edit("head-ar", "const bool can_ar_head = g.world == 2 &&",
+         "const bool can_ar_head = !g.tp_owned && g.world == 2 &&"),
     edit(
         "header",
         '#include "rad_block_wide_resid.h"',
@@ -64,7 +68,7 @@ MAIN = plugin(
     edit(
         "world",
         "if (world != 1 && world != 2 && world != 4 && world != 8) {",
-        """const bool owned = world == 3 && ctx->tp_ownership && *ctx->tp_ownership;
+        """const bool owned = (world == 2 || world == 3) && ctx->tp_ownership && *ctx->tp_ownership;
     if (owned && (!ctx->expert_split || !*ctx->expert_split ||
                   rad_kv_cache_dtype(ctx, RAD_BF16) != RAD_BF16)) {
         fprintf(stderr, "Nano TP3 requires expert-split, BF16 KV\\n");
@@ -95,7 +99,7 @@ MAIN = plugin(
         """m.gdp_cfg.n_head = owned ? g.own_gdn_k : s.gdp.n_head_all / world;
     if (owned && (g.own_gdn_k_all != s.gdp.n_head_all || g.own_shared_all != s.moe.shared_ff ||
                   g.kv_copied || g.n_head_all != 16 || g.n_head_kv_all != 1 ||
-                  g.own_q_split[2] != g.n_head_all || !g.wire_exact))
+                  g.own_q_split[world - 1] != g.n_head_all || !g.wire_exact))
         return RAD_E_UNSUPPORTED;""",
     ),
     # Keep group handles aligned across ranks. Recurrent and convolution
@@ -395,6 +399,12 @@ PAGES = FilePatch(
 )
 MTP = plugin(
     "rad_block_ml5_mtp.h",
+    edit("mtp-ar", "if (g.world != 2 || !g.wire_exact || (g.n_embd & 7) != 0) return false;",
+         "if (g.tp_owned || g.world != 2 || !g.wire_exact || (g.n_embd & 7) != 0) return false;"),
+    edit("mtp-i8", "if (g.world == 2 && rad_op_declared",
+         "if (!g.tp_owned && g.world == 2 && rad_op_declared"),
+    edit("mtp-bf16", "if (g.world == 2 && (E & 7) == 0 && rad_op_declared",
+         "if (!g.tp_owned && g.world == 2 && (E & 7) == 0 && rad_op_declared"),
     edit(
         "draft-vocab",
         "dh_split, grp_layer(layer), false,\n                                                   true));",
@@ -633,4 +643,13 @@ __global__ __launch_bounds__(kPThreads) void moe_mx_pre_kernel(""",
     ),
 )
 
-PATCHES = (MAIN, GDP, FFN, SDSA, MTP, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT, PRE)
+LATENT = plugin(
+    "rad_block_latent_moe.h",
+    edit("latent-ar", "const bool fuse_ar_ln = !ln_bf16 && g.world == 2 &&",
+         "const bool fuse_ar_ln = !g.tp_owned && !ln_bf16 && g.world == 2 &&"),
+)
+WIDE = plugin(
+    "rad_block_wide_resid.h",
+    edit("wide-ar", "if (g.world == 2)", "if (!g.tp_owned && g.world == 2)"),
+)
+PATCHES = (MAIN, GDP, FFN, SDSA, MTP, LATENT, WIDE, PAGES, RESIDENT, EXPERT_SCHEMA, EXPERT_COUNT, DOT, PRE)
