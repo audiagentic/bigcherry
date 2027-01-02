@@ -32,6 +32,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - id: docs
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -119,6 +120,12 @@ jobs:
           !docs/design/serving-manifest-v*/**/*.md
           .github/scripts/ci_validation_reuse.py
           .github/scripts/ci_offline_check.py
+          # release automation: its checks are tools/tests/core/test_release_automation.py (RSP02)
+          release-please-config.json
+          .release-please-manifest.json
+          .github/release-line-rewrites.toml
+          .github/workflows/*.yml
+          .github/scripts/**
           PATTERNS
       - id: patch
         env:
@@ -349,7 +356,8 @@ jobs:
 
   scan-changed-files:
     uses: ./.github/workflows/forbidden-terms.yml
-    secrets: inherit   # FORBIDDEN_TERMS: a called workflow sees no repository secret unless passed
+    secrets:   # a called workflow sees no repository secret unless passed; pass only this one
+      FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
 
   # Always, without a build: generated pages, and the events, planning items and instruction blocks this PR touches.
   # A documentation-only change skips every area job below, so its checks live here.

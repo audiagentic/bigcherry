@@ -6,8 +6,8 @@ releases keeps the version from the PR head, every other package takes the versi
 
 `merge_manifest_text` is that rule, pure. `reconcile_head` applies it to a PR head in a temporary worktree and pushes a
 plain merge commit (never forced) only while the head is still the commit the caller inspected. CLI (CI):
-`PYTHONPATH=tools python3 -m bigcherry.release.manifest_reconcile <repo> <remote>` with GH_TOKEN set (the
-remote URL carries it). It never merges a pull request.
+`PYTHONPATH=tools python3 -m bigcherry.release.manifest_reconcile <repo> <remote>` with GH_TOKEN set (git's
+credential helper reads it; the remote URL carries no credential). It never merges a pull request.
 """
 from __future__ import annotations
 

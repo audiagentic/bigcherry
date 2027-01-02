@@ -876,6 +876,20 @@ void test_a_root_that_cannot_be_written() {
     }
 }
 
+// The same list tools/tests/release/test_runtime_inventory.py holds the packer and the Python restore to.
+void test_membership_matches_the_shared_inventory() {
+    std::ifstream list(fs::path(BC_RELEASE_GOLDEN_DIR) / "inventory.txt");
+    std::string want, name;
+    int seen = 0;
+    while (list >> want >> name) {
+        if (bc::release::runtime_member(name) != (want == "yes"))
+            throw std::runtime_error("runtime membership differs from inventory.txt: " + name);
+        ++seen;
+    }
+    if (seen < 10)
+        throw std::runtime_error("inventory.txt was not read");
+}
+
 int main() {
     try {
         test_a_root_that_cannot_be_written();
@@ -895,6 +909,7 @@ int main() {
         test_interrupted_staging_refuses_install();
         test_real_platform_packer_golden();
         test_native_installed_start_gate();
+        test_membership_matches_the_shared_inventory();
         std::cout << "bc_release_install_test: native asset/rollback refusals passed\n";
         return 0;
     } catch (const std::exception& e) {

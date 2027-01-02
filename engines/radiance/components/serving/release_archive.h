@@ -31,4 +31,7 @@ std::string nonce();
 void write_atomic(const fs::path& dest, const std::string& bytes);
 std::string required_text(const Json& doc, const char* key, ErrorCode code);
 
+// Whether a bundle may hold this path. The groups are those of RUN_MANIFEST (tools/bigcherry/release/runtime_assets.py);
+// release_testdata/inventory.txt holds both readers to the same answers.
+bool runtime_member(const std::string& name);
 } // namespace bc::release

@@ -1,0 +1,19 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_142941_release-automation-is-checked_1452",
+  "files": [
+    ".github/workflows/release-please.yml",
+    ".github/workflows/radiance-build.yml",
+    ".github/workflows/layout-check.yml",
+    "tools/bigcherry/release/runtime_assets.py",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "docs/reference/build/RELEASE_AUTOMATION.md"
+  ],
+  "plan-item-ids": [
+    "RSP02"
+  ],
+  "status": "unreleased",
+  "technical-summary": "RSP02: release config and workflows are tested in the core area; release token no longer in remote URLs and the unpin push uses a lease; release-note rewrite limited to this repository's release branches; prune runs main's tooling; layout check uses the bundle's checked extraction; packer and both restore paths share one membership inventory; build image workflow is a bundle build input; narrower secrets, credentials and job permissions; release-please action pinned; dead platform version-file removed; planning page regenerated.",
+  "timestamp-utc": "2027-01-02T14:29:41.747442Z",
+  "user-summary-candidate": "Release automation is checked on the changes that touch it and handles its token and bundles more safely."
+}

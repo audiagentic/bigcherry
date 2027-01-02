@@ -1,8 +1,10 @@
 """The release-notes line rewriter (.github/scripts/rewrite_release_lines.py): keyed by commit sha, idempotent, touches nothing else."""
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
 _SPEC = importlib.util.spec_from_file_location("rewrite_release_lines", ROOT / ".github" / "scripts" / "rewrite_release_lines.py")
@@ -50,6 +52,22 @@ class RewriteTests(unittest.TestCase):
         for sha, text in rules.items():
             self.assertEqual(len(sha), 40)
             self.assertNotRegex(text, r"\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b")
+
+    def test_only_this_repositorys_release_branches_are_written_to(self):
+        pr = lambda number, ref, repo: {"number": number, "labels": [{"name": mod.LABEL}], "body": "",
+                                        "head": {"ref": ref, "repo": {"full_name": repo}}}
+        prs = [pr(1, "release-please--branches--main", "someone/r"), pr(2, "main", "o/r"),
+               {"number": 3, "labels": [{"name": mod.LABEL}], "head": {"ref": "release-please--branches--x", "repo": None}},
+               pr(4, "release-please--branches--main", "o/r")]
+        calls = []
+
+        def gh(path, *args, **kwargs):
+            calls.append(path)
+            return prs if "state=open" in path else []
+
+        with mock.patch.object(mod, "gh", gh), mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": "o/r"}):
+            mod.main(["x"])
+        self.assertEqual(calls[1:], ["repos/o/r/pulls/4/files?per_page=100"])
 
     def test_rule_file_validation_fails_closed(self):
         for bad in ('[[line]]\nsha = "abc"\ntext = "x"\n', f'[[line]]\nsha = "{SHA_A}"\ntext = " "\n',

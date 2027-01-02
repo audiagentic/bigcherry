@@ -188,6 +188,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # a release event checks out the tag; pruning must run main's rules over the whole history
+          fetch-depth: 0
       - name: Prune old bundles
         env:
           GH_TOKEN: ${{ github.token }}
