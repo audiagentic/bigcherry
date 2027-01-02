@@ -9,7 +9,7 @@ A stated `expert-split` gives every tensor rank whole routed experts, in even co
 
 ## Outcome
 
-One rule in the shared MoE block replaces the Qwen4-only text of rad0101, which is folded in and archived after promotion. Without the setting, nothing changes. A model whose architecture does not take the list is refused at start, unless helper cards are in use. Helper cards beside whole experts still need IQ8R experts and two ranks.
+One rule in the shared MoE block covers every format. It replaced the Qwen4-only rad0101, now archived. Without the setting, nothing changes. A model whose architecture does not take the list is refused at start, unless helper cards are in use. Helper cards beside whole experts still need IQ8R experts and two ranks.
 
 ## Detail
 

@@ -150,7 +150,6 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0082_kv_cache_method` | 427 | one tier method only |
 | `rad0083_prefix_early_publish` | 235 | a prefix is published at close or preemption only (`publish_prefix`) |
 | `rad0098_explicit_rank_arch` | 64 | the fleet still requires one GPU family per engine (`core/fleet/fleet.cpp`) |
-| `rad0101_qwen4_whole_expert_split` | 84 | `--expert-split` exists, the Qwen4 plugin does not use it |
 | `rad0102_native_device_weight_tables` | 80 | no table hand-over; used by the helper prequeue |
 | `rad0106_moe_route_observer` | 128 | route callback now maintained in `moe-remote/engine` (RUM75) |
 | `rad0107_gdn_update_no_spill` | 31 | upstream kernel unchanged at the patched lines |
@@ -162,9 +161,9 @@ what upstream took. "Lines" is the length of the patch's `patch.py`.
 | `rad0120_glm03_kvfirst` | 173 | no uneven split, so no first KV head |
 | `rad0121_glm04_museglimmer_owned` | 85 | no uneven split in the Glimmer plugin |
 | `rad0128_glm10_pipelined_prefill` | 197 | no pipelined prefill in the Glimmer plugin |
-| `rad0155_expert_split` | 172 | `--expert-split` exists, the Hy4 plugin does not use it and a model that ignores the list starts anyway |
+| `rad0155_expert_split` | 137 | `--expert-split` exists, the Qwen4 and Hy4 plugins do not use it and a model that ignores the list starts anyway |
 
-Total: 11054 lines.
+Total: 10935 lines.
 
 One removal is possible by choice rather than because upstream covers it: `rad0049_qwen4exp_e4m3_kv` (295 lines) serves
 `kv-cache-dtype: fp8` on Flash-Next, which no shipped config selects. The cheapest check is a build of the composed

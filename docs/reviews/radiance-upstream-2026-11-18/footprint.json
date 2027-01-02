@@ -34,7 +34,6 @@
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
       "rad0098_explicit_rank_arch",
-      "rad0101_qwen4_whole_expert_split",
       "rad0102_native_device_weight_tables",
       "rad0107_gdn_update_no_spill",
       "rad0111_moe_route_report_opt_out",
@@ -97,7 +96,6 @@
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
       "rad0098_explicit_rank_arch",
-      "rad0101_qwen4_whole_expert_split",
       "rad0102_native_device_weight_tables",
       "rad0107_gdn_update_no_spill",
       "rad0111_moe_route_report_opt_out",
@@ -160,7 +158,6 @@
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
       "rad0098_explicit_rank_arch",
-      "rad0101_qwen4_whole_expert_split",
       "rad0102_native_device_weight_tables",
       "rad0107_gdn_update_no_spill",
       "rad0111_moe_route_report_opt_out",
@@ -223,7 +220,6 @@
       "rad0082_kv_cache_method",
       "rad0083_prefix_early_publish",
       "rad0098_explicit_rank_arch",
-      "rad0101_qwen4_whole_expert_split",
       "rad0102_native_device_weight_tables",
       "rad0107_gdn_update_no_spill",
       "rad0111_moe_route_report_opt_out",
@@ -257,14 +253,14 @@
     ]
   },
   "totals": {
-    "composed_patches": 64,
-    "edits": 997,
-    "anchors": 967,
-    "upstream_anchors": 962,
+    "composed_patches": 63,
+    "edits": 993,
+    "anchors": 963,
+    "upstream_anchors": 958,
     "created_target_anchors": 5,
-    "anchor_sites": 970,
-    "anchor_bytes": 116145,
-    "inserted_bytes": 679197,
+    "anchor_sites": 966,
+    "anchor_bytes": 112619,
+    "inserted_bytes": 676697,
     "created_edits": 30,
     "upstream_files": 128
   },
@@ -1397,6 +1393,36 @@
       "created_edits": 1
     },
     {
+      "patch": "rad0026_mixed_pipelined_prefill",
+      "sources": [
+        "radiance",
+        "radiance-diag",
+        "radiance-routing-evidence",
+        "radiance-vtp44-evidence"
+      ],
+      "files_touched": [
+        "arch/common/rad_block_attn_gated_q.h",
+        "arch/common/rad_block_gdn_q.h",
+        "arch/qwen35_fp8/qwen35_fp8.cpp",
+        "core/runtime/ctx.cpp"
+      ],
+      "upstream_files": [
+        "arch/common/rad_block_attn_gated_q.h",
+        "arch/common/rad_block_gdn_q.h",
+        "arch/qwen35_fp8/qwen35_fp8.cpp",
+        "core/runtime/ctx.cpp"
+      ],
+      "created_files": [],
+      "edits": 10,
+      "anchors": 10,
+      "upstream_anchors": 10,
+      "created_target_anchors": 0,
+      "anchor_sites": 10,
+      "anchor_bytes": 2638,
+      "inserted_bytes": 7332,
+      "created_edits": 0
+    },
+    {
       "patch": "rad0155_expert_split",
       "sources": [
         "radiance",
@@ -1426,38 +1452,8 @@
       "upstream_anchors": 10,
       "created_target_anchors": 0,
       "anchor_sites": 10,
-      "anchor_bytes": 3966,
+      "anchor_bytes": 1480,
       "inserted_bytes": 4642,
-      "created_edits": 0
-    },
-    {
-      "patch": "rad0026_mixed_pipelined_prefill",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/common/rad_block_attn_gated_q.h",
-        "arch/common/rad_block_gdn_q.h",
-        "arch/qwen35_fp8/qwen35_fp8.cpp",
-        "core/runtime/ctx.cpp"
-      ],
-      "upstream_files": [
-        "arch/common/rad_block_attn_gated_q.h",
-        "arch/common/rad_block_gdn_q.h",
-        "arch/qwen35_fp8/qwen35_fp8.cpp",
-        "core/runtime/ctx.cpp"
-      ],
-      "created_files": [],
-      "edits": 10,
-      "anchors": 10,
-      "upstream_anchors": 10,
-      "created_target_anchors": 0,
-      "anchor_sites": 10,
-      "anchor_bytes": 2638,
-      "inserted_bytes": 7332,
       "created_edits": 0
     },
     {
@@ -2044,30 +2040,6 @@
       "anchor_sites": 5,
       "anchor_bytes": 364,
       "inserted_bytes": 5880,
-      "created_edits": 0
-    },
-    {
-      "patch": "rad0101_qwen4_whole_expert_split",
-      "sources": [
-        "radiance",
-        "radiance-diag",
-        "radiance-routing-evidence",
-        "radiance-vtp44-evidence"
-      ],
-      "files_touched": [
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
-      ],
-      "upstream_files": [
-        "arch/qwen4exp_fp8/qwen4exp_fp8.cpp"
-      ],
-      "created_files": [],
-      "edits": 4,
-      "anchors": 4,
-      "upstream_anchors": 4,
-      "created_target_anchors": 0,
-      "anchor_sites": 4,
-      "anchor_bytes": 1040,
-      "inserted_bytes": 2500,
       "created_edits": 0
     },
     {
@@ -2666,21 +2638,6 @@
       "patch_count": 6
     },
     {
-      "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
-      "patch_ids": [
-        "rad0002_moe_remote_handoff",
-        "rad0020_vtp14_tp3_pipelined_prefill",
-        "rad0056_b16i8_kv",
-        "rad0101_qwen4_whole_expert_split",
-        "rad0155_expert_split"
-      ],
-      "anchors": 14,
-      "anchor_sites": 14,
-      "anchor_bytes": 5169,
-      "inserted_bytes": 6386,
-      "patch_count": 5
-    },
-    {
       "path": "core/sched/scheduler.h",
       "patch_ids": [
         "rad0036_prefill_governor",
@@ -2779,6 +2736,20 @@
       "anchor_sites": 12,
       "anchor_bytes": 764,
       "inserted_bytes": 6200,
+      "patch_count": 4
+    },
+    {
+      "path": "arch/qwen4exp_fp8/qwen4exp_fp8.cpp",
+      "patch_ids": [
+        "rad0002_moe_remote_handoff",
+        "rad0020_vtp14_tp3_pipelined_prefill",
+        "rad0056_b16i8_kv",
+        "rad0155_expert_split"
+      ],
+      "anchors": 10,
+      "anchor_sites": 10,
+      "anchor_bytes": 1643,
+      "inserted_bytes": 3886,
       "patch_count": 4
     },
     {

@@ -50,7 +50,7 @@ These are starting points for ENG30. Inventory the resolved recipe and active la
 
 | Capability | Current implementation | First check | Required evidence |
 |---|---|---|---|
-| Whole experts and per-rank kernels | rad0101, rad0016, rad0149 | ENG30 | Per-layer owner counts, actual kernel and device per rank |
+| Whole experts and per-rank kernels | rad0155, rad0016, rad0149 | ENG30 | Per-layer owner counts, actual kernel and device per rank |
 | Handoff and route capture | rad0002, rad0043, rad0044 | ENG31 | Replay reproduces the routed rows and reference sums |
 | Load, residency and buffers | expert_reader.h, worker_bootstrap.h, worker_footprint.h | ENG32 | Peak and steady allocations reconcile without duplicate weights |
 | Admission and generation lifetime | admission_ledger.h, owner_generation.h, lane_reload.h | ENG32 | Cancel, drain and reload leave no stale references |
