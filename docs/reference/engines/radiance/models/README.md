@@ -17,6 +17,23 @@ The current published bundle is [2140.9.2](https://github.com/audiagentic/bigche
 
 Earlier results remain in the [release evidence](../../../../evidence/2026-11-24-gate-e-runs/README.md).
 
+<details>
+<summary>Historical release-test record (not current-release measurements)</summary>
+
+<!-- generated:sizes -->
+Production layouts in the release test of 2140.5.0. Eight sessions share the cache.
+
+| Model | Shared KV cache (tokens) | Longest session (tokens) |
+| --- | ---: | ---: |
+| [Qwen3.8-27B](qwen3.8-27b.md) | 931,504 | 931,504 |
+| [Qwen3.8-Flash-Next](qwen3.8-flash-next.md) | not measured | not measured |
+| [Qwen4-35B-A3B](qwen4-35b-a3b.md) | not measured | not measured |
+| [Muse Glimmer 1.5 30B](muse-glimmer-1.5-30b.md) | 2,499,040 | 1,048,576 |
+| [NemoChonk Nano 95B-A7B](nemochonk-nano-95b-a7b.md) | 2,674,912 | 1,048,576 |
+<!-- /generated -->
+
+</details>
+
 The configured limits describe shipped settings; earlier resolved automatic limits are historical. Exact-release long-context and simultaneous-session capacity are not verified. Earlier retrieval tests and upstream checks are linked in the sources below; these are not current-release qualification.
 
 No shipped config states a length: one session can use the model's maximum or the whole cache, whichever is smaller.
