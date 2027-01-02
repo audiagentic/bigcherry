@@ -34,6 +34,7 @@ class CiBundleTests(unittest.TestCase):
         build = self.work / "builds" / "src-01" / PLAN
         for rel, data in (("bin/radiance", b"engine"), ("radiance_home/bin/bc-serve", b"serve"), ("radiance_home/bin/bc-release", b"release"), ("radiance_home/helpers/r3_moe_worker", b"worker"),
                           ("radiance_home/helpers/libbc_moe_host.so", b"host"),
+                          ("radiance_home/helpers/libbc_expert_runners.so", b"runners"),
                           ("radiance_home/kernels/libr3moe.so", b"plugin"),
                           ("radiance_home/kernels/libr3moe_gfx11.so", b"plugin")):
             (build / rel).parent.mkdir(parents=True, exist_ok=True)

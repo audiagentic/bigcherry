@@ -85,6 +85,8 @@ RUN_MANIFEST = (
     (BUILD_METADATA, True),
     *((f"data/{name}", True) for name in SHIPPED_DATA),
     ("radiance_home/helpers/libbc_moe_host.so", True),
+    ("radiance_home/helpers/libbc_expert_runners.so", True),
+    # A lab program. Shipped because the installer of releases before ENG29 S7 refuses a bundle without it.
     ("radiance_home/helpers/r3_moe_worker", True),
     ("radiance_home/helpers/*.so*", False),
     ("radiance_home/kernels/*.so*", True),

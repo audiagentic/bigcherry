@@ -1,0 +1,21 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20270102_161032_helper-cards-are-now-always-ru_7178",
+  "files": [
+    "engines/radiance/components/serving/session.cpp",
+    "engines/radiance/components/serving/session.h",
+    "engines/radiance/components/serving/session_limits.h",
+    "engines/radiance/components/serving/serving_fault.h",
+    "engines/radiance/components/serving/xbigcherry.cpp",
+    "engines/radiance/components/serving/contract/serving.toml",
+    "engines/radiance/components/serving/release_archive.cpp",
+    "tools/bigcherry/release/runtime_assets.py"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "bc-serve starts helpers only inside the engine process. The helper children, their readiness, stop and log handling, the limits helper-ready-s, helper-stop-s and measuring-helper-s, and the separate helper memory of the plan are removed. x-bigcherry.helper.run accepts only engine. The installer no longer requires r3_moe_worker; bundles still carry it because earlier installers do.",
+  "timestamp-utc": "2027-01-02T16:10:32.416170Z",
+  "user-summary-candidate": "Helper cards are now always run inside the engine process. A layout that says helper.run: process is refused; remove the line."
+}

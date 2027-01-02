@@ -124,17 +124,16 @@ int main() {
     assert(refusal && refusal->path == "spec.resources.host.pool_mib");
   }
   auto startup_room = result.resource_inputs;
-  const int64_t helper_resident_mib = 8;
   const int64_t pinned = (result.host.pool_mib + result.host.kv_mib) * MiB;
   const int64_t committed = pinned + result.host.reserve_mib * MiB + startup_room.ngram_bytes +
       *result.host.checkpoint_slots * fixture_input.checkpoint_slot_bytes +
-      startup_room.resident_other_bytes + helper_resident_mib * MiB;
+      startup_room.resident_other_bytes;
   startup_room.mem_available_bytes = startup_room.cgroup_headroom_bytes = committed;
   const int64_t store = *result.host.checkpoint_slots * fixture_input.checkpoint_slot_bytes;
   startup_room.pin_available_bytes = pinned + store;   // the checkpoint store is pinned too
   const auto check_startup_room = [&] {
     return s8::require_measured_host_room(result.host, 1, fixture_input.checkpoint_slot_bytes,
-                                         startup_room, helper_resident_mib);
+                                         startup_room);
   };
   assert(!check_startup_room());
   startup_room.mem_available_bytes = committed - 1;
@@ -153,16 +152,16 @@ int main() {
   auto disk_room = startup_room;
   disk_room.ngram_bytes = 0;  // measured disk tier: no pinned table
   assert(!s8::require_measured_host_room(result.host, 1, fixture_input.checkpoint_slot_bytes,
-                                         disk_room, helper_resident_mib));
+                                         disk_room));
   disk_room.ngram_bytes = startup_room.ngram_bytes;  // forced RAM, one byte short
   assert(s8::require_measured_host_room(result.host, 1, fixture_input.checkpoint_slot_bytes,
-                                        disk_room, helper_resident_mib));
+                                        disk_room));
   // If the other measured allocations alone do not fit, even an n-gram
   // disk fallback cannot admit this host. Refusal remains exact in bytes.
   disk_room.ngram_bytes = 0;
   disk_room.mem_available_bytes = committed - startup_room.ngram_bytes - 1;
   assert(s8::require_measured_host_room(result.host, 1, fixture_input.checkpoint_slot_bytes,
-                                        disk_room, helper_resident_mib));
+                                        disk_room));
   startup_room.mem_available_bytes = committed;
   startup_room.cgroup_headroom_bytes = committed - 1;
   const auto cgroup_shortage = check_startup_room();
@@ -222,7 +221,7 @@ int main() {
     plan.checkpoints.floor_slots = 1;
     plan.checkpoints.want_slots = 2;
     const auto room = [&] {
-      return s8::host_pool_room_mib(inputs, ranks, plan, 4, 2, want, 60 * MiB);
+      return s8::host_pool_room_mib(inputs, ranks, plan, 4, want, 60 * MiB);
     };
     assert(room().value() == want);
     inputs.pin_available_bytes = (1 + 8 * ranks) * MiB;
@@ -232,8 +231,8 @@ int main() {
     inputs.pin_available_bytes = 0;
     assert(!room() && room().error().message.find("required=8 available=0") != std::string::npos);
     inputs.pin_available_bytes = 60 * MiB;
-    // reserve 4, helpers 2, ngram 3, checkpoint floor 1, other 1
-    inputs.cgroup_headroom_bytes = (11 + 8 * ranks) * MiB;
+    // reserve 4, ngram 3, checkpoint floor 1, other 1
+    inputs.cgroup_headroom_bytes = (9 + 8 * ranks) * MiB;
     assert(room().value() == 8);
     --inputs.cgroup_headroom_bytes;
     const auto refused = room();

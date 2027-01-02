@@ -229,7 +229,6 @@ std::set<std::string> file_map(const Json& manifest, const Json& record) {
         "bin/radiance",
         "radiance_home/bin/bc-serve",
         "radiance_home/bin/bc-release",
-        "radiance_home/helpers/r3_moe_worker",
         "bigcherry-build-metadata-radiance.json",
     };
     require(std::includes(names.begin(), names.end(), must_have.begin(), must_have.end()),

@@ -506,7 +506,7 @@ models:
 
 ### Restart and drain
 
-Stops and starts the server cleanly, also with helper processes.
+Stops and starts the server cleanly, also with helper cards.
 
 After installation with `bc-release`, use `bc-serve init` to prepare the configuration and `bc-serve explain` to preview it without cards. The launcher checks settings before startup, reuses measured memory plans and stops helpers with the engine.
 

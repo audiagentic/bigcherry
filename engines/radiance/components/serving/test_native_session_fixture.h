@@ -237,7 +237,7 @@ inline NativeSessionPlan native_helper_session_inputs(const fs::path& host, cons
     }
     const fs::path home = runtime_home.empty() ? host / "session-build" / "radiance_home" : runtime_home;
     fs::create_directories(home / "helpers");
-    if (!fs::exists(home / "helpers/r3_moe_worker")) fs::create_symlink(BC_FAKE_ENGINE, home / "helpers/r3_moe_worker");
+    if (!fs::exists(home / "helpers/libbc_expert_runners.so")) fs::create_symlink(BC_FAKE_ENGINE, home / "helpers/libbc_expert_runners.so");
     const fs::path heat = host / "writer.hot-first";
     if (!fs::exists(heat)) {
         std::vector<uint32_t> counts(128 * 16, 0);
@@ -260,7 +260,6 @@ inline NativeSessionPlan native_helper_session_inputs(const fs::path& host, cons
                        {"memory.helper_budgets_mib", {1,1}}, {"memory.host_pool_mib", 2048}, {"memory.host_kv_mib", 0}};
     in.self = BC_SERVE_EXE;
     in.engine_binary = BC_FAKE_ENGINE;
-    in.helper_binary = BC_FAKE_ENGINE;
     in.named_config = "flashnext-2xtx";
     const Json facts = serving::detect(host);
     const auto resolved = resolve_fixture(in.options, facts);

@@ -1,5 +1,5 @@
 // Test only (RSC02): a stand-in for the radiance engine, card-free. It takes the engine's command line
-// (--config FILE --bc-admission-fd FD, or --role helperN --behaviour FILE | --settings-fd FD) and reads its behaviour from the
+// (--config FILE --bc-admission-fd FD) and reads its behaviour from the
 // native entry's environment or the behaviour file, a JSON object:
 //   port             the HTTP port (/health, /v1/completions)
 //   answer           the completion text (default "Paris.")
@@ -49,7 +49,7 @@ extern char** environ;
 namespace {
 volatile std::sig_atomic_t g_stop = 0;
 
-// Helper 0's report at the end of a forced placement schedule.
+// The first helper's report at the end of a forced placement schedule.
 void report_forced_moves(const nlohmann::json& forced) {
     const unsigned long long attempted = forced.at("steps").size() * forced.at("repeat").get<size_t>();
     const char* override_count = std::getenv("TEST_FAKE_FORCED_COMMITTED");
@@ -60,26 +60,6 @@ void report_forced_moves(const nlohmann::json& forced) {
     std::fflush(stdout);
 }
 void on_stop(int) { g_stop = 1; }
-// Test-only POSIX mailbox creator: graceful exits retire their own name;
- // SIGKILL intentionally bypasses this destructor to exercise owner cleanup.
-struct CreatedSegment {
-    std::string name;
-    int fd = -1;
-    explicit CreatedSegment(std::string segment_name) : name(std::move(segment_name)) {}
-    CreatedSegment(const CreatedSegment&) = delete;
-    CreatedSegment& operator=(const CreatedSegment&) = delete;
-    ~CreatedSegment() {
-        if (fd >= 0) {
-            ::close(fd);
-            ::shm_unlink(name.c_str());
-        }
-    }
-    bool create() {
-        fd = ::shm_open(name.c_str(), O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
-        return fd >= 0 && ::ftruncate(fd, 8192) == 0;
-    }
-};
-
 std::string arg_after(int argc, char** argv, const char* flag) {
     for (int i = 1; i + 1 < argc; ++i)
         if (std::strcmp(argv[i], flag) == 0) return argv[i + 1];
@@ -271,9 +251,6 @@ int main(int argc, char** argv) {
         std::cout << report.dump() << '\n';
         return 0;
     }
-    const std::string behaviour_file = arg_after(argc, argv, "--behaviour");
-    const std::string role = arg_after(argc, argv, "--role");
-    const std::string settings_fd_text = arg_after(argc, argv, "--settings-fd");
     const std::string config_path = arg_after(argc, argv, "--config");
     const std::string admission_fd_text = arg_after(argc, argv, "--bc-admission-fd");
     json m = json::object();
@@ -357,41 +334,6 @@ int main(int argc, char** argv) {
             m["progress"] = admission.at("host").value("save_progress", std::string());
             m["kept_path"] = admission.at("host").value("prefix_cache_save", std::string());
         }
-    } else if (!settings_fd_text.empty()) {
-        // A helper started by the owner: its typed settings arrive as one sealed descriptor, never a manifest.
-        const int fd = std::atoi(settings_fd_text.c_str());
-        struct stat info {};
-        constexpr int seals_required = F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL;
-        const int seals = fd < 3 ? -1 : ::fcntl(fd, F_GET_SEALS);
-        if (fd < 3 || seals < 0 || (seals & seals_required) != seals_required || ::fstat(fd, &info) != 0 ||
-            info.st_size <= 0) {
-            std::fprintf(stderr, "fake helper: invalid sealed settings descriptor\n");
-            return 9;
-        }
-        std::string bytes(static_cast<size_t>(info.st_size), '\0');
-        if (::pread(fd, bytes.data(), bytes.size(), 0) != static_cast<ssize_t>(bytes.size())) return 9;
-        const json settings = json::parse(bytes, nullptr, false);
-        if (!settings.is_object() || settings.value("role", std::string()) != role || !settings.contains("measuring") ||
-            !settings.contains("handoff")) {
-            std::fprintf(stderr, "fake helper: the settings are not this helper's\n");
-            return 9;
-        }
-        const char* rocr = std::getenv("ROCR_VISIBLE_DEVICES");
-        const char* hip = std::getenv("HIP_VISIBLE_DEVICES");
-        if (!rocr || !hip || std::strcmp(hip, "0") != 0) {
-            std::fprintf(stderr, "fake helper: helper visibility is not one device as HIP 0\n");
-            return 9;
-        }
-        m["shm"] = settings.at("handoff").at("shm");
-        if (settings.contains("forced") && settings.at("forced").is_object())
-            m["forced"] = settings.at("forced");
-    } else {
-        // A fake helper's behaviour: a plain JSON object in the file named by --behaviour.
-        std::ifstream in(behaviour_file);
-        std::stringstream s;
-        s << in.rdbuf();
-        const json parsed = json::parse(s.str(), nullptr, false);
-        if (parsed.is_object()) m = parsed;
     }
     std::printf("fake engine: pid %d\n", int(::getpid()));
     std::fflush(stdout);
@@ -419,47 +361,6 @@ int main(int argc, char** argv) {
             std::_Exit(0);
         }
         std::ofstream(m.at("descendant").get<std::string>()) << child << '\n';
-    }
-    // A fake helper shares the same manifest fixture. It reports a fresh readiness line, holds its
-    // process group until stopped, and can fail before/after readiness or ignore SIGINT.
-    if (role.rfind("helper", 0) == 0) {
-        const json h = m.value("helpers", json::object()).value(role, json::object());
-        if (h.contains("env_dump")) {
-            std::ofstream out(h.at("env_dump").get<std::string>());
-            for (char** e = environ; *e; ++e) out << *e << '\n';
-        }
-        if (h.contains("exit_at_start")) return h.at("exit_at_start").get<int>();
-        // Card-free helper0 models the POSIX mailbox's creator. The real worker
-        // creates O_EXCL and retires only its own inode; these fake paths are test-only.
-        const std::string shm = m.value("shm", std::string());
-        CreatedSegment segment(shm);
-        if (role == "helper0" && !shm.empty() && !h.value("no_shm", false) && !segment.create())
-            return 8;
-        // Replay-only helper growth is resident before the readiness sample.
-        std::vector<char> extra_helper_memory;
-        if (const char* extra_mib = std::getenv("TEST_FAKE_HELPER_EXTRA_MIB"))
-            extra_helper_memory.assign(std::stoull(extra_mib) * 1024 * 1024, char{1});
-        std::signal(SIGINT, h.value("ignore_sigint", false) ? SIG_IGN : on_stop);
-        std::signal(SIGTERM, on_stop);
-        const auto up = Clock::now();
-        const auto ready_at = up + std::chrono::milliseconds(h.value("ready_delay_ms", 0));
-        const auto die_after = std::chrono::milliseconds(h.value("die_after_ms", -1));
-        bool ready = false;
-        while (!g_stop) {
-            const auto elapsed = Clock::now() - up;
-            if (die_after.count() >= 0 && elapsed >= die_after) return 7;
-            if (!ready && Clock::now() >= ready_at && !h.value("never_ready", false)) {
-                if (const char* room = std::getenv("TEST_FAKE_HELPER_MEMINFO"); role == "helper1" && room)
-                    std::ofstream(room) << std::getenv("TEST_FAKE_HELPER_MEMINFO_AFTER");
-                std::printf("r3_moe_worker: %s helper is ready\n",
-                            h.value("waiting_for_maps", false) ? "waiting for engine runtime expert maps" : "ready");
-                std::fflush(stdout);
-                ready = true;
-                if (role == "helper0" && m.contains("forced")) report_forced_moves(m.at("forced"));
-            }
-            ::usleep(10000);
-        }
-        return 0;
     }
     // A KL run's files arrive in the admission (the native entry), as the flags the manifest entry took.
     const auto kld_arg = [&](const char* flag) -> std::string {
@@ -676,6 +577,7 @@ int main(int argc, char** argv) {
     if (m.contains("exit_at_start")) return m.at("exit_at_start").get<int>();
     std::signal(SIGINT, m.value("ignore_sigint", false) ? SIG_IGN : on_stop);
     std::signal(SIGTERM, on_stop);
+    if (m.contains("forced")) report_forced_moves(m.at("forced"));
 
     const int port = m.value("port", 0);
     const int ls = ::socket(AF_INET, SOCK_STREAM, 0);

@@ -17,9 +17,10 @@ catalogue of layouts and no `--set` on a managed start.
 
 | Tool | Role |
 |---|---|
-| `bc-serve serve/start/stop/status` | Native production owner: reads the config's YAML, seals it, measures and validates the plan, owns engine/helper children and lifecycle; also `explain` and `quality`. |
+| `bc-serve serve/start/stop/status` | Native production owner: reads the config's YAML, seals it, measures and validates the plan, owns the engine and its lifecycle; also `explain` and `quality`. |
 | `radiance --config FILE --bc-admission-fd FD` | The stock YAML entry plus the owner's sealed admission (rad0070); the engine reads no manifest. |
-| `r3_moe_worker --settings-fd FD --role helperN` | A helper receives its typed settings (the role's projection of `M`, computed by the owner) on one sealed descriptor and reads no manifest. |
+| `libbc_expert_runners.so` | Runs the helpers on threads of the engine. Their typed settings (each role's projection of `M`) travel in the sealed admission, in helper order. |
+| `r3_moe_worker --settings-fd FD --role helperN` | Lab program: one helper alone, for replays and kernel timing (`bc-serve helper-exec`). No serving start uses it. |
 
 ## How a manifest is made
 

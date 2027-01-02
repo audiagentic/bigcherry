@@ -188,7 +188,7 @@ void write_cache_entry(const fs::path& dir, const Json& key_inputs, const Cached
     Json entry = {{"cache_version", version}, {"key", cached.key}, {"key_inputs", key_inputs},
                   {"measured_at", cached.measured_at}, {"plan", cached.plan_json},
                   {"rank_demand", cached.rank_demand},
-                  {"resident", {{"helpers_mib", cached.resident.helpers_mib},
+                  {"resident", {{"helpers_mib", 0},   // written by releases whose helpers were processes; kept so that stored plans stay readable
                                  {"engine_mib", cached.resident.engine_mib}}}};
     if (owner) entry["owner"] = *owner;
     publish_file_atomic(dir / (cached.key + ".json"), entry.dump(2) + "\n");
@@ -533,14 +533,14 @@ std::optional<CachedPlan> plan_cache_lookup(const fs::path& dir, const Json& key
         throw std::runtime_error(where + ": rank_demand must be the engine's --plan-memory-ranks record");
     const Json& res = e.at("resident");
     if (!res.is_object() || res.size() != 2 || !res.contains("helpers_mib") || !res.contains("engine_mib") ||
-        !res.at("helpers_mib").is_number_unsigned() || !res.at("engine_mib").is_number_unsigned() ||
+        res.at("helpers_mib") != 0 || !res.at("engine_mib").is_number_unsigned() ||
         res.at("engine_mib").get<uint64_t>() == 0)
-        throw std::runtime_error(where + ": resident must be {helpers_mib, engine_mib}: the engine's positive, the helpers' zero only for an engine-only layout");
+        throw std::runtime_error(where + ": resident must be {helpers_mib, engine_mib}: the engine's positive, the helpers' zero (a plan measured with helper processes is measured again)");
     if (e.at("key") != key || e.at("key_inputs") != key_inputs)
         throw std::runtime_error(where + ": recorded key or key inputs differ from what it is filed under");
     CachedPlan c{decode_engine_plan(e.at("plan"), where), e.at("plan"), e.at("rank_demand"), key,
                  e.at("measured_at").get<std::string>(),
-                 {res.at("helpers_mib").get<uint64_t>(), res.at("engine_mib").get<uint64_t>()}};
+                 {res.at("engine_mib").get<uint64_t>()}};
     c.owner = OwnerMeasurementEvidence{e.at("owner").at("attempt_id").get<std::string>(),
                                        e.at("owner").at("measuring_manifest_sha256").get<std::string>()};
     c.owner_sha256 = e.at("owner").at("measurement_sha256").get<std::string>();
@@ -587,7 +587,7 @@ CachedPlan plan_cache_store_owned(const fs::path& dir, const Json& key_inputs, c
         {"measuring_manifest_sha256", owner.measuring_manifest_sha256},
         {"plan_sha256", sha256_hex(plan_json.dump())},
         {"rank_demand_sha256", sha256_hex(rank_demand.dump())},
-        {"helpers_resident_mib", resident.helpers_mib}, {"engine_resident_mib", resident.engine_mib},
+        {"helpers_resident_mib", 0}, {"engine_resident_mib", resident.engine_mib},
         {"native_config_sha256", key_inputs.at("native_config").at("sha256")},
         {"resolution_root", key_inputs.at("native_config").at("resolution_root")}};
     c.owner_sha256 = owner_measurement_digest(provenance, c.key);

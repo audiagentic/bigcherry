@@ -12,36 +12,22 @@
 namespace bc::serving {
 
 struct Timing {
-    std::chrono::milliseconds helper_timeout{std::chrono::minutes(3)};
-    std::chrono::milliseconds helper_interval{std::chrono::milliseconds(200)};
     std::chrono::milliseconds health_timeout{std::chrono::minutes(10)};
     std::chrono::milliseconds health_interval{std::chrono::seconds(2)};
     std::chrono::milliseconds canary_timeout{std::chrono::seconds(90)};
     std::chrono::milliseconds stop_grace{std::chrono::seconds(60)};
     std::chrono::milliseconds poll{std::chrono::milliseconds(200)};
     std::chrono::milliseconds quality_timeout{std::chrono::minutes(30)};
-    std::chrono::milliseconds measuring_helper_timeout{std::chrono::minutes(15)};
     std::chrono::milliseconds measuring_engine_timeout{std::chrono::minutes(15)};
-    // Zero: stop_grace.
-    std::chrono::milliseconds helper_stop_timeout{0};
     // Zero: derived from the limits of the phases (start_total, stop_total).
     std::chrono::milliseconds detached_start_timeout{0};
     std::chrono::milliseconds stop_wait_timeout{0};
 
-    std::chrono::milliseconds helper_stop() const {
-        return helper_stop_timeout.count() ? helper_stop_timeout : stop_grace;
-    }
-    // The phases that follow one another: each helper in turn, then the engine.
-    std::chrono::milliseconds measuring_total(std::size_t helpers) const {
-        return measuring_helper_timeout * helpers + measuring_engine_timeout;
-    }
-    std::chrono::milliseconds serving_total(std::size_t helpers) const {
-        return helper_timeout * helpers + health_timeout + canary_timeout;
-    }
-    // The engine (SIGINT, then SIGKILL, each one grace), each helper likewise, then the card release.
-    std::chrono::milliseconds stop_total(std::size_t helpers) const {
-        return stop_grace * 2 + helper_stop() * 2 * helpers + stop_grace;
-    }
+    // The phases that follow one another; the helpers start and load inside the engine.
+    std::chrono::milliseconds measuring_total() const { return measuring_engine_timeout; }
+    std::chrono::milliseconds serving_total() const { return health_timeout + canary_timeout; }
+    // The engine (SIGINT, then SIGKILL, each one grace), then the card release.
+    std::chrono::milliseconds stop_total() const { return stop_grace * 3; }
 };
 
 struct Limit {
@@ -51,13 +37,10 @@ struct Limit {
 };
 
 inline constexpr Limit kLimits[] = {
-    {"helper-ready-s", &Timing::helper_timeout, "one serving helper's ready line"},
     {"health-s", &Timing::health_timeout, "engine start to /health"},
     {"canary-s", &Timing::canary_timeout, "the start canary"},
     {"stop-grace-s", &Timing::stop_grace, "each stop stage of the engine, and the card release"},
-    {"helper-stop-s", &Timing::helper_stop_timeout, "each stop stage of a helper (default: stop-grace-s)"},
     {"quality-s", &Timing::quality_timeout, "a KL score or record run"},
-    {"measuring-helper-s", &Timing::measuring_helper_timeout, "one measuring helper's ready line"},
     {"measuring-engine-s", &Timing::measuring_engine_timeout, "one measuring engine run"},
     {"detached-start-s", &Timing::detached_start_timeout, "`start` waits this long (default: the phases' sum)"},
     {"stop-wait-s", &Timing::stop_wait_timeout, "`stop` waits this long (default: the stop stages' sum)"},
@@ -76,8 +59,7 @@ inline std::string describe_limits(const nlohmann::json& section) {
     apply_limits(section, timing);
     std::string out;
     for (const Limit& limit : kLimits) {
-        auto value = timing.*limit.field;
-        if (limit.field == &Timing::helper_stop_timeout) value = timing.helper_stop();
+        const auto value = timing.*limit.field;
         out += std::string("limit ") + limit.key + " " +
                (value.count() ? std::to_string(value.count() / 1000) : std::string("derived")) +
                (section.contains(limit.key) ? " (x-bigcherry.limits)" : " (default)") + ": " + limit.bounds + "\n";

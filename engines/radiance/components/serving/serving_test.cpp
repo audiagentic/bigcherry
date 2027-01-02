@@ -484,7 +484,7 @@ void provenance_hash_and_parity(Fixture& t) {
     }
 
     const auto schema = bc::serving::json_schema();
-    assert(schema["properties"]["helper"]["properties"].size() == 8);
+    assert(schema["properties"]["helper"]["properties"].size() == 7);
     assert(schema["properties"]["engine"]["properties"]["port"]["maximum"] == 65535);
     assert(schema["properties"]["service"]["properties"]["objective"]["enum"].size() == 3);
     assert(schema["properties"]["memory"]["properties"]["host_pool_mib"].contains("x-origin"));
@@ -1351,7 +1351,7 @@ void measured_plan_cache(Fixture& t) {
     auto refuse_owned_ranks = [&](Json bad_ranks, const std::string& expected) {
         try {
             (void)sv::plan_cache_store_owned(
-                native_dir, native_key, native_plan, bad_ranks, r.values, sv::HostResident{2304, 1536},
+                native_dir, native_key, native_plan, bad_ranks, r.values, sv::HostResident{1536},
                 sv::OwnerMeasurementEvidence{"invalid-native-attempt", sv::sha256_hex("measuring-manifest")});
         } catch (const std::runtime_error& error) {
             assert(std::string(error.what()).find(expected) != std::string::npos);
@@ -1370,7 +1370,7 @@ void measured_plan_cache(Fixture& t) {
     refuse_owned_ranks(inconsistent_claimable,
                        "owner rank claimable VRAM differs from the engine plan's same-rank free VRAM facts");
     const auto native_stored = sv::plan_cache_store_owned(
-        native_dir, native_key, native_plan, native_ranks, r.values, sv::HostResident{2304, 1536},
+        native_dir, native_key, native_plan, native_ranks, r.values, sv::HostResident{1536},
         sv::OwnerMeasurementEvidence{"native-test-attempt", sv::sha256_hex("measuring-manifest")});
     const auto native_found = sv::plan_cache_lookup(native_dir, native_key);
     assert(native_found && native_found->key == native_stored.key);
@@ -1503,7 +1503,7 @@ void measured_plan_cache(Fixture& t) {
     bool refused = false;
     try {
         (void)sv::plan_cache_store_owned(
-            native_dir, native_key, bad, native_ranks, r.values, sv::HostResident{2304, 1536},
+            native_dir, native_key, bad, native_ranks, r.values, sv::HostResident{1536},
             sv::OwnerMeasurementEvidence{"bad-plan-attempt", sv::sha256_hex("measuring-manifest")});
     } catch (const std::exception& e) {
         refused = std::string(e.what()).find("vram: missing required member") != std::string::npos;
@@ -1918,7 +1918,7 @@ void session_engine_plan(Fixture& t) {
                 try {
                     const ss::EngineStart plan = ss::plan_engine_only(pre, pre_run, hooks);
                     assert(plan.native_preflight_receipt.at("protocol") == "bigcherry.native-fleet-inspect/v4");
-                    assert(plan.argv.empty() && plan.helpers.empty());   // nothing was prepared to start
+                    assert(plan.argv.empty() && plan.runner_cards.empty());   // nothing was prepared to start
                 } catch (const ss::PlanFailed& error) {
                     refusal = error.what();
                 } catch (const std::runtime_error& error) {
@@ -2115,7 +2115,7 @@ void session_engine_plan(Fixture& t) {
         std::string native_gate_error;
         try {
             const auto plan = ss::plan_engine_only(gated, gated_run, admission_hooks);
-            admitted_expected_path = plan.native_launch && plan.pinned_manifest && plan.helpers.empty() &&
+            admitted_expected_path = plan.native_launch && plan.pinned_manifest && plan.runner_cards.empty() &&
                 plan.execution_manifest() != plan.manifest;
         } catch (const ss::PlanFailed& error) {
             native_gate_error = error.what();
@@ -2869,7 +2869,6 @@ void helper_vram_owner_graph(Fixture& t) {
                        {"handoff.histogram", (t.root / "vram-histogram").string()}};
     in.self = BC_SERVE_EXE;
     in.engine_binary = BC_FAKE_ENGINE;
-    in.helper_binary = BC_FAKE_ENGINE;
     const fs::path heat = t.root / "writer.hot-first";
     std::vector<uint32_t> counts(128 * 16, 0);
     for (uint32_t l = 0; l < 4; ++l)
@@ -2878,7 +2877,7 @@ void helper_vram_owner_graph(Fixture& t) {
     std::ofstream(heat, std::ios::binary).write(reinterpret_cast<const char*>(counts.data()),
         static_cast<std::streamsize>(counts.size() * sizeof(counts[0])));
     fs::create_directories(home / "helpers");
-    fs::create_symlink(BC_FAKE_ENGINE, home / "helpers/r3_moe_worker");
+    fs::create_symlink(BC_FAKE_ENGINE, home / "helpers/libbc_expert_runners.so");
     in.named_config = "flashnext-2xtx";
     in.options.decisions.insert(in.options.decisions.end(),
                           {{"memory.helper_budgets_mib", {1,1}}, {"memory.host_pool_mib", 2048}, {"memory.host_kv_mib", 0}});
@@ -2917,8 +2916,8 @@ void helper_vram_owner_graph(Fixture& t) {
     ss::Session owner;
     owner.run_dir = t.root / "native-helper-owner";
     fs::create_directories(owner.run_dir);
-    owner.timing.health_timeout = owner.timing.helper_timeout = std::chrono::seconds(6);
-    owner.timing.health_interval = owner.timing.helper_interval = std::chrono::milliseconds(30);
+    owner.timing.health_timeout = std::chrono::seconds(6);
+    owner.timing.health_interval = std::chrono::milliseconds(30);
     owner.timing.stop_grace = std::chrono::seconds(1);
     owner.timing.poll = std::chrono::milliseconds(20);
     owner.plan = [&](const fs::path& dir, const ss::Hooks& hooks) {
@@ -2974,8 +2973,7 @@ void helper_vram_owner_graph(Fixture& t) {
     };
     // The first inspector is the device-free config parse; the second is the admission inspect.
     const auto fresh = serve_and_stop({"native config inspector", "native config inspector",
-        "helper0 measuring", "helper1 measuring", "native v3 measuring engine",
-        "helper0 measuring", "helper1 measuring", "native v3 measuring engine", "helper0", "helper1", "engine"});
+        "native v3 measuring engine", "native v3 measuring engine", "engine"});
     assert(samples.size() == 2 && !fs::exists(authored));
     for (const auto& [bdf, count] : samples) {
         assert(count >= 4);
@@ -2999,8 +2997,7 @@ void helper_vram_owner_graph(Fixture& t) {
     const auto final = bc::serving::v2::load_manifest(stored, bc::serving::v2::PlanUse::serving);
     assert(final && final.value().spec.resources.host.pool_mib == 1024 &&
            final.value().spec.native_config.yaml_utf8 == yaml);
-    const std::vector<std::string> replay_roles{"native config inspector", "native config inspector", "helper0",
-                                                "helper1", "engine"};
+    const std::vector<std::string> replay_roles{"native config inspector", "native config inspector", "engine"};
     const auto check_replay = [&](const Json& replayed) {
         assert(replayed.at("selection").at("replay") == true);
         assert(replayed.at("selection").at("native_scheduler") == scheduler);
@@ -3171,17 +3168,6 @@ void helper_vram_owner_graph(Fixture& t) {
     if (short_forced == 0 || short_record.value("state", "") != "failed" || !ss::alive_recorded(short_record).empty() ||
         short_record.at("errors").dump().find("forced placement incomplete: committed 3 of 4") == std::string::npos)
         throw std::runtime_error("an incomplete forced schedule did not fail the score: " + short_record.dump());
-
-    // The engine runs the helpers itself (ENG29): the same report, from the engine's log.
-    owner.quality->output = t.root / "helper-quality-forced-engine.json";
-    write(authored, yaml);
-    in.options.decisions.emplace_back("helper.run", "engine");
-    const int engine_forced = ss::serve(owner);
-    in.options.decisions.pop_back();
-    const auto engine_record = ss::read_record(owner.run_dir).value_or(Json::object());
-    if (engine_forced != 0 || engine_record.value("state", "") != "stopped" ||
-        engine_record.at("events").dump().find("\"committed\":4") == std::string::npos)
-        throw std::runtime_error("a forced schedule inside the engine did not complete and report: " + engine_record.dump());
 
     // The same schedule under `serve --lab-experiment`: checked when the stop is asked, while helper0 still runs.
     {
@@ -3724,9 +3710,9 @@ static void test_start_rates() {
     check(start_rates("", {faster, helper}, 30.0),
           "start 30.0 s; helpers 22.0 GB in 10.0 s (2.20 GB/s), 22.0 GB in 25.0 s (0.88 GB/s); "
           "helpers together 44.0 GB in 25.0 s (1.76 GB/s); rest 5.0 s");
-    check(start_rates("", {}, 30.0, 26.6, 1.7, 1.2),
-          "start 30.0 s; runtime identity 1.7 s; measuring 26.6 s; helper startup 1.2 s; rest 0.5 s");
-    check(start_rates("", {}, 30.0, 26.6, 0.002, 1.0), "start 30.0 s; measuring 26.6 s; rest 3.4 s");
+    check(start_rates("", {}, 30.0, 26.6, 1.7),
+          "start 30.0 s; runtime identity 1.7 s; measuring 26.6 s; rest 1.7 s");
+    check(start_rates("", {}, 30.0, 26.6, 0.002), "start 30.0 s; measuring 26.6 s; rest 3.4 s");
     check(start_rates("", {helper, "no timing line"}, 30.0),
           "start 30.0 s; helpers 22.0 GB in 25.0 s (0.88 GB/s); rest 5.0 s");
     check(start_rates(engine, {}, 30.0, 1.5),

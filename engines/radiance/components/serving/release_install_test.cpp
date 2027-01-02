@@ -158,6 +158,7 @@ class Fixture {
         add("radiance_home/bin/bc-serve", executable ? read_file(BC_SERVE_EXE) : "serve-binary", 0755);
         add("radiance_home/bin/bc-release", executable ? read_file(BC_RELEASE_EXE) : "release-binary", 0755);
         add("radiance_home/helpers/r3_moe_worker", executable ? engine_bytes : "worker-binary", 0755);
+        add("radiance_home/helpers/libbc_expert_runners.so", executable ? engine_bytes : "runner-library");
         add("radiance_home/kernels/libr3moe.so", "kernel");
         add("radiance_home/architectures/qwen.so", "architecture");
         add("radiance_home/quantizers/quant.so", "quant");

@@ -91,7 +91,7 @@ inline void set_measured_manifest_fixture(sv::ManifestInputs& inputs, const sv::
     sv::MeasuredPlan measured;
     measured.plan.plan = sv::decode_engine_plan(plan, "session fixture plan");
     measured.plan.plan_json = plan;
-    measured.plan.resident = {1536, 1024};
+    measured.plan.resident = {1024};
     measured.key_inputs = sv::plan_key_inputs(
         resolved.values, facts, sv::container_identity(resolved.values.at("engine").at("model").get<std::string>()), "",
         *inputs.native_config);

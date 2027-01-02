@@ -249,13 +249,10 @@ int main(int argc, char** argv) {
                           status->path.find("small_lanes") != std::string::npos, "invalid small_lanes were admitted");
             }
         }
-        {   // ENG29: helpers inside the engine travel in the admission, in order; helpers that are processes do not
-            check(serving.value().runners.empty() && !bc::serving::helpers_in_engine(measured), "a process helper became a runner");
-            v3::Manifest inside = measured;
-            check(inside.spec.processes.helper_common && !inside.spec.processes.helpers.empty(), "the fixture has no helpers");
-            inside.spec.processes.helper_common->runtime.run = v3::HelperRun::kEngine;
-            const auto in_engine = bc::serving::engine_admission_from_manifest(inside, false);
-            check(in_engine.ok() && in_engine.value().runners.size() == inside.spec.processes.helpers.size(), "a runner was lost");
+        {   // ENG29: the helpers travel in the admission, in order
+            check(!measured.spec.processes.helpers.empty(), "the fixture has no helpers");
+            const auto in_engine = bc::serving::engine_admission_from_manifest(measured, false);
+            check(in_engine.ok() && in_engine.value().runners.size() == measured.spec.processes.helpers.size(), "a runner was lost");
             const auto wire = bc::serving::engine_admission_to_json(in_engine.value());
             const auto read = bc::serving::engine_admission_from_json(wire);
             check(read.ok() && bc::serving::engine_admission_to_json(read.value()) == wire, "the admission wire changed a runner");

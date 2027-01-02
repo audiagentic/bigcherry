@@ -29,7 +29,7 @@ int64_t bc_serving_kv_backing_floor_ppm();
 /* The ordered rank BDFs of the admission, not device ordinals. */
 std::vector<std::string> bc_serving_engine_bdfs();
 /* The helpers this engine runs itself (ENG29), as helper_settings documents in helper order, and the library that runs them.
- * Their devices follow the ranks'. Empty when the helpers are processes. */
+ * Their devices follow the ranks'. Empty without helpers. */
 struct BcServingRunners {
     std::string library;
     std::vector<std::string> settings;

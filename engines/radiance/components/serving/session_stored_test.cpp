@@ -107,8 +107,6 @@ struct World {
     std::string bytes;
     std::string power_profile;   // a non-stock observing profile of the config, or empty for stock
 
-    uint64_t stored_helper_mib = 0;
-
     fs::path runtime_home() const {
         return g_installed_engine ? g_installed_engine->parent_path().parent_path() / "radiance_home"
                                   : fs::path();
@@ -141,7 +139,6 @@ struct World {
         }
         if (g_installed_engine) {
             native.inputs.engine_binary = *g_installed_engine;
-            native.inputs.helper_binary = g_installed_engine->parent_path().parent_path() / "radiance_home" / "helpers" / "r3_moe_worker";
             native.inputs.self = runtime_home() / "bin/bc-serve";
         }
         return native;
@@ -174,8 +171,6 @@ struct Case {
                 return v2::P1LiveRoom{1, 1, 1};
             };
         session.run_dir = run;
-        session.timing.helper_timeout = 8s;
-        session.timing.helper_interval = 20ms;
         session.timing.health_timeout = 8s;
         session.timing.health_interval = 25ms;
         session.timing.canary_timeout = 5s;
@@ -268,28 +263,10 @@ struct Case {
               "detached replay must restore power only after verified exit");
     }
 
-    int run_owner(bool succeed, uint64_t extra_helper_mib = 0, bool exhaust_room = false) const {
-        const auto meminfo = inputs.options.sys_root / "proc/meminfo";
-        const auto original_meminfo = read(meminfo);
-        auto after = original_meminfo;
-        if (extra_helper_mib) {
-            // Both fake helpers hold the extra anonymous memory; publish the new host facts at readiness.
-            for (const std::string label : {"MemAvailable:", "MemFree:"}) {
-                const auto start = after.find(label) + label.size();
-                const auto available_kib = std::stoull(after.substr(start));
-                const auto remaining_kib = exhaust_room ? 1024 : available_kib - 2 * extra_helper_mib * 1024;
-                after.replace(start, after.find('\n', start) - start, " " + std::to_string(remaining_kib) + " kB");
-            }
-        }
+    int run_owner(bool succeed) const {
         const pid_t pid = ::fork();
         check(pid >= 0, "fork");
         if (pid == 0) {
-            if (extra_helper_mib)
-                ::setenv("TEST_FAKE_HELPER_EXTRA_MIB", std::to_string(extra_helper_mib).c_str(), 1);
-            if (extra_helper_mib) {
-                ::setenv("TEST_FAKE_HELPER_MEMINFO", meminfo.c_str(), 1);
-                ::setenv("TEST_FAKE_HELPER_MEMINFO_AFTER", after.c_str(), 1);
-            }
             int result = 1;
             try {
                 result = ss::serve(session);
@@ -327,11 +304,6 @@ struct Case {
         const pid_t reaped = reap_for(pid, &status, 15s);
         if (reaped == pid)
             owner_guard.disarm();
-        if (extra_helper_mib) {
-            const auto observed_meminfo = read(meminfo);
-            std::ofstream(meminfo) << original_meminfo;
-            check(observed_meminfo == after, "ready helpers must publish changed live memory facts");
-        }
         check(reaped == pid, "owner did not exit within 15 s");
         check(WIFEXITED(status) && (WEXITSTATUS(status) == 0) == succeed, "owner return code");
         check(read(stored) == bytes, "stored manifest changed after replay attempt: " + stored.string() + " " +
@@ -361,27 +333,17 @@ struct Case {
             for (const auto& process : final.at("processes"))
                 check(process.value("exited", false), "replay reaps every child");
             check(roles(final) == std::vector<std::string>{"native config inspector", "native config inspector",
-                                                           "helper0", "helper1", "engine"},
-                  "actual replay must inspect the config, then launch all helper and engine roles and write no "
+                                                           "engine"},
+                  "actual replay must inspect the config, then launch the engine alone and write no "
                   "manifest: " + Json(roles(final)).dump());
             const auto log = read(trace);
             check(log.find("begin\n") < log.find("verify\n") && log.find("verify\n") < log.find("restore\n"),
                   "power admission, verification and restoration must be ordered");
             check(log.find("verified_exit\n") < log.find("restore\n"), "restore must follow verified child exit");
         } else {
-            if (exhaust_room) {
-                check(final.at("selection").at("replay") == true,
-                      "post-helper refusal keeps its authenticated replay selection");
-                check(roles(final) == std::vector<std::string>{"native config inspector", "native config inspector",
-                                                               "helper0", "helper1"},
-                      "helpers must start and be reaped without spawning the engine when room is exhausted");
-                for (const auto& process : final.at("processes"))
-                    check(process.value("exited", false), "helper must be reaped");
-            } else {
-                check(!final.contains("selection") || final.at("selection").is_null(),
-                      "pre-start refusal cannot claim a serving selection");
-                check_no_serving_child(final, "no helper or engine may start after a static, live or power refusal");
-            }
+            check(!final.contains("selection") || final.at("selection").is_null(),
+                  "pre-start refusal cannot claim a serving selection");
+            check_no_serving_child(final, "no engine may start after a static, live or power refusal");
         }
         return WEXITSTATUS(status);
     }
@@ -409,10 +371,9 @@ World make_world(const fs::path& root, const std::string& power_profile = {}) {
     fs::create_directories(world.run);
     const auto native = world.plan();
     const ss::EngineStart plan = ss::plan_engine_only(native.inputs, world.run, bc::test::standalone_plan_hooks());
-    world.stored_helper_mib = plan.native_helper_resident_mib;
     world.stored = plan.manifest;
     world.bytes = read(world.stored);
-    check(!plan.helpers.empty() && fs::exists(world.stored.string() + ".replay-index.json"),
+    check(plan.runner_cards.size() == 2 && fs::exists(world.stored.string() + ".replay-index.json"),
           "the fresh native plan must store a manifest with helpers and its replay index");
     return world;
 }
@@ -451,15 +412,6 @@ int main(int argc, char** argv) {
               "a plain helper plan must drop its unused derived histogram");
         Case healthy(world, next_root());
         healthy.run_owner(true);
-        if (!g_installed_engine) {
-            Case larger_helper(world, next_root());
-            larger_helper.run_owner(true, world.stored_helper_mib + 1);
-            Case no_room_after_helpers(world, next_root());
-            no_room_after_helpers.run_owner(false, world.stored_helper_mib + 1, true);
-            check(no_room_after_helpers.refused_with("host bytes required="),
-                  "live host room must refuse after helpers are ready and before engine spawn");
-        }
-
         // A stored plan of a non-stock power profile replays too (live S8 requalification reads no power input).
         const World profiled = make_world(tmp.root / "profiled", "energy");
         Case profiled_replay(profiled, next_root());
