@@ -68,6 +68,7 @@ patches = [
   "rad0152_rum79_queue_pick",
   "rad0150_rum79_exchange_park",
   "rad0153_rsc69_draft_vocab_spans",
+  "rad0155_expert_split",
 ]
 
 # Remote-MoE diagnostics (shadow compare, mask-only); the hand-off is in serving-core.
@@ -167,7 +168,7 @@ patches = ["rad0147_rsc67_kv_trace"]
 
 [experiment.expert-split]
 description = "ENG29: expert-split gives whole quantised experts in every architecture that takes the list; the engine refuses one that ignores it."
-patches = ["rad0155_expert_split"]
+patches = []
 
 [experiment.rsc53-experts-first]
 description = "RSC53: a bc-serve start that states no kv-cache-tokens keeps every expert and gives the KV cache the rest (rule, Engine::plan, host tests)."

@@ -91,7 +91,7 @@ _Generated from package documentation and metadata by `tools/docs/generate_engin
 | [rad0152_rum79_queue_pick](../../../../engines/radiance/patches/rad0152_rum79_queue_pick/SUMMARY.md) | `validated` | Reuse a spare queue on the least busy compute pipe, with the oldest spare first on a tie. |
 | [rad0153_rsc69_draft_vocab_spans](../../../../engines/radiance/patches/rad0153_rsc69_draft_vocab_spans/SUMMARY.md) | `validated` | Let the drafter rescore candidates with the exact head when tensor-parallel ranks hold unequal, tile-aligned vocabulary spans. |
 | [rad0154_rsc69_short_block](../../../../engines/radiance/patches/rad0154_rsc69_short_block/SUMMARY.md) | `untested` | Allow the existing load rule to choose a shorter pass on the Qwen4 expert architecture. |
-| [rad0155_expert_split](../../../../engines/radiance/patches/rad0155_expert_split/SUMMARY.md) | `untested` | A stated `expert-split` gives every tensor rank whole routed experts, in even counts that may differ between ranks. Qwen4, Flash-Next and Hy4.1 otherwise cut each quantised expert into slices. |
+| [rad0155_expert_split](../../../../engines/radiance/patches/rad0155_expert_split/SUMMARY.md) | `validated` | A stated `expert-split` gives every tensor rank whole routed experts, in even counts that may differ between ranks. Qwen4, Flash-Next and Hy4.1 otherwise cut each quantised expert into slices. |
 
 ## Components (12)
 
