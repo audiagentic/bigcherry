@@ -249,3 +249,17 @@ class CheckSummaryConsistencyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelinkTests(unittest.TestCase):
+    def test_links_resolve_from_the_directory_the_doc_is_written_to(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            patch = root / "patches" / "p1"
+            (patch / "evidence").mkdir(parents=True)
+            (patch / "patch.py").write_text("x")
+            (root / "releases").mkdir()
+            text = "[a](patch.py) [b](evidence/#top) [c](gone.md) [d](https://x/y) [e](#z)"
+            self.assertEqual(patch_docs._relink(text, patch, root / "releases"),
+                             "[a](../patches/p1/patch.py) [b](../patches/p1/evidence/#top) [c](gone.md) "
+                             "[d](https://x/y) [e](#z)")
