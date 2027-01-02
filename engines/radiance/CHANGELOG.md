@@ -1,5 +1,12 @@
 # Changelog
 
+## [2140.10.2](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.10.1...bc-radiance-2140.10.2) (2027-01-02)
+
+
+### Performance
+
+* **radiance:** skip empty half tiles in the NemoChonk prompt down projection from 1792 token rows (NCK23) ([#4232](https://github.com/audiagentic/bigcherry/issues/4232)) ([982745a](https://github.com/audiagentic/bigcherry/commit/982745a1fc937996df3225c9cc612666fd0d53e2))
+
 ## [2140.10.1](https://github.com/audiagentic/bigcherry/compare/bc-radiance-2140.10.0...bc-radiance-2140.10.1) (2027-01-02)
 
 

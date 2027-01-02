@@ -276,6 +276,22 @@ def check_no_interpreter(name: str, path: Path) -> None:
                     raise BundleError(f"interpreter reference in runtime asset: {name}")
 
 
+def member_of(name: str, pattern: str) -> bool:
+    """One RUN_MANIFEST pattern against one archive path, as the native restore reads it (release_archive.cpp
+    runtime_member): `*` stays within one directory, `**/` is any depth, and `*.so*` means `.so` at the end or before a dot."""
+    at = name.rfind(".so")
+    if pattern.endswith(".so*") and (at < 0 or name[at + 3:at + 4] not in ("", ".")):
+        return False
+    parts, wanted = name.split("/"), pattern.split("/")
+    if "**" in wanted:
+        cut = wanted.index("**")
+        if len(parts) < len(wanted):        # `**/` stands for one or more directories; the flat pattern covers none
+            return False
+        parts = parts[:cut] + parts[len(parts) - (len(wanted) - cut - 1):]
+        wanted = wanted[:cut] + wanted[cut + 1:]
+    return len(parts) == len(wanted) and all(p and fnmatch.fnmatchcase(p, w) for p, w in zip(parts, wanted))
+
+
 def check_run_manifest(names: set[str]) -> None:
     """A restored scoped bundle has exactly run-side files and every required kind."""
     for name in names:
@@ -283,10 +299,10 @@ def check_run_manifest(names: set[str]) -> None:
         if (any(part == "__pycache__" for part in rel.parts)
                 or rel.suffix.lower() in {".py", ".pyc", ".pyo", ".sh", ".bash", ".zsh"}):
             raise BundleError(f"interpreter or shell file in runtime asset: {name}")
-        if not any(fnmatch.fnmatchcase(name, pattern) for pattern, _ in RUN_MANIFEST):
+        if not any(member_of(name, pattern) for pattern, _ in RUN_MANIFEST):
             raise BundleError(f"non-runtime file in scoped bundle: {name}")
     for pattern, required in RUN_MANIFEST:
-        if required and not any(fnmatch.fnmatchcase(name, pattern) for name in names):
+        if required and not any(member_of(name, pattern) for name in names):
             raise BundleError(f"missing runtime requirement: {pattern}")
 
 
@@ -301,7 +317,7 @@ def runtime_files(build: Path, root: Path) -> dict[str, Path]:
         if pattern.startswith("data/"):
             continue
         for item in sorted(build.glob(pattern)):
-            if not item.is_file():
+            if not item.is_file() or not member_of(item.relative_to(build).as_posix(), pattern):
                 continue
             if not item.resolve().is_relative_to(build_root):
                 raise BundleError(f"runtime symlink escapes build directory: {item}")

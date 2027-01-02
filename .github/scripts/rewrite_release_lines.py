@@ -65,6 +65,11 @@ def main(argv: list[str]) -> int:
         if LABEL not in [lab["name"] for lab in pr["labels"]]:
             continue
         number, ref = pr["number"], pr["head"]["ref"]
+        # A label can be put on any pull request; `ref` is then used against this repository with the release token.
+        if ((pr["head"].get("repo") or {}).get("full_name") != repo
+                or not ref.startswith("release-please--branches--")):
+            print(f"#{number}: not a release branch of {repo}; left alone")
+            continue
         body = pr.get("body") or ""
         new_body = rewrite(body, rules)
         if new_body != body:

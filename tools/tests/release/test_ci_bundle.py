@@ -372,6 +372,7 @@ class CiBundleTests(unittest.TestCase):
         # passing the static-import coverage gate.
         expected = (
             ".github/docker/radiance-build", ".github/workflows/radiance-build.yml",
+            ".github/workflows/radiance-build-image.yml",
             "tools/bigcherry/build", "tools/bigcherry/campaign/build.py",
             "tools/bigcherry/campaign/source.py", "tools/bigcherry/core/config.py",
             "tools/bigcherry/core/engines.py", "tools/bigcherry/core/canonical.py",

@@ -1,0 +1,14 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_160042_slightly-faster-nemochonk-prom_7687",
+  "files": [
+    "engines/radiance/patches/rad0126_nck06_nemochonk/patch.py"
+  ],
+  "plan-item-ids": [
+    "NCK23"
+  ],
+  "status": "unreleased",
+  "technical-summary": "NCK23 step 6: the NemoChonk prompt down projection skips the products of empty half tiles from 1792 token rows (moe_mx_pre_kernel<true>); same bytes, 2-4 % less kernel time there; smaller calls and other shapes keep the old path. Served run pending.",
+  "timestamp-utc": "2027-01-02T16:00:42.662419Z",
+  "user-summary-candidate": "Slightly faster NemoChonk prompt processing on the 7900 XTX for large batches."
+}

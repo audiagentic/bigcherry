@@ -6,8 +6,8 @@
 | Line endings | Yes | Yes | | Changed paths and tracked bytes |
 | Forbidden terms and names | Yes | Yes | | Changed paths, bytes and current configured terms |
 | Core, Radiance, bench, campaign, lab and shared tooling Python tests, with the undefined-name check (pinned ruff) | Core area | Same workflow | | Test/source/fixture trees, runner and dependencies. All run with pytest; `test_ci_test_coverage.py` fails when a test folder has no job |
-| Documentation checks: generated pages, and the release events, planning items and instruction blocks the change touches | Always, no build | | | `.github/scripts/docs_checks.py` |
-| Docs catalog, settings and release configuration freshness | Always | Core workflow | | Generated pages, generator, settings, patch registry, recipes, evidence |
+| Documentation checks: generated pages, and the release events, planning items and instruction blocks the change touches | Always, no build; advisory, not part of ci-pass | | | `.github/scripts/docs_checks.py` |
+| Docs catalog, settings and release configuration freshness | Always (advisory); core area | Core workflow | | Generated pages, generator, settings, patch registry, recipes, evidence |
 | Release integration tests | Patch area | Same workflow | | Python source and fixtures, release and engine tree |
 | Source compile-check unit tests | Patch area and compile-only area | Both workflows | | Same source probe module and fixture |
 | Context and primary-root unit tests | Core area and patch area | Both workflows | | Shared unit modules |
@@ -57,7 +57,7 @@ Documentation-only examples [#4099](https://github.com/audiagentic/bigcherry/pul
 [#4130](https://github.com/audiagentic/bigcherry/pull/4130) and
 [#4084](https://github.com/audiagentic/bigcherry/pull/4084) previously waited
 7m31s, 7m03s and 6m58s through ci-pass. Documentation-only changes keep the
-repository scans, the documentation checks and ci-pass. Serving manifest schemas and fixtures remain test
+repository scans and ci-pass; the documentation checks report without blocking. Serving manifest schemas and fixtures remain test
 inputs. Generated public pages still publish to the forks.
 
 [Docs-only run #4146](https://github.com/audiagentic/bigcherry/actions/runs/52679978275)
@@ -68,3 +68,5 @@ llama.cpp-only tests and workflows are outside this coverage. One llama.cpp sour
 `test_split_reduce_telemetry.py::test_pristine_apply_replaces_existing_control_flow_without_duplication`, is
 deselected in the tuning step. The shared tooling step deselects two HI18 probe cases and one Vulkan audit case
 (llama.cpp-only) and one generated-layout case that needs the llama.cpp pin and runs in the patch job.
+
+Release automation has its own page: [RELEASE_AUTOMATION.md](../build/RELEASE_AUTOMATION.md).

@@ -84,28 +84,6 @@ bool ends_in_so(const std::string& name) {
     return i != std::string::npos && (i + 3 == name.size() || name[i + 3] == '.');
 }
 
-// Files are individually allowlisted, never an indiscriminate directory
-// copy. The file groups are the native equivalent of RUN_MANIFEST.
-bool runtime_member(const std::string& name) {
-    static const std::set<std::string> exact = {
-        "bin/radiance",
-        "radiance_home/bin/bc-serve",
-        "radiance_home/bin/bc-release",
-        "radiance_home/helpers/r3_moe_worker",
-        "bigcherry-build-metadata-radiance.json",
-    };
-    if (exact.contains(name) || is_data_file(name) || is_heat_seed(name) || is_config_profile(name))
-        return true;
-    if (prefix(name, "radiance_home/vectors/"))
-        return name.size() > std::string("radiance_home/vectors/").size();
-    constexpr std::array<std::string_view, 6> directories = {
-        "radiance_home/helpers/",    "radiance_home/kernels/", "radiance_home/architectures/",
-        "radiance_home/quantizers/", "runtime-prefix/lib/",    "runtime-prefix/lib64/",
-    };
-    return std::ranges::any_of(directories,
-                               [&](std::string_view dir) { return prefix(name, dir) && ends_in_so(name); });
-}
-
 bool safe_member(const std::string& name) {
     if (name.empty() || name.front() == '/' || name.back() == '/' || name.find('\\') != std::string::npos)
         return false;
@@ -406,6 +384,31 @@ void verify_file_set(const fs::path& prefix_path, const Json& manifest, const Js
 }
 
 } // namespace
+
+// Files are individually allowlisted, never an indiscriminate directory copy. Kernel, architecture, quantizer, helper
+// and vector groups hold immediate children only; the SDK library groups under runtime-prefix are recursive.
+bool runtime_member(const std::string& name) {
+    static const std::set<std::string> exact = {
+        "bin/radiance",
+        "radiance_home/bin/bc-serve",
+        "radiance_home/bin/bc-release",
+        "radiance_home/helpers/r3_moe_worker",
+        "bigcherry-build-metadata-radiance.json",
+    };
+    if (exact.contains(name) || is_data_file(name) || is_heat_seed(name) || is_config_profile(name))
+        return true;
+    const auto child = [&](std::string_view dir) {
+        return prefix(name, dir) && name.size() > dir.size() && name.find('/', dir.size()) == std::string::npos;
+    };
+    if (child("radiance_home/vectors/"))
+        return true;
+    constexpr std::array<std::string_view, 4> flat = {"radiance_home/helpers/", "radiance_home/kernels/",
+                                                      "radiance_home/architectures/", "radiance_home/quantizers/"};
+    if (std::ranges::any_of(flat, [&](std::string_view dir) { return child(dir) && ends_in_so(name); }))
+        return true;
+    return (prefix(name, "runtime-prefix/lib/") || prefix(name, "runtime-prefix/lib64/")) && ends_in_so(name);
+}
+
 
 void fsync_dir(const fs::path& dir) {
     const int fd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);

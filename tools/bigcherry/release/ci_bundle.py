@@ -38,6 +38,7 @@ DOCKERFILE = Path(".github/docker/radiance-build/Dockerfile")
 BUILD_INPUTS = (
     ".github/docker/radiance-build",
     ".github/workflows/radiance-build.yml",
+    ".github/workflows/radiance-build-image.yml",
     "tools/bigcherry/build",
     "tools/bigcherry/campaign/build.py",
     "tools/bigcherry/campaign/source.py",

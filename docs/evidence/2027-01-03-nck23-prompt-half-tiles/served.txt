@@ -1,0 +1,37 @@
+serve.1LbKju
+== C start 16:16:26 load=3.20
+stop=0
+C 0 8.223 30874 'I need respond to user. Should parse request carefully. User'
+     56 NCK23PRE T=1540 K=4096 N=768 skip=0
+     56 NCK23PRE T=20360 K=4096 N=768 skip=1
+     56 NCK23PRE T=20380 K=4096 N=768 skip=1
+    728 NCK23PRE T=20480 K=4096 N=768 skip=1
+== A1 start 16:17:18 load=3.05
+stop=0
+A1 0 8.365 30874 'I need respond to user. Should parse request carefully. User'
+A1 1 8.175 30874 'I need respond to user. Should parse request carefully. User'
+A1 2 8.2 30874 'I need respond to user. Should parse request carefully. User'
+A1 3 8.195 30874 'I need respond to user. Should parse request carefully. User'
+A1 4 8.197 30874 'I need respond to user. Should parse request carefully. User'
+== B1 start 16:18:43 load=2.23
+stop=0
+B1 0 8.27 30874 'I need respond to user. Should parse request carefully. User'
+B1 1 8.091 30874 'I need respond to user. Should parse request carefully. User'
+B1 2 8.1 30874 'I need respond to user. Should parse request carefully. User'
+B1 3 8.083 30874 'I need respond to user. Should parse request carefully. User'
+B1 4 8.095 30874 'I need respond to user. Should parse request carefully. User'
+== B2 start 16:20:07 load=2.18
+stop=0
+B2 0 8.259 30874 'I need respond to user. Should parse request carefully. User'
+B2 1 8.1 30874 'I need respond to user. Should parse request carefully. User'
+B2 2 8.109 30874 'I need respond to user. Should parse request carefully. User'
+B2 3 8.112 30874 'I need respond to user. Should parse request carefully. User'
+B2 4 8.118 30874 'I need respond to user. Should parse request carefully. User'
+== A2 start 16:21:35 load=3.34
+stop=0
+A2 0 8.371 30874 'I need respond to user. Should parse request carefully. User'
+A2 1 8.197 30874 'I need respond to user. Should parse request carefully. User'
+A2 2 8.207 30874 'I need respond to user. Should parse request carefully. User'
+A2 3 8.222 30874 'I need respond to user. Should parse request carefully. User'
+A2 4 8.196 30874 'I need respond to user. Should parse request carefully. User'
+done

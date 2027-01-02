@@ -214,6 +214,12 @@ jobs:
   # (BC_REQUIRE_PARALLEL_BUILD_TESTS=1 turns a skip into a failure: an image that falls back to an older ninja fails here instead of silently losing the coverage).
   driver-tests:
     needs: [image, prior]
+    # runs the checked-out source; it only pulls the build image
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      packages: read
     if: ${{ !cancelled() && needs.image.result == 'success' && needs.prior.outputs.driver != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -405,6 +411,11 @@ jobs:
     if: needs.probe.outputs.parallel_validation == 'true' && inputs.fresh_validation != true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # This job runs the checked-out source's script with a token in its environment: read access only.
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     outputs:
       parallel: ${{ steps.resolve.outputs.parallel }}
       driver: ${{ steps.resolve.outputs.driver }}
@@ -441,6 +452,12 @@ jobs:
 
   validation:
     needs: [image, probe, prior]
+    # runs the checked-out source; it only pulls the build image
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      packages: read
     if: ${{ !cancelled() && needs.probe.outputs.parallel_validation == 'true' && needs.prior.outputs.parallel != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
