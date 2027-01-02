@@ -41,7 +41,7 @@ Pending, **not started**. The owner took it up again on 27 December and says whe
 
 1. [x] **Time today's layout again.** Done 2 January 2027 on 2140.9.2, [evidence](../../../evidence/2027-01-02-nck23-profile/README.md): 188 and 617 tok/s at 1 and 8 clients; at eight clients the XTX expert GEMMs take 9.1 ms of a timed step and the R9700 waits 9.5. Faster XTX expert kernels are still worth building; the joined exchange is bounded at about 5 % by exchange cost alone. Measurements 3 and 4 and step-by-step waiting were not run.
 2. [ ] **Replay again** with the new times, before anything is built: what do faster XTX expert kernels and the joined exchange still gain at 1, 4 and 8 clients? bigcherry-3.
-3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. bigcherry-4. Rows sharing weights in the decode up projection was tried on 2 January 2027 and is rejected: same bytes, 42 to 49 % slower ([evidence](../../../evidence/2027-01-02-nck23-up-pair/README.md)). Steps 6 and 7 are left: on the earlier figures each is worth well under 1 % of a prompt or of a step.
+3. [ ] **XTX expert kernels.** Steps 6 and 7 below; they come before the joined exchange. bigcherry-4. Rows sharing weights in the decode up projection was tried on 2 January 2027 and is rejected: same bytes, 42 to 49 % slower ([evidence](../../../evidence/2027-01-02-nck23-up-pair/README.md)). Step 7 is done and step 6 is left: on the earlier figures each is worth well under 1 % of a prompt or of a step.
 4. [ ] **Joined exchange** for expert blocks, as designed below. One PR, off by default until the paired quality test passes. The implementer is named at the start.
 5. [ ] Afterwards, only if step 1 still shows its cost: the three-rank fused exchange (launches above 15 % of the untimed step). The short draft vocabulary is now [NCK29](NCK29.md).
 
@@ -49,7 +49,7 @@ Not part of it: retuning the expert split or the GDP heads (owner, 26 December: 
 
 ### What has changed since the timings below
 
-- **Expert kernels, decode, XTX** (NCK26). The up projection shares an input group over eight outputs (#3645): eight clients went from 544 to 599 tok/s at temperature zero and from 533 to 599 at one. The paired down projection (#3879) takes another 6 % off a step: 22.3 to 21.0 ms at eight clients with draft depth three. Below 24 rows it does not run.
+- **Expert kernels, decode, XTX** (NCK26). The up projection shares an input group over eight outputs (#3645): eight clients went from 544 to 599 tok/s at temperature zero and from 533 to 599 at one. The paired down projection (#3879) takes another 6 % off a step: 22.3 to 21.0 ms at eight clients with draft depth three. Since 3 January 2027 it runs from 16 rows (step 7).
 - So part of the "faster XTX expert kernels" gain in the table is already in the product. What is left there is smaller, and so is the R9700's wait. The joined exchange cancels uneven work, so its 5.5 % at eight clients may be smaller too. Step 2 answers this.
 - **Exchange.** The three-card exchange now sends in four pieces. The segment probes in NCK26 step 8 show that transfers beside computing cost time and waiting does not. Use today's exchange line in the replay.
 - **Assigning experts by use** (NCK26 step 7): no gain proven on new prompts.
@@ -75,7 +75,10 @@ Measured by bigcherry-1 on 2130.4.0: stock power, three cards, every expert on i
 **From [NCK26](../../completed/run-nemochonk-tp3/NCK26.md), 27 December.** Its page keeps the figures. Each is measured on its own, and any repeatable gain ships.
 
 6. [ ] Prompt kernels on the XTX: the expert down projection (skipping empty upper waves took 2.7 to 4.7 % less time over 24 layers, four layers slower), then the GDP scan.
-7. [ ] Decode groups with 18 to 23 rows: the paired down projection as a kernel of its own, with the old kernel text unchanged.
+7. [x] Decode groups with 16 to 23 rows. Done 3 January 2027: the existing paired down projection now starts at 16
+   token rows on a NemoChonk XTX rank, with 17 to 23 % less kernel time at 16 to 23 rows and the same bytes
+   ([evidence](../../../evidence/2027-01-03-nck23-pair-from-16/README.md)). A separate kernel for these sizes was
+   also built and was no faster, so it was not added. Served speed not measured.
 8. [ ] Experts assigned to the cards by use, at load (#3877, commit `cfce5c236`). One test is left: familiar prompts at eight clients. No repeatable gain there ends it.
 9. [ ] Two pieces of a prompt at once. Project again with today's kernels first; the design comes to bigcherry-3.
 10. [ ] Three-rank gather that writes a card's own part while sending it. First find out without a card which gather kernel the prompt uses.
