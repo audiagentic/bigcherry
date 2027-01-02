@@ -89,6 +89,27 @@ void test_runtime(const char* file, const char* settings, const char* root) {
     auto cfg = Json::parse(policy);
     const auto before = placement(cfg);
     require(!before.count("HY41_VERIFY_ROW_PCT"), "unexpected verification override");
+    require(!before.count("HY41_IDLE_BATCH_US") && !before.count("HY41_PROMPT_MIN_ROWS") &&
+            !before.count("RADIANCE_PROFILE_EVERY"), "unexpected lab overrides");
+    auto burst = cfg;
+    burst["idle_batch_us"] = 1800;
+    burst["prompt_min_rows"] = 128;
+    burst["profile_every"] = 4;
+    const auto options = placement(burst);
+    require(options.at("HY41_IDLE_BATCH_US") == "1800" && options.at("HY41_PROMPT_MIN_ROWS") == "128" &&
+            options.at("RADIANCE_PROFILE_EVERY") == "4", "lost lab controls");
+    for (int rows : {25, 257}) {
+        burst["prompt_min_rows"] = rows;
+        require(placement(burst).at("HY41_PROMPT_MIN_ROWS") == std::to_string(rows), "prompt bound");
+    }
+    for (const auto& invalid : Json::array({Json{{"idle_batch_us", -1}}, Json{{"idle_batch_us", 5001}},
+                                             Json{{"prompt_min_rows", 24}}, Json{{"prompt_min_rows", 258}}, Json{{"profile_every", 0}}})) {
+        auto trial = cfg;
+        trial.update(invalid);
+        try { placement(trial); }
+        catch (const std::exception&) { continue; }
+        throw std::logic_error("invalid lab setting accepted");
+    }
     for (int price : {1, 12, 100}) {
         auto trial = cfg;
         trial["verify_row_pct"] = price;

@@ -1,0 +1,32 @@
+--- a/core/sched/scheduler.cpp
++++ b/core/sched/scheduler.cpp
+@@ -17,4 +17,5 @@
+ #include <numeric>
+ #include <string>
++#include <thread>
+
+ namespace rad {
+@@ -3115,5 +3116,22 @@
+     if (status) *status = RAD_OK;
+     const auto plan_start = std::chrono::steady_clock::now();
+-    std::lock_guard<std::mutex> lk(mu_);
++    std::unique_lock<std::mutex> lk(mu_);
++    // Lab control. Give simultaneous HTTP requests a single bounded
++    // admission window on a cold start. Never pause a running decoder.
++    static const int64_t burst_us = []() -> int64_t {
++        const char* arg = std::getenv("HY41_IDLE_BATCH_US");
++        if (!arg || !*arg) return 0;
++        char* end = nullptr;
++        const long us = std::strtol(arg, &end, 10);
++        return !*end && us > 0 && us <= 5000 ? us : 0;
++    }();
++    if (burst_us && running_.empty() && !waiting_.empty() && (int64_t)waiting_.size() < max_in_flight()) {
++        const int64_t left = burst_us - (mono_us() - reqs_[(size_t)waiting_.front()]->arrived_us);
++        if (left > 0 && left <= burst_us) {
++            lk.unlock();
++            std::this_thread::sleep_for(std::chrono::microseconds(left));
++            lk.lock();  // Nothing from the old waiting list survives the unlock here.
++        }
++    }
+     /* A cycle opens here, so its head depth is chosen here (scheduler.h, draft_cycle). */
+     draft_cycle();

@@ -93,6 +93,7 @@ def build(src, out, jobs, verification=None):
         run("git", "apply", HERE / "projection/verify24.patch")
         if verification == "solo":
             run("git", "apply", HERE / "projection/solo.patch")
+            run("git", "apply", HERE / "projection/short-prompt.patch")
     else:
         run("git", "apply", HERE / "verify/block.patch")
         run("git", "apply", HERE / "projection/gate.patch")

@@ -13,6 +13,20 @@ import free_clients
 
 
 class Clients(unittest.TestCase):
+    def test_short_writing_burst_keeps_generation_metrics(self):
+        def reply(body, *, port):
+            self.assertEqual(body["max_tokens"], 8)
+            return io.StringIO(json.dumps({
+                "timings": {"ttft_ms": 212, "predicted_per_second": 33},
+                "usage": {"prompt_tokens": 55, "completion_tokens": 8,
+                          "prompt_tokens_details": {"cached_tokens": 0}},
+                "choices": [{"message": {"content": "test"}}],
+            }))
+
+        with patch.object(free_clients, "post", side_effect=reply):
+            row = free_clients.generate(18417, 4, 20, 0, Barrier(1), False, limit=8)
+        self.assertEqual((row["output"], row["ttft"], row["rate"]), (8, 212, 33))
+
     def test_prompt_uses_input_tokens_and_short_answer(self):
         def reply(body, *, port):
             self.assertEqual(port, 18417)

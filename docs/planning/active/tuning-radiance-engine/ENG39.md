@@ -173,6 +173,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027 UTC. [Wide verification](../../../evidence/2027-01-02-eng39-splits/verification/README.md) extended the RX 6900 XT queue and weighted pre-sum to 24 rows. Wider verification still lost with concurrent drafting. Running DBlaze on the R9700 alone with one draft lane, 160/176/176 experts and 24/44/44 cold copies per layer gave 62.44/128.29/205.58 aggregate writing tokens/s at 1/4/8 clients. The split reference gave 59.69/128.62/205.84. Prefill stayed within 0.7%. All six new starts and both standalone queue checks passed without GPU faults. The final start scored 20/20 short answers but four-client writing TTFT rose and free replies changed. Retain as a lab candidate for repeatability, longer context and quality checks. No production change.
 
+2 January 2027 UTC. [Admission, prompt placement and solo draft profiles](../../../evidence/2027-01-02-eng39-splits/admission/README.md). Four simultaneous writers entered two steps in the control. A bounded 1.8 ms admission window on an idle scheduler and a 128-row minimum for prompt expert offload reduced their median first token from 304 to 173 ms. The first writer paid 47 ms more. Median writing at 1/4/8 clients was 62.42/132.94/211.80 tokens/s and prefill 1638/1674/1686. Keep two proposals for general writing. Four needed a matched run at 75 pinned experts per layer after the 76-pin plan fell one slot short, then lost 11% against two. R9700 attention took 15.44 ms per profiled single-client step. Wider all-reduce pieces changed prefill by less than 0.5%. Lab evidence only. Concurrent writing digests change with batching and the 1M INT8 cache was allocated without filling it.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -216,3 +218,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-02T11:06:13.749892+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T12:11:36.458774+00:00 (updated-by): Updated: section:notes
 - 2027-01-02T13:33:18.353597+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T17:19:47.060738+00:00 (updated-by): Updated: section:notes

@@ -50,7 +50,7 @@
 +        // The main model keeps its full TP geometry. DFly borrows rank zero's
 +        // token embedding, selection snapshots and sparse cache, never its partial head.
 +        if (s.world != 3 || hy41_attention::current().pairs || !m.df.served ||
-+            !m.df.own_head || !m.df.enable_lc || m.df.enable_hc || m.df.depth != 2 ||
++            !m.df.own_head || !m.df.enable_lc || m.df.enable_hc || m.df.depth < 2 || m.df.depth > 4 ||
 +            s.n_vocab != 120832 || g.max_seqs <= 0 || (g.max_seqs * m.df.depth) % 4)
 +            return refuse("solo draft needs DFly2.1, own head, aligned proposals and rank-zero KV");
 +        if (!s.rank) {
