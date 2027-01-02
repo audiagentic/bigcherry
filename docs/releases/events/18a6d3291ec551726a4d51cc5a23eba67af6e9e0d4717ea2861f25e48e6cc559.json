@@ -1,0 +1,21 @@
+{
+  "change-class": "refactor",
+  "event-id": "chg_20270102_020050_internal-expert-helpers-no-lo_4438",
+  "files": [
+    "engines/radiance/components/moe-remote/r3_moe_worker.cpp",
+    "engines/radiance/components/moe-remote/worker_settings.h",
+    "engines/radiance/components/moe-remote/worker_stop.h",
+    "engines/radiance/components/moe-remote/worker_harness.h",
+    "engines/radiance/components/moe-remote/moe_remote_gpu.h",
+    "engines/radiance/components/moe-remote/native_iqr_worker_test.cpp",
+    "engines/radiance/components/moe-remote/worker_runner_state_test.cpp",
+    "docs/planning/active/tuning-radiance-engine/ENG29.md"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "The expert helper keeps its settings, card, stop word, stop cause and report flag in one RunnerContext bound to each of its threads, so several runners can live in one process. The request check runs one runner a card on Flash-Next's production experts. Its map is engine-pinned memory: a map registered through HIP for each request caused a GPU memory fault through a stale card address.",
+  "timestamp-utc": "2027-01-02T02:00:50.066685Z",
+  "user-summary-candidate": "Internal: expert helpers no longer depend on having a process of their own. Serving is unchanged."
+}

@@ -165,6 +165,19 @@ Each step is one PR, leaves the helper processes working and carries no model na
 | S6 | Only if B1 passes its rule: whole IQ4R experts at two ranks together with runners. The engine refuses this today for anything except IQ8R at two ranks | ENG33 | Every expert has one owner. The sum equals the one-rank result within the reference tolerance |
 | S7 | Delete the process path, see below | ENG37 | Owner has switched `flashnext-4gpu` |
 
+**S0 is merged** as an experiment (`rad0155_expert_split`), with its promotion in its own PR. Shared-code support covers Qwen4, Flash-Next and Hy4.1. The other architectures that ignore the list are refused at start.
+
+**S1 and S2, 2 January 2027.** One runner's state is now one object, and each of its threads is bound to it. `r3_native_iqr_worker_test --requests` answers requests of 1, 5 and 128 rows with Flash-Next's production experts (W4NL64, layer 20), one runner a card.
+
+| Check | Result |
+|---|---|
+| R9700, 7900 XTX and 6900 XT, one at a time | Error against the host reference at most 0.17 %, limit 0.5 % |
+| The three cards at once in one process | All nine result hashes equal to the separate runs |
+| Int8 fixture on the R9700, one runner then two on the same card | All hashes equal |
+| `flashnext-4gpu` with its helper processes | Starts, answers and stops cleanly. Speed not measured |
+
+**Open: trellis experts (IQ4R-V4) are not verified through a runner.** With the Qwen4 file on the R9700, the first request differed by 0.93 % from a host reference written for it, over the 0.5 % limit. In a CPU simulation with random data, leaving out one rounding before the int8 step moved a result by 0.74 %, so that limit cannot judge this format. This does not show that the runner is right. The reference was removed. Settle this before any layout uses trellis experts on a runner.
+
 S3 keeps the existing mailbox format, in ordinary pinned memory. Replacing it with direct calls is a later, separate change that needs a measured gain.
 
 #### Checks for arm A
