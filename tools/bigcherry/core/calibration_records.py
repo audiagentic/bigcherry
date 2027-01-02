@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
+import datetime
 import json
 import os
 import re
@@ -213,6 +214,79 @@ _NATIVE_FIELDS = {
 }
 
 
+# What native serving requires of a row (live_policy.cpp parse_record; the names are live_policy_migrate.cpp's). A test
+# holds the names to the C++ sets.
+_NATIVE_COSTS = {"txn_p50_ns", "txn_p95_ns", "copy_bytes_per_s", "lane_lost_ns", "abort_quiescent_ns"}
+_NATIVE_PRIORS = {
+    "heat_gap_max_ns", "heat_watermarked", "hot_set_k", "marginal_error_ppm", "marginal_observations",
+    "drift_half_life_observations", "observation_rate_per_s", "observations_per_heat_delta", "tail_share_gain_ppm",
+    "tail_lane_service_ns_per_s", "tail_lane_row_ns", "effect_rows_per_s", "effect_noise_max_ns", "effect_row_noise_ns",
+    "effect_window_noise_ladder",
+}
+_NATIVE_OPTIONAL = {"abort_quiescent_ns", "observations_per_heat_delta"}
+_NATIVE_MAX_INTEGER = (1 << 53) - 1
+
+
+def _check_native_row(entry: dict[str, Any]) -> None:
+    """Refuse a row that a serving start would refuse."""
+    for name in ("layout", "objective", "seeded", "evidence"):
+        value = entry.get(name)
+        # a bare TOML date reads as a string natively
+        if not isinstance(value, (str, datetime.date)) or not str(value):
+            raise CalibrationError(f"{name} must be a nonempty string")
+    identity = entry["identity"]
+    if not isinstance(identity.get("model"), str) or not identity["model"]:
+        raise CalibrationError("identity must be engine_cards, helper_cards and model")
+    for role in ("engine_cards", "helper_cards"):
+        cards = identity.get(role)
+        if not isinstance(cards, list) or not all(
+            isinstance(card, dict) and set(card) == {"arch"} and isinstance(card["arch"], str) for card in cards
+        ):
+            raise CalibrationError(f"identity.{role} holds {{arch}} entries")
+    for part in ("measured_under", "provenance"):
+        if not isinstance(entry.get(part, {}), dict):
+            raise CalibrationError(f"{part} must be a table")
+    measured: dict[str, Any] = {}
+    for part, allowed in (("costs", _NATIVE_COSTS), ("priors", _NATIVE_PRIORS)):
+        values = entry.get(part, {})
+        if not isinstance(values, dict):
+            raise CalibrationError(f"{part} must be a table")
+        for name, value in values.items():
+            if name not in allowed:
+                raise CalibrationError(f"{part} does not hold {name}")
+            if name == "effect_window_noise_ladder":
+                rows = [pair[0] for pair in value if isinstance(pair, list) and len(pair) == 2
+                        and all(type(x) is int and 0 <= x <= _NATIVE_MAX_INTEGER for x in pair)] \
+                    if isinstance(value, list) else []
+                if not isinstance(value, list) or len(value) < 3 or len(rows) != len(value) \
+                        or any(b <= a for a, b in zip([0] + rows, rows)):
+                    raise CalibrationError("invalid effect_window_noise_ladder")
+            else:
+                least = 0 if name in ("lane_lost_ns", "heat_watermarked") else 1
+                if type(value) is not int or not least <= value <= _NATIVE_MAX_INTEGER:
+                    raise CalibrationError(f"{part}.{name} must be an integer of at least {least}")
+            measured[name] = value
+    absent: set[str] = set()
+    for part in ("costs_absent", "priors_absent"):
+        reasons = entry.get(part, {})
+        if not isinstance(reasons, dict):
+            raise CalibrationError(f"{part} must be a table")
+        for name, reason in reasons.items():
+            if name not in _NATIVE_COSTS | _NATIVE_PRIORS or not isinstance(reason, str) or not reason or name in measured:
+                raise CalibrationError(f"invalid absent field {name}")
+            absent.add(name)
+    missing = sorted((_NATIVE_COSTS | _NATIVE_PRIORS) - _NATIVE_OPTIONAL - set(measured) - absent)
+    if missing:
+        raise CalibrationError(f"missing without absent reason: {missing}")
+    if measured.get("heat_watermarked", 0) > 1:
+        raise CalibrationError("heat_watermarked must be 0 or 1")
+    if "txn_p50_ns" in measured and "txn_p95_ns" in measured and measured["txn_p50_ns"] > measured["txn_p95_ns"]:
+        raise CalibrationError("txn_p50_ns > txn_p95_ns")
+    for name in ("marginal_error_ppm", "tail_share_gain_ppm"):
+        if measured.get(name, 0) >= 1_000_000:
+            raise CalibrationError(f"invalid measured fraction {name}")
+
+
 def _native_quantities(entry: dict[str, Any], names: set[str]) -> dict[str, Any]:
     tables = {}
     for part in ("costs", "priors", "costs_absent", "priors_absent"):
@@ -290,8 +364,7 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
             period = under.get("histogram_period_s", 1) if isinstance(under, dict) else None
             if type(period) is not int or period <= 0:
                 raise CalibrationError("measured_under must be a table; its histogram_period_s positive")
-            quantities = _native_quantities(entry, names)
-            _validate_quantities(kind, quantities)
+            _check_native_row(entry)
             source = entry.get("provenance", {})
             provenance = {
                 "build_id": source.get("source_engine_build"),
@@ -302,11 +375,15 @@ def read_native_toml(path: Path) -> list[dict[str, Any]]:
                 "recorded_at": entry.get("seeded"),
             }
             missing = sorted(name for name, value in provenance.items() if not value)
-            if missing:
-                # Serving uses it; only a platform record cannot be made from it.
-                info.update(status="current", reason=f"no platform record: provenance lacks {missing}")
-            else:
+            # Serving uses the row from here on; only making a platform record from it can still fail.
+            try:
+                if missing:
+                    raise CalibrationError(f"provenance lacks {missing}")
+                quantities = _native_quantities(entry, names)
+                _validate_quantities(kind, quantities)
                 info.update(status="current", reason=None, record=new_record(kind, identity, quantities, provenance))
+            except CalibrationError as exc:
+                info.update(status="current", reason=f"no platform record: {exc}")
         except (CalibrationError, KeyError, ValueError, TypeError) as exc:
             info.update(status="invalid", reason=str(exc))
         rows.append(info)
