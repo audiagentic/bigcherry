@@ -237,10 +237,9 @@ int main(int argc, char** argv) {
             set["helper"]["combine_min_rows"] = 7;
             set["helper"]["combine_threads"] = 3;
             set["helper"]["power_save"] = false;
-            set["helper"]["run"] = "engine";
             const Json common = sv::helper_common_settings(set);
             check(common.at("combine") == Json({{"enabled", true}, {"min_rows", 7}, {"threads", 3}}) &&
-                      common.at("runtime").at("power_save") == false && common.at("runtime").at("run") == "engine",
+                      common.at("runtime").at("power_save") == false,
                   "x-bigcherry.helper knobs reach helper_common");
         }
         const auto measuring = sv::build_manifest(inputs);
@@ -488,7 +487,7 @@ int main(int argc, char** argv) {
         const sv::OwnerMeasurementEvidence owner{"v3-writer-attempt", sv::sha256_hex(measuring.text)};
         const auto stored = sv::plan_cache_store_owned(cache_dir, native_key, native_plan, rank_demand,
                                                        inputs.resolved.values,
-                                                       sv::HostResident{1536, 1024}, owner);
+                                                       sv::HostResident{1024}, owner);
         const auto cached = sv::plan_cache_lookup(cache_dir, native_key);
         check(cached && cached->key == stored.key && cached->owner &&
                   cached->owner->attempt_id == owner.attempt_id &&
@@ -570,9 +569,6 @@ int main(int argc, char** argv) {
             check(refused, (std::string("writer did not name host accounting overflow: ") + name).c_str());
         };
         auto overflowing = inputs;
-        overflowing.measured->plan.resident.helpers_mib = uint64_t{1} << 44;
-        refuses_host_overflow(overflowing, "helpers resident");
-        overflowing = inputs;
         overflowing.measured->plan.resident.engine_mib = uint64_t{1} << 44;
         refuses_host_overflow(overflowing, "engine_start resident");
         overflowing = inputs;

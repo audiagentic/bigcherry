@@ -150,7 +150,7 @@ TEXT = {
     "vision_tower_placement": ("Where the image encoder lives", "Keeps the vision part on a card or in RAM."),
     "mm_max_patches": ("Image size budget", "Limits how many image patches one request may use."),
     "output_framing": ("Tool calls and thinking output", "Formats tool calls and reasoning the way clients expect."),
-    "restart": ("Restart and drain", "Stops and starts the server cleanly, also with helper processes."),
+    "restart": ("Restart and drain", "Stops and starts the server cleanly, also with helper cards."),
     "expert_heat": ("Expert usage records", "Records which experts are used, for later placement."),
     "route_replay": ("Expert route replay", "Replays a recorded expert route to compare two settings."),
     "launch_order": ("Launch order checks", "Keeps the order of GPU launches consistent across cards."),

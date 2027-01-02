@@ -10,7 +10,7 @@ From a configured checkout:
 PYTHONPATH=tools python3 -m bigcherry build --lane radiance:stock:linux-radiance
 ```
 
-For a helper-offload build, require `bin/radiance` and `radiance_home/helpers/r3_moe_worker`; `radiance_home/bin/bc-serve` is the native process owner. Lab-side `lab-build.sh` is retained for developer builds; no shell launcher owns production serving.
+For a helper-offload build, require `bin/radiance` and `radiance_home/helpers/libbc_expert_runners.so`, which the engine loads to run the helpers; `radiance_home/bin/bc-serve` is the native process owner. Lab-side `lab-build.sh` is retained for developer builds; no shell launcher owns production serving.
 
 ## Install a verified release
 

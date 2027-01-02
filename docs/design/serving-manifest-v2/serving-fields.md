@@ -254,7 +254,7 @@ The specification is `docs/design/serving-manifest-v2/spec.md`; every value belo
 | `/spec/processes/engine/kernels/fuse_stage` | boolean |  | policy | env `R3_MOE_WORKER_FUSESTAGE` | Stage a decode-sized step (at most 16 rows) in the publish kernel itself (`R3_MOE_WORKER_FUSESTAGE`; amendment 15). |
 | `/spec/processes/helper_common` | `helperCommon` |  | policy |  | Settings shared by every helper; per-role and lab patches apply on top (spec §2.2). Present exactly when `processes.helpers` is not empty (amendment 12). |
 | `/spec/processes/helpers` | array of object `HelperProcess` (0–4) | yes | derived |  | Helper processes, ordered helper0, helper1, ...; a helper's index is its position. Empty for an engine-only configuration (amendment 12). |
-| `/spec/processes/helpers/[]` | object `HelperProcess` | yes | derived |  | One helper process. |
+| `/spec/processes/helpers/[]` | object `HelperProcess` | yes | derived |  | One helper. |
 | `/spec/processes/helpers/[]/role` | string, length ≤ 32, `^helper(?:0\|[1-9][0-9]*)$` | yes | derived |  | Role name, `helper<index>`. |
 | `/spec/processes/helpers/[]/gpu` | `bdf` | yes | derived |  | The helper's GPU address. |
 | `/spec/processes/helpers/[]/vram_budget_mib` | `positive` | yes | derived |  | VRAM the helper may use, MiB. |
@@ -411,7 +411,6 @@ The seven helper concern groups (spec §2.1). C++ `HelperCommon`.
 | `$defs/helperCommon/runtime` | object `HelperRuntime` | yes | policy |  | Helper runtime behaviour. |
 | `$defs/helperCommon/runtime/power_save` | boolean; default `true` (setting:R3_MOE_WORKER_POWER_SAVE) | yes | policy |  | Let the helper idle its GPU between requests. |
 | `$defs/helperCommon/runtime/prequeue` | one of `"auto"`, `"off"`; default `"auto"` (setting:R3_MOE_WORKER_PREQUEUE) |  | policy |  | Native IQ8R prequeue: `auto` uses it where the helper qualifies (a build with the device weight-table ownership patch, IQ8R with no placement policy), `off` never. |
-| `$defs/helperCommon/runtime/run` | one of `"process"`, `"engine"` |  | policy |  | Where the helpers run. Absent or `process` starts one helper process a card, `engine` runs them on threads of the engine process. |
 | `$defs/helperCommon/lanes` | object `HelperLanes` | yes | policy |  | Request lanes. |
 | `$defs/helperCommon/lanes/small_lanes` | array of `positive` (0–4) | yes | policy |  | Up to four sorted small-lane row thresholds. |
 | `$defs/helperCommon/combine` | object `HelperCombine` | yes | policy |  | Helper-side combine. |

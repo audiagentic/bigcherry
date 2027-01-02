@@ -377,7 +377,7 @@ int session_command(const std::string& cmd, int argc, char** argv) {
         opts.calibration_cache = fs::absolute(calibration_store);
     } else if (cmd != "stop" && cmd != "status") default_calibration_store(opts, work_root);
     if (cmd == "stop") {
-        std::chrono::milliseconds wait = bc::serving::Timing{}.stop_total(0);
+        std::chrono::milliseconds wait = bc::serving::Timing{}.stop_total();
         if (const auto r = ss::read_record(run_dir); r && r->contains("stop_wait_s"))
             wait = std::chrono::seconds(r->at("stop_wait_s").get<int64_t>());
         auto reply = ss::control(run_dir, "stop", wait);

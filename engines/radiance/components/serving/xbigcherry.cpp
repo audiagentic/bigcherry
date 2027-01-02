@@ -198,6 +198,12 @@ XBigcherry decode_x_bigcherry(const Json& source) {
                           : field == &XBigcherry::diagnostics ? "diagnostics" : field == &XBigcherry::limits ? "limits" : "kernels";
         if (source.contains(key)) out.*field = section(source, key);
     }
+    // ENG29: helpers always run inside the engine. Layouts written while there was a choice may still say so.
+    if (const auto run = out.helper.find("run"); run != out.helper.end()) {
+        if (*run != "engine")
+            refuse("x-bigcherry.helper.run", "is no longer a choice: helpers run inside the engine (remove the line)");
+        out.helper.erase(run);
+    }
     return out;
 }
 

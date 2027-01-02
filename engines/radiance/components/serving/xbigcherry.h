@@ -11,7 +11,7 @@ namespace bc::serving {
 
 // The closed, typed v1 `x-bigcherry` section of a native serving YAML (docs/design/radiance-native-config-x-bigcherry.md).
 // It holds only what BigCherry owns: rank architectures, helper groups, service policy, memory-plan overrides, handoff
-// and helper process settings, kernel switches and variant provenance. Radiance's parser skips it; the engine's
+// and helper settings, kernel switches and variant provenance. Radiance's parser skips it; the engine's
 // inspector returns it as JSON from the same sealed bytes and this decodes it.
 struct XRank {
     std::string arch;

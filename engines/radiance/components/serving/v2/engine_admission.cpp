@@ -185,11 +185,6 @@ v2::Result<EngineAdmission> engine_admission_from_json(const Json& j) {
     }
 }
 
-bool helpers_in_engine(const v2::Manifest& m) {
-    const auto& common = m.spec.processes.helper_common;
-    return !m.spec.processes.helpers.empty() && common && common->runtime.run == v2::HelperRun::kEngine;
-}
-
 v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m, bool measuring,
                                                            std::optional<EngineAdmission::Quality> quality) {
     const v2::Spec& spec = m.spec;
@@ -229,13 +224,12 @@ v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& m
         a.histogram_period_s = h.telemetry.period_s;
         a.combine = spec.processes.helper_common->combine.enabled;
     }
-    if (helpers_in_engine(m))
-        for (size_t i = 0; i < spec.processes.helpers.size(); ++i) {
-            auto runner = helper_settings(m, "helper" + std::to_string(i));
-            if (!runner) return runner.error();
-            runner.value().measuring = measuring;
-            a.runners.push_back(std::move(runner.value()));
-        }
+    for (size_t i = 0; i < spec.processes.helpers.size(); ++i) {
+        auto runner = helper_settings(m, "helper" + std::to_string(i));
+        if (!runner) return runner.error();
+        runner.value().measuring = measuring;
+        a.runners.push_back(std::move(runner.value()));
+    }
     if (spec.processes.engine.kernels) {
         const auto& k = *spec.processes.engine.kernels;
         a.moe_native = k.moe_native.value_or(true);

@@ -218,6 +218,12 @@ Nothing goes before the owner switches `flashnext-4gpu` and one release has run 
 
 Test layouts: 16 use helpers (11 Flash-Next, 5 Qwen4). Keep `flashnext-4gpu-1m-cache`, `flashnext-4gpu-bf16i8` and `flashnext-tp2xtx` and move them to engine mode. Remove the others in S7 after checking that no open plan names them. Live moves stay off. Their code (`worker_epoch.h`, `worker_policy_*`) belongs to [RUM57](../patching-radiance-upstream/RUM57.md) and is not decided here.
 
+**S7 as done (3 January 2027).** Three parts, because an installed release must be able to install the next one:
+
+1. bc-serve only starts helpers inside the engine. Its helper children, their readiness, stop and log handling, their time limits (`helper-ready-s`, `helper-stop-s`, `measuring-helper-s`) and the separate helper memory in the plan are gone. `helper.run` may still say `engine`, so that one layout file works on old and new releases; `process` is refused.
+2. After a release with part 1: remove the setting from the layouts and the reader, stop shipping `r3_moe_worker` (the installer of earlier releases refuses a bundle without it), and remove the engine's watch of helper process ids (`moe_helper_watch.h`), which is also the barrier the engine waits at until every helper has registered.
+3. `r3_moe_worker` stays in the source as a lab program: replays, captures and kernel timing use it through `bc-serve helper-exec`.
+
 ### Migration off the helper processes (2 January 2027, ordered by the owner)
 
 1. **Gaps.** Forced expert moves: helper 0 reports by itself when its schedule is over and the owner reads that from the helper's log or, with the helpers inside the engine, from the engine's log. No signal is needed, so both modes work. On cards: a forced schedule inside the engine, and a helper that fails while it serves.
@@ -417,6 +423,8 @@ Before S7, layouts with two engine ranks (3 January 2027, helpers in the engine,
 - Cause, from the code and one other log: the engine keeps the kernel records of libraries it closed, and a helper's library can be mapped at their addresses. The preload then takes those kernels for its own. In one start of `flashnext-4gpu` it tried 987 of them without harm; code that is no longer mapped ends the process. One rank or two makes no difference, and a helper process does not open and close the engine's libraries.
 - Fix: a closed library's records are marked and the preload skips them. bc-serve also names the signal that ended a measuring engine.
 - With the fix `flashnext-tp2xtx` and `qwen4-tp2-xtx-iq8r-r9700-6900xt-helpers` started and answered with helpers in the engine, and `flashnext-4gpu` started three times. All 37 preloads found exactly their own 44 kernels. No fault, clean stops.
+
+S7 part 1 (3 January 2027, own build, stock power): `flashnext-4gpu` started twice and `flashnext-tp2xtx`, which does not name the setting, once. No helper process, all helpers ready, answers and 6 of 6 images right, no failed request, clean stops, no fault. The first load test after the start gave 391 tokens/s on short prompts and 427 on real text at eight clients, as the first test after a start did before the change (391 to 403 and 414 to 430). Plans stored by releases that still had the setting are not reused: the first start measures again (146 s instead of 58 s).
 
 ## Effort & Risk
 

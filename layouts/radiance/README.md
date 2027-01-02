@@ -146,20 +146,16 @@ values below 1 are refused.
 
 | Key | Default | Bounds |
 |---|---|---|
-| `helper-ready-s` | 180 | one serving helper's ready line |
-| `health-s` | 600 | engine start to `/health` |
+| `health-s` | 600 | engine start to `/health`, its helpers' loading included |
 | `canary-s` | 90 | the start canary |
 | `stop-grace-s` | 60 | each stop stage of the engine, and the card release |
-| `helper-stop-s` | `stop-grace-s` | each stop stage of a helper |
 | `quality-s` | 1800 | a KL score or record run |
-| `measuring-helper-s` | 900 | one measuring helper's ready line |
 | `measuring-engine-s` | 900 | one measuring engine run |
 | `detached-start-s` | sum of the phases | how long `start` waits |
 | `stop-wait-s` | sum of the stop stages | how long `stop` waits |
 
 `start` waits for the health limit while the config is inspected, then for the sum of the phases the session has entered:
-a measuring pass is one `measuring-helper-s` per helper plus `measuring-engine-s`, the serving start one `helper-ready-s`
-per helper plus `health-s` and `canary-s`. A second measuring pass adds its own. A stated `detached-start-s` or
+a measuring pass is `measuring-engine-s`, the serving start `health-s` plus `canary-s`. A second measuring pass adds its own. A stated `detached-start-s` or
 `stop-wait-s` below what its phases allow is not used: the sum is, with a warning.
 
 ### Power profile

@@ -116,15 +116,6 @@ std::optional<std::string> canary(int port, const std::string& prompt, const std
 /* --- the session
  * ------------------------------------------------------------------------------------------------- */
 
-/* The role order is manifest order: helper0 makes the shared segment, helper1 attaches to it.
- * Each helper starts with --settings-fd FD --role helperN (its typed settings, sealed); device visibility is environment-only. */
-struct HelperStart {
-    std::string role;
-    std::vector<std::string> argv;
-    Env runtime;
-    std::shared_ptr<PinnedManifest> settings; // the helper's typed settings (sealed memfd), inherited as --settings-fd
-};
-
 /* What the plan step hands the owner: one manifest and all of its children. */
 struct EngineStart {
     std::filesystem::path manifest; // durable writer/replay path, retained for receipts and indexing
@@ -135,9 +126,8 @@ struct EngineStart {
     std::vector<std::string> argv;    // the engine binary, --config /proc/self/fd/N, --bc-admission-fd M; nothing else
     std::shared_ptr<PinnedManifest> config;     // the admitted raw YAML, sealed (--config)
     std::shared_ptr<PinnedManifest> admission;  // the engine admission document, sealed (--bc-admission-fd)
-    std::vector<HelperStart> helpers; // ordered, prior to the engine
-    Env runner_visibility;            // the engine's devices when it runs the helpers itself (ENG29); empty otherwise
-    std::vector<std::string> runner_cards;   // those helpers' cards in helper order; empty when they are processes
+    Env runner_visibility;            // the engine's devices with its helpers' cards after its own; empty without helpers
+    std::vector<std::string> runner_cards;   // the helpers' cards in helper order
     std::string handoff_shm;          // unique to this owner; non-empty only with helpers
     Env runtime;                      // RADIANCE_HOME, ROCR_VISIBLE_DEVICES, HIP_VISIBLE_DEVICES
     int port = 0;
@@ -163,7 +153,6 @@ struct EngineStart {
     // once in the session record; empty for a start that has no named store.
     nlohmann::json plan_reuse = nlohmann::json::object();
     nlohmann::json phase_ms = nlohmann::json::object();
-    std::uint64_t native_helper_resident_mib = 0; // measured by the owner, outside the engine's P1 record
     // A forced placement schedule (`quality` or `serve --lab-experiment`): the placement transactions the helper
     // must have committed when scoring ends or serving stops (steps x repeat); 0 for every other start.
     std::uint64_t forced_transactions = 0;
@@ -194,7 +183,7 @@ using Wait = Callback<bool(std::chrono::milliseconds)>;
 
 // A role is a compile-time authority class, distinct from the event/ledger
 // label. Only CPU-only planning children are allowed before power admission.
-enum class ChildKind : uint8_t { native_config_inspector, measuring_helper, measuring_engine };
+enum class ChildKind : uint8_t { native_config_inspector, measuring_engine };
 
 /* The owner registers every planner child (including the CPU-only writer and native inspector)
  * before its pre-exec gate is released. Every child is reaped and journalled;
@@ -219,15 +208,14 @@ struct Hooks {
     // adds its missing `default`; anything else (explain) only reads.
     std::filesystem::path power_profiles_file;
     bool power_profiles_writable = false;
-    // One owner-recorded bound for verified measuring-helper teardown AND counter release.
-    std::chrono::milliseconds helper_stop_timeout{std::chrono::seconds(60)};
-    std::chrono::milliseconds measuring_helper_timeout{Timing{}.measuring_helper_timeout};
+    // How long a reaped measuring engine's helper cards may take to give their VRAM back.
+    std::chrono::milliseconds card_release_timeout{Timing{}.stop_grace};
     std::chrono::milliseconds measuring_engine_timeout{Timing{}.measuring_engine_timeout};
     // The config's x-bigcherry.limits, after each inspection: the owner's waits from here on.
     Callback<void(const nlohmann::json& section)> limits;
-    // A phase with `helpers` helpers begins (a measuring pass, or the serving start): the owner publishes how long the
+    // A phase begins (a measuring pass, or the serving start): the owner publishes how long the
     // clients are to wait, and refuses a stated total below what the phases allow.
-    Callback<void(bool measuring, std::size_t helpers)> phase;
+    Callback<void(bool measuring)> phase;
     // Tests only (RSC51): sees each draft and measured writer request before the call.
     Callback<void(NativeWriterRequest&)> writer_request;
 };
@@ -322,7 +310,7 @@ struct Session {
     // observed then; at the deadline,
     // a card still above that is released when it has stopped moving and no process holds more of it than before). Only the cards an engine takes are read, so a card nothing here uses can neither delay nor block a
     // start. `stop_grace` is a PER-STAGE allowance here, as it is for the children: each child's termination gets it, then
-    // the card release gets it again (the stop client's own wait, 10 min in main.cpp, covers the engine and the helpers of
+    // the card release gets it again (the stop client's own wait, 10 min in main.cpp, covers the engine of
     // a tp3 session with room to spare at the 60 s default). Empty root: no wait (owner-only fakes).
     // `card_release` is the counter/wait seam the tests drive.
     std::filesystem::path card_sys_root;
@@ -471,11 +459,10 @@ struct EnginePlanInputs {
     Callback<v2::P1LiveRoom(const v2::Manifest&, const nlohmann::json&)> replay_live_room;
 
     std::filesystem::path engine_binary;    // empty: <radiance_home>/../bin/radiance
-    std::filesystem::path helper_binary;    // empty: <radiance_home>/helpers/r3_moe_worker
     std::optional<NativeAdmissionRequest> native_admission; // required by plan_engine_only; a stored replay may omit it
     // Offline admission check (`bc-serve explain CONFIG --native-config YAML`): resolve, inspect and reconcile the
-    // admitted YAML exactly as a serve start does, then stop before the writer, the power admission and every
-    // engine or helper child. It needs native_admission and takes no GPU.
+    // admitted YAML exactly as a serve start does, then stop before the writer, the power admission and any
+    // engine child. It needs native_admission and takes no GPU.
     bool native_preflight = false;
     // With native_preflight: convert this config's stored plan to the container identity (records_rekey.h); true = dry run.
     std::optional<bool> rekey_dry_run = std::nullopt;
@@ -490,8 +477,8 @@ struct EnginePlanInputs {
     vram::Hardware helper_vram;             // OS counter/readiness seam, never an admission override
 };
 
-/* Resolve a native config then publish its measured manifest (`native_admission` is required). On a cache miss bring
- * helpers up sequentially against the unmeasured manifest and measure with --plan-memory, recording helper RSS; if the
+/* Resolve a native config then publish its measured manifest (`native_admission` is required). On a cache miss start the
+ * engine, its helpers inside, against the unmeasured manifest and measure with --plan-memory; if the
  * writer asks for another derived host pool, measure again with it (bounded). A stored plan for the same inputs is
  * reused or carried instead. */
 EngineStart replay_stored_manifest(const EnginePlanInputs& given, const std::filesystem::path& run_dir,

@@ -71,7 +71,7 @@ nlohmann::json parse_plan_json(const std::string& text, const std::string& sourc
  * ledger counts both as pageable consumers, so the checkpoint slots follow what is really free at start. MemAvailable is
  * read fresh every time a manifest is written; only these two figures are cached. Both are positive. */
 struct HostResident {
-    uint64_t helpers_mib = 0, engine_mib = 0;
+    uint64_t engine_mib = 0;
 };
 
 /* Provenance from the tracked measuring attempt that owns a native version-3 plan. */

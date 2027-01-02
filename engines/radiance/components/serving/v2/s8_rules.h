@@ -120,7 +120,7 @@ std::optional<int64_t> minimum_host_pool_mib(const EnginePlan &plan, int64_t wan
 // Before remeasurement, cap the preferred per-rank pool to live headroom.
 Result<int64_t> host_pool_room_mib(const MeasuredResourceInputs &r, int64_t ranks,
                                    const EnginePlan &plan, int64_t reserve_mib,
-                                   uint64_t helper_mib, int64_t want, uint64_t ledger_room_bytes);
+                                   int64_t want, uint64_t ledger_room_bytes);
 
 // The pinned host pool S8 derives from the measured inputs: host embeddings, unowned experts, staging and the margin,
 // rounded up to whole MiB. A plan measured with another pool is re-measured with this one (bc-serve exit 11).
@@ -140,16 +140,13 @@ Status require_measured_host_tiers(const HostResources &admitted,
                                   const HostResources &measured);
 
 // Check the admitted allocation against live host, cgroup and pin room.
-// Helpers' RSS is measured by the owner outside the engine P1 record.
 Status require_measured_host_room(const HostResources &host, int64_t engine_ranks,
-                                  int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs,
-                                  uint64_t helper_resident_mib);
+                                  int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs);
 
 // The host bytes that check holds against the room (RSC38 counts them when it decides what to keep over a swap);
 // nullopt for inputs the check calls invalid.
 std::optional<int64_t> measured_host_demand(const HostResources &host, int64_t engine_ranks,
-                                            int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs,
-                                            uint64_t helper_resident_mib);
+                                            int64_t checkpoint_slot_bytes, const MeasuredResourceInputs &inputs);
 
 // Reusable engine VRAM admission: no hidden tolerance (including the observed
 // 2026-11 R9700 1,036,288-byte shortfall).

@@ -971,12 +971,11 @@ bool running(pid_t pid, int* status) {
 }
 
 // The finite engine and its helpers are already registered with the caller's owner.
-template<class CheckHelpers, class WaitOwner>
+template<class WaitOwner>
 std::optional<int> wait_for_finite_engine(pid_t pid, Clock::time_point deadline,
-                                          const CheckHelpers& check_helpers, const WaitOwner& wait_owner) {
+                                          const WaitOwner& wait_owner) {
     int status = 0;
     while (running(pid, &status)) {
-        check_helpers();
         if (Clock::now() >= deadline || !wait_owner())
             return std::nullopt;
     }
@@ -1173,8 +1172,6 @@ PowerHook hooks_for_power_transaction(power::SessionPower& transaction) {
 
 namespace {
 
-void require_segment(const std::string& name); // measuring/serving readiness check
-
 v2::Result<v2::P1LiveRoom> measure_session_live_room(const v2::Manifest& manifest, const Json& facts,
                                                     const fs::path& sys_root) {
     auto ordered = manifest.spec.processes.engine.device.gpus;
@@ -1196,44 +1193,6 @@ v2::Result<v2::P1LiveRoom> measure_session_live_room(const v2::Manifest& manifes
     }
     return room;
 }
-
-// Each launch has a fresh log. Keep one cursor per child rather than rescanning its
-// growing log at every readiness poll. A partial last line is not a ready receipt.
-class HelperReadinessReader {
-  public:
-    explicit HelperReadinessReader(const fs::path& log) : input_(log, std::ios::binary) {
-        if (!input_) throw std::runtime_error("cannot read helper readiness log " + log.string());
-    }
-
-    bool ready() {
-        if (ready_) return true;
-        std::array<char, 4096> chunk{};
-        std::streamsize count = 0;
-        do {
-            input_.read(chunk.data(), chunk.size());
-            count = input_.gcount();
-            for (std::streamsize i = 0; i < count; ++i) {
-                if (chunk[static_cast<size_t>(i)] == '\n') {
-                    if (line_.starts_with("r3_moe_worker: ready ") ||
-                        line_.starts_with("r3_moe_worker: waiting for engine runtime expert maps")) {
-                        ready_ = true;
-                        return true;
-                    }
-                    line_.clear();
-                } else if (line_.size() < 8192) {
-                    line_.push_back(chunk[static_cast<size_t>(i)]);
-                }
-            }
-            if (!input_) input_.clear(); // new appended data is readable on the next poll
-        } while (count == static_cast<std::streamsize>(chunk.size()));
-        return false;
-    }
-
-  private:
-    std::ifstream input_;
-    std::string line_;
-    bool ready_ = false;
-};
 
 // The engine refused its memory plan before loading weights: its structured room refusal exits with the typed
 // admission-refused code (v2::exit_code_of) after printing needed/available/shortfall to its log. Memory moved since the
@@ -1371,13 +1330,13 @@ class Owner {
             }
             event("planning");
             Hooks hooks;
-            hooks.helper_stop_timeout = timing_.helper_stop();
             publish_waits(false);
             hooks.limits = [this](const Json& section) {
                 apply_limits(section, timing_);
                 publish_waits(false);
             };
-            hooks.phase = [this](bool measuring, size_t helpers) { begin_phase(measuring, helpers); };
+            hooks.card_release_timeout = timing_.stop_grace;
+            hooks.phase = [this](bool measuring) { begin_phase(measuring); };
             hooks.wait = [this](std::chrono::milliseconds d) { return service(d); };
             hooks.started = [this](ChildKind kind, const std::string& role, pid_t pid, const fs::path& log) {
                 // Register first, even on forbidden starts; cleanup must
@@ -1543,8 +1502,8 @@ class Owner {
             }
             if (stop_requested())
                 throw Stop{};
-            // No-process PWR06 floor, before any serving helper OR engine is
-            // launched. The measuring children have already been reaped.
+            // No-process PWR06 floor, before the serving engine is
+            // launched. The measuring engine has already been reaped.
             if (s_.power_hook.gfxoff_window)
                 require_callback(s_.power_hook.gfxoff_window.invoke("session.gfxoff.floor", false),
                                  "gfxoff floor receipt");
@@ -1555,16 +1514,9 @@ class Owner {
             if (s_.before_gpu_start)
                 require_callback(s_.before_gpu_start.invoke("session.before_gpu_start", plan_),
                                  "pre-exec process boundary");
-            recheck_native_host_room(plan_.native_helper_resident_mib);
-            {
-                const auto helpers_began = std::chrono::steady_clock::now();
-                begin_phase(false, plan_.helpers.size());
-                start_helpers();
-                record_phase("helper_start", helpers_began);
-            }
-            // Ready helpers are already charged against live host room.
-            if (!plan_.helpers.empty())
-                recheck_native_host_room(0);
+            recheck_native_host_room();
+            begin_phase(false);
+            make_mailbox_room();
             if (s_.quality) {
                 score_quality(*s_.quality);
             } else {
@@ -1716,8 +1668,7 @@ class Owner {
             event("stopping");
             for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
                 const bool saving = keeping && it->role == "engine";
-                const auto grace = it->role.rfind("helper", 0) == 0 ? timing_.helper_stop() : timing_.stop_grace;
-                const bool gone = stop_group(it->pid, SIGINT, grace, saving ? &watch : nullptr);
+                const bool gone = stop_group(it->pid, SIGINT, timing_.stop_grace, saving ? &watch : nullptr);
                 if (saving) {
                     std::ifstream input(save_status_);
                     std::string line, result;
@@ -1867,7 +1818,6 @@ class Owner {
     const Session& s_;
     Timing timing_ = s_.timing;   // with the config's x-bigcherry.limits once it has been inspected
     std::chrono::milliseconds phases_{0};
-    size_t helpers_ = 0;
     int lock_ = -1, listen_ = -1, handoff_lock_ = -1;
     bool stop_ = false;
     bool power_attempted_ = false;
@@ -1876,7 +1826,6 @@ class Owner {
     std::string handoff_shm_;
     fs::path engine_log_;
     const std::chrono::steady_clock::time_point created_ = std::chrono::steady_clock::now();
-    std::vector<fs::path> helper_logs_;
     std::optional<CalibrationWatch> calibration_watch_;
     std::vector<int> stop_clients_;
     std::vector<Child> children_;
@@ -2083,10 +2032,9 @@ class Owner {
     }
     bool save_failed_ = false;
 
-    // What each helper logged: its own log, or its lines in the engine's when the engine runs the helpers.
+    // What each helper logged: its lines in the engine's log.
     std::vector<std::string> helper_texts() const {
         std::vector<std::string> out;
-        for (const auto& path : helper_logs_) out.push_back(read_file(path));
         if (plan_.runner_cards.empty()) return out;
         const std::string engine = read_file(engine_log_);
         for (size_t i = 0; i < plan_.runner_cards.size(); ++i) out.push_back(effective::helper_lines(engine, i));
@@ -2099,7 +2047,7 @@ class Owner {
             const auto helpers = helper_texts();
             const auto seconds = [&](const char* key) { return record_.at("phases_ms").value(key, 0.0) / 1000.0; };
             const std::string line = bc::serving::start_rates(read_file(engine_log_), helpers, total_s,
-                seconds("measure"), seconds("runtime_identity"), seconds("helper_start"));
+                seconds("measure"), seconds("runtime_identity"));
             if (!line.empty()) std::cerr << "bc-serve: " << line << '\n';
         } catch (const std::exception& e) {
             std::cerr << "bc-serve: start rates not reported: " << e.what() << '\n';
@@ -2146,8 +2094,8 @@ class Owner {
 
     // Off unless the session names a store. Any failure to watch or store is reported, never a serving failure.
     void start_calibration_watch() {
-        if (s_.calibration_ingest_store.empty() || (helper_logs_.empty() && plan_.runner_cards.empty())) return;
-        const fs::path& log = helper_logs_.empty() ? engine_log_ : helper_logs_.front();   // only helper 0 writes the record
+        if (s_.calibration_ingest_store.empty() || plan_.runner_cards.empty()) return;
+        const fs::path& log = engine_log_;   // helper 0 writes the record there
         try {
             const fs::path admitted = plan_.pinned_manifest ? plan_.pinned_manifest->path() : plan_.manifest;
             calibration_watch_.emplace(log, s_.calibration_ingest_store,
@@ -2182,15 +2130,14 @@ class Owner {
         using std::chrono::seconds;
         const auto stated = timing_.detached_start_timeout;
         record_["start_wait_s"] = duration_cast<seconds>(stated.count() ? stated : phases_ + timing_.health_timeout).count();
-        const auto stop = timing_.stop_wait_timeout.count() ? timing_.stop_wait_timeout : timing_.stop_total(helpers_);
+        const auto stop = timing_.stop_wait_timeout.count() ? timing_.stop_wait_timeout : timing_.stop_total();
         record_["stop_wait_s"] = duration_cast<seconds>(stop).count();
         if (announce)
             save();
     }
 
-    void begin_phase(bool measuring, size_t helpers) {
-        helpers_ = std::max(helpers_, helpers);
-        const auto allowed = measuring ? timing_.measuring_total(helpers) : timing_.serving_total(helpers);
+    void begin_phase(bool measuring) {
+        const auto allowed = measuring ? timing_.measuring_total() : timing_.serving_total();
         const auto raise = [this](const char* key, std::chrono::milliseconds& stated, std::chrono::milliseconds least) {
             if (!stated.count() || stated >= least) return;
             const std::string name = std::string("x-bigcherry.limits.") + key;
@@ -2205,7 +2152,7 @@ class Owner {
             }
         };
         raise("detached-start-s", timing_.detached_start_timeout, allowed);
-        raise("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total(helpers));
+        raise("stop-wait-s", timing_.stop_wait_timeout, timing_.stop_total());
         phases_ += allowed;
         publish_waits(true);
     }
@@ -2415,7 +2362,7 @@ class Owner {
         keep_file_ = keep::load_path(s_.keep_cache_file, s_.keep_cache_disk_file);
     }
 
-    void recheck_native_host_room(uint64_t helper_resident_mib) {
+    void recheck_native_host_room() {
         if (!plan_.native_launch || !plan_.pinned_manifest)
             throw PlanFailed("native serving pre-exec requires admitted launch inputs and a sealed manifest");
         const auto manifest = plan_.admitted_manifest();
@@ -2439,9 +2386,9 @@ class Owner {
             inputs.mem_available_bytes = live.value().mem_available_bytes;
             inputs.cgroup_headroom_bytes = live.value().cgroup_headroom_bytes;
             inputs.pin_available_bytes = live.value().pin_available_bytes;
-            const auto refusal = v2::require_measured_host_room(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib);
+            const auto refusal = v2::require_measured_host_room(spec.resources.host, tp, slot_bytes, inputs);
             const auto room = static_cast<uint64_t>(std::min(inputs.mem_available_bytes, inputs.cgroup_headroom_bytes));
-            const auto demand = v2::measured_host_demand(spec.resources.host, tp, slot_bytes, inputs, helper_resident_mib);
+            const auto demand = v2::measured_host_demand(spec.resources.host, tp, slot_bytes, inputs);
             if (!refusal) {
                 const auto& cards = spec.processes.engine.device.gpus;
                 bool shared_memory = false;
@@ -2467,48 +2414,11 @@ class Owner {
         }
     }
 
-    void start_helpers() {
-        if ((!plan_.helpers.empty() || !plan_.runner_visibility.empty()) && keeping_ && plan_.pinned_manifest) {
-            const auto manifest = plan_.admitted_manifest();
-            if (!manifest) throw PlanFailed(v2::render_human("helper mailbox", manifest.error()));
-            room_for_mailbox(manifest.value());
-        }
-        // Fresh readiness log per launch: measuring-start output must never be mistaken for current
-        // readiness.
-        for (const auto& h : plan_.helpers) {
-            const fs::path log = s_.run_dir / (h.role + "-" + stamp() + ".log");
-            {
-                std::ofstream fresh(log, std::ios::trunc);
-                if (!fresh)
-                    throw std::runtime_error(h.role + ": cannot create readiness log " + log.string());
-            }
-            const pid_t pid = spawn(
-                h.argv, child_environment(environ, h.runtime), log, [&](pid_t p) { track(h.role, p, log); },
-                h.settings ? h.settings->descriptor() : -1);
-            HelperReadinessReader readiness(log);
-            const auto deadline = Clock::now() + timing_.helper_timeout;
-            bool ready = false;
-            while (Clock::now() < deadline) {
-                if (const auto gone = exited_child())
-                    throw std::runtime_error(h.role + ": helper set lost a child before readiness: " + *gone);
-                ready = readiness.ready();
-                if (ready)
-                    break;
-                if (!service(timing_.helper_interval))
-                    throw Stop{};
-            }
-            if (!ready)
-                throw std::runtime_error(h.role + " not ready within " +
-                                         std::to_string(timing_.helper_timeout.count() / 1000) + "s; see " +
-                                         log.string());
-            // A ready line from a process that just exited does not satisfy the gate.
-            if (const auto gone = exited_child())
-                throw std::runtime_error(h.role + ": child exited after reporting ready: " + *gone);
-            helper_logs_.push_back(log);
-            event("ready", {{"role", h.role}, {"pid", pid}});
-        }
-        if (!plan_.helpers.empty())
-            require_segment(plan_.handoff_shm);
+    void make_mailbox_room() {
+        if (plan_.runner_visibility.empty() || !keeping_ || !plan_.pinned_manifest) return;
+        const auto manifest = plan_.admitted_manifest();
+        if (!manifest) throw PlanFailed(v2::render_human("helper mailbox", manifest.error()));
+        room_for_mailbox(manifest.value());
     }
 
     static void validate_quality_paths(const QualityScore& score) {
@@ -2567,9 +2477,7 @@ class Owner {
     // placement nobody asked for.
     void verify_forced_placement() {
         const std::string who = s_.quality ? "quality" : "serve";
-        const auto helper = std::find_if(children_.begin(), children_.end(),
-                                         [](const Child& c) { return c.role == "helper0"; });
-        const fs::path log = helper == children_.end() ? engine_log_ : helper->log;   // an engine that runs its helpers logs for them
+        const fs::path& log = engine_log_;
         static const std::regex report_line(
             R"(forced placement helper=0 attempted=([0-9]+) committed=([0-9]+) aborted=([0-9]+) inflight=([0-9]+))");
         static const std::regex swap_line(
@@ -2615,19 +2523,12 @@ class Owner {
         event(score.record() ? "recording" : "scoring",
               {{"reference", score.reference.string()}, {"output", score.output.string()}});
         const pid_t engine = start_engine(&score);
-        const auto check_helpers = [&] {
-            for (const auto& child : children_) {
-                if (child.pid != engine && !running(child.pid))
-                    throw PlanFailed("quality: " + child.role + " died during KL scoring");
-            }
-        };
         const auto status = wait_for_finite_engine(engine, Clock::now() + timing_.quality_timeout,
-                                                   check_helpers, [&] { return service(timing_.poll); });
+                                                   [&] { return service(timing_.poll); });
         if (!status) {
             if (stop_requested()) throw Stop{};
             throw PlanFailed("quality: KL scoring timed out");
         }
-        check_helpers();
         if (!WIFEXITED(*status) || WEXITSTATUS(*status) != 0)
             throw PlanFailed(std::string("quality: KL ") + (score.record() ? "recording" : "scoring") +
                              " engine failed; see " + engine_log_.string());
@@ -2669,7 +2570,9 @@ class Owner {
                                              "--bc-admission-fd", std::to_string(plan_.admission->descriptor())})
             throw PlanFailed("native serving: launch does not match the admitted native YAML and admission");
         native_launch->root.require_matches(native->identity.resolution_root);
-        note_engine_cards(manifest.value().spec.processes.engine.device.gpus);
+        auto cards = manifest.value().spec.processes.engine.device.gpus;
+        cards.insert(cards.end(), plan_.runner_cards.begin(), plan_.runner_cards.end());
+        note_engine_cards(cards);
         EngineInputs inputs{plan_.config, plan_.admission};
         if (!quality && !keep_file_.empty()) {
             auto admission = engine_admission_from_manifest(manifest.value(), false);
@@ -2799,7 +2702,7 @@ class Owner {
     }
 
     // What the mailbox says about a stopped engine (RUM31): the helper helper_fault names (-1: none) and a refused
-    // request. Nothing when it cannot be read. The helpers live until the teardown, and so does the segment.
+    // request. Nothing when it cannot be read. The segment lives until the teardown.
     struct Mailbox {
         int named = -1;
         std::optional<Refused> refused;
@@ -2829,42 +2732,28 @@ class Owner {
         return said;
     }
 
-    // The helper inside the engine that the mailbox names, with its card.
+    // The helper the mailbox names, with its card.
     std::optional<std::string> failed_runner(const Mailbox& said) const {
         if (said.named < 0 || size_t(said.named) >= plan_.runner_cards.size()) return std::nullopt;
         return runner_text(said.named, plan_.runner_cards[size_t(said.named)]);
     }
 
-    // While serving: once a child has exited, give the others a second to follow, then say which one is the cause. The
-    // front reads it from the record as soon as the engine's connection drops, so it is written before the teardown.
+    // While serving: why the engine ended. The front reads it from the record as soon as the engine's connection drops, so
+    // it is written before the teardown.
     std::optional<std::string> served_child_gone() {
-        std::vector<ChildExit> exits;
-        std::vector<std::string> lines;
-        std::vector<pid_t> seen;
-        const auto collect = [&] {
-            for (const auto& c : children_) {
-                int st = 0;
-                if (std::find(seen.begin(), seen.end(), c.pid) != seen.end() || running(c.pid, &st)) continue;
-                seen.push_back(c.pid);
-                exits.push_back({c.role, st});
-                lines.push_back(child_line(c, st));
-            }
-        };
-        collect();
-        if (exits.empty()) return std::nullopt;
-        for (const auto until = Clock::now() + 1s; exits.size() < children_.size() && Clock::now() < until; collect())
-            std::this_thread::sleep_for(10ms);
-        const Mailbox said = read_mailbox();
-        const Refused* refused = said.refused ? &*said.refused : nullptr;
-        const size_t at = exit_cause(exits, said.named);
-        const auto runner = failed_runner(said);
-        const std::string cause = runner ? *runner : cause_text(exits, said.named, refused);
-        if (runner || (refused && blamed_helper(exits, said.named) == exits.size()))
-            std::cerr << "bc-serve: " << cause << '\n';
-        // An event without a state of its own: the session is still "running" until the teardown says otherwise.
-        record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", cause}});
-        save();
-        return lines[at];
+        for (const auto& c : children_) {
+            int st = 0;
+            if (running(c.pid, &st)) continue;
+            const Mailbox said = read_mailbox();
+            const auto runner = failed_runner(said);
+            const std::string cause = cause_text(st, runner, said.refused);
+            if (runner || said.refused) std::cerr << "bc-serve: " << cause << '\n';
+            // An event without a state of its own: the session is still "running" until the teardown says otherwise.
+            record_["events"].push_back({{"at", utc_now()}, {"kind", "child_gone"}, {"cause", cause}});
+            save();
+            return child_line(c, st);
+        }
+        return std::nullopt;
     }
 
     std::optional<std::string> exited_child() {
@@ -3680,46 +3569,10 @@ struct HelperSelection {
     const Json& facts;
 };
 
-// The helpers' typed settings come from the manifest the owner holds in memory (helper_settings, HIP-free), one sealed
-// descriptor per helper; the helper never opens a manifest.
-std::vector<HelperStart> helper_starts(HelperSelection selected, const fs::path& home,
-                                       const fs::path& helper_binary, const v2::Manifest& manifest,
-                                       bool measuring) {
-    const Json& processes = selected.processes;
-    const Json& facts = selected.facts;
-    std::vector<HelperStart> starts;
-    if (helpers_in_engine(manifest)) return starts;   // the engine starts them (runner_visibility)
-    for (size_t i = 0; i < processes.size(); ++i) {
-        const Json& worker = processes.at(i);
-        const std::string bdf = worker.at("bdf");
-        const Json* detected = nullptr;
-        for (const Json& gpu : facts.at("gpus"))
-            if (gpu.at("bdf") == bdf)
-                detected = &gpu;
-        if (detected == nullptr || detected->at("hip_ordinal") != worker.at("hip_ordinal") ||
-            detected->at("arch") != worker.at("arch"))
-            throw PlanFailed("helper" + std::to_string(i) +
-                             ": BDF/ordinal/architecture changed since the resolver selected it");
-        HelperStart h;
-        h.role = "helper" + std::to_string(i);
-        auto settings = helper_settings(manifest, h.role);
-        if (!settings)
-            throw PlanFailed(v2::render_human("helper settings", settings.error()));
-        settings.value().measuring = measuring;
-        h.settings = std::make_shared<PinnedManifest>(helper_settings_to_json(settings.value()).dump());
-        h.argv = {helper_binary.string(), "--settings-fd", std::to_string(h.settings->descriptor()), "--role", h.role};
-        h.runtime = {{"RADIANCE_HOME", home.string()},
-                     {"ROCR_VISIBLE_DEVICES", std::to_string(worker.at("hip_ordinal").get<int>())},
-                     {"HIP_VISIBLE_DEVICES", "0"}};
-        starts.push_back(std::move(h));
-    }
-    return starts;
-}
-
-// ENG29: with the helpers inside the engine process it sees their cards too, after its ranks. HIP reads GPU_MAX_HW_QUEUES at
-// its first call, and it counts per card, so the largest runner decides it, by the helper process's own rule.
+// The engine process sees its helpers' cards too, after its ranks (ENG29). HIP reads GPU_MAX_HW_QUEUES at its first call,
+// and it counts per card, so the largest runner decides it.
 Env runner_visibility(const HelperSelection& selected, const fs::path& home, const v2::Manifest& manifest) {
-    if (!helpers_in_engine(manifest)) return {};
+    if (selected.processes.empty()) return {};
     std::vector<std::string> cards = manifest.spec.processes.engine.device.gpus;
     size_t queues = 0;
     for (size_t i = 0; i < selected.processes.size(); ++i) {
@@ -3737,143 +3590,6 @@ Env runner_visibility(const HelperSelection& selected, const fs::path& home, con
     return out;
 }
 
-// A plan-cache miss must measure with the same helpers holding their memory as in the real start.
-// Each process is recorded before exec; an unverified exit remains on the owner's list.
-void require_segment(const std::string& name) {
-    if (name.empty())
-        return; // engine-only/fake session
-    const int raw = ::shm_open(name.c_str(), O_RDONLY | O_CLOEXEC, 0);
-    if (raw < 0)
-        throw PlanFailed("helpers reported ready but the shared segment " + name +
-                         " is absent: " + errno_text());
-    struct SharedDescriptor {
-        int fd;
-        ~SharedDescriptor() {
-            ::close(fd);
-        }
-    };
-    const SharedDescriptor segment{raw};
-    struct stat st{};
-    const bool valid = ::fstat(segment.fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0;
-    if (!valid)
-        throw PlanFailed("helpers reported ready but " + name + " is not a sized shared segment");
-}
-
-void launch_measure_helpers(const std::vector<HelperStart>& helpers, const fs::path& run_dir,
-                            const Hooks& hooks, std::vector<pid_t>* pids, std::vector<fs::path>* logs) {
-    for (const HelperStart& h : helpers) {
-        const fs::path log = run_dir / (h.role + "-measuring-" + stamp() + ".log");
-        logs->push_back(log);
-        {
-            std::ofstream fresh(log, std::ios::trunc);
-            if (!fresh)
-                throw PlanFailed("cannot create fresh helper measurement log " + log.string());
-        }
-        const pid_t pid = spawn(h.argv, child_environment(environ, h.runtime), log, [&](pid_t p) {
-            if (hooks.started)
-                require_callback(hooks.started.invoke("session.hooks.started", ChildKind::measuring_helper,
-                                                      h.role + " measuring", p, log),
-                                 "hooks.started");
-        }, h.settings ? h.settings->descriptor() : -1);
-        pids->push_back(pid);
-        HelperReadinessReader readiness(log);
-        const auto deadline = Clock::now() + hooks.measuring_helper_timeout;
-        bool ready = false;
-        while (Clock::now() < deadline) {
-            for (const pid_t p : *pids)
-                if (!running(p))
-                    throw PlanFailed(h.role + ": measuring helper exited before the whole set was ready; log " +
-                                     log.string());
-            ready = readiness.ready();
-            if (ready)
-                break;
-            if (hooks.wait) {
-                if (!require_callback(hooks.wait.invoke("session.hooks.wait", 200ms), "hooks.wait"))
-                    throw PlanStopped(h.role + ": measurement stopped during helper readiness");
-            } else {
-                std::this_thread::sleep_for(200ms);
-            }
-        }
-        if (!ready || !running(pid))
-            throw PlanFailed(h.role + ": measuring helper not ready/alive; see " + log.string());
-    }
-}
-
-uint64_t helper_resident_mib(const std::vector<pid_t>& helpers) {
-    uint64_t anon = 0, shared = 0;
-    for (const pid_t pid : helpers) {
-        if (!running(pid))
-            throw PlanFailed("measuring helper exited before resident-memory sample");
-        std::ifstream status("/proc/" + std::to_string(pid) + "/status");
-        uint64_t a = 0, b = 0;
-        bool have_a = false, have_b = false;
-        for (std::string line; std::getline(status, line);) {
-            std::istringstream words(line);
-            std::string label;
-            uint64_t n;
-            if (words >> label >> n) {
-                if (label == "RssAnon:") {
-                    a = n;
-                    have_a = true;
-                }
-                if (label == "RssShmem:") {
-                    b = n;
-                    have_b = true;
-                }
-            }
-        }
-        if (!have_a || !have_b)
-            throw PlanFailed("cannot measure RssAnon/RssShmem of helper pid " + std::to_string(pid));
-        anon += a;
-        shared = std::max(shared, b);
-    }
-    return (anon + shared + 1023) / 1024; // kB -> MiB; shared segment counted once
-}
-
-void stop_measure_helpers(std::vector<pid_t>* helpers, const Hooks& hooks) {
-    bool all_exited = true;
-    std::optional<std::string> callback_failure;
-    for (auto it = helpers->rbegin(); it != helpers->rend(); ++it) {
-        // Continue reaping every group even if a notification hook fails.
-        if (stop_child(*it, SIGINT, hooks.helper_stop_timeout)) {
-            if (hooks.ended) {
-                const auto result = hooks.ended.invoke("session.hooks.ended", *it);
-                if (result && !callback_failure)
-                    callback_failure = "hooks.ended: " + result->message;
-            }
-        } else {
-            all_exited = false; // the owner still tracks an unverified group
-        }
-    }
-    helpers->clear();
-    if (!all_exited)
-        throw PlanFailed("a measuring helper or descendant survived SIGKILL; not reporting stopped");
-    if (callback_failure)
-        throw PlanFailed(*callback_failure);
-}
-
-// A measuring start never transfers these process groups to a serving session.
-class MeasuringHelpers {
-  public:
-    explicit MeasuringHelpers(const Hooks& hooks) : hooks_(hooks) {}
-    MeasuringHelpers(const MeasuringHelpers&) = delete;
-    MeasuringHelpers& operator=(const MeasuringHelpers&) = delete;
-    ~MeasuringHelpers() noexcept {
-        try {
-            stop_measure_helpers(&pids, hooks_);
-        } catch (...) { // NOLINT(bugprone-empty-catch)
-            // An unverified group stays registered with the session owner.
-        }
-    }
-    void stop() {
-        stop_measure_helpers(&pids, hooks_);
-    }
-    std::vector<pid_t> pids;
-
-  private:
-    const Hooks& hooks_;
-};
-
 vram::Baseline measure_helper_baseline(const Json& helpers, const EnginePlanInputs& in) {
     std::vector<std::string> bdfs;
     for (const auto& helper : helpers)
@@ -3885,10 +3601,8 @@ vram::Baseline measure_helper_baseline(const Json& helpers, const EnginePlanInpu
     }
 }
 
-void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& baseline,
-                               const EnginePlanInputs& in, const Hooks& hooks) {
-    group.stop();
-    // A reaped helper may still have pending VRAM accounting in the driver.
+// The measuring engine is reaped; the driver may still be giving its helper cards' VRAM back.
+void await_helper_cards(const vram::Baseline& baseline, const EnginePlanInputs& in, const Hooks& hooks) {
     vram::Hardware io = in.helper_vram;
     bool stopped = false;
     if (!io.wait && hooks.wait)
@@ -3899,7 +3613,7 @@ void release_measuring_helpers(MeasuringHelpers& group, const vram::Baseline& ba
             return continuing;
         };
     try {
-        vram::await_release(baseline, in.options.sys_root, hooks.helper_stop_timeout, io);
+        vram::await_release(baseline, in.options.sys_root, hooks.card_release_timeout, io);
     } catch (const vram::Refused& error) {
         if (stopped)
             throw PlanStopped(error.what());
@@ -3930,18 +3644,12 @@ std::string engine_reason(const fs::path& log) {
     return config;
 }
 
-int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hooks& hooks) {
+int wait_measuring_engine(pid_t pid, const Hooks& hooks) {
     std::optional<int> status;
     std::string refusal;
     bool stopped = false;
     try {
-        const auto check_helpers = [&] {
-            for (size_t i = 0; i < helpers.pids.size(); ++i) {
-                if (!running(helpers.pids[i]))
-                    throw PlanFailed("plan: helper" + std::to_string(i) + " died during engine memory measurement");
-            }
-        };
-        status = wait_for_finite_engine(pid, Clock::now() + hooks.measuring_engine_timeout, check_helpers, [&] {
+        status = wait_for_finite_engine(pid, Clock::now() + hooks.measuring_engine_timeout, [&] {
             const bool continuing =
                 require_callback(hooks.wait.invoke("session.hooks.wait", 200ms), "measuring wait");
             stopped |= !continuing;
@@ -3963,10 +3671,6 @@ int wait_measuring_engine(pid_t pid, const MeasuringHelpers& helpers, const Hook
             throw PlanStopped(refusal);
         throw PlanFailed(refusal);
     }
-    // A helper can exit between the last live-engine poll and the engine reap.
-    for (size_t i = 0; i < helpers.pids.size(); ++i)
-        if (!running(helpers.pids[i]))
-            throw PlanFailed("plan: helper" + std::to_string(i) + " died during engine memory measurement");
     return *status;
 }
 
@@ -4022,6 +3726,9 @@ std::string key_differences(const Json& was, const Json& now) {
 // A named RSC12 config may have a prior immutable manifest. Its key covers
 // all static input bytes; live room is intentionally excluded and remeasured
 // by replay_stored_manifest on EVERY start.
+/* What the engine loads to run its helpers. */
+fs::path runner_library(const fs::path& home) { return home / "helpers" / "libbc_expert_runners.so"; }
+
 struct NamedCache {
     std::string key;
     fs::path index;          // the work root's named-config store entry; empty without a work root
@@ -4096,7 +3803,7 @@ static bool native_settings_match(const NativeEngineSettings& native, const v2::
 
 std::optional<NamedCache> named_cache(const EnginePlanInputs& in, const NativeConfigInspection& inspected,
                                       const Resolved& resolved, const Json& facts,
-                                      const fs::path& engine, const fs::path& helper, const fs::path& run_dir,
+                                      const fs::path& engine, const fs::path& run_dir,
                                       const NativeConfigSnapshot* native = nullptr,
                                       bool before_rekey = false) {
     if (in.named_config.empty())
@@ -4286,10 +3993,8 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     if (::access(engine.c_str(), X_OK) != 0)
         throw PlanFailed("serve: the engine binary " + engine.string() +
                          " is not executable (--engine-binary)");
-    const fs::path helper_binary =
-        in.helper_binary.empty() ? home / "helpers" / "r3_moe_worker" : in.helper_binary;
-    if (!processes.empty() && ::access(helper_binary.c_str(), X_OK) != 0)
-        throw PlanFailed("serve: helper executable " + helper_binary.string() + " is absent");
+    if (!processes.empty() && ::access(runner_library(home).c_str(), R_OK) != 0)
+        throw PlanFailed("serve: the helpers' library " + runner_library(home).string() + " is absent");
     // bc-serve from a build (<build>/radiance_home/bin/bc-serve) writes manifests the engine of the same build
     // reads: the plan key and the manifest reader are compiled into both, so an engine or runtime home from
     // another build is refused.
@@ -4305,10 +4010,6 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("serve: the engine " + engine.string() + " is not this bc-serve's build (" +
                              own_engine.string() +
                              "); a manifest is read by the engine of the build that wrote it");
-        if (!processes.empty() &&
-            fs::weakly_canonical(helper_binary) != fs::weakly_canonical(own_home / "helpers" / "r3_moe_worker"))
-            throw PlanFailed("serve: helper binary " + helper_binary.string() +
-                             " must come from this bc-serve's build");
     }
 
     // Rank order is the resolver's card order; the process sees its cards as HIP devices 0..n-1.
@@ -4360,7 +4061,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             if (in.work_root.empty())
                 throw PlanFailed("records-rekey: --work-root is required (the named-config store lives there)");
             const auto key = [&](bool before) {
-                return *named_cache(in, native_inspection, resolved, facts, engine, helper_binary, run_dir, &snapshot, before);
+                return *named_cache(in, native_inspection, resolved, facts, engine, run_dir, &snapshot, before);
             };
             const NamedCache now = key(false), old = key(true);
             out.rekey_old_key = old.key;
@@ -4372,7 +4073,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         } else {
             try {
                 if (!in.work_root.empty()) {
-                    const auto cache = named_cache(in, native_inspection, resolved, facts, engine, helper_binary, run_dir, &snapshot);
+                    const auto cache = named_cache(in, native_inspection, resolved, facts, engine, run_dir, &snapshot);
                     const auto reuse = lookup_stored_manifest(cache->index, cache->key, cache->inputs);
                     if (!reuse.manifest.empty() && load_carried_measurement(reuse.manifest).carried) {
                         const auto saved = Json::parse(read_manifest_file(reuse.manifest));
@@ -4446,7 +4147,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     // replays nor stands in for the production plan.
     auto cache = in.lab_experiment
         ? std::nullopt
-        : named_cache(in, native_inspection, native_resolved, facts, engine, helper_binary, run_dir, &snapshot);
+        : named_cache(in, native_inspection, native_resolved, facts, engine, run_dir, &snapshot);
     std::optional<CarriedMeasurement> carried;
     PlanReuse reuse;
     reuse.outcome = PlanReuseOutcome::absent;
@@ -4546,14 +4247,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
     writer_base.power_evidence.site_overrides = native_inspection.power_site;
     writer_base.producer_sha256 = file_sha256(in.self);
     const std::string handoff = processes.empty() ? std::string{} : "/r3-serve-" + new_instance_id();
-    std::string helper_identity;
     if (!handoff.empty()) {
         if (!hooks.selected_segment)
             throw PlanFailed("native v3 helpers require an owner-held segment");
-        const fs::path expected_helper = frozen_runtime_home / "helpers" / "r3_moe_worker";
-        if (fs::canonical(helper_binary) != fs::canonical(expected_helper))
-            throw PlanFailed("native v3 helpers must use the worker that the measured writer verifies");
-        helper_identity = complete_file_identity(helper_binary);
         require_callback(hooks.selected_segment.invoke("session.hooks.selected_segment", handoff),
                          "native v3 measuring segment");
     }
@@ -4810,38 +4506,29 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             return std::make_tuple(decoded_plan, decoded_ranks, engine_resident_mib);
         };
         Json measured_plan, rank_demand;
-        uint64_t measured_helpers_mib = 0;
         if (carried) {
             // The stored measurement is sealed again under this build: no helper or measuring engine runs.
             measured_plan = carried->plan_json;
             rank_demand = carried->rank_demand;
-            measured_helpers_mib = carried->resident.helpers_mib;
             write_atomic(attempt_dir / "carried-from.json", carried->provenance().dump(2) + "\n");
         } else {
-        const auto measuring_helpers = helper_starts(
-            {processes, current_facts}, frozen_runtime_home, helper_binary, verified.parsed, true);
         const auto baseline = measure_helper_baseline(processes, in);
         Hooks measuring = hooks;
         {
             Timing limits;
             apply_limits(native_inspection.x_bigcherry.limits, limits);
-            measuring.measuring_helper_timeout = limits.measuring_helper_timeout;
             measuring.measuring_engine_timeout = limits.measuring_engine_timeout;
-            measuring.helper_stop_timeout = limits.helper_stop_timeout.count() ? limits.helper_stop_timeout
-                                                                               : hooks.helper_stop_timeout;
+            measuring.card_release_timeout = limits.stop_grace;
         }
         if (measuring.phase)
-            require_callback(measuring.phase.invoke("session.hooks.phase", true, measuring_helpers.size()),
-                             "hooks.phase");
+            require_callback(measuring.phase.invoke("session.hooks.phase", true), "hooks.phase");
         if (measuring.make_room)
             require_callback(measuring.make_room.invoke("session.hooks.make_room", verified.parsed, in.options.sys_root),
                              "kept caches before a measuring pass");
-        MeasuringHelpers group(measuring);
-        // Whether the helpers come up or one refuses, what each reported about its card is recorded.
-        std::vector<fs::path> helper_logs;
+        // Whether the engine comes up or a helper refuses, what each reported about its card is recorded.
         const auto record_helper_memory = [&] {
-            for (size_t i = 0; i < helper_logs.size(); ++i)
-                if (const auto room = helper_memory::reported(helper_logs[i], i))
+            for (size_t i = 0; i < processes.size(); ++i)
+                if (const auto room = helper_memory::reported(measurement_log, i))
                     helper_memory::store(in.options.helper_memory,
                                          helper_memory::key(round_values.at("layout").at("name").get<std::string>(), i,
                                                             processes.at(i).at("arch").get<std::string>(),
@@ -4856,18 +4543,6 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 throw HelperBudgetChanged("helper budgets " + budgets(round_values).dump() + " MiB do not fit the cards; " +
                                           budgets(again).dump() + " MiB do");
         };
-        try {
-            launch_measure_helpers(measuring_helpers, run_dir, measuring, &group.pids, &helper_logs);
-        } catch (const PlanStopped&) {
-            throw;
-        } catch (const PlanFailed&) {
-            record_helper_memory();
-            replan_changed_budgets();
-            throw;
-        }
-        record_helper_memory();
-        measured_helpers_mib = helper_resident_mib(group.pids);
-        if (!measuring_helpers.empty()) require_segment(handoff);
         launch.root.require_matches(snapshot.resolution_root());
         const auto measure = [&](const fs::path& plan_path, const fs::path& ranks_path,
                                  const fs::path& measurement_log, const std::string& split, const std::string& reason) {
@@ -4893,15 +4568,14 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                                          "native v3 measuring engine registration");
                 },
                 measuring_inputs.config->descriptor(), launch.root.descriptor(), {measuring_inputs.admission->descriptor()});
-            const int status = wait_measuring_engine(measuring_pid, group, measuring);
-            // The measuring engine exits without teardown, so runners inside it cannot retire their transport; it is gone now.
-            if (helpers_in_engine(verified.parsed) && !handoff.empty() && ::shm_unlink(handoff.c_str()) != 0 && errno != ENOENT)
+            const int status = wait_measuring_engine(measuring_pid, measuring);
+            // The measuring engine exits without teardown, so its helpers cannot retire their transport; it is gone now.
+            if (!handoff.empty() && ::shm_unlink(handoff.c_str()) != 0 && errno != ENOENT)
                 throw PlanFailed("native v3 cannot retire the measuring transport: " + errno_text());
             return status;
         };
         const int measuring_status = measure(plan_path, ranks_path, measurement_log, measured_split, measured_reason);
-        if (helpers_in_engine(verified.parsed)) {   // their reports are in the engine's log
-            helper_logs.assign(processes.size(), measurement_log);
+        if (!processes.empty()) {
             record_helper_memory();
             if (!WIFEXITED(measuring_status) || WEXITSTATUS(measuring_status) != 0) replan_changed_budgets();
         }
@@ -4954,7 +4628,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
                 const fs::path plan = other / "plan.json", ranks = other / "rank-demand.json";
                 const fs::path log = other / "engine-measuring.log";
                 if (measuring.phase)
-                    require_callback(measuring.phase.invoke("session.hooks.phase", true, 0), "hooks.phase");
+                    require_callback(measuring.phase.invoke("session.hooks.phase", true), "hooks.phase");
                 if (hooks.await_measurement_release)
                     require_callback(hooks.await_measurement_release.invoke("session.hooks.await_measurement_release"),
                                      "waiting for the first engine's cards");
@@ -4986,10 +4660,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             }
         }
         ownership_settled = true;
-        release_measuring_helpers(group, baseline, in, measuring);
-        if (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity)
-            throw PlanFailed("native v3 helper worker changed during measurement");
-
+        await_helper_cards(baseline, in, measuring);
         }
         const auto [decoded_plan, decoded_ranks, engine_resident_mib] =
             validate_measurement(measured_plan, rank_demand, plan_path, ranks_path, measurement_log);
@@ -5012,7 +4683,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         const fs::path owner_cache = attempt_dir / "plan-cache";
         const CachedPlan owned = plan_cache_store_owned(
             owner_cache, frozen_key, measured_plan, rank_demand, round_values,
-            HostResident{measured_helpers_mib, engine_resident_mib},
+            HostResident{engine_resident_mib},
             OwnerMeasurementEvidence{attempt_id, verified.sha256});
         if (!owned.owner || owned.owner->attempt_id != attempt_id || owned.key != plan_key(frozen_key))
             throw PlanFailed("native v3 owner cache publication did not return the exact attempt receipt");
@@ -5252,8 +4923,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 measured serving artifact differs from the matched parser's engine settings");
         const fs::path final_home = final_spec.processes.engine.runtime.radiance_home;
         if (fs::canonical(final_home) != frozen_runtime_home ||
-            engine_identity(engine, frozen_runtime_home) != matched_engine_identity ||
-            (!handoff.empty() && complete_file_identity(helper_binary) != helper_identity))
+            engine_identity(engine, frozen_runtime_home) != matched_engine_identity)
             throw PlanFailed("native v3 measured serving artifact changed the frozen runtime home or engine build");
         if (!final_spec.plan.engine_memory)
             throw PlanFailed("native v3 measured serving artifact has no engine memory receipt");
@@ -5267,8 +4937,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             throw PlanFailed("native v3 measured serving artifact changed the owner plan or frozen model/build identities");
         if (cache) {
             const auto current =
-                named_cache(in, native_inspection, resolve(in.options, after_facts, &settings), after_facts, engine, helper_binary,
-                                run_dir, &snapshot);
+                named_cache(in, native_inspection, resolve(in.options, after_facts, &settings), after_facts, engine, run_dir, &snapshot);
             if (!current || current->key != cache->key)
                 throw PlanFailed("native v3 static inputs changed during measurement; refusing named cache publication");
             if (!fs::is_regular_file(s8_source) || fs::is_symlink(s8_source))
@@ -5309,12 +4978,9 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
             out.admission = inputs.admission;
             out.argv = engine_argv(absolute_engine, inputs);
         }
-        out.helpers = helper_starts({processes, after_facts}, frozen_runtime_home, helper_binary,
-                                    final_snapshot.parsed, false);
         out.runner_visibility = runner_visibility({processes, after_facts}, frozen_runtime_home, final_snapshot.parsed);
         for (const auto& helper : final_snapshot.parsed.spec.processes.helpers)
-            if (!out.runner_visibility.empty()) out.runner_cards.push_back(helper.gpu);
-        out.native_helper_resident_mib = measured_helpers_mib;
+            out.runner_cards.push_back(helper.gpu);
         out.handoff_shm = handoff;
         out.summary["plan_measurement_attempt"] = attempt_id;
         if (!engine_first_unplannable.empty()) out.summary["engine_first_unplannable"] = engine_first_unplannable;
@@ -5348,7 +5014,7 @@ EngineStart plan_engine_only(const EnginePlanInputs& given, const fs::path& run_
         initial_key = plan_key_inputs(replanned.values, fresh, initial_key.at("model").get<std::string>(),
                                       "budgets: default", snapshot);
         if (cache)  // the named store's key holds the budgets too
-            cache = named_cache(in, native_inspection, replanned, fresh, engine, helper_binary, run_dir, &snapshot);
+            cache = named_cache(in, native_inspection, replanned, fresh, engine, run_dir, &snapshot);
         carried.reset();
         --round;  // not a host-pool change
     } catch (const std::exception& refused) {
@@ -5426,23 +5092,16 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     const fs::path native_runtime_home = fs::canonical(home);
     const fs::path engine =
         given.engine_binary.empty() ? home.parent_path() / "bin" / "radiance" : given.engine_binary;
-    const fs::path helper_binary =
-        given.helper_binary.empty() ? home / "helpers" / "r3_moe_worker" : given.helper_binary;
     if (::access(engine.c_str(), X_OK) != 0 ||
-        (!m.spec.processes.helpers.empty() && ::access(helper_binary.c_str(), X_OK) != 0))
-        throw PlanFailed("replay: matching engine/helper binaries must be executable");
-    if (!m.spec.processes.helpers.empty() &&
-        fs::canonical(helper_binary) != fs::canonical(native_runtime_home / "helpers" / "r3_moe_worker"))
-        throw PlanFailed("replay: native v3 helpers must use the worker that the measured writer verifies");
+        (!m.spec.processes.helpers.empty() && ::access(runner_library(home).c_str(), R_OK) != 0))
+        throw PlanFailed("replay: the matching engine binary and the helpers' library must be there");
     const fs::path own_home = given.self.parent_path().parent_path();
     const fs::path own_engine = own_home.parent_path() / "bin" / "radiance";
     if (given.self.parent_path().filename() == "bin" && own_home.filename() == "radiance_home" &&
         fs::exists(own_engine) &&
         (fs::weakly_canonical(home) != fs::weakly_canonical(own_home) ||
-         fs::weakly_canonical(engine) != fs::weakly_canonical(own_engine) ||
-         (!m.spec.processes.helpers.empty() &&
-          fs::weakly_canonical(helper_binary) != fs::weakly_canonical(own_home / "helpers" / "r3_moe_worker"))))
-        throw PlanFailed("replay: the engine, helper and runtime home must belong to this bc-serve build");
+         fs::weakly_canonical(engine) != fs::weakly_canonical(own_engine)))
+        throw PlanFailed("replay: the engine and runtime home must belong to this bc-serve build");
 
     EnginePlanInputs in = given;
     in.options.run_dir = run_dir;
@@ -5476,8 +5135,6 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     Resolved resolved = resolve(in.options, fresh);
     // What is on disk now; compared again before the children start.
     const std::string build_at_admission = engine_identity(engine, native_runtime_home);
-    const std::string helper_at_admission =
-        m.spec.processes.helpers.empty() ? std::string{} : complete_file_identity(helper_binary);
     const auto& e = resolved.values.at("engine");
     if (fs::canonical(e.at("radiance_home").get<std::string>()) != native_runtime_home)
         throw PlanFailed("replay: native runtime home differs from the current configuration");
@@ -5563,7 +5220,7 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
                                       placement.contains("live_calibration"));
     }
     evidence.live_moves = live_moves_on(resolved);
-    attestation = named_cache(in, report, resolved, fresh, engine, helper_binary, stored.parent_path(),
+    attestation = named_cache(in, report, resolved, fresh, engine, stored.parent_path(),
                               &*native_snapshot);
     // The live checks compare the context length (S8's scope), so they read the draft's: the stored one when the YAML
     // states none. The attestation key above stays on the authored state.
@@ -5599,7 +5256,6 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
                 ReplayRefusal::execution_projection,
                 "replay: RSC12 static resolution key changed (config, inputs, calibration or power)");
     }
-    uint64_t native_helper_resident_mib = 0;
     if (!bound || !bound->native_measurement || !current_config)
         throw ReplayFailed(ReplayRefusal::missing_gate,
                            "replay: native v3 requires the manifest-bound owner measurement");
@@ -5612,13 +5268,10 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     const CarriedLoad measured = load_carried_measurement(stored);
     if (!measured.carried || measured.carried->attempt != receipt.attempt_id ||
         v2::encode(accepted.spec.plan.engine_memory->expected) != measured.carried->plan_json ||
-        (measured.carried->resident.helpers_mib > 0) !=
-            (!accepted.spec.processes.helpers.empty() && !helpers_in_engine(accepted)) ||
         !accepted.spec.plan.resource_inputs)
         throw ReplayFailed(ReplayRefusal::bytes_or_digest,
                            "replay: native owner measurement no longer matches the exact final manifest" +
                                (measured.carried ? std::string{} : " (" + measured.reason + ")"));
-    native_helper_resident_mib = measured.carried->resident.helpers_mib;
     const auto ranks = decode_engine_rank_demand(measured.carried->rank_demand, accepted.spec.processes.engine.device.gpus,
                                                  "stored native owner rank demand");
     const auto plan = decode_engine_plan(measured.carried->plan_json, "stored native owner plan");
@@ -5697,17 +5350,12 @@ static EngineStart replay_stored_manifest(const EnginePlanInputs& given, const f
     out.argv.front() = fs::absolute(engine).string();
     out.native_launch = std::move(native_launch);
     out.native_launch->root.require_matches(native_snapshot->resolution_root());
-    out.native_helper_resident_mib = native_helper_resident_mib;
     if (fs::canonical(home) != native_runtime_home ||
         engine_identity(engine, native_runtime_home) != build_at_admission)
         throw PlanFailed("replay: engine or runtime build changed during admission");
-    if (!helper_at_admission.empty() && complete_file_identity(helper_binary) != helper_at_admission)
-        throw PlanFailed("replay: native helper build changed during admission");
-    out.helpers = helper_starts({current_config->manifest.at("process_helpers"), facts}, native_runtime_home,
-                                fs::absolute(helper_binary), accepted, false);
     out.runner_visibility = runner_visibility({current_config->manifest.at("process_helpers"), facts}, native_runtime_home, accepted);
     for (const auto& helper : accepted.spec.processes.helpers)
-        if (!out.runner_visibility.empty()) out.runner_cards.push_back(helper.gpu);
+        out.runner_cards.push_back(helper.gpu);
     if (accepted.spec.handoff) {
         out.handoff_shm = accepted.spec.handoff->transport.shm;
         if (!hooks.selected_segment)

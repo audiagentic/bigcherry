@@ -63,7 +63,4 @@ v2::Result<EngineAdmission> engine_admission_from_json(const nlohmann::json& doc
 v2::Result<EngineAdmission> engine_admission_from_manifest(const v2::Manifest& manifest, bool measuring,
                                                            std::optional<EngineAdmission::Quality> quality = std::nullopt);
 
-/* True when the manifest's helpers run inside the engine process (helper_common.runtime.run). */
-bool helpers_in_engine(const v2::Manifest& manifest);
-
 }  // namespace bc::serving

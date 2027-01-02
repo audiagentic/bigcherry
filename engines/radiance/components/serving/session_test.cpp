@@ -84,7 +84,6 @@ struct Case {
     fs::path run;
     int port = free_port();
     Json behaviour = Json::object();
-    int helpers = 0;
     bool capture_owner_log = false;
     ss::Session session;
     ss::EngineStart prepared;
@@ -109,24 +108,13 @@ struct Case {
                         throw ss::PlanFailed(status->message);
                 }
             }
-            const fs::path manifest = run / "fake-behaviour.json";
-            for (int i = 0; i < helpers; ++i) {
-                const std::string role = "helper" + std::to_string(i);
-                ss::HelperStart h;
-                h.role = role;
-                h.argv = {BC_FAKE_ENGINE, "--behaviour", manifest.string(), "--role", role};
-                h.runtime = {{"RADIANCE_HOME", "/runtime"},
-                             {"ROCR_VISIBLE_DEVICES", std::to_string(6 + i)},
-                             {"HIP_VISIBLE_DEVICES", "0"}};
-                s.helpers.push_back(h);
-            }
             return s;
         };
     }
 
     // The engine's plan is made here, in the test process, the way `bc-serve` plans before the owner exists: the
     // real plan step (inspect, measure, seal) over the native host, with the fake engine's behaviour in its
-    // environment. The owner then launches that sealed plan. Helpers (card-free fakes) are added to it in the owner.
+    // environment. The owner then launches that sealed plan.
     Json x_bigcherry_sections = Json::object();
     std::vector<std::pair<std::string, Json>> extra_decisions;   // further settings of the plan
     ss::Hooks plan_hooks = bc::test::standalone_plan_hooks();
@@ -135,9 +123,6 @@ struct Case {
         if (planned)
             return;
         planned = true;
-        Json m = behaviour;
-        m["port"] = port;
-        std::ofstream(run / "fake-behaviour.json") << m.dump(); // the fake helpers' behaviour
         auto native = bc::test::native_session_inputs(g_host, run / "native", port, behaviour);
         if (!x_bigcherry_sections.empty()) {   // sections the config states under x-bigcherry, beside the fixture's own
             auto& env = native.inputs.native_admission->runtime_overrides;
@@ -741,7 +726,6 @@ void serve_status_stop() {
     assert(kinds == want);
     // the start-phase costs are in the record, written with the events (engine_start_to_ready is saved at "healthy")
     assert(running_record.contains("plan_reuse") && running_record.at("phases_ms").is_object() &&
-           running_record.at("phases_ms").contains("helper_start") &&
            running_record.at("phases_ms").at("engine_start_to_ready").is_number_integer());
     const auto status = ss::control(c.run, "status", 2s);
     assert(status && status->value("ok", false) && status->at("state") == "running" &&
@@ -986,11 +970,11 @@ void a_short_time_limit_is_raised_to_its_phases() {
     // the start measures and then serves: the wait has to cover both phases, not the longer one
     const auto plan = c.session.plan;
     c.session.plan = [plan](const fs::path& dir, const ss::Hooks& hooks) {
-        hooks.phase.require("test.phase", true, size_t{0});
+        hooks.phase.require("test.phase", true);
         return plan.require("test.plan", dir, hooks);
     };
-    const auto both = std::chrono::duration_cast<std::chrono::seconds>(c.session.timing.measuring_total(0) +
-                                                                       c.session.timing.serving_total(0));
+    const auto both = std::chrono::duration_cast<std::chrono::seconds>(c.session.timing.measuring_total() +
+                                                                       c.session.timing.serving_total());
     const pid_t owner = c.owner();
     c.wait_state({"running"});
     assert(c.record().at("effective").at("warnings").dump().find("x-bigcherry.limits.detached-start-s is 1 s") !=
@@ -1142,31 +1126,17 @@ std::string gone_cause(const Json& record) {
     return {};
 }
 
-// RUM31: which child is blamed. The statuses are waitpid's: an exit code in the high byte, a signal in the low one.
+// RUM31: what the client is told. The statuses are waitpid's: an exit code in the high byte, a signal in the low one.
 void serving_fault_cause() {
-    const auto exit_with = [](int code) { return code << 8; };
-    const auto of = [](const std::vector<ss::ChildExit>& exits, int named) {
-        return ss::exit_text(exits[ss::exit_cause(exits, named)]);
-    };
-    // A follower exits 0 first, helper 1 was killed, the engine ends by its queue fault.
-    assert(of({{"helper0", exit_with(0)}, {"helper1", SIGKILL}, {"engine", exit_with(70)}}, -1) ==
-           "helper 1 was killed (signal 9)");
-    // An engine fault first, the helpers follow: no helper is named.
-    assert(of({{"engine", exit_with(70)}, {"helper0", exit_with(0)}, {"helper1", exit_with(0)}}, -1) ==
-           "the engine exited (exit 70)");
-    assert(of({{"helper0", exit_with(0)}, {"engine", exit_with(70)}}, -1) == "the engine exited (exit 70)");
-    // The helper the mailbox names, when nothing was killed.
-    assert(of({{"helper0", exit_with(0)}, {"helper1", exit_with(0)}, {"engine", exit_with(70)}}, 1) ==
-           "helper 1 exited (exit 0)");
-    assert(of({{"helper0", exit_with(0)}, {"helper1", exit_with(2)}, {"engine", exit_with(70)}}, -1) ==
-           "helper 1 exited (exit 2)");
-    assert(of({{"engine", SIGSEGV}}, -1) == "the engine was killed (signal 11)");
-    // A refusal during a step: the helper runs on and the engine traps. A killed helper still wins over it.
+    const int trapped = 70 << 8;
     const ss::Refused refused{1, -22};
-    assert(ss::cause_text({{"engine", exit_with(70)}, {"helper0", exit_with(0)}}, -1, &refused) ==
-           "helper 1 refused a request (status -22)");
-    assert(ss::cause_text({{"helper0", SIGKILL}, {"engine", exit_with(70)}}, -1, &refused) ==
-           "helper 0 was killed (signal 9)");
+    assert(ss::cause_text(trapped, {}, {}) == "the engine exited (exit 70)");
+    assert(ss::cause_text(SIGSEGV, {}, {}) == "the engine was killed (signal 11)");
+    assert(ss::cause_text(trapped, {}, refused) == "helper 1 refused a request (status -22)");
+    // A helper that failed is the cause, whatever else the mailbox holds.
+    const std::string failed = ss::runner_text(0, "0000:03:00.0");
+    assert(failed == "helper 0 (card 0000:03:00.0) failed and the engine stopped with it");
+    assert(ss::cause_text(trapped, failed, refused) == failed);
 }
 
 void engine_dies_while_serving() {
@@ -1655,7 +1625,6 @@ void unwritable_record_still_stops() {
         assert(e.at("kind") != "stopped");
 }
 
-// Port of Python supervisor order, helper readiness and failure cases (all card-free).
 // The calibration ingest is off by default, and enabled it can never fail serving: the fake manifest here is not a strict
 // serving manifest, so the owner cannot name an identity to store under; it warns and keeps serving.
 void calibration_ingest_never_fails_serving() {
@@ -1664,16 +1633,17 @@ void calibration_ingest_never_fails_serving() {
     assert(!ss::EnginePlanInputs{}.auto_calibrate);
     for (const bool enabled : {false, true}) {
         Case c(enabled ? "calibration-ingest-on" : "calibration-ingest-off");
-        c.helpers = 1;
         c.capture_owner_log = true;
         const fs::path store = c.run / "calibration.toml";
         if (enabled) c.session.calibration_ingest_store = store;
+        c.prepare();
+        c.prepared.runner_cards = {"0000:03:00.0"};
         c.owner();
         c.wait_state({"running"});
-        // The helper's marker arrives while serving: nothing is stored and nothing fails.
+        // A helper's marker arrives in the engine's log while serving: nothing is stored and nothing fails.
         const Json r = c.record();
         for (const auto& p : r.at("processes"))
-            if (p.at("role") == "helper0")
+            if (p.at("role") == "engine")
                 std::ofstream(p.at("log").get<std::string>(), std::ios::app) << "RHP16_CALIBRATION_JSON {}\n";
         std::this_thread::sleep_for(600ms);
         const auto reply = ss::control(c.run, "status", 2s);
@@ -1689,76 +1659,6 @@ void calibration_ingest_never_fails_serving() {
     }
 }
 
-void helpers_order_and_killed() {
-    Case c("helper-order");
-    c.helpers = 2;
-    c.behaviour["helpers"] = {
-        {"helper0", {{"ready_delay_ms", 250}, {"env_dump", (c.run / "h0.env").string()}}},
-        {"helper1", {{"ready_delay_ms", 100}, {"env_dump", (c.run / "h1.env").string()}}},
-    };
-    const pid_t owner = c.owner();
-    c.wait_state({"running"});
-    const Json r = c.record();
-    std::vector<std::string> events;
-    std::vector<std::string> roles;
-    for (const auto& e : r.at("events")) {
-        const std::string kind = e.at("kind");
-        if (kind == "started" || kind == "ready")
-            events.push_back(kind + ":" + e.at("role").get<std::string>());
-    }
-    assert((events == std::vector<std::string>{"started:helper0", "ready:helper0", "started:helper1",
-                                               "ready:helper1", "started:engine"}));
-    for (const auto& p : r.at("processes"))
-        roles.push_back(p.at("role").get<std::string>());
-    assert((roles == std::vector<std::string>{"helper0", "helper1", "engine"}));
-    const std::string env = text(c.run / "h1.env");
-    assert(env.find("ROCR_VISIBLE_DEVICES=7\n") != std::string::npos &&
-           env.find("HIP_VISIBLE_DEVICES=0\n") != std::string::npos);
-    for (const auto& p : r.at("processes"))
-        assert(!gone(p.at("pid")));
-    // Kill helper 0: the owner must stop the engine and every other helper, in reverse start order.
-    ::kill(r.at("processes").at(0).at("pid").get<int>(), SIGKILL);
-    assert(exit_code(owner) == 1);
-    const Json stopped = c.record();
-    assert(stopped.at("state") == "failed" && any_error_contains(stopped, "helper0"));
-    assert(gone_cause(stopped) == "helper 0 was killed (signal 9)");
-    for (const auto& p : stopped.at("processes"))
-        assert(gone(p.at("pid")));
-}
-
-void helper_failure_unwinds() {
-    for (const auto& which : {"helper0", "helper1"}) {
-        Case c(std::string("helper-fail-") + which);
-        c.helpers = 2;
-        c.behaviour["helpers"] = {{which, {{"exit_at_start", 23}}}};
-        assert(exit_code(c.owner()) == 1);
-        const Json r = c.record();
-        assert(r.at("state") == "failed" && any_error_contains(r, which));
-        for (const auto& p : r.at("processes"))
-            assert(gone(p.at("pid")));
-        for (const auto& p : r.at("processes"))
-            assert(p.at("role") != "engine");
-    }
-    Case blocked("helper-timeout");
-    blocked.helpers = 1;
-    blocked.behaviour["helpers"] = {{"helper0", {{"never_ready", true}}}};
-    blocked.session.timing.helper_timeout = 250ms;
-    assert(exit_code(blocked.owner()) == 1);
-    assert(any_error_contains(blocked.record(), "not ready"));
-    const Json blocked_record = blocked.record();
-    for (const auto& p : blocked_record.at("processes"))
-        assert(gone(p.at("pid")));
-    // A waiting-for-maps message is a valid helper readiness gate.
-    Case waiting("helper-waiting-for-maps");
-    waiting.helpers = 1;
-    waiting.behaviour["helpers"] = {{"helper0", {{"waiting_for_maps", true}}}};
-    const auto owner = waiting.owner();
-    waiting.wait_state({"running"});
-    const auto stop_reply = ss::control(waiting.run, "stop", 10s);
-    assert(stop_reply.has_value() && stop_reply->value("ok", false));
-    assert(exit_code(owner) == 0);
-}
-
 std::string fake_segment(int index) {
     return "/r3-serve-test-" + std::to_string(::getpid()) + "-" + std::to_string(index);
 }
@@ -1771,56 +1671,11 @@ bool segment_exists(const std::string& name) {
     ::close(fd);
     return good;
 }
-void helper_shared_segment_gate() {
-    Case c("helper-shm");
-    c.helpers = 2;
-    c.behaviour["shm"] = fake_segment(g_case);
-    const std::string name = c.behaviour.at("shm");
-    const pid_t owner = c.owner();
-    c.wait_state({"running"});
-    assert(segment_exists(name));
-    const auto stop_reply = ss::control(c.run, "stop", 10s);
-    assert(stop_reply.has_value() && stop_reply->value("ok", false));
-    assert(exit_code(owner) == 0);
-    assert(!segment_exists(name));
-    assert(c.record().at("handoff_shm") == name);
-
-    Case missing("helper-no-segment");
-    missing.helpers = 1;
-    missing.behaviour["shm"] = fake_segment(g_case);
-    missing.behaviour["helpers"] = {{"helper0", {{"no_shm", true}}}};
-    assert(exit_code(missing.owner()) == 97); // missing segment is a PlanFailed (pre-engine admission)
-    assert(any_error_contains(missing.record(), "shared segment"));
-    const Json missing_record = missing.record();
-    for (const auto& p : missing_record.at("processes")) {
-        assert(gone(p.at("pid")));
-        assert(p.at("role") != "engine");
-    }
-
-    // A worker SIGKILL skips its own unlink. The owner may retire only its
-    // UUID-named segment and only after all helper/engine groups exited.
-    Case killed("helper-shm-killed");
-    killed.helpers = 2;
-    killed.behaviour["shm"] = fake_segment(g_case);
-    const std::string leftover = killed.behaviour.at("shm");
-    const pid_t stopped = killed.owner();
-    killed.wait_state({"running"});
-    const Json r = killed.record();
-    assert(segment_exists(leftover));
-    ::kill(r.at("processes")[0].at("pid").get<pid_t>(), SIGKILL);
-    assert(exit_code(stopped) == 1);
-    assert(!segment_exists(leftover));
-    const Json killed_record = killed.record();
-    for (const auto& p : killed_record.at("processes"))
-        assert(gone(p.at("pid")));
-}
-
 // RUM31: the engine ends over a status a helper wrote; the owner finds it in the mailbox and names that helper.
 // `corrupt`: a lane view that points outside the segment, so nothing of the request is read or named.
 void refused_request_case(bool corrupt) {
     namespace shm = r3::moe_shm;
     Case c(corrupt ? "helper-refusal-corrupt" : "helper-refusal");
-    c.helpers = 2;
     c.behaviour["shm"] = fake_segment(g_case);
     const std::string name = c.behaviour.at("shm");
     const pid_t owner = c.owner();
@@ -1829,7 +1684,7 @@ void refused_request_case(bool corrupt) {
     const shm::Topology topology{2, 1};
     shm::v26::Layout layout{};
     assert(shm::v26::layout_for(shape, 2, topology, &layout) == shm::v26::Refusal::None);
-    const int fd = ::shm_open(name.c_str(), O_RDWR | O_CLOEXEC, 0);
+    const int fd = ::shm_open(name.c_str(), O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
     assert(fd >= 0 && ::ftruncate(fd, off_t(layout.bytes)) == 0);
     void* map = ::mmap(nullptr, size_t(layout.bytes), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     ::close(fd);
@@ -2096,9 +1951,8 @@ void power_hook_returned_status_errors() {
         assert(e.at("kind") != "power_restored");
 }
 
-void helper_power_hook_boundary() {
+void power_hook_boundary() {
     Case c("hook");
-    c.helpers = 2;
     const auto marker = c.run / "power.marker";
     c.session.power_hook.apply = [marker]() -> bc::serving::v2::Status {
         std::ofstream(marker) << "applied";
@@ -2652,7 +2506,7 @@ void expert_ownership_remeasured_once() {
         }
         auto hooks = bc::test::standalone_plan_hooks();
         int phases = 0, releases = 0;
-        hooks.phase = [&](bool measuring, size_t) { if (measuring) ++phases; };
+        hooks.phase = [&](bool measuring) { if (measuring) ++phases; };
         hooks.await_measurement_release = [&] { assert(phases == 2); ++releases; };
         const auto result = ss::plan_engine_only(trial.inputs, dir / "run", hooks);
         assert(releases == 1);
@@ -2976,7 +2830,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
     int single_pass_measures = 0;   // the no-facts arm: the fixture's host pool change makes this more than one
     std::map<std::string, std::string> single_pass_plan;   // the sealed engine plan of each arm
     std::map<std::string, size_t> plan_files;   // what each arm's run folder holds
-    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "engine-runners", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
+    for (const char* name : {"no-facts", "no-room", "big-card", "helper-empty", "tail-empty", "tail-no-fit", "derived", "remeasure-fails", "room-shrinks", "room-shrinks-again", "holds-all", "pool-moves"}) {
         const std::string n = name;
         const std::string after = std::to_string(single_pass_measures + 1);   // the first measure after the derivation
         // The ranks could hold far more than the model routes: the helpers keep their first-measure count and the engine
@@ -3001,9 +2855,6 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                 : n == "no-facts"   ? Arm{name, {}, 0, 0}
                 : n == "no-room"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "1"}}, 0, 0}
                 : n == "derived"    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
-                // ENG29: the measuring engine holds the helpers and exits without teardown, so its transport outlives each measure
-                : n == "engine-runners"
-                    ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}}, 2, 4}
                 : n == "remeasure-fails"
                     ? Arm{name, {{"TEST_FAKE_EXPERT_UNIT", "2"}, {"TEST_FAKE_EXPERT_ROOM", "9"}, {"TEST_FAKE_FAIL_NTH_MEASURE", after}}, 3, 0}
                 : n == "room-shrinks"   // the remeasure holds 1 of the 4 reserved: one more measure with 1 reserved holds it
@@ -3043,7 +2894,6 @@ void engine_first_remeasure_is_derived_and_falls_back() {
                 if (name == "handoff.heat") value = heat.string();
             }
         }
-        if (n == "engine-runners") native.inputs.options.decisions.emplace_back("helper.run", "engine");
         const fs::path log = g_root / (std::string("engine-first-") + arm.name + ".measures");
         auto& env = native.inputs.native_admission->runtime_overrides;
         env["TEST_FAKE_MEASURE_LOG"] = log.string();
@@ -3056,7 +2906,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             const fs::path scratch = plan_dir / "explain";
             fs::create_directories(scratch);
             const auto preview = ss::plan_engine_only(preflight, scratch, {});
-            assert(preview.argv.empty() && preview.helpers.empty());
+            assert(preview.argv.empty());
             if (preview.summary.contains("expert_placement_error"))
                 throw std::runtime_error(preview.summary.at("expert_placement_error").get<std::string>());
             return preview.summary.at("expert_placement");
@@ -3080,7 +2930,7 @@ void engine_first_remeasure_is_derived_and_falls_back() {
         }();
         std::cerr.rdbuf(console);
         std::cerr << said.str();
-        // A measuring helper's log is named by the second it starts in, so two measures leave one file or two.
+        // A measuring log is named by the second it starts in, so two measures leave one file or two.
         for (const auto& item : fs::recursive_directory_iterator(plan_dir))
             plan_files[n] += item.is_regular_file() &&
                 item.path().filename().string().find("-measuring-") == std::string::npos;
@@ -3110,10 +2960,9 @@ void engine_first_remeasure_is_derived_and_falls_back() {
             for (std::string line; std::getline(seen, line);) ++measures;
         }
         if (n == "no-facts") single_pass_measures = measures;
-        if (n == "engine-runners") {
-            const auto& left = start.admitted->spec.handoff->transport.shm;
-            assert(start.helpers.empty() && ::shm_open(left.c_str(), O_RDONLY | O_CLOEXEC, 0) < 0 && errno == ENOENT);
-        }
+        // A measuring engine exits without teardown, so its transport outlives each measure; the owner removes it.
+        const auto& left = start.admitted->spec.handoff->transport.shm;
+        assert(::shm_open(left.c_str(), O_RDONLY | O_CLOEXEC, 0) < 0 && errno == ENOENT);
         const auto& spec = start.admitted->spec;
         const uint64_t units = spec.handoff ? static_cast<uint64_t>(spec.handoff->placement.engine_resident_units.value_or(0)) : 0;
         std::cerr << "engine-first " << arm.name << ": measures " << measures << " units " << units << std::endl;
@@ -3139,13 +2988,12 @@ void engine_first_remeasure_is_derived_and_falls_back() {
 }
 
 // ENG29 S4: helpers inside the engine report their card's room in the engine's log. Without room for the derived budget the start
-// plans once more with what the cards have, as it does when a helper process refuses.
+// plans once more with what the cards have.
 void runners_without_room_are_planned_again() {
     for (const int64_t room : {int64_t{0}, int64_t{600}}) {
         const std::string name = "runner-room-" + std::to_string(room);
         auto native = bc::test::native_session_inputs(g_host, g_root / name, bc::test::free_port(), Json::object(),
                                                       bc::test::SessionLayout::helpers);
-        native.inputs.options.decisions.emplace_back("helper.run", "engine");
         std::erase_if(native.inputs.options.decisions,   // stated budgets are never changed; derived ones are
                       [](const auto& decision) { return decision.first == "memory.helper_budgets_mib"; });
         native.inputs.options.helper_memory = g_root / (name + ".json");
@@ -3774,10 +3622,10 @@ int test_main(int argc, char** argv) {
          resumable_checkpoint_store_reaches_the_engine},
         {engine_first_remeasure_is_derived_and_falls_back, runners_without_room_are_planned_again, predicted_host_pool_saves_a_round},
         {premeasurement_manifest_hook_integration, serve_status_stop, kept_cache_shutdown, kept_ram_cache,
-         serve_command_keeps_the_cache, helpers_order_and_killed, refused_request_is_named,
-         calibration_ingest_never_fails_serving, helper_power_hook_boundary, canary_fails,
+         serve_command_keeps_the_cache, refused_request_is_named,
+         calibration_ingest_never_fails_serving, power_hook_boundary, canary_fails,
          engine_ignores_sigint, unknown_command_and_no_owner, no_record_no_session},
-        {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, helper_failure_unwinds, helper_shared_segment_gate, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
+        {injected_owner_plan_exception, feature_state_start_status_and_warning, feature_state_invalid_manifest_prevents_child, long_run_dir, shared_run_dir_and_stale_socket, engine_refuses_the_stored_plan, a_refused_stored_measurement_is_measured_in_the_same_start, a_stop_between_the_two_attempts_prevents_the_second, shrunken_host_memory_is_planned_again_in_the_same_start, a_short_time_limit_is_raised_to_its_phases, engine_never_healthy, plan_refused},
         {recorder_parallel_endpoint_pulls_then_final_owner_snapshot,
          recorder_capture_contract_rejects_ambiguous_json, recorder_sigint_timeout_keeps_end_capture,
          recorder_normal_stop_and_concurrent_validation, recorder_partial_and_missing_provider,

@@ -18,8 +18,9 @@ admission check are implemented. The serving component now includes an
 owner-map verifier that checks the planner's owned expert sets and exact
 device byte totals. Card-free tests cover the verifier. The engine and the
 helpers read their whole configuration from the serving manifest the owner
-writes from the config's native YAML (`r3_moe_worker --settings-fd FD --role
-helperN`: typed `v2/helper_settings.h` on a sealed descriptor; RSC06). Planning is native-only: a fresh start
+writes from the config's native YAML. Helpers run on threads of the engine
+(`helpers/libbc_expert_runners.so`), with their typed `v2/helper_settings.h` in
+the engine's sealed admission (RSC06, ENG29). Planning is native-only: a fresh start
 needs an admitted native config YAML, and there is no other planning path.
 
 

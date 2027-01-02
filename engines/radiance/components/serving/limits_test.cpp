@@ -36,17 +36,24 @@ int main() {
     }
     CHECK(refused({{"poll-s", 1}}));
 
-    // the totals follow the phases, per helper, and an override of one phase carries through
+    // the totals follow the phases, and an override of one phase carries through
     Timing timing;
-    CHECK(timing.helper_stop() == timing.stop_grace);
-    CHECK(timing.measuring_total(3) == seconds(3 * 900 + 900));
-    CHECK(timing.serving_total(3) == seconds(3 * 180 + 600 + 90));
-    CHECK(timing.stop_total(3) == seconds(3 * 60 + 3 * 120));
-    apply_limits({{"stop-grace-s", 180}, {"helper-ready-s", 10}}, timing);
-    CHECK(timing.serving_total(3) == seconds(30 + 600 + 90));
-    CHECK(timing.stop_total(1) == seconds(540 + 360));
-    apply_limits({{"helper-stop-s", 5}}, timing);
-    CHECK(timing.stop_total(1) == seconds(540 + 10));
+    CHECK(timing.measuring_total() == seconds(900));
+    CHECK(timing.serving_total() == seconds(600 + 90));
+    CHECK(timing.stop_total() == seconds(3 * 60));
+    apply_limits({{"stop-grace-s", 180}, {"canary-s", 10}}, timing);
+    CHECK(timing.serving_total() == seconds(600 + 10));
+    CHECK(timing.stop_total() == seconds(540));
+    CHECK(refused({{"helper-ready-s", 60}}));
+    // ENG29: a layout may still say that helpers run inside the engine, and nothing else
+    Json layout = config(Json::object());
+    layout.erase("limits");
+    layout["helper"] = {{"run", "engine"}, {"combine", true}};
+    CHECK(decode_x_bigcherry(layout).helper == Json({{"combine", true}}));
+    layout["helper"]["run"] = "process";
+    bool no_choice = false;
+    try { (void)decode_x_bigcherry(layout); } catch (const std::invalid_argument&) { no_choice = true; }
+    CHECK(no_choice);
     std::puts("limits_test: ok");
     return 0;
 }

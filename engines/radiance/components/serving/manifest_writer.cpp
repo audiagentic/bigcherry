@@ -120,7 +120,6 @@ Json helper_common(const Json& values) {
         }
         out[path[0]][path[1]] = std::move(v);
     }
-    out["runtime"]["run"] = values.at("helper").at("run");   // not in the table: no helper process setting has this meaning
     return out;
 }
 
@@ -205,21 +204,18 @@ LedgerInputs ledger_inputs_of(const Resolved& r, const CachedPlan& measured, con
         li.consumers.push_back({c.name, static_cast<uint64_t>(c.bytes), residence_of(c.residence), c.from, c.remedy});
     // What the engine allocates and its neighbours hold besides the plan's own consumers (RSC08 S3: before this the ledger
     // planned slots the host could not hold, and the engine stopped at start): the host pool the launcher runs with (pinned;
-    // the plan echoes it and the check demands it equal), and the host memory the helpers and the engine itself held in the
+    // the plan echoes it and the check demands it equal), and the host memory the engine itself held in the
     // measuring start that produced the plan (pageable, measured: stored with the cache entry; MemAvailable above is read now).
     constexpr uint64_t kMiB = 1048576;
-    // Helpers inside the engine process are part of the engine's own measured memory.
-    const bool has_helpers = !r.manifest.at("process_helpers").empty() && r.values.at("helper").at("run") != "engine";
-    if ((has_helpers && measured.resident.helpers_mib == 0) || measured.resident.engine_mib == 0)
-        fail("the measured plan has no resident host memory of the helpers and the engine: measure it again");
+    // The helpers run inside the engine: their memory is part of the engine's.
+    if (measured.resident.engine_mib == 0)
+        fail("the measured plan has no resident host memory of the engine: measure it again");
     // The manifest pool is per rank; Radiance 2.1's CLI takes its aggregate, while the launch adapter preserves this value after parsing.
     // Account for the physical pool once per engine rank before power/helper startup.
     const uint64_t ranks = r.values.at("engine").at("tp").get<uint64_t>();
     li.consumers.push_back({"host_pool", host_bytes_mul(host_bytes_mul(ranks, mem.at("host_pool_mib").get<uint64_t>(), "host_pool MiB x engine.tp"), kMiB, "host_pool MiB to bytes"), Residence::pinned,
                             "resources.host.pool_mib x engine.tp (the launcher's pool; the engine pins it once per rank at start)",
                             "lower memory.host_pool_mib"});
-    li.consumers.push_back({"helpers", host_bytes_mul(measured.resident.helpers_mib, kMiB, "helpers resident MiB to bytes"), Residence::pageable,
-                            "measured in the measuring start: the helpers' resident anonymous and shared memory", ""});
     li.consumers.push_back({"engine_start", host_bytes_mul(measured.resident.engine_mib, kMiB, "engine_start resident MiB to bytes"), Residence::pageable,
                             "measured in the measuring start: what the engine's start-up took from MemAvailable before plan() ran", ""});
     // Memory left unplanned for what the host loses between this write and the engine's own check (calibrated; counted as a
@@ -471,7 +467,6 @@ const std::map<std::string, std::string>& leaf_of_key() {
         {"helper.combine_threads", "/spec/processes/helper_common/combine/threads"},
         {"helper.power_save", "/spec/processes/helper_common/runtime/power_save"},
         {"handoff.prequeue", "/spec/processes/helper_common/runtime/prequeue"},
-        {"helper.run", "/spec/processes/helper_common/runtime/run"},
     };
     static const bool extended = [] {
         for (const auto& o : engine_option_fields()) m.emplace(o.key, o.path);
@@ -1047,7 +1042,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             {"engine_plan", plan->plan_json},
             {"rank_demand", plan->rank_demand},
             {"engine_binary", request.engine_binary.string()},
-            {"helper_binary", helpers ? (home / "helpers" / "r3_moe_worker").string() : std::string()},
+            {"helper_binary", helpers ? (home / "helpers" / "libbc_expert_runners.so").string() : std::string()},
             {"retention_target_tokens", retention},
             {"margin", host_ledger_margin(r, opts.calibration_cache)},
             {"kv_backing_floor_ppm", kv_backing_floor_ppm_of(r, opts.calibration_cache)},
@@ -1075,7 +1070,7 @@ NativeWriterOutcome write_native_manifest(const NativeWriterRequest& request) {
             const auto requested = ledger_inputs_of(r, *plan, calibration_entries(r, opts.calibration_cache));
             const auto available = pool_room(requested, measured_inputs.pin_available_bytes);
             const auto room = v2::host_pool_room_mib(measured_inputs, ranks, plan->plan,
-                r.typed.memory.host_reserve_mib, plan->resident.helpers_mib, *want, available);
+                r.typed.memory.host_reserve_mib, *want, available);
             if (!room) {
                 // Retain the limiting resource and checkpoint breakdown when
                 // the configured pool also fails the standard host ledger.
