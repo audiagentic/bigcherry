@@ -30,7 +30,8 @@ def test_short_block_is_an_experiment_only(tmp_path):
             before = texts[ARCH]
         result = apply_patch(change, REPO, dry_run=True, texts=texts)
         assert result.ok, result
-    after = texts[ARCH]
+        if change == focal:
+            after = texts[ARCH]
     assert after == before.replace("    o.allow_couple = true;", "    o.allow_couple = true;\n    o.short_block = true;")
     assert after.count("o.short_block = true;") == 1
     assert apply_patch(focal, REPO, dry_run=True, texts=texts).ok
