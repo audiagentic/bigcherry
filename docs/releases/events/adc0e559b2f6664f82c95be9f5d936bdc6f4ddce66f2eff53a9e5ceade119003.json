@@ -1,0 +1,15 @@
+{
+  "change-class": "code-fix",
+  "event-id": "chg_20270102_141238_documentation-checks-no-longer_5139",
+  "files": [
+    ".github/workflows/pr-ci.yml",
+    "docs/reference/agents/CI_VALIDATION.md"
+  ],
+  "plan-item-ids": [
+    "BU11"
+  ],
+  "status": "unreleased",
+  "technical-summary": "docs-checks is no longer in ci-pass's needs: documentation checks report on the PR without blocking a merge (owner rule).",
+  "timestamp-utc": "2027-01-02T14:12:38.296915Z",
+  "user-summary-candidate": "Documentation checks no longer block merges."
+}
