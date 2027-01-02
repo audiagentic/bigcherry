@@ -381,6 +381,16 @@ B1 (2027-01-02): one start of `flashnext-tp2xtx` with helper processes against t
 
 The two production starts were within 1 % of each other on prompts, so B1 fails its rule: S6 is not written and B2 does not start. One start was enough, as the gap is far outside the spread. The decode figures are less certain than the prompt figure: this layout was not tuned for the four drafts, and without the small lane its four-client step is unusually long. No fault, nothing left behind, power settings unchanged.
 
+Engine mode, last checks for arm A (2027-01-02, same build and test copy, stock power):
+
+- Replay (S1) with W4NL64 experts of layer 20 on the R9700, a 7900 XTX and the 6900 XT together: error against the host reference at most 0.16 %, limit 0.5 %. This runs the worker code in its own test program, not through the engine.
+- Engine against process, end to end: eight greedy prompts, 1,976 generated tokens, top-20 probabilities identical (KL 0, no divergence).
+- Image input: six of six answers right in both modes, first token 0.156 s in both. The picture is small, so this does not compare with the 0.526 s reference above.
+
+Arm A is complete except for a real lost helper on a card, which has only been tested in a fake session.
+
+Before S7: forced expert moves (lab runs) are refused in engine mode, because their report is asked from a helper process. S7 must give them another way to report, or drop them, before it deletes the process path.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -415,3 +425,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2027-01-02T05:30:50.993226+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T05:59:40.302054+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T06:37:19.432067+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T07:00:02.375929+00:00 (updated-by): Updated: section:validation
