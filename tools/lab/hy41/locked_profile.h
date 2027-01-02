@@ -114,7 +114,7 @@ inline Env placement(const Json& cfg) {
     };
     const hy41_attention::Plan plan{opts.value("broadcast", false), count("window_heads"),
                                    count("projection_heads"), count("layer_pairs")};
-    require(plan.valid() && !plan.projection, "invalid or unsupported attention partition");
+    require(plan.valid(), "invalid or unsupported attention partition");
     return {{"HY41_BROADCAST", std::to_string(plan.publish)},
             {"HY41_WINDOW", std::to_string(plan.window)},
             {"HY41_PROJECTION", std::to_string(plan.projection)},

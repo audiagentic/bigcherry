@@ -26,13 +26,13 @@ chmod -R u+w src components
 cp "$lab"/fourth{,_order}.h "$lab/hy41_split.h" src/core/
 cp "$lab"/{attention,locked_profile,hy41_split,fourth,model_directory}.h components/serving/
 cp "$lab/helper_w4.hip" components/libr3d-bc/
-(cd src && git apply "$lab"/{placement,fp8,occupancy,shared_pool}.patch)
+(cd src && git apply "$lab"/{placement,fp8,occupancy,shared_pool,window_pool}.patch)
 (cd components && git apply -p4 "$lab/host_pool.patch" &&
   git apply "$lab"/{locked,native_prompt,decode}.patch)
 
 git apply "$lab/exchange.patch"
 cp "$lab/broadcast.h" components/kernel-shared/exchange/
-cp "$lab/broadcast_check.cpp" src/core/
+cp "$lab"/{broadcast_check,window_pool_check}.cpp src/core/
 
 # Remap diagnostics, assertions and HIP compiler source locations.
 maps="-ffile-prefix-map=$PWD=. -ffile-prefix-map=$lab=lab -ffile-prefix-map=$ROCM_PATH=rocm"
@@ -44,7 +44,7 @@ cmake -G Ninja -S src -B engine -DCMAKE_BUILD_TYPE=Release -DRAD_GPU_TARGETS="$t
   -DBC_RECORDER_CMAKE="$PWD/components/recorder/CMakeLists.txt" \
   -DBC_SCHEDULING_CMAKE="$PWD/components/scheduling/CMakeLists.txt" \
   -DBC_SERVING_V2_CMAKE="$PWD/components/serving/bc_serving_v2.cmake"
-cmake --build engine -j6 --target radiance libr3d check-broadcast
+cmake --build engine -j6 --target radiance libr3d check-broadcast check-window-pool
 # Link the test with the same AQL and rendezvous entry points as the engine.
 # A plain HIP driver may fail before the kernel is dispatched on a mixed fleet.
 for exe in radiance check-broadcast; do

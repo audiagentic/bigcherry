@@ -20,7 +20,141 @@
 
  /* What a step's attention does, decided once a step on the host (every layer and rank agrees). */
  struct StepPlan {
-@@ -573,7 +586,7 @@
+@@ -147,6 +160,70 @@
+     /* The q residual's norm writes q_nope's and q_rope's rotated int8 codes in its pass
+      * (rmsnorm_had_quant_i8g): q_a then writes `qa_raw`, the norm `qa` and the
+      * codes `qcodes`. */
++    int64_t proj_cols = 0;
++    rad_buf compact = 0;
++    rad_op stripe = 0;
++
++    int projection_gate(RadBuilder* b, Names& nm, const char* ap) {
++        const auto share = hy41_attention::current().projection;
++        const int peer = s.rank;
++        const int64_t first = peer ? 64-(3-peer)*share : 0;
++        const int64_t width = peer ? share : 64-2*share;
++        const int64_t T = g.max_tok;
++        if (!sliding || s.sliding.v != 256 || !share) return RAD_E_SHAPE;
++        proj_cols = width*s.sliding.v;
++        auto buf = [&](const char* tag, int64_t n) {
++            return decl_b(b, nm.f("blk.%d.proj_%s", layer, tag), RAD_BF16, {T,n});
++        };
++        // The peers need only the output of the scatter. Its full-width input
++        // is never read on a peer but shares the sender's launch geometry.
++        if (peer) w.ao = buf("input",s.sliding.v_width());
++        compact = buf("compact",proj_cols);
++        w.gate = buf("gate",proj_cols);
++        w.ag = buf("gated",proj_cols);
++        if (!compact || !w.gate || !w.ag || !w.ao) return RAD_E_INVAL;
++        ActQ input{};
++        input.x = xa;
++        return gate.declare(b, nm, g, nm.f("blk.%d.attn_gate", layer), proj_cols, s.n_embd,
++                            RAD_SHARD_ROW, grp_layer(layer), {nm.ckpt("%s.linear_gate.weight", ap)},
++                            input, w.gate, 0, {}, first*s.sliding.v, (first+width)*s.sliding.v);
++    }
++
++    int projection_output(RadBuilder* b, Names& nm, const char* ap) {
++        const int64_t T = g.max_tok, value = s.sliding.v_width();
++        const int64_t first = s.rank ? value-(3-s.rank)*proj_cols : 0;
++        stripe = mk(b, "hy41_broadcast",
++                    {RAD_INT("world_size",g.world), RAD_RANGE("numel",value,T*value),
++                     RAD_STR("dtype","bf16"), RAD_INT("exact",1), RAD_INT("owner",0),
++                     RAD_INT("projection_heads",hy41_attention::current().projection)},
++                    {}, {w.ao}, {compact});
++        op_gate = mk(b,"gate_mul",
++                     {RAD_RANGE("M",1,T), RAD_INT("n",proj_cols), RAD_STR("dtype","bf16")},
++                     {}, {compact,w.gate}, {w.ag});
++        if (!stripe || !op_gate) return RAD_E_UNSUPPORTED;
++        ActQ gated{};
++        gated.x = w.ag;
++        return out.declare(b,nm,g,nm.f("blk.%d.attn_output",layer),s.n_embd,proj_cols,
++                           RAD_SHARD_COL,grp_layer(layer),{nm.ckpt("%s.o_proj.weight",ap)},
++                           gated,w.o,0,{},first,first+proj_cols);
++    }
++
++    void project(RadCtx* c, int64_t n) const {
++        RAD_ISSUE_N(c,stripe,n*s.sliding.v_width(),brows(w.ao,n),brows(compact,n));
++        RAD_ISSUE_N(c,op_gate,n,brows(compact,n),brows(w.gate,n),brows(w.ag,n));
++        ActQ gated{};
++        gated.x = w.ag;
++        out.step(c,gated,w.o,n,0,0,-1,false);
++    }
++    void peer_projection(RadCtx* c, int64_t tokens, const QueryRows& rows) const {
++        ActQ input{};
++        input.x = xa;
++        rows.spans([&](int64_t src,int64_t dst,int64_t count) {
++            gate.step(c,input,w.gate,tokens,src,count,dst);
++        });
++        project(c,rows.n);
++    }
++
+     bool qfuse = false;
+     ActQ qcodes{};
+     rad_buf qa_out = 0;   /* q_a's output: w.qa (normed in place) or, behind the fused norm, qa_raw */
+@@ -415,11 +492,15 @@
+             RAD_ARCH_TRY(rad_weight_shard_span(b, sinks, first, end));
+         }
+
+-        gate.feed = &q_a;
+-        RAD_ARCH_TRY(gate.declare(b, nm, g, nm.f("blk.%d.attn_gate", l), a.v_width(), s.n_embd,
+-                                  RAD_SHARD_ROW, grp, { nm.ckpt("%s.linear_gate.weight", ap) },
+-                                  act(xa), w.gate, 0, {}, first*(a.v_width()/H), end*(a.v_width()/H)));
+-
++        if (sliding && hy41_attention::current().projection) {
++            RAD_ARCH_TRY(projection_gate(b,nm,ap));
++        } else {
++            gate.feed = &q_a;
++            RAD_ARCH_TRY(gate.declare(b, nm, g, nm.f("blk.%d.attn_gate", l), a.v_width(), s.n_embd,
++                                      RAD_SHARD_ROW, grp, { nm.ckpt("%s.linear_gate.weight", ap) },
++                                      act(xa), w.gate, 0, {}, first*(a.v_width()/H), end*(a.v_width()/H)));
++
++        }
+         q_a.fed_codes = kv_a.fed_codes = gate.fed_codes = nullptr;
+         RAD_ARCH_TRY(t_in_norm.declare(b, nm, T, "attn_in_norm", l, RAD_BF16, s.n_embd, xa));
+         RAD_ARCH_TRY(t_q_resid.declare(b, nm, T, "attn_q_resid", l, RAD_BF16, s.q_lora, w.qa));
+@@ -507,7 +588,7 @@
+         op_expand = proj("expand", w.lat, w.ao);
+         HY4_NEED(op_absorb && op_expand, "mla_project_kv");
+         /* mla_expand_gate fuses expansion and gate_mul for absorbed rows when resolved. */
+-        if (rad_op_declared(b, "mla_expand_gate")) {
++        if (!proj_cols && rad_op_declared(b, "mla_expand_gate")) {
+             op_expand_gate = mk_opt(b, "mla_expand_gate",
+                                     { RAD_RANGE("M", 1, T), RAD_INT("heads", H), RAD_INT("k_dim", N),
+                                       RAD_INT("v_dim", a.v), RAD_INT("latent_dim", L),
+@@ -551,17 +632,21 @@
+         HY4_NEED(op_qn_copy && op_qr_copy, "cast");
+         HY4_NEED(op_dense, "attn_kv_sink");
+
+-        op_gate = mk(b, "gate_mul",
+-                     { RAD_RANGE("M", 1, T), RAD_INT("n", a.v_width()), RAD_STR("dtype", "bf16") },
+-                     {}, { w.ao, w.gate }, { w.ag });
+-        HY4_NEED(op_gate, "gate_mul");
+-        /* o_proj reads the rank's heads (its columns) into a partial sum, reduced before the
+-         * sandwich norm. */
+-        RAD_ARCH_TRY(out.declare(b, nm, g, nm.f("blk.%d.attn_output", l), s.n_embd, a.v_width(),
+-                                 RAD_SHARD_COL, grp, { nm.ckpt("%s.o_proj.weight", ap) },
+-                                 act(w.ag), w.o, 0, {},
+-                                 g.own_q_lo*(sliding?2:1)*(a.v_width()/H),
+-                                 g.tp_owned ? (g.own_q_lo*(sliding?2:1)+H)*(a.v_width()/H) : 0));
++        if (proj_cols) {
++            RAD_ARCH_TRY(projection_output(b,nm,ap));
++        } else {
++            op_gate = mk(b, "gate_mul",
++                         { RAD_RANGE("M", 1, T), RAD_INT("n", a.v_width()), RAD_STR("dtype", "bf16") },
++                         {}, { w.ao, w.gate }, { w.ag });
++            HY4_NEED(op_gate, "gate_mul");
++            /* o_proj reads the rank's heads (its columns) into a partial sum, reduced before the
++             * sandwich norm. */
++            RAD_ARCH_TRY(out.declare(b, nm, g, nm.f("blk.%d.attn_output", l), s.n_embd, a.v_width(),
++                                     RAD_SHARD_COL, grp, { nm.ckpt("%s.o_proj.weight", ap) },
++                                     act(w.ag), w.o, 0, {},
++                                     g.own_q_lo*(sliding?2:1)*(a.v_width()/H),
++                                     g.tp_owned ? (g.own_q_lo*(sliding?2:1)+H)*(a.v_width()/H) : 0));
++        }
+         if (op_expand_gate && out.i8 && out.i8_rot &&
+             !out.fed && out.op_q && out.g8 == RAD_SCALE_GROUP && out.q8 && out.s8 &&
+             calib_dir() == nullptr && rad_op_declared(b, "mla_expand_gate_had_quant_i8g")) {
+@@ -573,7 +658,7 @@
                         { kv_b }, { w.lat, w.gate }, { out.q8, out.s8 });
          }
          int rc = RAD_OK;
@@ -29,6 +163,31 @@
          RAD_ARCH_TRY(rc);
          post_gain = decl_f32(b, nm.f("blk.%d.attn_post_norm.weight", l),
                               nm.ckpt("%s.post_proj_norm.weight", ap), { s.n_embd }, grp);
+@@ -852,13 +937,17 @@
+         }
+         if (p.nonabs && !selecting && p.T > p.DT) dense(c, batch, rows, p);
+         /* the rows the fused expansion has not gated already */
+-        const int64_t g0 = op_expand_gate ? abs_rows : 0;
+-        if (g0 < T) {
+-            const int64_t vw = a.v_width();
+-            RAD_ISSUE_N(c, op_gate, T - g0, brow_slice(w.ao, g0, T - g0, vw),
+-                        brow_slice(w.gate, g0, T - g0, vw), brow_slice(w.ag, g0, T - g0, vw));
+-        }
+-        out.step(c, act(w.ag), w.o, T, 0, 0, -1, fused_q);
++        if (stripe) {
++            project(c,T);
++        } else {
++            const int64_t g0 = op_expand_gate ? abs_rows : 0;
++            if (g0 < T) {
++                const int64_t vw = a.v_width();
++                RAD_ISSUE_N(c, op_gate, T - g0, brow_slice(w.ao, g0, T - g0, vw),
++                            brow_slice(w.gate, g0, T - g0, vw), brow_slice(w.ag, g0, T - g0, vw));
++            }
++            out.step(c, act(w.ag), w.o, T, 0, 0, -1, fused_q);
++        }
+         /* After every attention launch of this layer (core/kvstream/stage.h). */
+         if (kb && kb->stream) kv_stage_next(c, kv, layer);
+         if (fused_tail) return;
 --- a/hyv4flash.cpp
 +++ b/hyv4flash.cpp
 @@ -109,6 +109,7 @@
@@ -90,7 +249,7 @@
      if (!kv) return RAD_E_INVAL;
      const int64_t block = lay.sliding ? (int64_t)RAD_KV_BLOCK : s.ix_pool;
      const bool entered_j = (l > 0 && lay.engram < 0 && (bool)m.layers[(size_t)l - 1].j_end &&
-@@ -832,7 +842,7 @@
+@@ -832,21 +842,29 @@
          }
          return rad_bind_layer_kv(b, l, group);
      };
@@ -99,7 +258,16 @@
          RAD_ARCH_TRY(empty_kv(kv, block, first_kv));
          auto& att = lay.attn;
          att.w.o = decl_b(b, nm.f("blk.%d.empty_attn", l), RAD_BF16, {T,E});
-@@ -840,13 +850,13 @@
+-        lay.op_fill = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M",1,T),
++        if (lay.sliding && config.projection) {
++            att.s = s;
++            att.g = local;
++            att.layer = l;
++            att.sliding = true;
++            att.xa = m.tr.xn;
++            RAD_ARCH_TRY(att.projection_gate(b,nm,ap));
++            RAD_ARCH_TRY(att.projection_output(b,nm,ap));
++        } else lay.op_fill = rw(b, RAD_OP(b, "fill", RAD_PARAMS(RAD_RANGE("M",1,T),
                RAD_INT("n",E), RAD_STR("dtype","bf16"),RAD_F64("value",0.0)), RAD_NOWEIGHTS),
                {}, {att.w.o});
          int rc = RAD_OK;
@@ -109,13 +277,14 @@
          att.post_gain = decl_f32(b, nm.f("blk.%d.attn_post_norm.weight", l),
                               nm.ckpt("%s.post_proj_norm.weight", ap), { E }, grp);
          att.op_post_norm = decl_rmsnorm(b,T,E,s.eps,att.post_gain,att.w.o,m.tr.y);
-         HY4_NEED(lay.op_fill && att.op_post_norm && att.op_ar, "empty attention");
+-        HY4_NEED(lay.op_fill && att.op_post_norm && att.op_ar, "empty attention");
 -    } else RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
++        HY4_NEED((lay.op_fill || att.stripe) && att.op_post_norm && att.op_ar, "empty attention");
 +    } else RAD_ARCH_TRY(lay.attn.declare(b, nm, s, local, l, lay.sliding,
                                    lay.sliding ? m.aw_sliding : m.aw_sparse, m.tr.xn, m.tr.y, kv,
                                    block, ap, first_kv, in_codes));
      if (!lay.sliding) {
-@@ -860,8 +870,8 @@
+@@ -860,8 +878,8 @@
              m.kv_tail = rad_decl_kv_group(b, nm.f("kv_index_tail"), &d);
              if (!m.kv_tail) return RAD_E_INVAL;
          }
@@ -126,7 +295,7 @@
              /* One pooled key of ix_dim a page of four token slots: four rows of ix_dim / 4,
               * K and V halves of ix_dim / 8 each. */
              RadKVGroupDecl d{};
-@@ -875,19 +885,19 @@
+@@ -875,19 +893,19 @@
                  d.dtype = RAD_U8;
                  d.head_dim = 17;
              }
@@ -154,22 +323,35 @@
                                         lay.sliding ? 0 : m.iw.len, lay.sliding ? 0 : m.iw.nsel));
      if (l + 1 == s.n_layer) {
          m.pack_h = decl_copy(b, T, s.hc * E, RAD_BF16, m.tr.h, m.tr.h);
-@@ -1040,8 +1050,16 @@
+@@ -1040,8 +1058,16 @@
          g.own_q_lo = g.own_kv_lo = g.kv_off = 0;
          g.n_head = g.n_head_kv = g.attn_zero ? 0 : 32;
 
 -        s.sparse_r.heads = g.n_head;
 -        s.sliding_r.heads = 2*g.n_head;
 +        const auto config = hy41_attention::current();
-+        if (!config.valid() || config.projection || s.rank < 0 || s.rank >= s.world)
++        if (!config.valid() || s.rank < 0 || s.rank >= s.world)
 +            return refuse("unsupported attention partition");
 +        for (int l = 0; l < s.n_layer; ++l)
 +            if (config.owner(l) && s.is_sliding[l]) return refuse("long layer is a window");
 +        s.sparse_r.heads = config.pairs ? s.sparse.heads : g.n_head;
 +        s.sliding_r.heads = config.heads(s.rank);
-+        fprintf(stderr, "HY01 attention rank=%d window=[%d,%d) pairs=%d publish=%d\n",
++        fprintf(stderr, "HY01 attention rank=%d window=[%d,%d) pairs=%d publish=%d projection=%d\n",
 +                s.rank, config.first(s.rank), config.first(s.rank)+config.heads(s.rank),
-+                config.pairs, config.publish);
++                config.pairs, config.publish, config.projection);
      }
      m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
      /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises
+@@ -1476,9 +1502,10 @@
+         }
+         const bool jm = (bool)l.j_mid;
+         const bool je = (bool)l.j_end;
+-        if (l.op_fill) {
++        if (l.op_fill || (l.attn.stripe && l.attn.g.attn_zero)) {
+             if (!rows.n) return;
+-            RAD_ISSUE_N(c,l.op_fill,rows.n,brows(l.attn.w.o,rows.n));
++            if (l.attn.stripe) l.attn.peer_projection(c,T,rows);
++            else RAD_ISSUE_N(c,l.op_fill,rows.n,brows(l.attn.w.o,rows.n));
+             if (!jm) {
+                 issue_all_reduce(c,l.attn.op_ar,l.attn.w.o,rows.n,E);
+                 RAD_ISSUE_N(c,l.attn.op_post_norm,rows.n,brows(l.attn.w.o,rows.n),

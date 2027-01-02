@@ -42,9 +42,9 @@
 +static const RadParamSpec publish_args[] = {
 +    {"world_size", RAD_P_INT, RAD_REQUIRED}, {"numel", RAD_P_INT, RAD_REQUIRED},
 +    {"dtype", RAD_P_STR, RAD_REQUIRED}, {"exact", RAD_P_INT, RAD_REQUIRED},
-+    {"owner", RAD_P_INT, RAD_REQUIRED}};
++    {"owner", RAD_P_INT, RAD_REQUIRED}, {"projection_heads", RAD_P_INT, RAD_OPTIONAL}};
 +static const RadOpSchema publish_schema = {
-+    "hy41_broadcast", publish_args, 5, kRadSo_3, 2, "Copy one rank's attention output to all ranks."};
++    "hy41_broadcast", publish_args, 6, kRadSo_3, 2, "Copy one rank's attention output to all ranks."};
 +
  static const RadKernelSchemaSubset& schemas() {
      static const auto subset = [] {
@@ -69,7 +69,7 @@
  extern "C" int rad_kernel_count() { return bc_collectives_row_count(); }
 --- a/src/core/CMakeLists.txt
 +++ b/src/core/CMakeLists.txt
-@@ -185,6 +185,11 @@
+@@ -185,6 +185,16 @@
  # The engine binary. core/main.cpp is owned by the engine component.
  if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp)
    add_executable(radiance main.cpp)
@@ -77,6 +77,11 @@
 +  target_link_libraries(check-broadcast PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>")
 +  target_compile_features(check-broadcast PRIVATE cxx_std_20)
 +  set_target_properties(check-broadcast PROPERTIES ENABLE_EXPORTS ON
++    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
++  add_executable(check-window-pool EXCLUDE_FROM_ALL window_pool_check.cpp)
++  target_link_libraries(check-window-pool PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>")
++  target_compile_features(check-window-pool PRIVATE cxx_std_20)
++  set_target_properties(check-window-pool PROPERTIES ENABLE_EXPORTS ON
 +    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
    target_link_libraries(radiance PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,rad_core>")
    # ENABLE_EXPORTS: the architecture plugin binds the declare-phase C ABI back to this binary at

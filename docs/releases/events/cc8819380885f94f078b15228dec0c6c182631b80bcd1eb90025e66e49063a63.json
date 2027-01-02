@@ -1,0 +1,27 @@
+{
+  "change-class": "tests",
+  "event-id": "chg_20270102_003934_test-hy41-attention-splits-wi_3035",
+  "files": [
+    "docs/planning/active/tuning-radiance-engine/ENG39.md",
+    "tools/lab/hy41/README.md",
+    "tools/lab/hy41/attention.patch",
+    "tools/lab/hy41/broadcast.h",
+    "tools/lab/hy41/broadcast_check.cpp",
+    "tools/lab/hy41/check_draft_pair.py",
+    "tools/lab/hy41/exchange.patch",
+    "tools/lab/hy41/locked_profile.h",
+    "tools/lab/hy41/locked_profile_test.cpp",
+    "tools/lab/hy41/rebuild.sh",
+    "tools/lab/hy41/test_draft_pair.py",
+    "tools/lab/hy41/window_pool.patch",
+    "tools/lab/hy41/window_pool_check.cpp"
+  ],
+  "plan-item-ids": [
+    "ENG39",
+    "HY01"
+  ],
+  "status": "unreleased",
+  "technical-summary": "Exercise Hy4.1 sliding projection stripes and disjoint history owners. Correct window-only KV accounting in the private engine and verify the common table with the allocator. The AQL harness passed 44 cases on each rank and the lab suites passed 37 tests and 12 subtests.",
+  "timestamp-utc": "2027-01-02T00:39:34.746215Z",
+  "user-summary-candidate": "Test Hy4.1 attention splits without copying the long cache onto every card. Production settings are unchanged."
+}

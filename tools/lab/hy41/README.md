@@ -1,16 +1,18 @@
 # Hy4.1 integrated experts
 
 Private [ENG39](../../../docs/planning/active/tuning-radiance-engine/ENG39.md)
-experiment. A single engine runs three tensor ranks. One owns attention
-and the INT8 KV pool. The other two split draft projections when drafting
-is enabled. A separate logical device executes whole experts from each
+experiment. A single engine runs three tensor ranks. In the control, one owns
+attention and the INT8 KV pool. Trials can split sliding projections,
+sliding heads or full-history layers. The other two ranks split draft
+projections when drafting is enabled. A separate logical device executes whole experts from each
 rank without participating in tensor collectives. No helper process runs.
 
-**GPU trials stopped.** The [reviewed control](../../../docs/evidence/2027-01-02-eng39-attention/README.md)
+**Private GPU trials.** The [reviewed control](../../../docs/evidence/2027-01-02-eng39-attention/README.md)
 passed a partial-load canary. The standalone broadcast test then
-segfaulted in HIP host launch. Its replacement uses the engine's AQL
-backend and has only been linked offline. Keep production unchanged.
-Do not run these trials again without the owner's approval.
+segfaulted in HIP host launch. The replacement links the engine AQL
+backend. All three ranks passed bit-exact checks of broadcast and
+compact column transfers through 1,024 rows. This checks communication
+only. Keep production unchanged.
 Three [device faults](../../../docs/evidence/2027-01-01-hy41-fault-window/README.md)
 remain unresolved. Two occurred during grouped prompt execution.
 The third occurred in `run-norm14`, which used modified FP16 arithmetic
@@ -66,8 +68,10 @@ staged copies after building for the destination machine.
   `window_heads` assigns 0, 8 or 16 sliding heads to each peer. The
   first rank takes the rest. `layer_pairs` assigns 0–3 pairs of full
   layers to peers in order, starting at layers 1 and 5 and stopping
-  before draft taps. These settings are unqualified. Projection-only
-  splitting is reserved and rejected. Keep the drafter off.
+  before draft taps. Alternatively, `projection_heads` assigns 8 or
+  16 gate and output heads to each peer while all window KV stays on
+  the first rank. The two head splits are mutually exclusive. Keep the
+  drafter off during trunk comparisons.
 * Supply the RAM model at the configured filename under `$out`.
   Link the chosen little-endian uint32 heat order at `$out/dev/bin/heat`.
   The map covers 128 layers of 512 experts. Larger priority values
@@ -123,6 +127,16 @@ After review, reserve the full device set. Before serving, run
 `"$out/check-decode"` on each selected gfx1100 device in isolation.
 It compares the integrated decode kernel against scalar products for
 one to eight rows and both projection widths. Stop on any mismatch.
+For split trials, run `"$out/engine/bin/check-window-pool"` first.
+This exercises the native allocator with host-backed pools. A rank
+holding only sliding windows must keep the long group's block count
+without charging its peer's pages. The test links the engine, which
+may enumerate devices at startup.
+
+Run `"$out/engine/bin/check-broadcast"` with the exchange libraries
+in rank order. Supply three pairs of device ordinal and plugin path.
+Choose each library by the rank's architecture, as in the serving layout. Check every peer and
+message shape before loading the model.
 Run `bash "$out/serve.sh"` and check serial recall followed by one
 four-client recall group before measuring performance.
 Check the resolved placement and kernel receipts. In a separate shell

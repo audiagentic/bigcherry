@@ -155,6 +155,8 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 
 2 January 2027. [Attention control and launch stop](../../../evidence/2027-01-02-eng39-attention/README.md). Reviewed single-owner control, 34/39/39 banks, no drafting. All 12 retrievals and 20 quality cases passed. Median aggregate generation at 1/4/8 clients was 40.99/127.98/205.32 tokens/s and wall prompt throughput through first token was 1640/1684/1691. This sized the 1M pool without filling it. No release qualification. Step 5 stopped before model broadcast. The standalone HIP harness segfaulted in host kernel lookup on a mixed inventory. No GPU page fault was reported. Preserve the stop and logs. Resume only with owner permission, using the offline-linked engine AQL check first. Validate all senders, replay and retrieval before any broadcast rate, then return to the matrix. No winner selected. P8/P16 remain unimplemented. S and L are compile-only prototypes.
 
+2 January 2027. The owner authorised the corrected GPU harness. The engine-linked exchange test passed 44 bit-exact cases on each of three ranks, including 8- and 16-head transfers. In the private build the long-history groups can stay on the first rank or move in pairs, independently of sliding-window head or output projection splits. S8 first refused capacity. Once the last local window had reached its cap the planner still counted the remote long table as locally limiting. The corrected inverse and host-backed carve passed, including equal block counts across owners. The engine now reports a 178 MiB pool per window-only peer. S8 and S16 passed serial and concurrent retrieval and 20 short checks each. Neither improved eight-client throughput over the original control. Continue the layout and cold-bank trials. This is a partial-load screen, with no production change.
+
 ## Change Log
 
 - 2026-12-31T12:14:24.347069+00:00 (created-by): Created by agent
@@ -189,3 +191,4 @@ Removed the retired watcher and unused benchmark patch. The measured staging all
 - 2027-01-01T22:30:37.354630+00:00 (updated-by): Updated: section:notes
 - 2027-01-01T23:14:17.813018+00:00 (updated-by): Updated: section:steps, section:detailed_solution, section:validation, section:acceptance_criteria, section:notes
 - 2027-01-01T23:41:39.581485+00:00 (updated-by): Updated: section:notes
+- 2027-01-02T00:39:11.922845+00:00 (updated-by): Updated: section:notes

@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
         const RadKernelInfo* op = ops[r];
         constexpr int max = 4096*1024;
         RadParam p[] = {{"world_size",RAD_P_INT,world},{"numel",RAD_P_INT,max},{"exact",RAD_P_INT,1},
-                        {"dtype",RAD_P_STR,0,0,"bf16"},{"owner",RAD_P_INT,0}};
+                        {"dtype",RAD_P_STR,0,0,"bf16"},{"owner",RAD_P_INT,0},{"projection_heads",RAD_P_INT,0}};
         RadArgs args{};
         args.p = p;
         args.n_p = 5;
@@ -86,6 +86,42 @@ int main(int argc, char** argv) {
         }
         sync.arrive_and_wait();
         op->fini(args.instance);
+        RadTensor values[2] = {
+            {rad_dev_alloc(max*8,RAD_MEM_DEVICE),RAD_BF16,1,{4*max},{1}},
+            {rad_dev_alloc(max*8,RAD_MEM_DEVICE),RAD_BF16,1,{4*max},{1}}};
+        auto* stripe_data = static_cast<uint16_t*>(rad_dev_alloc(max*8,RAD_MEM_HOST_PINNED));
+        CHECK(stripe_data && values[0].data && values[1].data);
+        args.t = values;
+        args.n_t = 2;
+        args.n_p = 6;
+        p[4].ival = 0;
+        for (int heads : {8,16}) {
+            p[1].ival = 4*max;
+            p[5].ival = heads;
+            const int cols = (r ? heads : 64-2*heads)*256;
+            const int first = (r ? 64-(3-r)*heads : 0)*256;
+            args.instance = nullptr;
+            CHECK(op->init(p,6,r,world,&args.instance) == RAD_OK);
+            for (int rows : {1,4,8,127,1024,9,1}) {
+                const int n = 16384*rows;
+                values[0].shape[0] = p[1].ival = n;
+                values[1].shape[0] = cols*rows;
+                ++step;
+                auto pattern = [&](int i){ return (i*17+step*13)%31744; };
+                for (int i = 0; i < n; ++i) stripe_data[i] = r ? 0 : pattern(i);
+                CHECK(rad_memcpy_async(values[0].data,stripe_data,n*2,stream) == RAD_OK);
+                sync.arrive_and_wait();
+                CHECK(op->launch(&args,stream) == RAD_OK);
+                CHECK(rad_memcpy_async(stripe_data,values[1].data,cols*rows*2,stream) == RAD_OK);
+                CHECK(rad_stream_sync(stream) == RAD_OK);
+                for (int i = 0; i < rows*cols; ++i)
+                    CHECK(stripe_data[i] == pattern((i/cols)*16384+first+i%cols));
+            }
+            sync.arrive_and_wait();
+            op->fini(args.instance);
+        }
+        for (auto& t : values) rad_dev_free(t.data,RAD_MEM_DEVICE);
+        rad_dev_free(stripe_data,RAD_MEM_HOST_PINNED);
         rad_dev_free(x.data,RAD_MEM_DEVICE);
         rad_dev_free(data,RAD_MEM_HOST_PINNED);
         rad_stream_destroy(stream);

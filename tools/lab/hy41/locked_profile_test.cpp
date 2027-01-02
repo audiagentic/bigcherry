@@ -112,9 +112,17 @@ void test_runtime(const char* file, const char* settings, const char* root) {
         }
         require(owned[1] == pairs && owned[2] == pairs, "layer ownership");
     }
-    for (const auto& bad : Json::array({Json{{"broadcast",1}}, Json{{"window_heads",7}},
+    for (int share : {8,16}) {
+        auto trial = cfg;
+        trial["attention"] = {{"projection_heads", share}};
+        const auto env = placement(trial);
+        require(env.at("HY41_PROJECTION") == std::to_string(share) &&
+                env.at("HY41_WINDOW") == "0" && env.at("HY41_PAIRS") == "0",
+                "projection requested duplicate KV rows");
+    }
+    for (const auto& bad : Json::array({Json{{"projection_heads",4}}, Json{{"broadcast",1}}, Json{{"window_heads",7}},
               Json{{"layer_pairs",4}}, Json{{"window_heads",24}}, Json{{"window_head",8}},
-              Json{{"projection_heads",8}}, Json{{"layer_pairs",-1}}, nullptr})) {
+              Json{{"projection_heads",8},{"window_heads",8}}, Json{{"layer_pairs",-1}}, nullptr})) {
         auto trial = cfg;
         trial["attention"] = bad;
         try { placement(trial); }
