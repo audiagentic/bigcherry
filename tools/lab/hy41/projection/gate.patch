@@ -1,0 +1,122 @@
+--- a/hyv4flash_attn.h
++++ b/hyv4flash_attn.h
+@@ -163,6 +163,52 @@
+     int64_t proj_cols = 0;
+     rad_buf compact = 0;
+     rad_op stripe = 0;
++
++    // For small steps the peers each project half of the sliding gate
++    // from their own normalised input. History and the full prefill path
++    // stay local to the attention owner.
++    rad_op collect_gate = 0;
++    int gate_rows = 0;
++    int declare_gate_peers(RadBuilder* b, Names& nm, const char* ap) {
++        gate_rows = hy41_attention::current().gate_rows;
++        if (!sliding || !gate_rows || g.world != 3 || s.sliding.heads != 64 ||
++            s.sliding.v != 256 || s.n_embd != 3072 || gate_rows > g.max_tok)
++            return RAD_E_SHAPE;
++        constexpr int half = 8192;
++        compact = decl_b(b,nm.f("blk.%d.gate_half",layer),RAD_BF16,{gate_rows,half});
++        if (s.rank) {
++            w.gate = decl_b(b,nm.f("blk.%d.gate_recv",layer),RAD_BF16,{gate_rows,2*half});
++            const int first = (s.rank-1)*half;
++            ActQ input{};
++            input.x = xa;
++            RAD_ARCH_TRY(gate.declare(b,nm,g,nm.f("blk.%d.attn_gate",layer),half,s.n_embd,
++                                      RAD_SHARD_ROW,grp_layer(layer),{nm.ckpt("%s.linear_gate.weight",ap)},
++                                      input,compact,0,{},first,first+half));
++        }
++        if (!compact || !w.gate) return RAD_E_INVAL;
++        collect_gate = mk(b,"hy41_broadcast",
++                          {RAD_INT("world_size",g.world), RAD_RANGE("numel",half,gate_rows*half),
++                           RAD_STR("dtype","bf16"), RAD_INT("exact",1), RAD_INT("owner",0),
++                           RAD_INT("collect_gate",1)}, {}, {compact}, {w.gate});
++        return collect_gate ? RAD_OK : RAD_E_UNSUPPORTED;
++    }
++    bool remote_gate(int64_t n) const { return collect_gate && n > 0 && n <= gate_rows; }
++    void gather_gate(RadCtx* c, int64_t n) const {
++        static thread_local bool reported = false;
++        if (!reported) {
++            fprintf(stderr, "HY01 gate gather rank=%d rows=%lld\n", s.rank, (long long)n);
++            reported = true;
++        }
++        RAD_ISSUE_N(c,collect_gate,n*8192,brows(compact,n),brows(w.gate,n));
++    }
++    void peer_gate(RadCtx* c, int64_t tokens, const QueryRows& rows) const {
++        ActQ input{};
++        input.x = xa;
++        rows.spans([&](int64_t src,int64_t dst,int64_t count) {
++            gate.step(c,input,compact,tokens,src,count,dst);
++        });
++        gather_gate(c,rows.n);
++    }
+
+     int projection_gate(RadBuilder* b, Names& nm, const char* ap) {
+         const auto share = hy41_attention::current().projection;
+@@ -501,6 +547,8 @@
+                                       act(xa), w.gate, 0, {}, first*(a.v_width()/H), end*(a.v_width()/H)));
+
+         }
++        if (sliding && hy41_attention::current().gate_rows)
++            RAD_ARCH_TRY(declare_gate_peers(b,nm,ap));
+         q_a.fed_codes = kv_a.fed_codes = gate.fed_codes = nullptr;
+         RAD_ARCH_TRY(t_in_norm.declare(b, nm, T, "attn_in_norm", l, RAD_BF16, s.n_embd, xa));
+         RAD_ARCH_TRY(t_q_resid.declare(b, nm, T, "attn_q_resid", l, RAD_BF16, s.q_lora, w.qa));
+@@ -782,6 +830,7 @@
+         }
+         if (M && !fold_qrope(p, queries))
+             RAD_ISSUE_N(c, op_q_rope, M, brows(w.q_rope, M), rope_pos_of(s, queries, M));
++        if (remote_gate(M)) return true;
+         rows.spans([&](int64_t src, int64_t dst, int64_t count) {
+             gate.step(c, act(xa), w.gate, T, src, count, dst);
+         });
+@@ -925,6 +974,7 @@
+                 selected(c, queries, p, sel, len, sel0);
+             else
+                 paged(c, queries, p, !p.nonabs, rows);
++            if (remote_gate(T)) gather_gate(c,T);
+             if (fused_q)
+                 RAD_ISSUE_N(c, op_expand_quant, T, brows(w.lat, T), RAD_W(kv_b), brows(w.gate, T),
+                             brows(out.q8, T), brows(out.s8, T));
+@@ -935,6 +985,7 @@
+                 RAD_ISSUE_N(c, op_expand, abs_rows, brows(w.lat, abs_rows), RAD_W(kv_b),
+                             brows(w.ao, abs_rows));
+         }
++        if (!abs_rows && remote_gate(T)) gather_gate(c,T);
+         if (p.nonabs && !selecting && p.T > p.DT) dense(c, batch, rows, p);
+         /* the rows the fused expansion has not gated already */
+         if (stripe) {
+--- a/hyv4flash.cpp
++++ b/hyv4flash.cpp
+@@ -846,6 +846,14 @@
+         RAD_ARCH_TRY(empty_kv(kv, block, first_kv));
+         auto& att = lay.attn;
+         att.w.o = decl_b(b, nm.f("blk.%d.empty_attn", l), RAD_BF16, {T,E});
++        if (lay.sliding && config.gate_rows) {
++            att.s = s;
++            att.g = local;
++            att.layer = l;
++            att.sliding = true;
++            att.xa = m.tr.xn;
++            RAD_ARCH_TRY(att.declare_gate_peers(b,nm,ap));
++        }
+         if (lay.sliding && config.projection) {
+             att.s = s;
+             att.g = local;
+@@ -1065,6 +1073,8 @@
+             if (config.owner(l) && s.is_sliding[l]) return refuse("long layer is a window");
+         s.sparse_r.heads = config.pairs ? s.sparse.heads : g.n_head;
+         s.sliding_r.heads = config.heads(s.rank);
++        if (config.gate_rows)
++            fprintf(stderr, "HY01 split gate rank=%d max_rows=%d\n", s.rank, config.gate_rows);
+         fprintf(stderr, "HY01 attention rank=%d window=[%d,%d) pairs=%d publish=%d projection=%d\n",
+                 s.rank, config.first(s.rank), config.first(s.rank)+config.heads(s.rank),
+                 config.pairs, config.publish, config.projection);
+@@ -1504,6 +1514,7 @@
+         const bool je = (bool)l.j_end;
+         if (l.op_fill || (l.attn.stripe && l.attn.g.attn_zero)) {
+             if (!rows.n) return;
++            if (l.attn.remote_gate(rows.n)) l.attn.peer_gate(c,T,rows);
+             if (l.attn.stripe) l.attn.peer_projection(c,T,rows);
+             else RAD_ISSUE_N(c,l.op_fill,rows.n,brows(l.attn.w.o,rows.n));
+             if (!jm) {

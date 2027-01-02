@@ -1,0 +1,50 @@
+[
+  {
+    "arm": "dfdbrfon",
+    "profile_request": {
+      "input": 55,
+      "output": 384,
+      "proposed": 440,
+      "accepted": 164,
+      "ttft_ms": 288.569859,
+      "decode_ms": 10891.258404,
+      "decode_tps": 35.16581700598865,
+      "digest": "2f30043f5a45bc2f436e429c717ab6e2c4bb02d727d6f74694d82e73dcfb7705"
+    },
+    "request_steps": 220,
+    "request_mean_step_ms": 49.49250501363637,
+    "sha256": {
+      "dfdbrfon/results/session/engine-20270102T111742Z-473182.log": "fce47819b5c61f07bb93bc05e1820bc2565a3cb1b69a44d43d7c9390b249de20",
+      "dfdbrfon/results/launch": "7569cde5a76693e78926e3dc8e2679bb97419d9fa7f987ef4b207b08f0232771",
+      "dfdbrfon/results/decode.before": "90e7e3affb5ba45e1035b8de704778516693acc776fd31cb8572abfa9ce65ceb",
+      "dfdbrfon/results/decode.after": "b1adc10fe04b6a27da30259c3c000325f120d8e6d06c169133ffe110d25c0be8",
+      "dfdbrfon/results/optrace": "c966ceeeb8fd7de01325cacc4eae072c891b3c7b35923c6c7fa004d5d990d9ca",
+      "dfdbrfon/results/operators.tsv": "a5f94cef177c10b9ed6b0cde1f7337c612b0d347699805fb49cda3fbfe5cd2f2",
+      "dfdbrfon/run.log": "d3a5876b3baf4770633b32bedbbd47ab0f1fac34834476d1a05a2ed174c1e12d",
+      "dfdbrfon/config/hy41-shared.yaml": "fa0d2186b9ed57c30044e36b53cb91b5b32bed4d2a8c953b22f891a8a8a08172",
+      "dfdbrfon/selection": "630f1a935693f59fb697ba7410b0939f0f38de813aae1bf3ed14b64f6c8950c8"
+    }
+  },
+  {
+    "arm": "dfdbbusyon",
+    "profile_request": {
+      "proposed": 2390,
+      "accepted": 847,
+      "output": 2048,
+      "prompt": 442
+    },
+    "request_steps": 160,
+    "request_mean_step_ms": 159.71791313749998,
+    "sha256": {
+      "dfdbbusyon/results/session/engine-20270102T114132Z-925075.log": "ccd739075e4a7c7265512833a6cee54e1e41cac4a00cc17d948383eea4e4edac",
+      "dfdbbusyon/results/launch": "a6e220ab3cdc1c007b0821affbb03399b8dbcf677a91dcea4874f6462549240b",
+      "dfdbbusyon/results/decode.before": "995d55f661d045d27fb378d24f4ce078c83dd5450ebff69fc19da3099b505453",
+      "dfdbbusyon/results/decode.after": "78e6907a94ce99d1e3cf32292296305a20f49b6b4d055d2eeec4fda91ea3fe94",
+      "dfdbbusyon/results/optrace": "a6a28f99d74d821c541bdc6d1c480c06c142bdaf61eabf020e3af6036399bd7b",
+      "dfdbbusyon/results/operators.tsv": "6f74b7da5b883d36d1a2e94b7c15dda63daca7bdab6fb21e0ae806c7b8faf376",
+      "dfdbbusyon/run.log": "99c5470ecb77373846b1c796accce54452709890121bb079ec4062ef8c82c9fa",
+      "dfdbbusyon/config/hy41-shared.yaml": "8cc190d578e9a0d94c0eb1d0b984e8f97ce15b3a86976388489240a86db0bf77",
+      "dfdbbusyon/selection": "630f1a935693f59fb697ba7410b0939f0f38de813aae1bf3ed14b64f6c8950c8"
+    }
+  }
+]

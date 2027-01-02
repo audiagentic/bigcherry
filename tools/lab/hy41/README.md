@@ -29,6 +29,9 @@ depth sweep, the one-proposal anchor and the optional two-row path.
 The additional scheduler and architecture patches are lab-only. Fixed
 depth two keeps the same proposal and verification policy.
 
+[Attention projection trials](projection/README.md) cover the R9700
+FP8 tile sweep and splitting the gate without moving KV history.
+
 ## Build once
 
 From the checkout root, set `lab=tools/lab/hy41`. Use a fresh output

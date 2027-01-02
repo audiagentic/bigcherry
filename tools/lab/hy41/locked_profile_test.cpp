@@ -134,7 +134,14 @@ void test_runtime(const char* file, const char* settings, const char* root) {
                 env.at("HY41_WINDOW") == "0" && env.at("HY41_PAIRS") == "0",
                 "projection requested duplicate KV rows");
     }
-    for (const auto& bad : Json::array({Json{{"projection_heads",4}}, Json{{"broadcast",1}}, Json{{"window_heads",7}},
+    {
+        auto trial = cfg;
+        trial["attention"] = {{"gate_rows", 8}};
+        require(placement(trial).at("HY41_GATE_ROWS") == "8", "gate row limit lost");
+    }
+    for (const auto& bad : Json::array({Json{{"gate_rows",17}}, Json{{"gate_rows",-1}},
+              Json{{"gate_rows",8},{"projection_heads",8}}, Json{{"gate_rows",1},{"window_heads",16}},
+              Json{{"projection_heads",4}}, Json{{"broadcast",1}}, Json{{"window_heads",7}},
               Json{{"layer_pairs",4}}, Json{{"window_heads",24}}, Json{{"window_head",8}},
               Json{{"projection_heads",8},{"window_heads",8}}, Json{{"layer_pairs",-1}}, nullptr})) {
         auto trial = cfg;

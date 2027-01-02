@@ -27,6 +27,15 @@ def verify_pools(launch, attention):
 
 def verify(launch, engine, *, depth=2, attention=None):
     sizes = verify_pools(launch, attention or {})
+    threshold = (attention or {}).get("gate_rows", 0)
+    if threshold:
+        receipts = {tuple(map(int, x)) for x in re.findall(
+            r"HY01 split gate rank=(\d+) max_rows=(\d+)", engine
+        )}
+        if (type(threshold) is not int or not 1 <= threshold <= 16
+                or attention.get("window_heads") or attention.get("projection_heads")
+                or receipts != {(r, threshold) for r in range(3)}):
+            raise ValueError("wrong gate partition or row limit")
     proposal = (rf"speculation: 'dfly2\.1' proposes {depth} token" if depth
                 else r"--num-speculative-tokens\s+0\s")
     for pattern in (r"--kv-cache-dtype\s+i8\s", r"--ngram-placement\s+ram\s",
