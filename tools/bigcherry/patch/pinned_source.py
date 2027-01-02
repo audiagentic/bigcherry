@@ -13,8 +13,9 @@ def pinned_checkout(engine: str, *, vendor_root: Path | None = None) -> Path:
 
 def _source(engine: str, src, vendor_root: Path | None) -> Path:
     # Some patch fixtures still express a relative path under the old checkout.
-    base = vendor_root or engines.load(paths.REPO_ROOT, engine).vendor_root(paths.primary_root())
-    path = Path(src).absolute()
+    # Both sides resolved: a relative or linked root must still be recognised, or the working tree is read instead.
+    base = Path(vendor_root or engines.load(paths.REPO_ROOT, engine).vendor_root(paths.primary_root())).resolve()
+    path = Path(src).resolve()
     if path.is_relative_to(base):
         return pinned_checkout(engine, vendor_root=vendor_root) / path.relative_to(base)
     return path

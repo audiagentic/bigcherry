@@ -187,7 +187,8 @@ def validate_snapshot(raw: bytes | str | dict) -> dict:
     """
     snapshot = _decode(raw)
     schema = load_schema()
-    if _has_duplicate({k: v for k, v in snapshot.items() if k != "providers"}):
+    # The root's own repeated keys (a second "providers" too) are on the parsed object, not on a copy of it.
+    if getattr(snapshot, "duplicates", None) or _has_duplicate({k: v for k, v in snapshot.items() if k != "providers"}):
         raise RecorderError("duplicate envelope JSON key")
     if type(snapshot.get("providers")) is not list:
         raise RecorderError("providers must be an array")

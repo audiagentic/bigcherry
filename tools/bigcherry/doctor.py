@@ -73,12 +73,13 @@ def build_report(context: ProjectContext) -> dict[str, object]:
                 "source_plan_status": "exact-patch-sets",
             }
         )
+    status = _git(context.project_root, "status", "--porcelain")
     report: dict[str, object] = {
         "schema_version": 1,
         "engine": context.engine,
         "project": str(context.project_root),
         "bigcherry_revision": _git(context.project_root, "rev-parse", "HEAD"),
-        "bigcherry_dirty": bool(_git(context.project_root, "status", "--porcelain")),
+        "bigcherry_dirty": None if status is None else bool(status),   # None: git cannot say
         "config": {
             "path": str(context.config_path),
             "version": version,

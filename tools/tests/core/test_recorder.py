@@ -115,6 +115,13 @@ def test_duplicate_json_field_key_invalidates_only_one_provider():
     assert result["providers"][1]["status"] == "ok"
 
 
+def test_a_repeated_root_key_rejects_the_snapshot():
+    for extra in ('"providers": []', '"sequence_of_nothing": 1, "sequence_of_nothing": 2'):
+        raw = json.dumps(fixture()).rstrip()[:-1] + ", " + extra + "}"
+        with pytest.raises(recorder.RecorderError, match="duplicate envelope JSON key"):
+            recorder.validate_snapshot(raw)
+
+
 def test_missing_is_absent_zero_is_measured():
     source = fixture()
     del source["providers"][0]["values"]["copies"]

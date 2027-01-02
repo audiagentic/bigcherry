@@ -141,6 +141,23 @@ def test_informational_and_missing_metric(tmp_path):
     assert results.compare_records(store, baseline, missing)["metrics"]["ttft.milliseconds"]["verdict"] == "MISSING"
 
 
+def test_an_absent_metric_group_is_missing_not_a_crash(tmp_path):
+    store = run_records.RunRecordStore(tmp_path)
+    graded = []
+    for row in cohort(store):
+        doc = deepcopy(row["record"])
+        doc["metrics"]["quality"] = {"score": 1}
+        doc["metric_specs"]["quality"] = {"score": {"direction": "higher", "gated": True}}
+        graded.append({"record": doc, "sha256": store.put_record(doc)})
+    baseline = results.make_baseline(store, graded, "graded")
+    plain = cohort(store, 3)
+    diff = results.compare_records(store, baseline, plain)
+    assert diff["metrics"]["quality.score"]["verdict"] == "MISSING"
+    assert diff["failed"]
+    found = store.query(metric="quality.score")
+    assert sorted(item["record"]["run_id"] for item in found) == ["launch-1", "launch-2"]
+
+
 def test_provenance_bundle_embedded_and_integrity_checked_without_store(tmp_path):
     store = run_records.RunRecordStore(tmp_path)
     rows = cohort(store)
