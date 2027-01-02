@@ -19,7 +19,7 @@ void capture_request(void* map, const Request* q, uint32_t lane, uint32_t seq) {
     if (!dir || !*dir) return;
     const uint32_t every = r3_serving::settings().capture_every;
     const uint32_t max_n = r3_serving::settings().capture_max;
-    static std::atomic<uint32_t> written{0};
+    std::atomic<uint32_t>& written = r3_serving::runner().captures;
     if (seq % every != 0 || written.load() >= max_n) return;
     const Header* sh = static_cast<const Header*>(map);
     CaptureHeader hd{kCaptureMagic, kCaptureVersion, load(&q->layer), load(&q->rows), load(&q->route_count),
@@ -87,7 +87,6 @@ struct ReplayInput {
 };
 const ReplayInput* g_replay = nullptr;
 /* experiment diagnostics sweep_fast: no CPU reference; the output's hash and a checksum only. */
-bool g_sweep_fast = false;
 
 bool load_replay(const char* path, ReplayInput* out) {
     FILE* f = std::fopen(path, "rb");
@@ -382,7 +381,7 @@ int compare_mode(const Container& model, r3_moe_gpu::Runner& gpu, const Owned& o
             std::printf("replay_hash layer %u rank %u rows %u fnv64=%016llx\n", layer, rank, rows,
                         (unsigned long long)fnv);
         }
-        if (g_sweep_fast) {
+        if (r3_serving::settings().sweep_fast) {
             double sum_abs = 0.0;
             size_t nonzero = 0;
             for (uint16_t v : got) { const double x = std::abs((double)bf16(v)); sum_abs += x; nonzero += v != 0; }

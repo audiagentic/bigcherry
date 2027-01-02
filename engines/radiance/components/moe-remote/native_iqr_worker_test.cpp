@@ -472,7 +472,8 @@ int run(int argc, char** argv) {
     settings.helper.count = settings.helper.engine_ranks = 1;
     settings.handoff.max_rows = 512;
     settings.small_lanes = {1, 8};
-    r3_serving::install(std::move(settings));
+    r3_serving::RunnerContext context(std::move(settings));
+    r3_serving::RunnerBinding bound(context);
     MoeWeightDesc weight{};
     require(bc::experts::backend_accepts(model, "fixture", "iqr", false, &weight), "IQR admission");
     Runner runner(model);
