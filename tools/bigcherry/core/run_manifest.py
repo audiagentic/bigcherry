@@ -108,6 +108,9 @@ def validate_manifest(m: Any) -> dict[str, Any]:
         raise ManifestError(f"unknown run kind {m['kind']!r}")
     if m["state"] not in RUN_STATES:
         raise ManifestError(f"unknown run state {m['state']!r}")
+    for key in ("execution", "owner", "harvest", "retention"):
+        if not isinstance(m[key], dict):
+            raise ManifestError(f"{key} must be an object")
     if m["harvest"].get("state") not in HARVEST_STATES:
         raise ManifestError(f"unknown harvest state {m['harvest'].get('state')!r}")
     if m["retention"].get("state") not in RETENTION_STATES:
@@ -117,7 +120,7 @@ def validate_manifest(m: Any) -> dict[str, Any]:
     if not isinstance(m["references"], list):
         raise ManifestError("references must be a list")
     for ref in m["references"]:
-        if not isinstance(ref, dict) or ref.get("type") not in {
+        if not isinstance(ref, dict) or not isinstance(ref.get("type"), str) or ref["type"] not in {
             "run", "build", "source", "object", "measurement_record"
         } or not isinstance(ref.get("id"), str) or not ref["id"]:
             raise ManifestError(f"malformed reference {ref!r}")
@@ -233,6 +236,13 @@ def update_manifest(run_dir: Path, *, expected_generation: int, state: str | Non
         for key, value in (patch or {}).items():
             if key in {"schema_version", "run_id", "kind", "generation", "state", "created_at"}:
                 raise ManifestError(f"{key} cannot be patched")
+            # A patch is metadata: a lifecycle state moves only through state= and harvest_state=, which check the transition.
+            if key in {"harvest", "retention"}:
+                if not isinstance(value, dict):
+                    raise ManifestError(f"{key} can only be patched field by field")
+                guarded = set(value) & {"state", "verified_at"}
+                if guarded:
+                    raise ManifestError(f"{key}.{sorted(guarded)[0]} cannot be patched")
             if isinstance(value, dict) and isinstance(m.get(key), dict):
                 m[key].update(value)
             else:

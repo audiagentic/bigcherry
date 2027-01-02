@@ -108,8 +108,8 @@ class LocalStatus:
     pinned_sha: str | None
     vendor_head: str | None
     vendor_tags: tuple[str, ...]
-    vendor_modified: int
-    vendor_untracked: int
+    vendor_modified: int | None     # None: git status failed, the tree's state is unknown
+    vendor_untracked: int | None
     marker: PinTransition | None
     marker_state: str
     records: dict[str, str]
@@ -153,7 +153,7 @@ def _resolve_sha(vendor_root: Path, ref: str) -> str | None:
     return _git_ok(vendor_root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}")
 
 
-def _vendor_info(vendor_root: Path) -> tuple[str, tuple[str, ...], int, int] | None:
+def _vendor_info(vendor_root: Path) -> tuple[str, tuple[str, ...], int | None, int | None] | None:
     """HEAD, tags-at-HEAD, modified count, untracked count. None = absent."""
     if not (vendor_root / ".git").exists():
         return None
@@ -163,7 +163,9 @@ def _vendor_info(vendor_root: Path) -> tuple[str, tuple[str, ...], int, int] | N
     tags = _git_ok(vendor_root, "tag", "--points-at", "HEAD") or ""
     tag_list = tuple(sorted(t for t in tags.splitlines() if t.strip()))
     modified = untracked = 0
-    status = _git_ok(vendor_root, "status", "--porcelain") or ""
+    status = _git_ok(vendor_root, "status", "--porcelain")
+    if status is None:
+        return head, tag_list, None, None
     for line in status.splitlines():
         if len(line) < 2:
             continue
@@ -244,6 +246,8 @@ def local_status(paths: RepoPaths) -> LocalStatus:
             reasons=["vendor checkout missing or not a git repo"],
         )
     head, tags, modified, untracked = vendor
+    if modified is None:
+        reasons.append("git status failed in the vendor checkout: its working tree state is unknown")
 
     pinned_sha: str | None = None
     if pinned_ref is not None:

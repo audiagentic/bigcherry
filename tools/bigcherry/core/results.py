@@ -108,7 +108,7 @@ def _metric_specs(rec: dict) -> dict[str, dict]:
 
 def _values(rows: Sequence[dict], metric: str) -> list[float | None]:
     phase, name = metric.split(".", 1)
-    return [row["record"]["metrics"][phase].get(name) for row in rows]
+    return [row["record"]["metrics"].get(phase, {}).get(name) for row in rows]
 
 
 def _fit_covariate(ys: Sequence[float], xs: Sequence[float]) -> tuple[float, float]:

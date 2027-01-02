@@ -78,6 +78,10 @@ class ClassifierTests(unittest.TestCase):
     def test_classify(self):
         self.assertEqual(lab.classify(dirty=False, on_origin=True), lab.REMOVABLE)
         self.assertEqual(lab.classify(dirty=True, on_origin=True), lab.DIRTY)
+        self.assertEqual(lab.classify(dirty=None, on_origin=True), lab.UNKNOWN)
+        listing = "worktree /lab/work/worktrees/x\nHEAD bbbbbbbbbbbb\ndetached\n"
+        states = lab.parse_inspection("STATE\t/lab/work/worktrees/x\t?\t1\t0\nLIST-BEGIN\n" + listing)
+        self.assertEqual([state for _, state in states], [lab.UNKNOWN])
         self.assertEqual(lab.classify(dirty=False, on_origin=False), lab.UNIQUE)
         self.assertEqual(lab.classify(dirty=True, on_origin=False), lab.DIRTY)
 

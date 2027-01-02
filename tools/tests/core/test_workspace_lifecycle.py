@@ -129,6 +129,33 @@ class Manifest(unittest.TestCase):
             with self.assertRaises(rm.ManifestError):
                 rm.update_manifest(h.path, expected_generation=4, harvest_state="pending")  # harvest cannot rewind
 
+    def test_a_patch_cannot_move_a_lifecycle_state(self):
+        with tempfile.TemporaryDirectory() as td:
+            h = workspace.create_run(Path(td), "ab", "p", plan_item=None, engine="radiance", argv=[])
+            before = (h.path / rm.MANIFEST_NAME).read_text()
+            for patch in ({"harvest": {"state": "verified"}}, {"harvest": {"verified_at": "now"}},
+                          {"retention": {"state": "purged"}}, {"retention": []}, {"harvest": None}, {"execution": []}):
+                with self.assertRaises(rm.ManifestError, msg=patch):
+                    rm.update_manifest(h.path, expected_generation=1, patch=patch)
+                self.assertEqual((h.path / rm.MANIFEST_NAME).read_text(), before)
+            self.assertTrue(rm.update_manifest(h.path, expected_generation=1, patch={"retention": {"hold": True}})
+                            ["retention"]["hold"])
+
+    def test_a_malformed_manifest_is_a_problem_not_an_end_to_the_inventory(self):
+        with tempfile.TemporaryDirectory() as td:
+            broken = []
+            for field, value in (("harvest", []), ("retention", None), ("execution", "x"), ("references", [{"type": []}])):
+                h = make(Path(td), topic=field)
+                doc = json.loads((h.path / rm.MANIFEST_NAME).read_text())
+                doc[field] = value
+                (h.path / rm.MANIFEST_NAME).write_text(json.dumps(doc))
+                broken.append(h.path.name)
+            good = make(Path(td), topic="fine")
+            inventory = retention.inspect_workspace(Path(td))
+            by_name = {e.path.name: e for e in inventory.runs}
+            self.assertTrue(all(by_name[n].problem and by_name[n].manifest is None for n in broken))
+            self.assertIsNotNone(by_name[good.path.name].manifest)
+
     def test_run_harvest_and_retention_are_separate_fields(self):
         with tempfile.TemporaryDirectory() as td:
             m = make(Path(td), state="completed", harvest="pending").manifest()

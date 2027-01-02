@@ -33,7 +33,7 @@ def cmd_status(args: Namespace) -> int:
     print(f"bigcherry {__version__}")
     print(f"  repo:     {paths.REPO_ROOT}")
     print(f"  checkout: {root}")
-    print(f"  revision: {revision[:12]}{' (dirty)' if dirty else ''}")
+    print(f"  revision: {revision[:12]}{' (dirty state unknown)' if dirty is None else ' (dirty)' if dirty else ''}")
     print()
     run_dir = getattr(args, "run_dir", None)
     if run_dir is not None:

@@ -182,7 +182,7 @@ def build_launch_script(
         "  done",
         '  [ -z "$busy" ] || refuse "GPU host busy:$busy (use --allow-busy to override)"',
         "fi",
-        'dirty=$(git -C "$repo_root" status --porcelain --untracked-files=no </dev/null)',
+        'dirty=$(git -C "$repo_root" status --porcelain --untracked-files=no </dev/null) || refuse "git status failed in $repo_root"',
         '[ -z "$dirty" ] || refuse "repo has uncommitted tracked changes: $(printf %s "$dirty" | head -n 3 | tr "\\n" ";")"',
         'git -C "$repo_root" fetch -q origin </dev/null || refuse "git fetch origin failed in $repo_root"',
         'sha=$(git -C "$repo_root" rev-parse --verify -q "origin/$ref^{commit}" </dev/null '

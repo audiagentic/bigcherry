@@ -646,8 +646,9 @@ def _git(root: Path, *args: str) -> str | None:
     return out.stdout.strip()
 
 
-def git_revision(root: Path, *, check_dirty: bool = True) -> tuple[str, bool]:
-    """Return (revision, dirty). Revision is ``unknown`` outside a git tree.
+def git_revision(root: Path, *, check_dirty: bool = True) -> tuple[str, bool | None]:
+    """Return (revision, dirty). Revision is ``unknown`` outside a git tree; dirty is None when ``git status``
+    failed, which is not the same as clean. Without ``check_dirty`` nothing is inspected and dirty is False.
 
     The dirty check stats the whole tree, which on a network share costs
     minutes rather than milliseconds. It is worth paying during an audit --
@@ -660,7 +661,8 @@ def git_revision(root: Path, *, check_dirty: bool = True) -> tuple[str, bool]:
     revision = _git(root, "rev-parse", "HEAD") or "unknown"
     if not check_dirty:
         return revision, False
-    return revision, bool(_git(root, "status", "--porcelain"))
+    status = _git(root, "status", "--porcelain")
+    return revision, None if status is None else bool(status)
 
 
 ALL_CHECKS: tuple[Callable[[AuditContext], None], ...] = (

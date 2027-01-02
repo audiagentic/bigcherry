@@ -475,7 +475,7 @@ class RunRecordStore:
                 continue
             if metric is not None:
                 phase, name = metric.split(".", 1)
-                if name not in doc["metrics"][phase]:
+                if name not in doc["metrics"].get(phase, {}):
                     continue
             matches.append({"sha256": digest, "record": doc})
         return sorted(
