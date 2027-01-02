@@ -27,11 +27,11 @@ models:
     prefill-interleave: 0
 x-bigcherry:
   schema: 1
-  min-release: "2130.9.0"
+  min-release: "2140.9.2"
   description: "All four cards: the R9700 engine, the XTX pair (head) and the RX 6900 XT (tail) as helpers, with the combine"
   variant-of: "flashnext-2xtx-rdna2-tail"
   recommended: true
-  differs: ["models.flashnext.kv-cache-tokens", "models.flashnext.prefill-interleave", "x-bigcherry.handoff.heat", "x-bigcherry.handoff.small-lanes", "x-bigcherry.helper.combine", "models.flashnext.draft-depth", "models.flashnext.draft-depth-load", "models.flashnext.draft-verify", "models.flashnext.num-speculative-tokens", "server.kernels", "x-bigcherry.min-release"]
+  differs: ["models.flashnext.kv-cache-tokens", "models.flashnext.prefill-interleave", "x-bigcherry.handoff.heat", "x-bigcherry.handoff.small-lanes", "x-bigcherry.helper.combine", "x-bigcherry.helper.run", "models.flashnext.draft-depth", "models.flashnext.draft-depth-load", "models.flashnext.draft-verify", "models.flashnext.num-speculative-tokens", "server.kernels", "x-bigcherry.min-release"]
   ranks:
     - {arch: "gfx1201", count: 1}
   helpers:
@@ -42,4 +42,5 @@ x-bigcherry:
   # 24-46 % less time a decode step at 2-8 clients and no change at one.
   # RUM57 (owner 2026-12-29): the learned expert ranking; docs/evidence/RUM57.
   # The small lane holds five rows: what one sequence verifies with four drafts.
-  helper: {combine: true}
+  # ENG29 (owner 2027-01-02): the helpers run on threads inside the engine; same speed, answers and cache as one process a card.
+  helper: {combine: true, run: "engine"}

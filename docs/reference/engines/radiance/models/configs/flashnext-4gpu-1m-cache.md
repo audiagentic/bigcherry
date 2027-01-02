@@ -38,11 +38,11 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `prefill-interleave` | `0` |
 | `x-bigcherry.ranks` | `gfx1201 x 1` |
 | `x-bigcherry.helpers` | `gfx1100 x all (head); gfx1030 x 1 (tail)` |
-| `x-bigcherry.min-release` | `2140.2.0` |
+| `x-bigcherry.min-release` | `2140.9.2` |
 | `x-bigcherry.variant-of` | `flashnext-4gpu` |
-| `x-bigcherry.differs` | `models.flashnext.kv-cache-tokens, x-bigcherry.min-release` |
+| `x-bigcherry.differs` | `models.flashnext.kv-cache-tokens` |
 | `x-bigcherry.handoff` | `heat @layouts/heat/flashnext-rum57.hot-first, heat-form hot-first, histogram-period-s 1, small-lanes 5, 32` |
-| `x-bigcherry.helper` | `combine true` |
+| `x-bigcherry.helper` | `combine true, run engine` |
 
 ## Stock and BigCherry parts
 
@@ -51,7 +51,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | Managed start: sealed admission, derived host sizes and rank devices (`bc-serve`) | BigCherry addition | [rad0070](../../../../../../engines/radiance/patches/rad0070_managed_native_entry/SUMMARY.md), [serving](../../../../../../engines/radiance/components/serving/README.md), [Simplified setup](../../FEATURES.md#simplified-setup) |
 | Power profile control (this config names none, so the site `default` profile applies) | BigCherry addition | [Power profile](../../../../../../layouts/radiance/README.md#power-profile) |
 | `libr4d-bc` override rows (IQR kernels, FP8 activation quantiser) | BigCherry addition | [libr4d-bc](../../../../../../engines/radiance/components/libr4d-bc/README.md), [Model compression](../../FEATURES.md#model-compression) |
-| Remote MoE expert hand-off to helper processes (`r3_moe_worker`, pinned-host mailbox) | BigCherry addition | [rad0002](../../../../../../engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md), [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md), [Distributed inference](../../FEATURES.md#distributed-inference) |
+| Remote MoE expert hand-off to helpers inside the engine (`libbc_expert_runners.so`, pinned-host mailbox) | BigCherry addition | [rad0002](../../../../../../engines/radiance/patches/rad0002_moe_remote_handoff/SUMMARY.md), [moe-remote](../../../../../../engines/radiance/components/moe-remote/README.md), [Distributed inference](../../FEATURES.md#distributed-inference) |
 | `libr3moe` engine-side hand-off plugin | BigCherry addition | [libr3moe](../../../../../../engines/radiance/components/libr3moe/README.md) |
 | Helper cards of another GPU generation than the engine | BigCherry addition | [Mixed-generation GPUs](../../FEATURES.md#mixed-generation-gpus), [GPU layouts](../../LAYOUTS.md) |
 | Hot-first expert heat file shipped in the bundle (`x-bigcherry.handoff.heat`) | BigCherry addition | [releases](../../../../build/RELEASES.md) |
@@ -64,7 +64,7 @@ From the shipped YAML (comments omitted; the file holds the evidence for each va
 | `placement: expert_tiered`: experts that do not fit VRAM are served from the host pool | Stock | native Radiance option |
 | n-gram table placement (`ngram-placement`) | Stock | [native n-gram placement](../../ENHANCEMENTS.md) |
 | Scheduler and cache options (`max-num-batched-tokens`, `checkpoint-interval`, `prefix-resume`, `prefill-interleave`) | Stock | native Radiance option |
-| GEMM rows the helper process runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
+| GEMM rows the helper runs on its card (the library is not named in the config) | Unclassified | not established in the repository |
 
 The full patch and component list is in the [catalogue](../../ENHANCEMENTS.md).
 

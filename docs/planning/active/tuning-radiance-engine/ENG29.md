@@ -405,6 +405,10 @@ Migration, steps 1 and 2 (2 January 2027, `flashnext-4gpu` test copy, stock powe
 - Release 2140.9.2 inside the engine against the release installed until then (2140.7.1, processes), one start each: 16.7k-token prompts 2,943 and 2,936 tokens/s; 18.28 / 28.47 / 40.82 and 18.28 / 28.97 / 40.86 ms a step at 1 / 4 / 8 clients; same experts per card and cache; image answers 6 of 6 in both. Some short CPU compiles ran beside the 2140.7.1 arm; its figures match the earlier undisturbed process starts. 2140.9.2 is installed for production.
 - Open: in the short eight-client sample of the load test, two of three engine-mode starts were 1 to 2 % lower in tokens/s than the three process starts. One sample a start; repeats are needed before the layout is switched.
 
+Load test repeats on the installed release 2140.9.2 (2 and 3 January 2027, `flashnext-4gpu` test copy, stock power, order process, engine, engine, process, five tests a start): eight clients on short prompts 460.1 and 460.6 tokens/s with processes, 460.2 and 462.0 in the engine; on real text 420.3 and 421.6 against 421.0 and 417.4. Single samples of real text range from 409 to 431 in both modes. The earlier 1 to 2 % was scatter between single samples. No fault, clean stops.
+
+Switch: `flashnext-4gpu` takes `x-bigcherry.helper.run: engine` and `min-release: 2140.9.2`, ordered by the owner. The public speed table for this model is empty until the next release test, because it only shows figures measured with the layout's present settings.
+
 ## Effort & Risk
 
 Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the main work. S6 may never be needed.
@@ -442,3 +446,4 @@ The layout design of 2 January 2027 puts Flash-Next first for product work. The 
 - 2027-01-02T07:00:02.375929+00:00 (updated-by): Updated: section:validation
 - 2027-01-02T11:55:04.334728+00:00 (updated-by): Updated: section:detailed_solution
 - 2027-01-02T12:47:37.107278+00:00 (updated-by): Updated: section:validation
+- 2027-01-02T13:09:11.932156+00:00 (updated-by): Updated: section:validation

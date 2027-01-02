@@ -22,6 +22,7 @@ models:
     prefill-interleave: 0
 x-bigcherry:
   schema: 1
+  min-release: "2140.9.2"
   description: "Lab: flashnext-4gpu without the RX 6900 XT tail helper, to time what the tail contributes"
   variant-of: "flashnext-4gpu"
   differs: ["x-bigcherry.helpers"]
@@ -30,4 +31,4 @@ x-bigcherry:
   helpers:
     - {arch: "gfx1100", count: "all", placement: "head"}
   handoff: {heat: "@layouts/heat/flashnext-mixed.hot-first", heat-form: hot-first, histogram-period-s: 1, small-lanes: [4, 32]}
-  helper: {combine: true}
+  helper: {combine: true, run: "engine"}

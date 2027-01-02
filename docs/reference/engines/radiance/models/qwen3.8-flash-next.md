@@ -3,7 +3,7 @@
 A mixture-of-experts model with 48 layers and a built-in MTP drafter. The standard container keeps an FP8 trunk with
 IQ4R routed experts; the tensor-parallel configs use the `hcbf16` container (W4NL64 experts, int8 trunk). The
 recommended config, [flashnext-4gpu](configs/flashnext-4gpu.md), runs the engine on a Radeon AI PRO R9700 and spreads
-the routed experts over remote helper processes on two RX 7900 XTX cards (the hottest experts) and an RX 6900 XT (a
+the routed experts over helpers inside the engine on two RX 7900 XTX cards (the hottest experts) and an RX 6900 XT (a
 share of the coldest). See the [GPU layout guide](../LAYOUTS.md) for setup, and
 [release validation](../README.md#release-validation) for the results recorded against published bundles. Window lengths and
 what was tested at length are in [context length](README.md).
@@ -43,7 +43,7 @@ Earlier results remain in the [release evidence](../../../../evidence/2026-11-24
 
 ## Production changes of 29 December 2026
 
-The production layout uses adaptive drafting up to four tokens, two helper lanes (5 and 32 rows) and a learned expert ranking. Earlier comparisons and quality limitations are retained in [drafting evidence](../../../../evidence/ENG22-law/README.md), [helper lane evidence](../../../../evidence/2026-12-26-rsc56-step-b/README.md) and [expert ranking evidence](../../../../evidence/RUM57/README.md). They are not current-release comparisons. See [detailed metrics](metrics/qwen3.8-flash-next.md). The optional in-engine helper mode is available in 2140.9.2 but is not selected by this layout; separate helper processes remain the production configuration. See the [helper component](../../../../../engines/radiance/components/moe-remote/README.md).
+The production layout uses adaptive drafting up to four tokens, two helper lanes (5 and 32 rows) and a learned expert ranking. Earlier comparisons and quality limitations are retained in [drafting evidence](../../../../evidence/ENG22-law/README.md), [helper lane evidence](../../../../evidence/2026-12-26-rsc56-step-b/README.md) and [expert ranking evidence](../../../../evidence/RUM57/README.md). They are not current-release comparisons. See [detailed metrics](metrics/qwen3.8-flash-next.md). Its helpers run inside the engine process (`x-bigcherry.helper.run: engine`), which needs release 2140.9.2 or later. See the [helper component](../../../../../engines/radiance/components/moe-remote/README.md).
 
 ## Configurations
 

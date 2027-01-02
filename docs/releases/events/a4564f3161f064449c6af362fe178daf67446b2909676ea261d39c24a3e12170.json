@@ -1,0 +1,16 @@
+{
+  "change-class": "feature",
+  "event-id": "chg_20270102_130911_flash-next-on-four-cards-now-r_8433",
+  "files": [
+    "layouts/radiance/production/flashnext-4gpu.yaml",
+    "docs/reference/engines/radiance/SETTINGS.md",
+    "docs/reference/engines/radiance/models/qwen3.8-flash-next.md"
+  ],
+  "plan-item-ids": [
+    "ENG29"
+  ],
+  "status": "unreleased",
+  "technical-summary": "flashnext-4gpu sets x-bigcherry.helper.run: engine and min-release 2140.9.2. Load tests on the installed release are equal in both modes.",
+  "timestamp-utc": "2027-01-02T13:09:11.981090Z",
+  "user-summary-candidate": "Flash-Next on four cards now runs its expert helpers inside the engine: one process instead of four, at the same speed."
+}
