@@ -305,6 +305,7 @@ Large overall. S1 and S2 are medium and need no long card time. S3 to S5 are the
 
 - **No speed gain.** Likely for arm A. Its value is less code and one memory plan. If parity fails, keep the helper processes and record why.
 - **Shared failure.** One runner fault ends the engine. S5 covers it. Hardware faults already stopped work on other cards in earlier tests.
+- **Stale card addresses.** The engine's copies remember, per thread, where a registered host range is mapped for a card. They forget it only when the engine itself frees memory, not when a caller unregisters through HIP. A range registered again at the same host address can then be written through its old card address, which is a GPU fault. In S3 a model reload registers the mailbox again inside the engine process. The worker does copy to the mailbox by its host address: a small lane's results (`native_helper_executor.h`, `enqueue`). That is safe while each process registers it once. In S3 the engine must allocate the mailbox as its own pinned memory, which has one address for host and cards and clears the record when freed. Found with the worker's own request check, which faulted twice on its second request.
 - **Process-wide state.** The lab loads a separate library copy per worker to isolate it. S2 must remove the cause before S3.
 - **Three card families in one process.** Shown with a 6900 XT on Hy4.1 only. Check kernel selection for each card without running a model first.
 - **Arm B built too early.** The rerun of an existing layout comes before any code for it.

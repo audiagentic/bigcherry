@@ -6,7 +6,7 @@
 // --requests replaces that with whole requests (ENG29): one runner for each DEVICE=PLUGIN[,PLUGIN...], all at once in this
 // process, each answering synthetic requests through its own lanes; owners, rows, scales and weighted sums are checked
 // against the host reference.
-//   usage: native_iqr_worker_test RADIANCE_HOME - MODEL.rad [--layer L] --requests DEVICE=PLUGIN[,PLUGIN...] ...
+//   usage: native_iqr_worker_test RADIANCE_HOME - MODEL.rad [--layer L] [--format iqr|w4nl64] --requests DEVICE=PLUGIN[,PLUGIN...] ...
 //   usage: native_iqr_worker_test RADIANCE_HOME PLUGIN[,PLUGIN...] MODEL.rad [--layer L] [--expert E] [--host] [--like LIB.so] [--time] [--dump FILE]
 // PLUGINs are the card type's archs.yaml list (the last one is the card's own library). --host stops before the first
 // device call: the decode is checked against the container's stored trellis table and against the codes' own
@@ -443,11 +443,11 @@ Stored upload_from_hooks(const RadKernelInfo* row, const Shapes& shape, Matrix& 
 
 struct Card { int device; std::string plugins; };
 
-bc::serving::HelperSettings card_settings(const std::string& home, const std::string& plugins) {
+bc::serving::HelperSettings card_settings(const std::string& home, const std::string& plugins, const std::string& format = "iqr") {
     bc::serving::HelperSettings settings;
     settings.plugins = plugins;
     settings.radiance_home = home;
-    settings.formats = "iqr";
+    settings.formats = format;
     settings.helper.count = settings.helper.engine_ranks = 1;
     settings.handoff.max_rows = 512;
     settings.small_lanes = {1, 8};
@@ -455,13 +455,13 @@ bc::serving::HelperSettings card_settings(const std::string& home, const std::st
 }
 
 /* One runner on one card: experts of one layer, and requests of a small lane's, an odd and a large lane's rows. */
-void answer_requests(const std::string& home, const std::string& path, uint32_t layer, const Card& card) {
-    r3_serving::RunnerContext context(card_settings(home, card.plugins), card.device);
+void answer_requests(const std::string& home, const std::string& path, uint32_t layer, const std::string& format, const Card& card) {
+    r3_serving::RunnerContext context(card_settings(home, card.plugins, format), card.device);
     r3_serving::RunnerBinding bound(context);
     Container model;
     require(model.open(path.c_str()), "cannot open the container " + path);
     MoeWeightDesc weight{};
-    require(bc::experts::backend_accepts(model, "fixture", "iqr", false, &weight), "IQR admission");
+    require(bc::experts::backend_accepts(model, "fixture", format.c_str(), false, &weight), format + " admission");
     Runner runner(model);
     require(runner.open() && runner.set_weight_format(weight.format) && runner.prime_weight_layout(), "the helper's loader");
     require(runner.set_engine_world(1, 1), "world");
@@ -478,12 +478,12 @@ void answer_requests(const std::string& home, const std::string& path, uint32_t 
                 "a request of " + std::to_string(rows) + " rows");
 }
 
-int answer_on_cards(const std::string& home, const std::string& path, uint32_t layer, const std::vector<Card>& cards) {
+int answer_on_cards(const std::string& home, const std::string& path, uint32_t layer, const std::string& format, const std::vector<Card>& cards) {
     std::vector<std::string> errors(cards.size());
     std::vector<std::thread> threads;
     for (size_t i = 0; i < cards.size(); ++i)
         threads.emplace_back([&, i] {
-            try { answer_requests(home, path, layer, cards[i]); }
+            try { answer_requests(home, path, layer, format, cards[i]); }
             catch (const std::exception& error) { errors[i] = error.what(); }
         });
     for (auto& t : threads) t.join();
@@ -499,13 +499,14 @@ int run(int argc, char** argv) {
     const std::string home = argv[1], plugins = argv[2], path = argv[3];
     uint32_t layer = 0, expert = 0;
     bool host_only = false;
-    std::string like;
+    std::string like, format = "iqr";
     std::vector<Card> cards;
     for (int i = 4; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--host") host_only = true;
         else if (a == "--like" && i + 1 < argc) like = argv[++i];
         else if (a == "--time") g_time = true;
+        else if (a == "--format" && i + 1 < argc) format = argv[++i];
         else if (a == "--requests")
             for (; i + 1 < argc && std::strchr(argv[i + 1], '='); ++i) {
                 const std::string card = argv[i + 1];
@@ -517,7 +518,7 @@ int run(int argc, char** argv) {
         else if (a == "--expert" && i + 1 < argc) expert = uint32_t(std::stoul(argv[++i]));
         else require(false, "unknown argument " + a);
     }
-    if (!cards.empty()) return answer_on_cards(home, path, layer, cards);
+    if (!cards.empty()) return answer_on_cards(home, path, layer, format, cards);
     Container model;
     require(model.open(path.c_str()), "cannot open the container " + path);
     const DecodeAll decoders = load_decoders(home + "/quantizers/libquant.so");
